@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { checkInEventSchema } from "@/lib/validation";
-import { isCheckInToolActive, computeCheckInRetentionDate } from "@/lib/checkin-tool";
+import {
+  isCheckInToolActive,
+  computeCheckInRetentionDate,
+  canCheckInAtStatus,
+  CHECKIN_FUNDS_REQUIRED_MESSAGE,
+} from "@/lib/checkin-tool";
 
 // A12 — le pointage est un outil ENTRE les parties, pas un système d'information de la
 // plateforme : ces routes ne sont accessibles qu'au client et au prestataire du contrat
@@ -37,6 +42,14 @@ export async function POST(
     return NextResponse.json({ error: "checkin_tool_not_active" }, { status: 409 });
   }
 
+  // Pas de pointage avant le séquestre confirmé (2026-11-27) — src/lib/checkin-tool.ts.
+  if (!canCheckInAtStatus(contract.mission.status)) {
+    return NextResponse.json(
+      { error: "funds_not_secured", message: CHECKIN_FUNDS_REQUIRED_MESSAGE, status: contract.mission.status },
+      { status: 409 }
+    );
+  }
+
   const missionDeadline = new Date(
     contract.mission.createdAt.getTime() + contract.mission.delaiJours * 24 * 60 * 60 * 1000
   );
@@ -50,6 +63,18 @@ export async function POST(
       retainUntil: computeCheckInRetentionDate(missionDeadline),
     },
   });
+
+  // Audit workflow A-3 : `en_cours` était déclaré dans MissionStatus mais jamais posé —
+  // le cycle sautait de fonds_sous_sequestre à livrable_soumis. Le premier pointage
+  // « arrivée » du PRESTATAIRE est le seul signal réel de démarrage du travail que la
+  // plateforme capte (A12) : il fait avancer la mission, uniquement depuis
+  // fonds_sous_sequestre (le where garantit qu'on ne recule jamais un statut ultérieur).
+  if (parsed.data.type === "arrivee" && userId === contract.providerId) {
+    await prisma.mission.updateMany({
+      where: { id: missionId, status: "fonds_sous_sequestre" },
+      data: { status: "en_cours" },
+    });
+  }
 
   return NextResponse.json(event);
 }

@@ -18,3 +18,24 @@ export function computeCheckInRetentionDate(missionDeadline: Date): Date {
 export function isCheckInToolActive(clientOptedIn: boolean, providerOptedIn: boolean): boolean {
   return clientOptedIn && providerOptedIn;
 }
+
+// Pointage APRÈS les fonds (2026-11-27, consigne « garantie de signature et de financement ») :
+// aucun pointage — ni le démarrage du travail qu'il signale — tant que le séquestre n'est pas
+// confirmé par le PSP. Autorisé à `fonds_sous_sequestre` et à tout état postérieur ; refusé à
+// tous les états d'avant-financement (contrat généré ou signé, engagement annulé…) et à
+// `remboursee` (les fonds sont repartis chez le client).
+export const CHECKIN_ALLOWED_STATUSES = [
+  "fonds_sous_sequestre",
+  "en_cours",
+  "livrable_soumis",
+  "mediation_ouverte",
+  "validee",
+  "cloturee",
+] as const;
+
+export function canCheckInAtStatus(status: string): boolean {
+  return (CHECKIN_ALLOWED_STATUSES as readonly string[]).includes(status);
+}
+
+export const CHECKIN_FUNDS_REQUIRED_MESSAGE =
+  "Le pointage n'est possible qu'une fois les fonds de la mission sécurisés sous séquestre.";
