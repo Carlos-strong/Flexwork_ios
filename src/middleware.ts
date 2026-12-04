@@ -50,7 +50,9 @@ export async function middleware(req: NextRequest) {
 
   const res = NextResponse.next();
   res.headers.set("X-Content-Type-Options", "nosniff");
-  res.headers.set("X-Frame-Options", "DENY");
+  // Fichiers privés signés (/api/files/*) : SAMEORIGIN, pour qu'un PDF de preuve se lise dans la
+  // visionneuse du site (iframe, src/components/proofs/ProofViewer.tsx). Partout ailleurs, DENY.
+  res.headers.set("X-Frame-Options", pathname.startsWith("/api/files/") ? "SAMEORIGIN" : "DENY");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
 
   // ⚠️ En dev/test, PAS de rate-limit — c'est la cause du bug "Too Many Requests" : sans

@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
-import { Mail, Shield, ArrowRight, Users, CreditCard } from "lucide-react";
+import { Mail, Shield, ArrowRight } from "lucide-react";
 import { logout } from "@/lib/logout";
+import { SigninHero } from "./signin-hero";
 
 const COUNTRY_CODES = [
   { value: "+229", label: "+229", flag: "🇧🇯" },
@@ -87,64 +88,13 @@ export default function SigninPage() {
 
   return (
     <div className="min-h-screen bg-[#F6F5FA] flex flex-col lg:flex-row">
-      {/* ================================================================ */}
-      {/* LEFT — Hero / Branding                                             */}
-      {/* ================================================================ */}
-      {/* Sous lg, le panneau se réduit au logo : l'argumentaire repoussait le formulaire sous la
-          ligne de flottaison sur mobile (audit 2026-10-02). */}
-      <div className="lg:w-[45%] xl:w-[42%] bg-[#191224] text-white flex flex-col justify-between px-5 py-4 md:px-10 lg:p-12 relative overflow-hidden">
-        {/* Decorative orbs */}
-        <div className="absolute top-[-15%] right-[-10%] w-[350px] h-[350px] rounded-full bg-[#6D28D9]/8 blur-[100px]" />
-        <div className="absolute bottom-[-10%] left-[-15%] w-[250px] h-[250px] rounded-full bg-[#4C1D95]/8 blur-[80px]" />
-
-        <div className="relative z-10">
-          {/* Logo */}
-          <div className="flex items-center gap-2 lg:mb-14">
-            <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">FW</div>
-            <span className="text-white font-extrabold text-[20px] tracking-tight">FlexWork</span>
-          </div>
-
-          {/* Country flags + tagline */}
-          <div className="hidden lg:flex items-center gap-2 mb-4">
-            <span className="text-lg">🇧🇯 🇳🇬 🇸🇳 🇨🇮</span>
-            <span className="text-[12px] text-white/60 ml-1">+4 pays</span>
-          </div>
-          <p className="hidden lg:block text-[36px] font-extrabold leading-tight mb-3">
-            Talents vérifiés,<br />
-            <span className="text-[#6D28D9]">zéro arnaque</span>
-          </p>
-          <p className="hidden lg:block text-white/60 text-[14px] leading-relaxed max-w-[380px]">
-            La première plateforme ouest-africaine avec vérification d&apos;identité obligatoire.
-          </p>
-        </div>
-
-        {/* Pas de chiffres inventés ici (« 500K+ », « 4.9/5 », « 100% ») : chaque case décrit
-            un fait produit — KYC, Mobile Money FCFA, séquestre, OTP (même règle que le Hero). */}
-        <div className="hidden lg:grid relative z-10 grid-cols-2 gap-3 mt-6">
-          {[
-            { icon: <Users className="w-4 h-4" />, value: "KYC", label: "Identité vérifiée" },
-            { icon: <CreditCard className="w-4 h-4" />, value: "MoMo", label: "Paiement FCFA" },
-            { icon: <Shield className="w-4 h-4" />, value: "Escrow", label: "Fonds séquestrés" },
-            { icon: <Mail className="w-4 h-4" />, value: "OTP", label: "Connexion par code" },
-          ].map((s, i) => (
-            <div key={i} className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.05]">
-              <div className="text-[#6D28D9] mb-1">{s.icon}</div>
-              <div className="text-[16px] font-bold">{s.value}</div>
-              <div className="text-[12px] text-white/60">{s.label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Footer */}
-        <div className="hidden lg:block relative z-10 mt-6 text-[12px] text-white/50">
-          © 2026 FlexWork • Talents vérifiés, zéro arnaque
-        </div>
-      </div>
+      {/* Panneau gauche : collage de cartes produit + titre (voir signin-hero.tsx). */}
+      <SigninHero />
 
       {/* ================================================================ */}
       {/* RIGHT — Login Form                                                 */}
       {/* ================================================================ */}
-      <div className="flex-1 flex items-start lg:items-center justify-center p-4 pt-6 md:p-8 lg:p-12">
+      <div className="flex-1 flex items-start lg:items-center justify-center p-4 pt-6 md:p-8 lg:p-12 lg:border-l lg:border-[#E7E2F0]">
         <div className="w-full max-w-[440px]">
           {/* Header */}
           <div className="text-center mb-8">

@@ -35,6 +35,7 @@ const STATUS_LABEL: Record<MissionStatusValue, string> = {
   remboursee: "Remboursée",
   annonce_close: "Candidatures closes",
   annulee: "Engagement annulé",
+  expiree_sans_attribution: "Expirée sans attribution",
 };
 
 type KanbanMission = { id: string; titre: string; status: string; budget: number; client: { email: string }; mediationEnCours: boolean };

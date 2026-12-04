@@ -30,8 +30,11 @@ export const MISSION_STATUSES = [
   // contresens : un dossier soldé passait pour un dossier jamais publié.
   "remboursee",
   "annonce_close",
-  // Engagement annulé avant la signature complète (désistement / retrait, 2026-11-11).
+  // Engagement annulé avant la signature complète (désistement / retrait, 2026-11-11), ou pour
+  // défaut de signature ou de financement à l'échéance (2026-11-27).
   "annulee",
+  // Annonce échue restée sans prestataire après une annulation pour défaut (2026-11-27).
+  "expiree_sans_attribution",
 ] as const;
 
 export type MissionStatusValue = (typeof MISSION_STATUSES)[number];
@@ -48,6 +51,32 @@ export type MissionStatusValue = (typeof MISSION_STATUSES)[number];
 // clôturée, et le serveur l'aurait accepté si aucun HOLD antérieur n'était en vol.
 export const MISSION_FUNDING_CLOSED_STATUSES = ["cloturee", "remboursee", "annulee"] as const;
 
+// Contrat signé par les DEUX parties (2026-11-24) : `contrat_signe` et tous les statuts qui ne
+// peuvent venir qu'après (séquestre, exécution, validation, clôture, médiation, remboursement).
+// `annulee` en est exclu : un engagement n'est annulé qu'AVANT la signature complète.
+export const CONTRACT_FULLY_SIGNED_STATUSES = [
+  "contrat_signe",
+  "fonds_sous_sequestre",
+  "en_cours",
+  "livrable_soumis",
+  "mediation_ouverte",
+  "validee",
+  "cloturee",
+  "remboursee",
+] as const;
+export function isContractFullySigned(status: string | null | undefined): boolean {
+  return !!status && (CONTRACT_FULLY_SIGNED_STATUSES as readonly string[]).includes(status);
+}
+
+// Gestion des livrables ACTIVÉE (2026-11-24) : le prestataire peut travailler — fonds sous
+// séquestre (donc contrat signé des deux parties), travail engagé, livrable en revue ou
+// médiation. Règle unique du bouton « Gestion des livrables » (page contrat, cartes « Mes
+// missions » du tableau de bord prestataire).
+export const DELIVERABLE_MANAGEMENT_STATUSES = ["fonds_sous_sequestre", "en_cours", "livrable_soumis", "mediation_ouverte"] as const;
+export function isDeliverableManagementOpen(status: string | null | undefined): boolean {
+  return !!status && (DELIVERABLE_MANAGEMENT_STATUSES as readonly string[]).includes(status);
+}
+
 export function isMissionFundingClosed(status: string | null | undefined): boolean {
   return !!status && (MISSION_FUNDING_CLOSED_STATUSES as readonly string[]).includes(status);
 }
@@ -61,10 +90,13 @@ export const MISSION_STATUS_STYLE: Record<MissionStatusValue, { bg: string; text
   fonds_sous_sequestre: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Fonds sous séquestre" },
   en_cours: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Travail en cours" },
   livrable_soumis: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Livrable soumis" },
-  validee: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Retenue de garantie en cours" },
+  // Tous les jalons payés, retenue de garantie pas encore versée : TERMINÉE, pas clôturée.
+  validee: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-500", label: "Terminée — retenue de garantie en attente" },
   mediation_ouverte: { bg: "bg-red-50", text: "text-[#B42318]", dot: "bg-[#B42318]", label: "Médiation en cours" },
-  cloturee: { bg: "bg-gray-900", text: "text-white", dot: "bg-white", label: "Terminée" },
-  // Délibérément PAS « Terminée », et délibérément pas le noir de `cloturee` : le schéma pose
+  // « Clôturée » seulement une fois le prestataire CRÉDITÉ (2026-11-29, src/lib/mission-completion.ts
+  // CLOSED_BADGE) — avant, la mission est « Terminé ». Même badge sur tous les écrans.
+  cloturee: { bg: "bg-[#191224]", text: "text-white", dot: "bg-white", label: "Clôturée" },
+  // Délibérément PAS « Terminé », et délibérément pas le vert de `cloturee` : le schéma pose
   // `remboursee` comme un état à part précisément pour qu'un abandon ne passe pas pour une
   // réussite (voir prisma/schema.prisma, enum MissionStatus). L'ardoise reprend le ton déjà
   // utilisé par la console financière pour « Remboursé aux clients ».
@@ -73,7 +105,12 @@ export const MISSION_STATUS_STYLE: Record<MissionStatusValue, { bg: string; text
   annonce_close: { bg: "bg-slate-100", text: "text-[#4A4258]", dot: "bg-[#9A93A8]", label: "Candidatures closes" },
   // Engagement annulé (2026-11-11) : désistement du prestataire ou retrait par le client, avant
   // la signature complète — aucun fonds n'a été engagé.
-  annulee: { bg: "bg-[#FEECEB]", text: "text-[#B42318]", dot: "bg-[#B42318]", label: "Désistement" },
+  // « Annulée » et non plus « Désistement » (2026-11-27) : un engagement s'annule aussi pour
+  // défaut de signature ou de financement à l'échéance (src/lib/engagement-deadlines.ts).
+  annulee: { bg: "bg-[#FEECEB]", text: "text-[#B42318]", dot: "bg-[#B42318]", label: "Annulée" },
+  // Annonce échue dont le dernier engagement a été annulé pour défaut (2026-11-27) : le client peut
+  // encore retenir un candidat de sa réserve, ou republier.
+  expiree_sans_attribution: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "Expirée sans attribution" },
 };
 
 // Libellés de l'écran de VALIDATION CLIENT (ValidationClientView) : ils disent au client ce

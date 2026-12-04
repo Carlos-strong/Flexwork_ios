@@ -100,6 +100,7 @@ exécution plus fine rend l'annulation plus réactive) :
 | `GET /api/cron/devis-expirations` | Annule les négociations de devis arrivées à échéance | selon mission |
 | `GET /api/cron/gig-order-expirations` | Rembourse automatiquement les commandes Gig dont le prestataire n'a pas signé (2/2) sous 24 h après la signature du client (modèle Gig) | 24 h |
 | `GET /api/cron/tacit-acceptance` | Acceptation tacite des livrables : libère le paiement d'un livrable soumis que le client n'a pas contesté dans le délai contractuel (clause 3 du contrat de prestation) | `PrestationContract.acceptanceDeadlineDays`, 7 j par défaut |
+| `GET /api/cron/retention-releases` | Verse la retenue de garantie (mode J4) une fois son échéance atteinte : 7 jours après la libération du dernier jalon (Article 4 du contrat). La mission passe ensuite `cloturee` et rejoint les Archives | `PrestationContract.retentionDelayDays`, 7 j (0 pour les contrats antérieurs au 2026-11-29) |
 | `GET /api/cron/residual-refunds` | Rembourse au client le reliquat séquestré des missions terminées — « il ne doit jamais rester un argent fantôme dans la mission » | quotidien |
 
 Exemple de planification (cron système) :
@@ -110,6 +111,7 @@ Exemple de planification (cron système) :
 # Délai en JOURS : une passe quotidienne suffit. Un retard ne fait que prolonger le temps
 # laissé au client pour se prononcer, jamais l'inverse.
 0 3 * * *     curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://app.flexwork.bj/api/cron/tacit-acceptance
+20 * * * *    curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://app.flexwork.bj/api/cron/retention-releases
 # Reliquats : jamais urgent, mais jamais acceptable qu'ils dorment indéfiniment.
 30 3 * * *    curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://app.flexwork.bj/api/cron/residual-refunds
 ```
@@ -144,6 +146,7 @@ Reprises avec délai croissant ; au-delà du maximum de tentatives, la ligne pas
 | `payables-retry` | 1 min | Reprend les versements de **présence** refusés (5 min, 30 min, 3 h) |
 | `contract-expirations` / `devis-expirations` / `gig-order-expirations` | 10 min | Échéances (ex-crons système, §6) |
 | `tacit-acceptance` | toutes les heures (h + 5) | Sélectionne en base les contrats **échus** et dépose **un job par contrat** |
+| `retention-releases` | toutes les heures (h + 20) | Sélectionne les contrats dont la **retenue de garantie est échue** et dépose un job par contrat (`retention-release-contract`) |
 | `residual-refunds` | 3 h 30 | Sélectionne les missions closes **qui gardent un solde** et dépose un job par contrat |
 | `draft-attachments-cleanup` | 4 h 00 | Purge des pièces jointes de brouillons abandonnés |
 | `emails-purge` | 4 h 30 | Supprime les e-mails envoyés depuis plus de 30 jours |
@@ -151,7 +154,7 @@ Reprises avec délai croissant ; au-delà du maximum de tentatives, la ligne pas
 | `finance-check` | toutes les heures (h + 15) | Anomalies **critiques** du registre financier (règles d'or du séquestre) → alertes `finance.*` |
 | `worker-heartbeats-prune` | 4 h 45 | Oublie les répliques disparues depuis plus d'un jour |
 
-Les jobs par contrat (`tacit-acceptance-contract`, `residual-refund-contract`) sont consommés en
+Les jobs par contrat (`tacit-acceptance-contract`, `retention-release-contract`, `residual-refund-contract`) sont consommés en
 parallèle (`WORKER_ITEM_CONCURRENCY`, 4 par réplique), repris 3 fois en cas d'erreur, et
 dédupliqués par contrat (politique `stately`) : jamais deux traitements simultanés du même
 contrat. Un contrat en échec ne bloque plus les suivants.

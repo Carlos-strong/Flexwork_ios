@@ -8,7 +8,7 @@
 // Purement visuelles : elles ne lisent ni n'écrivent aucune donnée.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, Clock, MapPin } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Clock, MapPin } from "lucide-react";
 
 export function PageHero({ kicker, title, subtitle, actions }: { kicker: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
@@ -113,6 +113,7 @@ export function MissionCard({
   footer,
   primaryLabel = "Ouvrir la mission",
   secondary,
+  deliverables,
 }: {
   href: string;
   title: string;
@@ -126,6 +127,8 @@ export function MissionCard({
   footer?: ReactNode;
   primaryLabel?: string;
   secondary?: { href: string; label: string } | null;
+  /** Bouton « Livrables » (2026-11-24) — seulement quand l'espace des livrables est activé. */
+  deliverables?: { href: string; label: string } | null;
 }) {
   const color = categoryColor(category || title);
   return (
@@ -169,6 +172,11 @@ export function MissionCard({
           <Link href={href} className="flex-1 py-2.5 rounded-full font-bold text-white text-sm text-center bg-[#4C1D95] hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
             {primaryLabel}
           </Link>
+          {deliverables && (
+            <Link href={deliverables.href} className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-[#191224] text-sm font-bold text-white hover:bg-black whitespace-nowrap" style={{ textDecoration: "none" }}>
+              <ClipboardCheck className="w-4 h-4" aria-hidden /> {deliverables.label}
+            </Link>
+          )}
           {secondary && (
             <Link href={secondary.href} className="px-3 py-2.5 rounded-full border border-[#E7E2F0] text-sm font-bold text-[#191224] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
               {secondary.label}

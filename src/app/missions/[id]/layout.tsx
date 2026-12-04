@@ -23,6 +23,7 @@ const SECTION_TITLE: Record<string, string> = {
   checkin: "Check-in",
   mediation: "Médiation",
   reviews: "Avis",
+  suivi: "Suivi par prestataire",
 };
 
 export default function MissionWorkspaceLayout({ children }: { children: React.ReactNode }) {

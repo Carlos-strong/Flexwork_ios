@@ -1,3 +1,4 @@
+import { ARCHIVED_STATUS } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -23,7 +24,9 @@ export async function GET() {
 
   const proposals = await prisma.missionProposal.findMany({
     where: {
-      mission: { budgetType: "QUOTE", ...(isClient ? { clientId: userId } : {}) },
+      // Mission définitivement clôturée : ses devis et son contrat ne vivent plus que dans les
+      // Archives (2026-11-29, src/lib/mission-archive.ts).
+      mission: { budgetType: "QUOTE", status: { not: ARCHIVED_STATUS }, ...(isClient ? { clientId: userId } : {}) },
       ...(isClient ? {} : { providerId: userId }),
     },
     select: {
@@ -125,7 +128,7 @@ export async function GET() {
   });
 
   const rawContracts = await prisma.prestationContract.findMany({
-    where: isClient ? { clientId: userId } : { providerId: userId },
+    where: { ...(isClient ? { clientId: userId } : { providerId: userId }), mission: { status: { not: ARCHIVED_STATUS } } },
     select: {
       id: true,
       currentHash: true,

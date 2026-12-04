@@ -45,6 +45,9 @@ export type ContractSnapshot = {
   // Taux de la retenue de garantie figé au contrat (mode J4) — absent/0 sur tous les autres
   // contrats, y compris ceux générés avant le 2026-09-11 : l'Article 4 n'en parle alors pas.
   retentionRate?: number | null;
+  // Délai de versement de la retenue, en jours après le dernier jalon (2026-11-29). Absent des
+  // snapshots antérieurs : versement à la validation du dernier jalon, comme ils l'énoncent.
+  retentionDelayDays?: number | null;
   // Contrat au TEMPS (modes S2, 2026-09-15) : tarif, unité et plafond figés. Quand il est
   // présent, les Articles 2 et 4 décrivent une rémunération au temps constaté, et non des
   // jalons — un contrat au temps qui promettrait « le paiement de chaque jalon » et une
@@ -273,7 +276,7 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
       // que la plateforme ne verse pas à cette échéance.
       ...(retentionRate > 0 && t.jalons && t.jalons.length > 0
         ? [
-            `Retenue de garantie : une retenue de ${Math.round(retentionRate * 100)} % est appliquée au paiement de chaque jalon, soit un montant total de ${money(totalRetentionAmount(t.jalons, retentionRate))}. Cette retenue demeure sous séquestre et est versée au Prestataire en une seule fois après validation du dernier jalon de la mission. Elle ne constitue ni une réduction du prix convenu, ni des frais de service.`,
+            `Retenue de garantie : une retenue de ${Math.round(retentionRate * 100)} % est appliquée au paiement de chaque jalon, soit un montant total de ${money(totalRetentionAmount(t.jalons, retentionRate))}. Cette retenue demeure sous séquestre et est versée au Prestataire en une seule fois ${(t.retentionDelayDays ?? 0) > 0 ? `${t.retentionDelayDays} jours après la validation du dernier jalon de la mission` : "après validation du dernier jalon de la mission"}. Elle ne constitue ni une réduction du prix convenu, ni des frais de service.`,
           ]
         : []),
     ],

@@ -2,7 +2,7 @@ import type { ProposalStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
 import { closeMissionDrafts } from "@/lib/proposal-drafts-close";
-import { cancelExpiredContract, COUNTER_SIGN_DEADLINE_MS } from "@/lib/contract-expiry";
+import { processEngagementDeadlines, sendDeadlineReminders } from "@/lib/engagement-deadlines";
 import { refundExpiredOrder, PROVIDER_SIGN_DEADLINE_MS } from "@/lib/gig-expiry";
 import { deleteStoredFile } from "@/lib/storage";
 import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, RESERVE_DAYS, reserveUntil } from "@/lib/mission-expiry";
@@ -13,18 +13,19 @@ import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, RESERVE_DAYS, reserveUntil 
 // (planification pg-boss, src/worker/index.ts). Le corps est celui des routes, inchangé.
 // ---------------------------------------------------------------------------
 
-/** Contrats signés par le prestataire (1/2) que le client n'a pas contre-signés dans les 48 h. */
-export async function expireUnsignedContracts(): Promise<{ cancelled: number }> {
-  const cutoff = new Date(Date.now() - COUNTER_SIGN_DEADLINE_MS);
-  const expired = await prisma.prestationContract.findMany({
-    where: { providerSignedAt: { not: null, lt: cutoff }, clientSignedAt: null },
-    select: { id: true },
-  });
-  let cancelled = 0;
-  for (const c of expired) {
-    if (await cancelExpiredContract(c.id)) cancelled++;
-  }
-  return { cancelled };
+/**
+ * Échéances des engagements (2026-11-27) : signature du prestataire, contre-signature du client,
+ * dépôt des fonds. À l'échéance, la sélection est annulée pour défaut — voir
+ * src/lib/engagement-deadlines.ts. Remplace l'ancienne expiration qui n'effaçait que la
+ * signature du prestataire sans lever son exclusivité.
+ */
+export async function expireUnsignedContracts(
+  now: Date = new Date()
+): Promise<{ cancelled: number; suspended: number; initialized: number; reminders: number }> {
+  // Annulations d'abord : une échéance dépassée n'a plus de rappel à recevoir.
+  const deadlines = await processEngagementDeadlines(now);
+  const { sent } = await sendDeadlineReminders(now);
+  return { ...deadlines, reminders: sent };
 }
 
 // Clôture des annonces échues (2026-11-10) — remplace l'annulation des seules négociations de
@@ -102,12 +103,13 @@ export async function closeExpiredAnnonces(now: Date = new Date()): Promise<{ cl
 //     parties : plus aucun désistement n'est possible (src/lib/engagement-withdrawal.ts).
 export async function releaseReserves(now: Date = new Date()): Promise<{ released: number }> {
   const annonces = await prisma.mission.findMany({
-    where: { status: "annonce_close", parentMissionId: null, proposals: { some: { status: "preselectionnee" } } },
+    where: { status: { in: ["annonce_close", "expiree_sans_attribution"] }, parentMissionId: null, proposals: { some: { status: "preselectionnee" } } },
     select: {
       id: true,
       titre: true,
       status: true,
       dateExpiration: true,
+      reserveOpenUntil: true,
       maxCandidatures: true,
       engagements: { where: PLACE_TAKING_ENGAGEMENT, select: { contract: { select: { clientSignedAt: true, providerSignedAt: true } } } },
     },

@@ -18,11 +18,12 @@
 // validation des missions).
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { FileText, Scale, ShieldCheck, Star } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
-import { canOpenMediationAtStatus } from "@/lib/mediation-rules";
+import { canOpenMediation } from "@/lib/mediation-rules";
 import { canReviewAtStatus } from "@/lib/review-rules";
 import { MISSION_PHASES, LITIGE_INDEX } from "@/lib/mission-phases";
+import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
 
 type Mission = {
   id: string;
@@ -38,6 +39,14 @@ type Mission = {
   // Prestataire partie au contrat — avec isOwner, désigne les deux seules personnes admises à
   // ouvrir une médiation ou à laisser un avis (le responsable de chantier ne l'est pas).
   isContractProvider: boolean;
+  /** Travail validé à 100 % (GET /api/missions/[id], src/lib/mission-completion.ts). */
+  workValidated?: boolean;
+  /** Validation définitive du client (contrat sans jalon) : plus aucune décision attendue. */
+  clientValidatedAt?: string | null;
+  // Annulation (2026-11-27) : désistement manuel (`annuleePar`) ou défaut à l'échéance
+  // (`defaultKind`, src/lib/engagement-deadlines.ts).
+  annuleePar?: string | null;
+  defaultKind?: string | null;
 };
 type Contract = { id: string; clientSignedAt: string | null; providerSignedAt: string | null };
 
@@ -55,7 +64,8 @@ const BADGE_GRAY = "bg-[#EFEAF8] text-[#4A4258] border border-[#E7E2F0]";
 const BADGE_GREEN = "bg-[#F0EAFF] text-[#4C1D95] border border-[#A7F3D0]";
 const BADGE_AMBER = "bg-[#FFF6E3] text-[#B45309] border border-[#FDE68A]";
 const BADGE_RED = "bg-[#FEECEB] text-[#B42318] border border-[#FECACA]";
-const BADGE_DARK = "bg-[#191224] text-white border border-[#191224]";
+// Badge « Terminé » vert, identique au bandeau livrable/validation (2026-11-28).
+const BADGE_DONE = "bg-[#E7F7EF] text-[#047857] border border-[#BBF7D0]";
 
 function describe(mission: Mission, contract: Contract | null): PhaseInfo {
   const st = mission.status;
@@ -87,6 +97,15 @@ function describe(mission: Mission, contract: Contract | null): PhaseInfo {
           : "Vous êtes retenu sur cette mission. Le client génère le contrat ; vous le signerez en premier.",
       };
     }
+    if (st === "expiree_sans_attribution") {
+      return {
+        step: 0,
+        badge: "Expirée sans attribution",
+        badgeClass: BADGE_GRAY,
+        title: "Offre & Candidature — Sans attribution",
+        message: "La sélection a été annulée faute de signature ou de financement dans le délai, et la date limite est passée. Retenez un candidat de votre réserve pendant la fenêtre ouverte, ou republiez l'annonce.",
+      };
+    }
     if (st === "annonce_close") {
       return {
         step: 0,
@@ -102,6 +121,38 @@ function describe(mission: Mission, contract: Contract | null): PhaseInfo {
       badgeClass: BADGE_BLUE,
       title: "Offre & Candidature — Sélection du prestataire",
       message: "Mission publiée et ouverte aux candidatures. Retenez le ou les prestataires recherchés : chacun aura son contrat sécurisé.",
+    };
+  }
+
+  // Engagement annulé (désistement, retrait, ou défaut à l'échéance) : ni « signature en
+  // attente » ni « fonds sécurisés » — la sélection est terminée. Avant le 2026-11-27, ce statut
+  // tombait dans ces deux branches selon l'état des signatures.
+  if (st === "annulee") {
+    const cause =
+      mission.defaultKind === "premiere_signature"
+        ? "Le prestataire n'a pas signé le contrat dans le délai."
+        : mission.defaultKind === "contre_signature"
+          ? "Le client n'a pas contre-signé le contrat dans le délai."
+          : mission.defaultKind === "financement"
+            ? "Les fonds n'ont pas été déposés sous séquestre dans le délai."
+            : mission.annuleePar === "prestataire"
+              ? "Le prestataire s'est désisté."
+              : "Le client a retiré cet engagement.";
+    return {
+      step: 1,
+      badge: "Sélection annulée",
+      badgeClass: BADGE_RED,
+      title: "Engagement annulé",
+      message: `${cause} Aucun fonds n'est engagé ; le contrat et sa piste d'audit restent consultables.`,
+    };
+  }
+  if (st === "remboursee") {
+    return {
+      step: 4,
+      badge: "Remboursée",
+      badgeClass: BADGE_GRAY,
+      title: "Clôture — Fonds rendus au client",
+      message: "Le séquestre a été rendu au client. Aucun paiement n'est attendu.",
     };
   }
 
@@ -138,47 +189,63 @@ function describe(mission: Mission, contract: Contract | null): PhaseInfo {
             step: 3,
             badge: "Séquestre actif — fonds bloqués",
             badgeClass: BADGE_GREEN,
-            title: "Pilotage Jalons — Travail en cours",
+            title: "Pilotage de la mission — Travail en cours",
             message: "Les fonds sont séquestrés et bloqués. Le prestataire réalise la prestation ; les fonds ne seront libérés qu'après votre validation de la livraison.",
           }
         : {
             step: 3,
             badge: "Séquestre actif — fonds bloqués",
             badgeClass: BADGE_GREEN,
-            title: "Pilotage Jalons — Travail en cours",
+            title: "Pilotage de la mission — Travail en cours",
             message: "Les fonds sont séquestrés et bloqués. Réalisez la prestation ; ils ne seront libérés qu'après la validation du livrable par le client.",
           };
     case "livrable_soumis":
+      // Validée par le client, versement pas encore confirmé (2026-12-02) : le statut reste
+      // « livrable soumis » jusqu'à la confirmation du PSP — ou jusqu'à la levée d'un blocage
+      // (compte de versement, identité, séquestre). La décision, elle, est prise.
+      if (mission.clientValidatedAt) {
+        return {
+          step: 4,
+          badge: "Validée — versement en cours",
+          badgeClass: BADGE_DONE,
+          title: "Clôture — Versement en cours",
+          message: client
+            ? "Vous avez validé la livraison : le versement au prestataire est en cours. La mission sera clôturée à sa confirmation."
+            : "Le client a validé votre livraison : le versement est en cours. Si un point bloque encore le paiement, il est indiqué ci-dessous.",
+        };
+      }
       return client
         ? {
             step: 3,
             badge: "À valider",
             badgeClass: BADGE_AMBER,
-            title: "Pilotage Jalons — Livrable à valider",
+            title: "Pilotage de la mission — Livrable à valider",
             message: "Un livrable a été soumis. Vérifiez les preuves fournies puis validez (libération du paiement) ou rejetez avec un motif.",
           }
         : {
             step: 3,
             badge: "En attente de validation",
             badgeClass: BADGE_AMBER,
-            title: "Pilotage Jalons — Livrable soumis",
+            title: "Pilotage de la mission — Livrable soumis",
             message: "Votre livrable a été soumis et attend la validation du client. Tant que 100 % ne sont pas constatés, vous pouvez ajouter d'autres preuves via « Soumettre preuve » ; les fonds ne seront libérés qu'après sa validation finale.",
           };
+    // Jalons payés, retenue de garantie pas encore versée (2026-11-29) : TERMINÉE — jamais
+    // « clôturée » tant que le prestataire n'est pas intégralement crédité.
     case "validee":
       return {
         step: 4,
-        badge: "Paiement libéré",
+        badge: "Terminé",
         badgeClass: BADGE_GREEN,
-        title: "Clôture — Paiement libéré",
-        message: `Livraison validée — le paiement de ${money} a été libéré au prestataire.`,
+        title: "Terminée — Retenue de garantie en attente",
+        message: `Livraison validée — les jalons de ${money} sont payés. La retenue de garantie sera versée au prestataire à son échéance ; la mission sera alors clôturée.`,
       };
     case "cloturee":
       return {
         step: 4,
-        badge: "Terminée",
-        badgeClass: BADGE_DARK,
-        title: "Clôture — Mission terminée",
-        message: "Mission clôturée. Merci de laisser un avis pour renforcer la confiance de la communauté.",
+        badge: "Clôturée",
+        badgeClass: BADGE_DONE,
+        title: "Clôture — Prestataire crédité",
+        message: "Le prestataire a été crédité : mission clôturée. Merci de laisser un avis pour renforcer la confiance de la communauté.",
       };
     case "mediation_ouverte":
       return {
@@ -216,7 +283,24 @@ function phaseState(i: number, step: number): "done" | "active" | "todo" {
   return "todo";
 }
 
-export default function MissionTracker({ missionId }: { missionId: string }) {
+export default function MissionTracker({
+  missionId,
+  compact = false,
+  compactActions = false,
+  hideBadge = false,
+}: {
+  missionId: string;
+  /** En-tête seul (titre, contrat, badge) : sans message d'étape, actions ni barre des phases.
+   *  Utilisé par la page livrable du prestataire (2026-11-24), qui porte déjà sa propre suite. */
+  compact?: boolean;
+  /** Avec `compact` : garde, sur une ligne discrète, les accès contrat / médiation / avis.
+   *  Espace Validation Client (2026-11-24) — c'est la fiche mission du client, ces accès
+   *  n'existent nulle part ailleurs pour lui. */
+  compactActions?: boolean;
+  /** Masque le badge de statut de l'en-tête (« En attente de validation »…) — page livrables
+   *  du prestataire (2026-12-02). */
+  hideBadge?: boolean;
+}) {
   const [mission, setMission] = useState<Mission | null>(null);
   const [contract, setContract] = useState<Contract | null | undefined>(undefined);
 
@@ -241,8 +325,14 @@ export default function MissionTracker({ missionId }: { missionId: string }) {
           contractPrice: m.contractPrice ?? null,
           isOwner: !!m.isOwner,
           isContractProvider: !!m.isContractProvider,
+          workValidated: m.workValidated,
+          // Validation du client (2026-12-02) : « Validée — versement en cours » tant que le
+          // versement n'est pas confirmé. Oublié ici, le bandeau restait sur « À valider ».
+          clientValidatedAt: m.clientValidatedAt ?? null,
+          annuleePar: m.annuleePar ?? null,
+          defaultKind: m.defaultKind ?? null,
         });
-        if (m.status === "brouillon" || m.status === "publiee" || m.status === "annonce_close") {
+        if (m.status === "brouillon" || m.status === "publiee" || isClosedAnnonceStatus(m.status)) {
           setContract(null);
           return;
         }
@@ -274,7 +364,8 @@ export default function MissionTracker({ missionId }: { missionId: string }) {
     if (canReviewAtStatus(mission.status)) {
       actions.push({ href: `/missions/${mission.id}/reviews`, label: "Donner un avis", tone: "primary" });
     }
-    if (canOpenMediationAtStatus(mission.status)) {
+    // Plus de litige après la validation à 100 % (src/lib/mediation-rules.ts canOpenMediation).
+    if (canOpenMediation(mission.status, mission.workValidated)) {
       actions.push({ href: `/missions/${mission.id}/mediation`, label: "Signaler un désaccord — médiation", tone: "neutral" });
     }
   }
@@ -299,9 +390,30 @@ export default function MissionTracker({ missionId }: { missionId: string }) {
             </p>
           </div>
         </div>
-        <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${info.badgeClass}`}>{info.badge}</span>
+        {!hideBadge && (
+          <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${info.badgeClass}`}>{info.badge}</span>
+        )}
       </div>
 
+      {compact && compactActions && isParty && (
+        <div className="px-4 lg:px-5 pb-3.5 -mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] font-semibold">
+          <Link href={`/missions/${mission.id}/contract`} className="inline-flex items-center gap-1.5 text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
+            <FileText className="w-3.5 h-3.5" aria-hidden /> Voir le contrat
+          </Link>
+          {actions.map((a) => (
+            <Link
+              key={a.label}
+              href={a.href}
+              className={`inline-flex items-center gap-1.5 hover:underline ${a.tone === "primary" ? "text-[#4C1D95]" : "text-[#B42318]"}`}
+              style={{ textDecoration: "none" }}
+            >
+              {a.tone === "primary" ? <Star className="w-3.5 h-3.5" aria-hidden /> : <Scale className="w-3.5 h-3.5" aria-hidden />} {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {!compact && (<>
       {/* Message d'étape */}
       <div className="mx-4 lg:mx-5 mb-4 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#4A4258]">
         <strong className="text-[#191224]">{info.badge} — </strong>
@@ -342,6 +454,7 @@ export default function MissionTracker({ missionId }: { missionId: string }) {
           })}
         </div>
       </div>
+      </>)}
     </div>
   );
 }

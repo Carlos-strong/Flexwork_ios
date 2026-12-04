@@ -52,6 +52,7 @@ async function contract(opts: {
       delaiJours: 30,
       status: opts.missionStatus as never,
       submittedAt: opts.submittedDaysAgo === undefined ? null : new Date(Date.now() - opts.submittedDaysAgo * DAY),
+      completeSubmittedAt: opts.submittedDaysAgo === undefined ? null : new Date(Date.now() - opts.submittedDaysAgo * DAY),
     },
   });
   missionIds.push(mission.id);
@@ -77,6 +78,7 @@ async function contract(opts: {
         montant: 100_000,
         status: opts.jalon.status as never,
         submittedAt: new Date(Date.now() - opts.jalon.submittedDaysAgo * DAY),
+        completeSubmittedAt: new Date(Date.now() - opts.jalon.submittedDaysAgo * DAY),
       },
     });
   }

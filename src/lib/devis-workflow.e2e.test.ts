@@ -217,7 +217,7 @@ describe("Workflow « mode devis » (QUOTE) — négociation → contrat → cl�
     expect(revisions).toBe(2);
   });
 
-  it("D5 — le client valide le devis → devis_valide, mission proposition_acceptee", async () => {
+  it("D5 — le client valide le devis → devis_valide, contrat généré automatiquement", async () => {
     authAs(clientId);
     const res = await validateDevisPost(postReq({}), {
       params: Promise.resolve({ id: missionId, proposalId }),
@@ -228,8 +228,9 @@ describe("Workflow « mode devis » (QUOTE) — négociation → contrat → cl�
 
     const proposal = await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } });
     expect(proposal.status).toBe("devis_valide");
+    // Génération automatique du contrat à la sélection (2026-11-25).
     const mission = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
-    expect(mission.status).toBe("proposition_acceptee");
+    expect(mission.status).toBe("contrat_genere");
   });
 
   it("D5b — l'accusé de réception fonctionne sur une mission à devis (devis_valide = retenue)", async () => {
@@ -248,7 +249,7 @@ describe("Workflow « mode devis » (QUOTE) — négociation → contrat → cl�
     expect(ack.textSnapshot).toContain("assurance");
   });
 
-  it("D6 — le client génère le contrat : le devis est figé (prix = totalTTC, snapshot.devis)", async () => {
+  it("D6 — le contrat généré à la validation fige le devis (prix = totalTTC, snapshot.devis)", async () => {
     // Jalons sommés au totalTTC du devis validé (194 700 XOF) — somme validée côté serveur.
     // Ignorés depuis que le devis porte son modèle de paiement (J1) : le contrat dérive ses
     // jalons des lignes du devis. Gardés pour prouver que la saisie manuelle ne l'emporte pas.
@@ -256,20 +257,21 @@ describe("Workflow « mode devis » (QUOTE) — négociation → contrat → cl�
       { titre: "Conception graphique", montant: 120000 },
       { titre: "Intégration et déclinaisons", montant: 74700 },
     ];
+    // Le contrat existe déjà (génération automatique) : la génération manuelle est refusée.
     authAs(clientId);
     const res = await contractPost(postReq({ jalons }), { params: Promise.resolve({ id: missionId }) });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    contractId = body.id;
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("contract_already_generated");
 
     const contract = await prisma.prestationContract.findUniqueOrThrow({
-      where: { id: contractId },
+      where: { missionId },
       include: { jalons: { orderBy: { ordre: "asc" } } },
     });
     const snap = contract.termsSnapshot as { prix: number; devis: { totalTTC: number; lineItems: unknown[] } };
     expect(snap.prix).toBe(TOTAL_TTC_R2);
     expect(snap.devis.totalTTC).toBe(TOTAL_TTC_R2);
     expect(snap.devis.lineItems.length).toBe(2);
+    contractId = contract.id;
     jalonIds = contract.jalons.map((j) => j.id);
     expect(contract.jalons.reduce((s, j) => s + j.montant, 0)).toBe(TOTAL_TTC_R2);
   });

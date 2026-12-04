@@ -40,7 +40,7 @@ import { POST as gigPost } from "@/app/api/gigs/route";
 import { POST as gigPurchasePost } from "@/app/api/gigs/[id]/purchase/route";
 import { POST as gigSignPost } from "@/app/api/gigs/orders/[orderId]/sign/route";
 import { prisma } from "@/lib/db";
-import { COUNTER_SIGN_DEADLINE_MS, cancelExpiredContract } from "@/lib/contract-expiry";
+import { cancelEngagementForDefault } from "@/lib/engagement-deadlines";
 import { PROVIDER_SIGN_DEADLINE_MS, refundExpiredOrder } from "@/lib/gig-expiry";
 import { gigHeldBalance } from "@/lib/gig-completion";
 import { gigBody } from "@/test/gig-fixture";
@@ -131,9 +131,10 @@ async function applyAndAccept(mission: { id: string }, providerId: string, monta
 
 /** Contrat généré puis signé par le SEUL prestataire — l'état qu'attend le délai de 48h. */
 async function contractSignedByProviderOnly(missionId: string, providerId: string, certificateId: string) {
+  // Généré automatiquement à l'acceptation (2026-11-25), sauf découpage en jalons à saisir.
   authAs(ids.client);
-  const c = await expectOk(await contractPost(postReq({}), at(missionId)), "génération du contrat");
-  const contractId = (await c.json()).id as string;
+  const auto = await prisma.prestationContract.findUnique({ where: { missionId }, select: { id: true } });
+  const contractId = auto?.id ?? ((await (await expectOk(await contractPost(postReq({}), at(missionId)), "génération du contrat")).json()).id as string);
   contractIds.push(contractId);
   authAs(providerId);
   await expectOk(await signPost(postReq({ contractId, certificateId, passphrase: PASSPHRASE })), "signature prestataire");
@@ -264,62 +265,60 @@ describe("X1 — les cinq routes de cron n'obéissent qu'au porteur du secret", 
 
 // ── X2 — contract-expirations ─────────────────────────────────────────────────────────────────
 
-describe("X2 — contract-expirations : le client qui ne contre-signe pas libère le prestataire", () => {
-  it("48h dépassées → contrat annulé, signature effacée, audit et notifications ; le témoin récent est épargné", async () => {
+describe("X2 — contract-expirations : le client qui ne contre-signe pas perd la sélection", () => {
+  // Comportement remplacé le 2026-11-27 (consigne « garantie de signature et de financement ») :
+  // avant, seule la signature du prestataire était effacée, la sélection et l'exclusivité restaient.
+  it("échéance de contre-signature dépassée → sélection annulée, exclusivité levée, abandon du client ; le témoin est épargné", async () => {
     const mission = await publish({ titre: `CRON contre-signature ${RUN}`, budgetType: "FIXED", budget: 80_000, financingModeKey: "F2" });
     await applyAndAccept(mission, ids.provider, 80_000);
     const contractId = await contractSignedByProviderOnly(mission.id, ids.provider, ids.providerCert);
 
-    // Témoin : même situation exactement, mais signée il y a une heure. Il ne doit pas bouger.
+    // Témoin : même situation exactement, mais son échéance court encore. Il ne doit pas bouger.
     const temoinMission = await publish({ titre: `CRON témoin 48h ${RUN}`, budgetType: "FIXED", budget: 40_000, financingModeKey: "F2" });
     await applyAndAccept(temoinMission, ids.temoinProvider, 40_000);
     const temoinId = await contractSignedByProviderOnly(temoinMission.id, ids.temoinProvider, ids.temoinCert);
 
-    // Le temps passe pour l'un seulement : 49h, soit une heure de trop.
-    await prisma.prestationContract.update({
-      where: { id: contractId },
-      data: { providerSignedAt: backdate(COUNTER_SIGN_DEADLINE_MS + HOUR) },
-    });
-    await prisma.prestationContract.update({
-      where: { id: temoinId },
-      data: { providerSignedAt: backdate(HOUR) },
-    });
+    // La signature du prestataire a posé l'échéance stockée ; on la fait passer pour l'un seulement.
+    const posee = await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } });
+    expect(posee.counterSignatureDueAt, "échéance de contre-signature posée à la signature du prestataire").not.toBeNull();
+    await prisma.mission.update({ where: { id: mission.id }, data: { counterSignatureDueAt: backdate(HOUR) } });
 
-    const { cancelled } = await (await expectOk(await contractExpirationsGet(cronReq()), "balayage des contre-signatures")).json();
-    expect(cancelled, "au moins le contrat expiré ; d'autres suites peuvent en apporter").toBeGreaterThanOrEqual(1);
+    const { cancelled } = await (await expectOk(await contractExpirationsGet(cronReq()), "balayage des échéances")).json();
+    expect(cancelled, "au moins l'engagement expiré ; d'autres suites peuvent en apporter").toBeGreaterThanOrEqual(1);
+
+    const engagement = await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } });
+    expect(engagement.status, "la sélection est annulée").toBe("annulee");
+    expect(engagement.defaultParty, "le défaut est imputé au client").toBe("client");
+    expect(engagement.defaultKind).toBe("contre_signature");
+    const proposition = await prisma.missionProposal.findFirstOrThrow({ where: { missionId: mission.id, providerId: ids.provider } });
+    expect(proposition.status, "l'exclusivité du prestataire est levée").toBe("annulee_definitive");
 
     const annule = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId } });
-    expect(annule.providerSignedAt, "la signature du prestataire est effacée : le flux peut redémarrer").toBeNull();
-    expect(annule.clientSignedAt).toBeNull();
-    expect(await prisma.contractSignature.count({ where: { contractId } }), "le compteur de signatures est remis à zéro").toBe(0);
-
+    expect(annule.cancellationReason).toBe("defaut_signature");
+    expect(annule.cancelledAt).not.toBeNull();
+    expect(annule.providerSignedAt, "la signature du prestataire est conservée dans le contrat annulé").not.toBeNull();
+    expect(await prisma.contractSignature.count({ where: { contractId } }), "les signatures restent dans la piste").toBe(1);
     const audit = await prisma.contractAuditEntry.findMany({ where: { contractId }, orderBy: { createdAt: "asc" } });
-    expect(audit.map((a) => a.event)).toContain("CONTRACT_EXPIRED");
+    expect(audit.map((a) => a.event)).toContain("CONTRACT_CANCELLED_SIGNATURE_DEFAULT");
 
-    // Les DEUX parties sont prévenues — celle qui a signé pour rien, et celle qui a laissé filer.
-    const notifs = await prisma.missionNotification.findMany({ where: { missionId: mission.id, type: "contract_expired" } });
+    // Les DEUX parties sont prévenues.
+    const notifs = await prisma.missionNotification.findMany({
+      where: { missionId: { in: [mission.id, engagement.parentMissionId ?? mission.id] }, type: "engagement_annule_defaut" },
+    });
     expect(new Set(notifs.map((n) => n.userId))).toEqual(new Set([ids.provider, ids.client]));
 
-    // Le contrat existe toujours : rien à régénérer, il attend seulement d'être re-signé.
-    expect((await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } })).status).toBe("contrat_genere");
-
-    // Le témoin, signé il y a une heure, est intact.
+    // Le témoin, dans son délai, est intact — et le module refuse de l'annuler même désigné.
     const temoin = await prisma.prestationContract.findUniqueOrThrow({ where: { id: temoinId } });
-    expect(temoin.providerSignedAt, "encore dans les 48h : le balayage ne l'a pas touché").not.toBeNull();
-    expect(await prisma.contractSignature.count({ where: { contractId: temoinId } })).toBe(1);
+    expect(temoin.providerSignedAt).not.toBeNull();
+    expect(temoin.cancelledAt).toBeNull();
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: temoinMission.id } })).status).toBe("contrat_genere");
+    expect(await cancelEngagementForDefault(temoinMission.id, "premiere_signature"), "l'état ne correspond pas : refus").toBe(false);
 
-    // Deux verrous protègent ce témoin, et ils sont vérifiés SÉPARÉMENT : la requête du cron ne
-    // le sélectionne pas (ci-dessus), et le module refuse de l'annuler même nommément désigné.
-    // Sans cette seconde assertion, perdre l'un des deux passerait inaperçu — l'autre couvrirait.
-    expect(await cancelExpiredContract(temoinId), "le module refuse un contrat encore dans les délais").toBe(false);
-    expect((await prisma.prestationContract.findUniqueOrThrow({ where: { id: temoinId } })).providerSignedAt).not.toBeNull();
-
-    // Repasser n'annule pas deux fois : plus aucun contrat de ce test n'est sélectionnable, et la
-    // chaîne d'audit ne gagne pas un second CONTRACT_EXPIRED.
+    // Repasser n'annule pas deux fois.
     await expectOk(await contractExpirationsGet(cronReq()), "second balayage");
-    expect(await prisma.contractAuditEntry.count({ where: { contractId, event: "CONTRACT_EXPIRED" } })).toBe(1);
+    expect(await prisma.contractAuditEntry.count({ where: { contractId, event: "CONTRACT_CANCELLED_SIGNATURE_DEFAULT" } })).toBe(1);
 
-    report.push({ tâche: "contract-expirations", pris: "contrat signé 1/2 depuis 49h", épargné: "signé 1/2 depuis 1h", effet: "signature effacée, 2 notifications" });
+    report.push({ tâche: "contract-expirations", pris: "contre-signature échue", épargné: "échéance non atteinte", effet: "sélection annulée, exclusivité levée, 2 notifications" });
   }, LONG);
 });
 

@@ -7,6 +7,7 @@ import { isFeatureEnabledForZone } from "@/lib/feature-flags";
 import { contractPrice, hasInFlightHold } from "@/lib/escrow";
 import { canStartMission, coversAmount } from "@/lib/mission-risk-gate";
 import { isMissionFundingClosed } from "@/lib/mission-status";
+import { DEADLINE_EXPIRED_MESSAGE, enforceDeadlineNow } from "@/lib/engagement-deadlines";
 import { canHoldJalonSequential, firstBlockingSequentialJalon, isJalonUnengaged } from "@/lib/jalons";
 import { isVirtualPspEnabled, shouldAutoConfirmStub, virtualPspName } from "@/lib/psp-virtual";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
@@ -40,6 +41,14 @@ export async function POST(
   }
   if (!contract.clientSignedAt || !contract.providerSignedAt) {
     return NextResponse.json({ error: "contract_not_signed" }, { status: 409 });
+  }
+  // Échéance de financement dépassée (2026-11-27) : le dépôt est refusé et la sélection annulée
+  // (src/lib/engagement-deadlines.ts).
+  if (await enforceDeadlineNow(missionId)) {
+    return NextResponse.json(
+      { error: "funding_deadline_expired", message: DEADLINE_EXPIRED_MESSAGE.financement },
+      { status: 409 }
+    );
   }
   // Même règle qu'au financement du contrat entier (requestContractHold) : une mission close
   // ou remboursée ne se finance plus, fût-ce jalon par jalon. Cette route recopie ses gardes

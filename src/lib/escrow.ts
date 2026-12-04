@@ -9,7 +9,7 @@ import { isMissionFundingClosed } from "@/lib/mission-status";
 import { siteManagerMissingForFunding } from "@/lib/validation-mode";
 import { isVirtualPspEnabled, shouldAutoConfirmStub, virtualPspName } from "@/lib/psp-virtual";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
-import { isPayoutReady } from "@/lib/mobile-money";
+import { isProviderPayable } from "@/lib/mobile-money";
 
 // Le montant séquestré doit être le PRIX DU CONTRAT (termsSnapshot.prix = montant de la
 // proposition acceptée), pas le budget initialement publié de la mission : une contre-
@@ -69,9 +69,9 @@ export async function assertFundingPreconditions(contract: {
 
 // Instruction HOLD au PSP pour le prix total du contrat (contrat SANS jalon). Source UNIQUE
 // des garde-fous, partagée par :
-//   - POST /api/missions/[id]/escrow/hold (déclenchement manuel par le client) ;
-//   - POST /api/signature/sign (déclenchement AUTOMATIQUE après la 2ᵉ signature — workflow
-//     étape 5 : la contre-signature du client déclenche le paiement sécurisé).
+//   - POST /api/missions/[id]/escrow/hold (dépôt par le client depuis la page séquestre).
+// La contre-signature ne la déclenche plus (2026-11-25) : le HOLD partait sans que le client
+// ait vu la page de dépôt.
 // L'autorisation (seul le client peut financer) reste à la charge de l'appelant : ici on ne
 // reçoit que le contractId, pas de userId — le déclenchement automatique n'a pas d'acteur.
 export async function requestContractHold(
@@ -86,6 +86,14 @@ export async function requestContractHold(
   if (!contract) return { ok: false, error: "not_found", status: 404 };
   if (!contract.clientSignedAt || !contract.providerSignedAt) {
     return { ok: false, error: "contract_not_signed", status: 409 };
+  }
+  // Échéance de financement dépassée (2026-11-27) : refus, et annulation pour défaut appliquée
+  // tout de suite (src/lib/engagement-deadlines.ts). Import dynamique : ce module importe escrow.
+  {
+    const { enforceDeadlineNow } = await import("@/lib/engagement-deadlines");
+    if (await enforceDeadlineNow(contract.missionId)) {
+      return { ok: false, error: "funding_deadline_expired", status: 409 };
+    }
   }
   // Mission finie : plus rien à financer. Rien ne l'interdisait jusqu'au 16/09/2026 — et la
   // garde `hasInFlightHold` plus bas n'y suffit pas, puisqu'elle ignore les HOLD `failed` : un
@@ -285,14 +293,16 @@ async function availableFrom(
   return Math.max(0, held - blocked - retained);
 }
 
-// ── Compte de versement du prestataire (2026-11-02, politique KYC) ───────────────────────
-// Aucun versement n'est adressé à un compte dont l'opérateur n'a pas été contrôlé
-// (isPayoutReady, src/lib/mobile-money.ts). La créance n'en est pas moins DUE : elle reste
-// `validated`, comme quand le séquestre manque, et part dès la vérification du compte
+// ── Prestataire payable (2026-11-02, politique KYC ; identité ajoutée le 2026-11-29) ──────
+// Aucun versement n'est adressé à un compte dont l'opérateur n'a pas été contrôlé, ni à une
+// personne dont l'identité (KYC) n'est pas — ou plus — vérifiée (isProviderPayable,
+// src/lib/mobile-money.ts). La créance n'en est pas moins DUE : elle reste `validated`, comme
+// quand le séquestre manque, et part dès la vérification du compte ou de l'identité
 // (releaseAwaitingPayouts, src/lib/payout-release.ts). Lu sous le verrou de l'appelant.
+// SEUL point de contrôle : libérations, retenue, médiation, Gig et reprises y passent tous.
 export async function payoutReadyFor(userId: string, client: Prisma.TransactionClient | typeof prisma = prisma): Promise<boolean> {
-  const account = await client.payoutAccount.findUnique({ where: { userId }, select: { status: true } });
-  return isPayoutReady(account?.status);
+  const user = await client.user.findUnique({ where: { id: userId }, select: { kycStatus: true, payoutAccount: { select: { status: true } } } });
+  return isProviderPayable(user?.kycStatus, user?.payoutAccount?.status);
 }
 
 export async function providerPayoutReady(contractId: string, client: Prisma.TransactionClient | typeof prisma = prisma): Promise<boolean> {

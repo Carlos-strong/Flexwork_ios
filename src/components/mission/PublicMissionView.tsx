@@ -14,7 +14,7 @@
 //   - propriétaire : gestion des candidatures, aucune candidature possible.
 
 import Link from "next/link";
-import { ArrowRight, Calendar, Clock, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Calendar, Clock, Lock, MapPin, ShieldCheck, Users, Wallet } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
 import { countryFlag } from "@/lib/country-flag";
 import { countryName } from "@/lib/world-countries";
@@ -22,7 +22,7 @@ import { PROFESSIONAL_TYPE_LABELS } from "@/lib/provider-options";
 import { withCallbackUrl } from "@/lib/safe-callback";
 import { categoryColor } from "@/components/dashboard/proto-ui";
 import type { PublicMission } from "@/lib/public-mission";
-import { MISSION_STATUS_STYLE } from "@/lib/mission-status";
+import { MISSION_STATUS_STYLE, isContractFullySigned } from "@/lib/mission-status";
 import { placesRecherchees } from "@/lib/mission-expiry";
 
 const JALON_STATUS: Record<string, { label: string; cls: string }> = {
@@ -60,13 +60,24 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
   // candidatures. Toutes les places prises, l'annonce reste ouverte jusqu'à sa date limite :
   // on le signale, sans retirer « Candidater » (même règle que la fiche /missions/[id]).
   const places = placesRecherchees({ maxCandidatures: m.maxCandidatures });
-  const retenus = m.engagements?.length ?? m.prestatairesRetenus ?? 0;
+  // `prestatairesRetenus` d'abord : la liste `engagements` du client ne porte plus les engagements
+  // archivés (src/lib/mission-archive.ts), dont la place reste pourtant pourvue.
+  const retenus = m.prestatairesRetenus ?? m.engagements?.length ?? 0;
   const placesFull = retenus >= places;
   const applyLabel = m.isQuote ? "Envoyer un devis" : "Candidater";
   // `status` n'est fourni qu'en vue propriétaire : absent = mission publiée (vue publique).
   const isPublished = !m.status || m.status === "publiee";
   const statusLabel = isPublished ? "Publique" : (MISSION_STATUS_STYLE[m.status as keyof typeof MISSION_STATUS_STYLE]?.label ?? m.status);
   const contract = m.contract ?? null;
+  // « Suivre la mission » (2026-11-24) : opérationnel seulement une fois le contrat signé par les
+  // DEUX parties — sur la mission ou l'un de ses engagements. Tant que le client n'a pas
+  // contre-signé (le prestataire signe en premier), le bouton est grisé et « Voir le contrat »
+  // devient l'action principale.
+  const canFollow = isContractFullySigned(m.status) || (m.engagements ?? []).some((e) => isContractFullySigned(e.status));
+  // Contrat signé des deux côtés mais fonds pas encore déposés (`contrat_signe`) : l'action
+  // attendue est le financement — « Suivre la mission » devient « Financer la mission » et mène
+  // à la page de mise sous séquestre (même destination que le bouton de la page contrat).
+  const fundingId = m.status === "contrat_signe" ? m.id : (m.engagements ?? []).find((e) => e.status === "contrat_signe")?.id ?? null;
   const delai = contract?.delaiJours ?? m.delaiJours;
   const deadline = isPublished && m.dateExpiration ? new Date(m.dateExpiration) : null;
   const nbCandidatures = m.candidaturesTotal ?? m.candidatures;
@@ -227,20 +238,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
               )}
 
               {/* Action principale */}
-              {isOwner && !isPublished ? (
-                // Mission engagée : le suivi (validation des livrables, séquestre) vit sur
-                // /missions/[id] — l'espace de validation du client.
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <Link href={`/missions/${m.id}`} className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-full bg-[#4C1D95] text-white text-[15px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
-                    Suivre la mission <ArrowRight className="w-4 h-4" aria-hidden />
-                  </Link>
-                  {contract && (
-                    <Link href={`/missions/${m.id}/contract`} className="flex items-center justify-center px-6 py-3.5 rounded-full border border-[#E7E2F0] bg-white text-[15px] font-bold text-[#191224] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
-                      Voir le contrat
-                    </Link>
-                  )}
-                </div>
-              ) : isOwner ? (
+              {isOwner && !isPublished ? null : isOwner ? (
                 <Link href={proposalsHref} className="flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-[#4C1D95] text-white text-[15px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
                   {m.isQuote ? "Gérer les devis" : "Gérer les candidatures"} <ArrowRight className="w-4 h-4" aria-hidden />
                 </Link>
@@ -277,6 +275,51 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 <li>✓ Contrat signé par les deux parties</li>
               </ul>
             </div>
+
+            {/* « Suivre la mission » et « Voir le contrat » (2026-11-24) : juste SOUS la carte « Paiement protégé »,
+                comme sur la fiche mission du prestataire. Mission engagée : le suivi (validation
+                des livrables, séquestre) vit sur /missions/[id] — l'espace de validation du
+                client ; il ne s'active qu'une fois le contrat signé par les deux parties. */}
+            {isOwner && !isPublished && (
+              <div className="space-y-2">
+                {fundingId ? (
+                  <Link href={`/missions/${fundingId}/escrow`} className="flex w-full items-center justify-center gap-2 py-3 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46]" style={{ textDecoration: "none" }}>
+                    <Wallet className="w-4 h-4" aria-hidden /> Financer la mission
+                  </Link>
+                ) : canFollow ? (
+                  <Link href={`/missions/${m.id}`} className="flex w-full items-center justify-center gap-2 py-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+                    Suivre la mission <ArrowRight className="w-4 h-4" aria-hidden />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="follow-mission-hint"
+                    className="flex w-full items-center justify-center gap-2 py-3 rounded-full bg-[#6B6478] text-white text-[14px] font-bold opacity-70 cursor-not-allowed"
+                  >
+                    <Lock className="w-4 h-4" aria-hidden /> Suivre la mission
+                  </button>
+                )}
+                {contract && (
+                  <Link
+                    href={`/missions/${m.id}/contract`}
+                    className={`flex w-full items-center justify-center py-3 rounded-full text-[14px] font-bold ${
+                      canFollow
+                        ? "border border-[#E7E2F0] bg-white text-[#191224] hover:border-[#4C1D95]"
+                        : "bg-[#4C1D95] text-white hover:bg-[#3B1578]"
+                    }`}
+                    style={{ textDecoration: "none" }}
+                  >
+                    Voir le contrat
+                  </Link>
+                )}
+                {!canFollow && (
+                  <p id="follow-mission-hint" className="text-center text-[12px] text-[#6B6478]">
+                    Le suivi s&apos;active une fois le contrat signé par les deux parties.
+                  </p>
+                )}
+              </div>
+            )}
 
             {deadline && (
               <div className="rounded-3xl p-5 text-white bg-[#4C1D95]">

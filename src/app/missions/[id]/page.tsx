@@ -5,10 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { PROFESSIONAL_TYPE_LABELS } from "@/lib/provider-options";
 import { useSession } from "next-auth/react";
-import { MISSION_STATUS_STYLE } from "@/lib/mission-status";
+import { MISSION_STATUS_STYLE, isContractFullySigned } from "@/lib/mission-status";
+import { COMPLETED_BADGE } from "@/lib/mission-completion";
 import { applicationDeadlineLabel, isOpenForApplications } from "@/lib/mission-expiry";
-import { missionsHrefForRole, candidaturesHrefForRole, type Role } from "@/lib/role-dashboard";
-import { canAttachLivrable, DELIVERABLE_SUBMITTABLE_STATUSES } from "@/lib/attachments";
+import { missionsHrefForRole, candidaturesHrefForRole, archivesHrefForRole, type Role } from "@/lib/role-dashboard";
+import { isArchived } from "@/lib/mission-archive";
 import { DevisPanel, FixedPricePanel } from "@/components/devis/devis-panel";
 import type { DevisProposalPayload } from "@/components/devis/types";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -16,7 +17,7 @@ import { isProposalEngaged } from "@/lib/messaging-visibility";
 import { saveProposalDraft, loadProposalDraft, clearProposalDraft } from "@/lib/proposal-draft";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import ClientValidationWorkspace from "@/components/validation-client/ClientValidationWorkspace";
-import MissionTracker from "@/components/mission-tracker";
+import { canOpenMediation } from "@/lib/mediation-rules";
 import { FinancingModeNotice } from "@/components/financing/financing-mode-notice";
 import { PaymentModelPicker } from "@/components/financing/payment-model-picker";
 import { VALIDATION_MODE_LABEL } from "@/lib/validation-mode";
@@ -28,11 +29,15 @@ import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL } from "@/lib/spot-time";
 import { PublicMissionView } from "@/components/mission/PublicMissionView";
 import type { PublicMission } from "@/lib/public-mission";
 import { personFullName } from "@/lib/person-name";
-import { ArrowRight, Calendar, Clock, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowRight, Calendar, Clock, FileText, MapPin, Scale, ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { categoryColor } from "@/components/dashboard/proto-ui";
 import { proposalDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
+import { exceedsFixedBudget, fixedBudgetCap, overBudgetMessage } from "@/lib/fixed-budget";
+import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
+import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
+import { PAYMENT_RELIABILITY_LABEL, type PaymentReliability } from "@/lib/client-abandons-rules";
 
 type OfferDetail = {
   id: string;
@@ -60,6 +65,8 @@ const OFFER_STATUS_LABEL: Record<string, string> = {
 
 type MissionDetail = {
   id: string;
+  /** Prestataire titulaire du contrat de cette mission (GET /api/missions/[id]). */
+  isContractProvider?: boolean;
   titre: string;
   description: string;
   domaine: string;
@@ -75,9 +82,13 @@ type MissionDetail = {
   insuranceRequired: boolean;
   status: string;
   clientId: string;
+  // Fiabilité de paiement du client, neutre (2026-11-27, src/lib/client-abandons-rules.ts).
+  clientStats?: { paymentReliability?: PaymentReliability | null };
   client: { id: string; firstname: string | null; lastname: string | null; avatarPath: string | null; country?: string | null; kycStatus?: string | null; createdAt?: string } | null;
   createdAt: string;
   isOwner: boolean;
+  /** Travail validé à 100 % — parties du contrat uniquement (src/lib/mission-completion.ts). */
+  workValidated?: boolean;
   ville?: string | null;
   quartier?: string | null;
   professionalType: string | null;
@@ -103,6 +114,8 @@ type MissionDetail = {
     createdAt: string;
     provider: { id: string; firstname: string | null; lastname: string | null; avatarPath: string | null } | null;
   }[];
+  /** Engagements définitivement clôturés, retirés de la liste : ils sont dans les Archives. */
+  archivedEngagements?: number;
 };
 
 // Libellés alignés sur les filières (source unique : src/lib/provider-options.ts). Le client
@@ -137,12 +150,7 @@ const ESCROW_ACTIVE_STATUSES = new Set([
   "mediation_ouverte",
 ]);
 
-// Soumission du livrable par le prestataire — source partagée avec la route (règle R03) :
-// jamais avant le séquestre (A-2). Le bouton « Soumettre le livrable » n'apparaît plus à
-// contrat_signe : fonds non sécurisés, voir DELIVERABLE_SUBMITTABLE_STATUSES (attachments.ts).
-const DELIVERABLE_ACTIVE_STATUSES = new Set<string>(DELIVERABLE_SUBMITTABLE_STATUSES);
 
-type AttachmentItem = { id: string; fileName: string | null; uploaderEmail: string | null; createdAt: string; url: string };
 
 // Détail d'une mission — accessible au client propriétaire et aux prestataires.
 // Affiche le statut, les informations clés et les actions disponibles.
@@ -175,9 +183,6 @@ export default function MissionDetailPage() {
 
   const [mission, setMission] = useState<MissionDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [attachments, setAttachments] = useState<AttachmentItem[] | null>(null);
-  const [attachError, setAttachError] = useState<string | null>(null);
-  const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [myProposal, setMyProposal] = useState<DevisProposalPayload | null | undefined>(undefined);
   const [myOffer, setMyOffer] = useState<OfferDetail | null | undefined>(undefined);
   // Candidatures reçues — affiché au client propriétaire (pastille "Statut • N candidatures",
@@ -310,6 +315,11 @@ export default function MissionDetailPage() {
       setApplyError("Le tarif doit être un nombre entier.");
       return;
     }
+    // Prix fixe : le budget publié est un plafond (src/lib/fixed-budget.ts, revérifié serveur).
+    if (mission && !timeTerms && exceedsFixedBudget(mission, montant)) {
+      setApplyError(overBudgetMessage(mission.budget, mission.currency));
+      return;
+    }
     const delaiPropose = applyDelay.trim() ? Number(applyDelay) : undefined;
     if (applyDelay.trim() && (!delaiPropose || delaiPropose <= 0)) {
       setApplyError("Indiquez un délai valide (en jours).");
@@ -367,6 +377,7 @@ export default function MissionDetailPage() {
         mission_not_open: "Cette mission n'est plus ouverte aux candidatures.",
         kyc_not_verified: "Votre identité doit être vérifiée avant de candidater.",
         payment_mode_invalid: "Ce modèle de paiement n'est pas proposé — choisissez prix fixe ou par jalons.",
+        over_budget: data.message ?? "Le montant proposé dépasse le budget de la mission.",
       };
       // KYC non vérifié : la candidature est enregistrée en brouillon (serveur, et sur cet
       // appareil) — elle partira telle quelle une fois l'identité vérifiée.
@@ -457,13 +468,6 @@ export default function MissionDetailPage() {
   }, [missionId]);
 
   useEffect(() => {
-    fetchDedupe(`/api/missions/${missionId}/attachments`)
-      .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => setAttachments(d.items))
-      .catch(() => setAttachments([]));
-  }, [missionId]);
-
-  useEffect(() => {
     loadMyProposal();
   }, [loadMyProposal]);
 
@@ -478,29 +482,6 @@ export default function MissionDetailPage() {
       .then((d) => d && setProposals(d.items ?? []))
       .catch(() => {});
   }, [missionId, mission?.isOwner]);
-
-  async function handleAttachmentUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setAttachError(null);
-    setUploadingAttachment(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch(`/api/missions/${missionId}/attachments`, { method: "POST", body: formData });
-    setUploadingAttachment(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setAttachError(
-        data.error === "attachment_blocked_before_proposal_accepted"
-          ? "Impossible de joindre un fichier avant qu'une proposition ne soit acceptée (évite le travail-test gratuit)."
-          : "Échec de l'envoi du fichier."
-      );
-      return;
-    }
-    const listRes = await fetchDedupe(`/api/missions/${missionId}/attachments`);
-    if (listRes.ok) setAttachments((await listRes.json()).items);
-  }
 
   // Retour ici après connexion : la mission elle-même, avec l'intention de candidater conservée.
   const selfHref = `/missions/${missionId}${wantsToApply ? "?candidater=1" : ""}`;
@@ -583,7 +564,12 @@ export default function MissionDetailPage() {
   // MISSION_STATUS_STYLE (src/lib/mission-status.ts) — même source que /missions et le
   // dashboard client, plutôt qu'une 3e copie locale qui, comme les deux précédentes,
   // omettait "fonds_sous_sequestre" et "validee" (statuts posés par le webhook PSP).
-  const st = MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? MISSION_STATUS_STYLE.brouillon;
+  // « Terminé » dès le travail validé à 100 % (2026-11-28), comme le bandeau de la page livrable.
+  // Un litige ouvert n'est jamais masqué.
+  const st =
+    mission.workValidated && mission.status !== "mediation_ouverte"
+      ? COMPLETED_BADGE
+      : MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? MISSION_STATUS_STYLE.brouillon;
 
   // Interlocuteur de la bulle de messagerie (section H) — non ambigu ET engagé :
   //   - prestataire (!isOwner) → le client, mais UNIQUEMENT s'il a lui-même candidaté et que
@@ -609,26 +595,50 @@ export default function MissionDetailPage() {
       interlocutor = { id: candidate.provider.id, name, avatarPath: candidate.provider.avatarPath ?? null };
     }
   }
-  const canUploadAttachment = canAttachLivrable(mission.status as Parameters<typeof canAttachLivrable>[0]);
   // Une seule vraie donnée de montant à mettre en avant dans la barre mobile : le devis en
   // cours si mode QUOTE, sinon la candidature à prix fixe/taux, sinon le budget de la mission.
   const highlightAmount = myProposal?.devisData?.totalTTC ?? myProposal?.montant ?? mission.budget;
   // Le lien de retour ramène le prestataire vers SES candidatures (là où il vient
   // naturellement de cette page) plutôt que la liste générale des missions ; le client
   // (jamais candidat) garde "Retour aux missions" vers sa propre liste, inchangé.
-  const backHref = !isClient && !mission.isOwner ? candidaturesHrefForRole(role as Role) : missionsHref;
-  const backLabel = !isClient && !mission.isOwner ? "Retour aux candidatures" : "Retour aux missions";
+  // Mission définitivement clôturée (2026-11-29, src/lib/mission-archive.ts) : elle a quitté
+  // toutes les listes et ne vit plus que dans les Archives. Pour ses parties, la fiche devient
+  // une pièce d'archive : fil d'Ariane et retour vers les Archives, plus de pilotage.
+  const archived = isArchived(mission.status) && (mission.isOwner || !!mission.isContractProvider);
+  const archivesHref = archivesHrefForRole(role as Role);
+  const backHref = archived ? archivesHref : !isClient && !mission.isOwner ? candidaturesHrefForRole(role as Role) : missionsHref;
+  const backLabel = archived ? "Retour aux archives" : !isClient && !mission.isOwner ? "Retour aux candidatures" : "Retour aux missions";
 
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="fluid-doc [--fw:1200px] mx-auto px-4 lg:px-6 pb-[110px] lg:pb-10 pt-5 space-y-4">
-        {/* Bandeau d'évolution de la mission — synchronisé sur le statut réel (client +
-            prestataire), voir mission-tracker.tsx */}
-        <MissionTracker missionId={mission.id} />
+        {/* Bandeau d'évolution (MissionTracker) retiré de la fiche mission (2026-11-24). Son accès
+            à la médiation est repris en bas de la carte « Paiement protégé » (MissionAside). */}
+
+        {/* Prestataire partie au contrat : échéance en cours, ou annulation pour défaut et
+            relance proposée par le client (2026-11-27). */}
+        {mission.isContractProvider && !archived && <EngagementDeadlinePanel missionId={mission.id} isClient={false} isProvider />}
+
+        {archived && (
+          <div role="status" className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 text-[13px] text-[#3F3850] flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <span className="font-bold text-[#191224]">🗄 Mission clôturée et archivée.</span>{" "}
+              Le prestataire a été crédité : cette fiche et son contrat restent consultables en lecture seule.
+            </span>
+            <span className="flex flex-wrap items-center gap-3">
+              <Link href={`/missions/${mission.id}/reviews`} className="font-semibold text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
+                ⭐ Donner un avis
+              </Link>
+              <Link href={archivesHref} className="font-semibold text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
+                Voir les Archives →
+              </Link>
+            </span>
+          </div>
+        )}
 
         {/* Fil d'Ariane */}
         <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
-          <Link href={missionsHref} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Missions</Link>
+          <Link href={archived ? archivesHref : missionsHref} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>{archived ? "Archives" : "Missions"}</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">{mission.titre}</span>
         </div>
@@ -704,7 +714,7 @@ export default function MissionDetailPage() {
               </p>
             )}
             {/* Annonce : période de candidature et places (2026-11-10). */}
-            {!mission.parentMissionId && (mission.status === "publiee" || mission.status === "annonce_close") && (
+            {!mission.parentMissionId && (mission.status === "publiee" || isClosedAnnonceStatus(mission.status)) && (
               <AnnonceFacts mission={mission} />
             )}
 
@@ -765,6 +775,14 @@ export default function MissionDetailPage() {
                     {mission.client.kycStatus === "verifie" && <span className="inline-flex items-center gap-1 font-semibold text-[#047857]"><ShieldCheck className="w-3.5 h-3.5" aria-hidden />Identité vérifiée</span>}
                     {mission.client.createdAt && <span>{mission.client.kycStatus === "verifie" ? "• " : ""}Membre depuis {new Date(mission.client.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>}
                   </div>
+                  {!mission.isOwner && mission.clientStats?.paymentReliability && (
+                    <div
+                      className={`mt-0.5 text-[12px] ${mission.clientStats.paymentReliability === "honores" ? "text-[#047857]" : "text-[#92400E]"}`}
+                      title="Sur les 12 derniers mois : sélections annulées faute de contre-signature ou de financement par le client"
+                    >
+                      {PAYMENT_RELIABILITY_LABEL[mission.clientStats.paymentReliability]}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -792,6 +810,8 @@ export default function MissionDetailPage() {
             canSubmit={isOpenForApplications(mission)}
             onChanged={loadMyProposal}
             currency={mission.currency}
+            hideTracker
+            hideRevisions
           />
           </div>
         ))}
@@ -894,6 +914,7 @@ export default function MissionDetailPage() {
                   <input
                     type="number"
                     min={1}
+                    max={timeTermsOf(mission) ? undefined : fixedBudgetCap(mission) ?? undefined}
                     step={500}
                     value={applyAmount}
                     onChange={(e) => { setApplyAmount(e.target.value); setDraftSavedMsg(null); }}
@@ -904,6 +925,15 @@ export default function MissionDetailPage() {
                     }
                     className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                   />
+                  {!timeTermsOf(mission) && fixedBudgetCap(mission) !== null && (
+                    <p
+                      className={`text-[11px] mt-1 tabular-nums ${
+                        exceedsFixedBudget(mission, Number(applyAmount)) ? "text-[#B42318]" : "text-[#6B6478]"
+                      }`}
+                    >
+                      Prix fixe : {fixedBudgetCap(mission)!.toLocaleString("fr-FR")} {mission.currency} maximum (budget de la mission).
+                    </p>
+                  )}
                   {timeTermsOf(mission) && (
                     <p className="text-[11px] text-[#6B6478] mt-1 tabular-nums">
                       {Number(applyAmount) > 0
@@ -1014,48 +1044,14 @@ export default function MissionDetailPage() {
             isClient={false}
             onChanged={loadMyProposal}
             currency={mission.currency}
+            hideTracker
+            hideRevisions
           />
         )}
 
-        {/* Pièces jointes */}
-        <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-          <h3 className="text-[13px] font-semibold flex items-center gap-2">Pièces jointes</h3>
-
-          {attachError && <div className="mt-3 rounded-lg border border-[#FDE68A] bg-[#FFF6E3] p-2.5 text-[12px] text-[#92400E]">{attachError}</div>}
-
-          {attachments === null ? (
-            <p className="mt-3 text-[13px] text-[#6B6478]">Chargement...</p>
-          ) : attachments.length === 0 ? (
-            <div className="mt-4 flex gap-3 p-3 rounded-xl bg-[#F6F5FA] border border-dashed border-[#E7E2F0]">
-              <div className="w-9 h-9 rounded-lg bg-white border border-[#E7E2F0] flex items-center justify-center shrink-0 text-[#9A93A8]">📄</div>
-              <div className="text-[13px] font-medium text-[#4A4258]">Aucune pièce jointe pour l&apos;instant.</div>
-            </div>
-          ) : (
-            <ul className="mt-3 space-y-0 divide-y divide-[#EFEAF8]">
-              {attachments.map((a) => (
-                <li key={a.id} className="flex items-center justify-between py-2.5 gap-3">
-                  <a href={a.url} target="_blank" rel="noreferrer" className="text-[#4C1D95] text-[13px] font-semibold" style={{ textDecoration: "none" }}>
-                    {a.fileName ?? "Fichier"}
-                  </a>
-                  <span className="text-[#9A93A8] text-[11px] shrink-0">{a.uploaderEmail ?? "?"} · {new Date(a.createdAt).toLocaleDateString("fr-FR")}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {canUploadAttachment ? (
-            <div className="mt-4">
-              <label className="inline-flex h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium items-center cursor-pointer hover:bg-[#F6F5FA]">
-                {uploadingAttachment ? "Envoi..." : "+ Joindre un fichier"}
-                <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={handleAttachmentUpload} disabled={uploadingAttachment} style={{ display: "none" }} />
-              </label>
-            </div>
-          ) : (
-            <p className="mt-3 text-[12px] text-[#9A93A8] italic flex items-start gap-1.5">
-              ℹ️ L&apos;ajout de pièces jointes sera possible une fois une proposition acceptée (évite le travail-test gratuit).
-            </p>
-          )}
-        </div>
+        {/* Simplification (2026-11-24) : carte « Ma candidature » (round + étapes), « Historique
+            des révisions » et « Pièces jointes » retirés de la fiche mission. Les preuves de
+            travail passent par l'espace livrable (/missions/[id]/deliverable). */}
 
         {/* Compte du séquestre (2026-09-14) — vue PRESTATAIRE. Sur une mission engagée, le
             client est redirigé vers son espace de validation (voir plus haut) : cette page est
@@ -1074,16 +1070,6 @@ export default function MissionDetailPage() {
         {/* Actions (desktop) */}
         <div className="hidden lg:flex items-center flex-wrap gap-2 pt-2">
           <div className="flex items-center gap-2 flex-wrap">
-            {mission.status !== "brouillon" && mission.status !== "publiee" && (
-              <Link href={`/missions/${mission.id}/contract`} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
-                Voir le contrat
-              </Link>
-            )}
-            {DELIVERABLE_ACTIVE_STATUSES.has(mission.status) && !mission.isOwner && (
-              <Link href={`/missions/${mission.id}/deliverable`} className="inline-flex h-10 px-5 rounded-full bg-[#191224] text-white text-[13px] font-semibold items-center hover:bg-black" style={{ textDecoration: "none" }}>
-                Soumettre le livrable
-              </Link>
-            )}
             {ESCROW_ACTIVE_STATUSES.has(mission.status) && mission.isOwner && (
               <Link href={`/missions/${mission.id}/escrow`} className="inline-flex h-10 px-5 rounded-full bg-[#191224] text-white text-[13px] font-semibold items-center hover:bg-black" style={{ textDecoration: "none" }}>
                 Paiement sous séquestre
@@ -1103,29 +1089,30 @@ export default function MissionDetailPage() {
           </Link>
         </div>
 
-        {/* Accès au pilotage — bouton dédié en bas de page (distinct du lien "Voir le
-            contrat" de la barre d'actions ci-dessus, qui reste inchangé) : même destination,
-            /missions/[id]/contract, où se trouve l'étape "Pilotage" du stepper (Contrat →
-            Signature → Financement → Pilotage → Clôture, voir contract-stepper.ts) — le
-            client/prestataire y suit le séquestre, les jalons et le livrable de CETTE
-            mission. Même condition que "Voir le contrat" : rien à piloter avant qu'un
-            contrat existe (brouillon/publiée). Visible sur toutes tailles d'écran,
-            contrairement au reste de cette barre (desktop uniquement) ou à la barre fixe
-            mobile (qui ne porte que "Retour").             */}
-        {mission.status !== "brouillon" && mission.status !== "publiee" && (
-          <div className="pt-2">
-            <Link
-              href={`/missions/${mission.id}/contract`}
-              className="flex items-center justify-center gap-2 h-12 w-full rounded-xl bg-[#191224] text-white text-[13px] font-semibold hover:bg-black transition-colors"
-              style={{ textDecoration: "none" }}
-            >
-              Accéder au pilotage de la mission →
-            </Link>
-          </div>
-        )}
         </div>{/* fin colonne principale */}
 
-        <MissionAside mission={mission} isOwner={mission.isOwner} canApply={!mission.isOwner && !isClient && isOpenForApplications(mission)} />
+        <MissionAside
+          mission={mission}
+          isOwner={mission.isOwner}
+          canApply={!mission.isOwner && !isClient && isOpenForApplications(mission)}
+          // Boutons en bas de la carte « Paiement protégé » (2026-11-24) — visibles sur toutes
+          // tailles d'écran. « Voir le contrat » dès qu'un contrat peut exister ; « Accéder au
+          // pilotage » seulement une fois le contrat signé par les deux parties, directement vers
+          // la gestion de cette mission (/missions/[id]/deliverable).
+          contractHref={mission.status !== "brouillon" && mission.status !== "publiee" ? `/missions/${mission.id}/contract` : null}
+          pilotageHref={isContractFullySigned(mission.status) && !archived ? `/missions/${mission.id}/deliverable` : null}
+          // Médiation (reprise du bandeau retiré) : parties au contrat seulement, mêmes règles
+          // de statut que la route (src/lib/mediation-rules.ts).
+          mediation={
+            !(mission.isOwner || mission.isContractProvider)
+              ? null
+              : mission.status === "mediation_ouverte"
+                ? { href: `/missions/${mission.id}/mediation`, label: "Voir la médiation" }
+                : canOpenMediation(mission.status, mission.workValidated)
+                  ? { href: `/missions/${mission.id}/mediation`, label: "Signaler un désaccord — médiation" }
+                  : null
+          }
+        />
         </div>{/* fin grille */}
       </div>
 
@@ -1162,7 +1149,7 @@ export default function MissionDetailPage() {
 // prestataires le client recherche et combien il en a déjà retenus — et, pour le client, la
 // liste des prestataires retenus avec un lien vers leur engagement.
 function AnnonceFacts({ mission }: { mission: MissionDetail }) {
-  const deadline = mission.status === "annonce_close" ? "Candidatures closes" : applicationDeadlineLabel(mission.dateExpiration);
+  const deadline = isClosedAnnonceStatus(mission.status) ? "Candidatures closes" : applicationDeadlineLabel(mission.dateExpiration);
   const places = mission.placesRecherchees ?? 1;
   const retenus = mission.prestatairesRetenus ?? 0;
   const engagements = mission.engagements ?? [];
@@ -1207,6 +1194,11 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
           })}
         </ul>
       )}
+      {mission.isOwner && (mission.archivedEngagements ?? 0) > 0 && (
+        <Link href="/client/archives" className="inline-block text-[12px] font-semibold text-[#4C1D95] hover:underline">
+          {mission.archivedEngagements} mission{(mission.archivedEngagements ?? 0) > 1 ? "s" : ""} clôturée{(mission.archivedEngagements ?? 0) > 1 ? "s" : ""} — voir les Archives →
+        </Link>
+      )}
     </div>
   );
 }
@@ -1222,7 +1214,21 @@ function Condition({ label, value, title }: { label: string; value: string; titl
 
 // Colonne latérale de la maquette (2026-11-11). « Paiement protégé » ne promet que ce que la
 // plateforme fait réellement : séquestre avant démarrage, libération à la validation, médiation.
-function MissionAside({ mission, isOwner, canApply }: { mission: MissionDetail; isOwner: boolean; canApply: boolean }) {
+function MissionAside({
+  mission,
+  isOwner,
+  canApply,
+  contractHref,
+  pilotageHref,
+  mediation,
+}: {
+  mission: MissionDetail;
+  isOwner: boolean;
+  canApply: boolean;
+  contractHref: string | null;
+  pilotageHref: string | null;
+  mediation: { href: string; label: string } | null;
+}) {
   const deadline = mission.status === "publiee" && mission.dateExpiration ? new Date(mission.dateExpiration) : null;
   return (
     <aside className="space-y-4 lg:sticky lg:top-20">
@@ -1235,6 +1241,41 @@ function MissionAside({ mission, isOwner, canApply }: { mission: MissionDetail; 
           <li>✓ Médiation en cas de litige</li>
           <li>✓ Contrat signé par les deux parties</li>
         </ul>
+        {(pilotageHref || contractHref) && (
+          <div className="mt-4 space-y-2 border-t border-[#EFEAF8] pt-4">
+            {pilotageHref && (
+              <Link
+                href={pilotageHref}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#191224] text-[13px] font-semibold text-white hover:bg-black transition-colors"
+                style={{ textDecoration: "none" }}
+              >
+                Accéder au pilotage de la mission →
+              </Link>
+            )}
+            {contractHref && (
+              <Link
+                href={contractHref}
+                className={`flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors ${
+                  pilotageHref
+                    ? "border border-[#E7E2F0] bg-white text-[#191224] hover:border-[#4C1D95] hover:text-[#4C1D95]"
+                    : "bg-[#4C1D95] text-white hover:bg-[#3B1578]"
+                }`}
+                style={{ textDecoration: "none" }}
+              >
+                <FileText className="h-4 w-4" aria-hidden /> Voir le contrat
+              </Link>
+            )}
+          </div>
+        )}
+        {mediation && (
+          <Link
+            href={mediation.href}
+            className="mt-3 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#B42318] hover:underline"
+            style={{ textDecoration: "none" }}
+          >
+            <Scale className="h-3.5 w-3.5" aria-hidden /> {mediation.label}
+          </Link>
+        )}
       </div>
       {deadline && (
         <div className="rounded-3xl p-5 text-white bg-[#4C1D95]">

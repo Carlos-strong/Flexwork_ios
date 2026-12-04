@@ -1,5 +1,6 @@
 import type { DevisData } from "@/lib/devis";
 import { personFullName } from "@/lib/person-name";
+import type { Phase } from "@/lib/mission-phase";
 
 export type DevisRevisionPayload = {
   id: string;
@@ -41,12 +42,20 @@ export type DevisProposalPayload = {
   // Cartes « Candidatures reçues » (2026-11-11) — missions menées à terme et compétences
   // déclarées du candidat (GET /api/missions/[id]/proposals uniquement).
   missionsCompleted?: number;
+  /** Fiabilité d'engagement du prestataire sur 12 mois (src/lib/engagement-reliability.ts). */
+  engagementReliability?: "tenus" | "occasionnel" | "repetes" | null;
   skills?: string[];
   // Candidature RETENUE (2026-11-11) : son engagement et l'état de signature de son contrat —
   // renvoyés dans `retained` par GET /api/missions/[id]/proposals (client propriétaire).
   engagement?: {
     id: string;
     status: string;
+    /** Phase de suivi (src/lib/engagement-rows.ts displayPhase) — pilote l'action attendue. */
+    phase: Phase;
+    /** Qui doit agir pour le paiement (src/lib/payment-gate.ts). */
+    paymentAwaiting?: "site_manager" | "client" | null;
+    /** Échéance du versement de la retenue de garantie (ISO), le cas échéant. */
+    retentionDueAt?: string | null;
     contract: { clientSignedAt: string | null; providerSignedAt: string | null } | null;
   };
   revisions: DevisRevisionPayload[];

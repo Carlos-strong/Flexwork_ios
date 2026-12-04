@@ -17,14 +17,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import Link from "next/link";
-import { FileText, Search, MessageCircle } from "lucide-react";
+import { Archive, Eye, FileText, Search, MessageCircle } from "lucide-react";
+import { IconCell, TableFrame, TABLE_BTN, TABLE_BTN_PRIMARY, TBODY, THEAD_ROW, useListView, ViewToggle } from "@/components/dashboard/table-view";
 import { Avatar } from "@/components/avatar";
 import { PROPOSAL_BADGE_STYLE, proposalBadge, proposalBaseStatus, type ProposalBadge } from "@/lib/proposal-tracking";
 import { timeAgo } from "@/lib/time-ago";
 import { countryFlag } from "@/lib/country-flag";
 import { formatProposalAmount } from "@/lib/budget-format";
 import { personFullName } from "@/lib/person-name";
-import { ApplicationsTrackingCard } from "@/components/dashboard/ApplicationsTrackingCard";
 
 type Proposal = {
   id: string;
@@ -36,6 +36,8 @@ type Proposal = {
   // (non nul = le client attend la nouvelle version du devis/de la proposition).
   roundActuel?: number;
   revisionRequestedAt?: string | null;
+  /** Prestataire retenu sur une mission clôturée : le client peut l'archiver (2026-11-30). */
+  archivable?: boolean;
   provider?: {
     id: string;
     firstname: string | null;
@@ -51,6 +53,8 @@ type Proposal = {
     currency: string;
     budgetType: string | null;
     status: string;
+    /** Travail validé à 100 % (src/lib/mission-completion.ts) : badge « Terminé ». */
+    workValidated?: boolean;
   };
 };
 
@@ -75,6 +79,7 @@ type Card = {
   time: string;
   href: string;
   missionId: string;
+  archivable: boolean;
 };
 
 type Stats = { total: number; enNegociation: number; acceptees: number; refusees: number };
@@ -87,7 +92,32 @@ export default function PropositionsSection() {
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("Toutes");
-  const [view, setView] = useState<"grid" | "list">("grid");
+  // Tableau par défaut (2026-11-25), comme les candidatures de /missions/[id]/proposals.
+  const [view, setView] = useListView("fw:client-propositions-view");
+  const [archiving, setArchiving] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+
+  // Archivage manuel (2026-11-30) : le prestataire d'une mission clôturée quitte la liste au
+  // choix du client — la mission reste consultable dans les Archives.
+  async function archive(c: Card) {
+    if (archiving) return;
+    if (!window.confirm(`Archiver ${c.provider} pour la mission « ${c.titre} » ? Il quittera cette liste ; la mission reste consultable dans les Archives.`)) return;
+    setArchiving(c.id);
+    setArchiveError(null);
+    try {
+      const r = await fetch(`/api/dashboard/client-proposals/${c.id}/archive`, { method: "POST" });
+      if (!r.ok) {
+        const d = await r.json().catch(() => null);
+        setArchiveError(d?.message ?? "L'archivage a échoué. Réessaie dans un instant.");
+        return;
+      }
+      setProposals((prev) => (prev ?? []).filter((p) => p.id !== c.id));
+    } catch {
+      setArchiveError("L'archivage a échoué. Réessaie dans un instant.");
+    } finally {
+      setArchiving(null);
+    }
+  }
 
   useEffect(() => {
     fetchDedupe("/api/dashboard/client-proposals")
@@ -117,6 +147,7 @@ export default function PropositionsSection() {
           time: timeAgo(p.createdAt),
           href: `/missions/${p.mission.id}/proposals`,
           missionId: p.mission.id,
+          archivable: p.archivable === true,
         };
       }),
     [proposals]
@@ -171,10 +202,6 @@ export default function PropositionsSection() {
         </Link>
       </div>
 
-      {/* État et suivi des candidatures reçues — déplacé ici depuis le tableau de bord client
-          (2026-11-11). « Voir tout » descend vers la liste complète ci-dessous. */}
-      <ApplicationsTrackingCard viewer="client" seeAllHref="#propositions-liste" />
-
       {/* Recherche */}
       <div id="propositions-liste" className="scroll-mt-20 flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[13px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
         <Search className="w-4 h-4 text-gray-400 mr-2" />
@@ -213,13 +240,14 @@ export default function PropositionsSection() {
             );
           })}
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="bg-white rounded-full p-1 flex border border-gray-100 shadow-sm">
-            <button onClick={() => setView("grid")} title="Grille" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "grid" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>⊞</button>
-            <button onClick={() => setView("list")} title="Liste" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "list" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>☰</button>
-          </div>
+        <div className="self-start sm:self-auto">
+          <ViewToggle view={view} onChange={setView} label="Présentation des propositions" />
         </div>
       </div>
+
+      {archiveError && (
+        <div role="alert" className="rounded-[14px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">{archiveError}</div>
+      )}
 
       {/* Cartes */}
       {proposals === null ? (
@@ -234,13 +262,87 @@ export default function PropositionsSection() {
         </div>
       ) : (
         <>
-          <div className={view === "grid" ? "grid md:grid-cols-2 lg:grid-cols-3 gap-4" : "flex flex-col gap-3"}>
+          {view === "table" && filtered.length > 0 && (
+            <TableFrame minWidth={920}>
+              <thead>
+                <tr className={THEAD_ROW}>
+                  <th scope="col" className="text-left font-semibold py-3 px-4">Prestataire</th>
+                  <th scope="col" className="text-left font-semibold py-3 px-3">Mission</th>
+                  <th scope="col" className="text-left font-semibold py-3 px-3">Statut</th>
+                  <th scope="col" className="text-right font-semibold py-3 px-3">Montant</th>
+                  <th scope="col" className="text-right font-semibold py-3 px-3">Reçue</th>
+                  <th scope="col" className="text-center font-semibold py-3 px-3">Profil</th>
+                  <th scope="col" className="text-center font-semibold py-3 px-3">Messages</th>
+                  <th scope="col" className="text-right font-semibold py-3 px-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody className={TBODY}>
+                {filtered.map((c) => (
+                  <tr key={c.id} className="align-middle">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar
+                          src={c.providerAvatarPath ? `/api/users/${c.providerId}/avatar` : null}
+                          initials={c.provider.charAt(0)}
+                          size={36}
+                          gradient="from-[#8B5CF6] to-[#6D28D9]"
+                        />
+                        <span className="font-bold text-[#191224] truncate max-w-[180px]">
+                          {c.provider} <span aria-hidden>{c.flag}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold text-[#191224] line-clamp-2 max-w-[240px]">{c.titre}</div>
+                      <div className="mt-0.5 text-[12px] text-[#6B6478] flex items-center gap-1.5">
+                        <span className="truncate max-w-[150px]">{c.category}</span>
+                        <span className="font-mono text-[10.5px] text-[#9A93A8]">#{c.id.slice(-6).toUpperCase()}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold border whitespace-nowrap ${PROPOSAL_BADGE_STYLE[c.status]}`}>{c.status}</span>
+                      {c.round > 1 && <span className="block mt-1 text-[11.5px] text-[#6B6478]">Round {c.round}</span>}
+                    </td>
+                    <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">{c.budget}</td>
+                    <td className="py-3 px-3 text-right text-[12.5px] text-[#6B6478] whitespace-nowrap">{c.time}</td>
+                    <td className="py-3 px-3 text-center">
+                      {c.providerId ? (
+                        <IconCell href={`/profil/${c.providerId}?missionId=${c.missionId}`} label={`Voir le profil de ${c.provider}`} icon={Eye} />
+                      ) : (
+                        <span className="text-[#C9C2D6]">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-center">
+                      {/* Messagerie client unifiée (deep-link ?missionId=). */}
+                      <IconCell href={`/client/messages?missionId=${c.missionId}`} label={`Messages de la mission ${c.titre}`} icon={MessageCircle} />
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        <Link href={c.href} className={TABLE_BTN_PRIMARY} style={{ textDecoration: "none" }}>
+                          Voir
+                        </Link>
+                        {c.archivable && (
+                          <button type="button" onClick={() => archive(c)} disabled={archiving === c.id} className={TABLE_BTN} aria-label={`Archiver ${c.provider}`}>
+                            <Archive className="w-3.5 h-3.5" aria-hidden />
+                            {archiving === c.id ? "Archivage…" : "Archiver"}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableFrame>
+          )}
+
+          {view === "cards" && (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map((c) => (
               <div
                 key={c.id}
-                className={`group bg-white rounded-[20px] p-5 border border-gray-100 hover:shadow-lg hover:border-violet-100 transition-all ${view === "list" ? "flex flex-col sm:flex-row sm:items-center gap-4" : ""}`}
+                className="group bg-white rounded-[20px] p-5 border border-gray-100 hover:shadow-lg hover:border-violet-100 transition-all"
               >
-                <div className={view === "list" ? "flex-1 min-w-0" : ""}>
+                <div>
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${PROPOSAL_BADGE_STYLE[c.status]}`}>{c.status}</span>
@@ -269,7 +371,7 @@ export default function PropositionsSection() {
                     </div>
                   </div>
                 </div>
-                <div className={`flex gap-2 ${view === "list" ? "sm:w-[150px] shrink-0 mt-2 sm:mt-0" : "mt-4"}`}>
+                <div className="flex gap-2 mt-4">
                   <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                     Voir
                   </Link>
@@ -277,10 +379,23 @@ export default function PropositionsSection() {
                   <Link href={`/client/messages?missionId=${c.missionId}`} className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full px-3 py-2 flex items-center justify-center" style={{ textDecoration: "none" }}>
                     <MessageCircle className="w-4 h-4 text-zinc-500" />
                   </Link>
+                  {c.archivable && (
+                    <button
+                      type="button"
+                      onClick={() => archive(c)}
+                      disabled={archiving === c.id}
+                      aria-label={`Archiver ${c.provider}`}
+                      title="Archiver"
+                      className="bg-[#F6F5FA] hover:bg-gray-100 disabled:opacity-50 rounded-full px-3 py-2 flex items-center justify-center"
+                    >
+                      <Archive className="w-4 h-4 text-zinc-500" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
           </div>
+          )}
 
           {filtered.length === 0 && (
             <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">

@@ -18,9 +18,9 @@ import { POST as missionPost } from "@/app/api/missions/route";
 import { POST as devisPost } from "@/app/api/missions/[id]/devis/route";
 import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
 import { POST as requestRevisionPost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/request-revision/route";
-import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
 import { POST as certPost } from "@/app/api/signature/certificate/route";
 import { POST as signPost } from "@/app/api/signature/sign/route";
+import { POST as escrowHoldPost } from "@/app/api/missions/[id]/escrow/hold/route";
 import { POST as deliverablePost } from "@/app/api/missions/[id]/deliverable/route";
 import { POST as deliverableSubmitPost } from "@/app/api/missions/[id]/deliverable/submit/route";
 import { POST as appreciatePost } from "@/app/api/missions/[id]/deliverable/[attachmentId]/appreciate/route";
@@ -91,10 +91,11 @@ async function soumettreDevis(missionId: string, providerId: string, financingMo
 async function validerEtContracter(missionId: string, proposalId: string) {
   authAs(ids.client);
   const v = await expectOk(await devisValidatePost(postReq(), atProposal(missionId, proposalId)), "validation du devis");
-  // Le contrat se génère sur l'ENGAGEMENT du prestataire retenu (2026-11-10).
-  const engagementId = (await v.json()).engagementId as string;
-  const res = await expectOk(await contractPost(postReq(), at(engagementId)), "génération du contrat");
-  return prisma.prestationContract.findUniqueOrThrow({ where: { id: (await res.json()).id }, include: { jalons: { orderBy: { ordre: "asc" } } } });
+  // Le contrat est généré AUTOMATIQUEMENT à la validation (2026-11-25), sur l'ENGAGEMENT du
+  // prestataire retenu (2026-11-10).
+  const { engagementId, contractGenerated } = (await v.json()) as { engagementId: string; contractGenerated: boolean };
+  expect(contractGenerated).toBe(true);
+  return prisma.prestationContract.findUniqueOrThrow({ where: { missionId: engagementId }, include: { jalons: { orderBy: { ordre: "asc" } } } });
 }
 
 beforeAll(async () => {
@@ -236,13 +237,15 @@ describe("paiement de bout en bout", () => {
       const missionId = (await prisma.mission.findFirstOrThrow({ where: { parentMissionId: missionIds[0] } })).id;
       const contract = await prisma.prestationContract.findUniqueOrThrow({ where: { missionId } });
 
-      // Signatures : le prestataire d'abord (1/2), le client ensuite (2/2) — qui déclenche le
-      // séquestre automatique d'un contrat sans jalon.
+      // Signatures : le prestataire d'abord (1/2), le client ensuite (2/2), puis le client dépose
+      // les fonds depuis la page séquestre (la signature ne les engage plus, 2026-11-25).
       authAs(presta.fixe);
       const certP = (await (await expectOk(await certPost(postReq({ commonName: "CD Fixe", email: `cd-fixe-${RUN}@flexwork.test`, passphrase: PASSPHRASE })), "certificat", [201])).json()).data.id;
       await expectOk(await signPost(postReq({ contractId: contract.id, certificateId: certP, passphrase: PASSPHRASE })), "signature prestataire");
       authAs(ids.client);
       await expectOk(await signPost(postReq({ contractId: contract.id, certificateId: ids.clientCert, passphrase: PASSPHRASE })), "signature client");
+      expect(await prisma.pspEscrowOperation.count({ where: { contractId: contract.id } })).toBe(0);
+      await expectOk(await escrowHoldPost(postReq(), at(missionId)), "dépôt sous séquestre");
 
       const hold = await prisma.pspEscrowOperation.findFirstOrThrow({ where: { contractId: contract.id, instructionType: "hold" } });
       expect(hold.amount).toBe(TTC);

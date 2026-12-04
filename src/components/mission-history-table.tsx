@@ -11,9 +11,14 @@ import { PROFESSIONAL_TYPE_LABELS } from "@/lib/provider-options";
 // client valide/rejette) — seul CE bloc de présentation partagé, via `canSubmitProofs` (false
 // côté client, qui n'a jamais le bouton "Soumettre preuve").
 import { useState } from "react";
-import { Check, ExternalLink, Upload } from "lucide-react";
-import type { Checkpoint } from "@/components/progress-checkpoints";
+import Link from "next/link";
+import { ArrowRight, BadgeCheck, Check, ExternalLink, Hourglass, Images, PenLine, Upload } from "lucide-react";
+import { buildHistoryRows, type HistoryAttachment, type HistoryRow, type Rejection } from "@/lib/history-rows";
+
+export { buildHistoryRows };
+export type { HistoryAttachment, HistoryRow, Rejection };
 import { parseLatLng } from "@/lib/proof-format";
+import { PROOF_KIND_LABEL, ProofStatusBadge, ProofThumb, ProofViewer, proofKind } from "@/components/proofs/ProofViewer";
 
 // Même libellés que missions/[id]/page.tsx (PROFESSIONAL_TYPE_LABEL) — badge domaine de
 // l'en-tête carte.
@@ -35,408 +40,109 @@ function xofToEur(amountXof: number): number {
 // ici uniquement pour REGROUPER un lot en lecture seule (ReadOnlyProofCategories), jamais pour
 // en ajouter (l'ajout reste une action prestataire, hors de ce module).
 
-// Forme minimale exigée par ce module — les deux vues appelantes ont chacune leur propre type
-// `Attachment` local, les deux satisfont structurellement celui-ci sans conversion. Les champs
-// `appreciation*` (2026-09-05) portent l'avis du CLIENT sur cette preuve (null = en attente,
-// "validee"/"rejetee") — servis par GET .../deliverable et GET .../jalons/[jalonId]/
-// attachments, affichés par la vue prestataire dans l'aperçu "Voir" (ReadOnlyProofCategories)
-// pour savoir quelle preuve fournir en remplacement. `mimeType` (2026-09-08, aperçu
-// prestataire redessiné pour matcher la vue client) — sert uniquement le type MIME de la
-// balise <source> d'une vidéo, optionnel, les deux GET le renvoient déjà.
-export type HistoryAttachment = {
-  id: string;
-  category: string;
-  note: string | null;
-  fileName: string | null;
-  createdAt: string;
-  url: string | null;
-  mimeType?: string | null;
-  /** Taille réelle du fichier stocké (octets) — servie par les deux GET, affichée par les
-   *  modales de soumission/appréciation. null pour les preuves texte-seules. */
-  size?: number | null;
-  appreciation?: string | null;
-  rejectionReason?: string | null;
-  rejectionMotif?: string | null;
-  requestNewProof?: boolean;
-};
-
-
-// Historique des rejets (GET .../rejections, voir ProgressRejection) — pendant de Checkpoint
-// pour la trace des soumissions REJETÉES, plutôt que seulement le dernier motif encore affiché
-// sur le jalon (rejectionReason, écrasé à chaque nouveau rejet).
-export type Rejection = { id: string; jalonId: string | null; reason: string; rejectedByName: string; createdAt: string };
-
-// Icône + libellé singulier par catégorie — même palette que la carte preuve CLIENT
-// (ProofCard, ValidationClientView.tsx) : une carte par preuve, plus de regroupement par
-// catégorie (2026-09-08, aperçu prestataire redessiné pour matcher la vue client — voir
-// Flexwork-Modal-Appreciation-Preuves.html). `PROOF_CATEGORIES` ci-dessus reste la référence
-// "libellés du formulaire de soumission" (pluriel + emoji préfixé), distincte de celle-ci.
-const READONLY_CATEGORY: Record<string, { icon: string; label: string }> = {
-  photo: { icon: "📷", label: "Photo" },
-  video: { icon: "🎥", label: "Vidéo" },
-  document: { icon: "📄", label: "Document" },
-  geolocation: { icon: "📍", label: "Géolocalisation" },
-  other: { icon: "➕", label: "Preuve texte" },
-};
-
 // Aperçu LECTURE SEULE d'un lot de preuves historique — ouvert par le bouton "Voir" du dropdown
 // "Historique" (vue prestataire, missions/[id]/deliverable). Une CARTE par preuve, même forme
 // que ProofCard côté client (icône catégorie, aperçu réel par type, badge de statut, motif de
 // rejet) — SANS aucune action Valider/Rejeter (l'appréciation reste une décision du client) ni
 // aucun contrôle d'ajout : un lot déjà écoulé (borné par une validation/un rejet, ou remplacé
 // par un lot plus récent) ne peut plus être modifié depuis ici.
-export function ReadOnlyProofCategories({ attachments }: { attachments: HistoryAttachment[] }) {
+// Galerie (2026-11-24) : une tuile par preuve (miniature réelle, statut, motif de rejet), ouverte
+// dans la visionneuse plein écran (src/components/proofs/ProofViewer.tsx).
+export function ReadOnlyProofCategories({
+  attachments,
+  showStatus = true,
+  compact = false,
+}: {
+  attachments: HistoryAttachment[];
+  /** Vignettes plus petites et plus nombreuses par ligne (2026-11-25) — vue « Voir ». */
+  compact?: boolean;
+  /** false (2026-11-25) : pas de bilan ni de badge d'appréciation — pour les preuves de
+   *  CONSTAT du client, qui ne sont jamais appréciées. */
+  showStatus?: boolean;
+}) {
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const sorted = [...attachments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   if (sorted.length === 0) {
     return <p className="text-[12px] text-[#9A93A8] text-center py-3">Aucune preuve dans ce lot.</p>;
   }
+  const counts = {
+    validee: sorted.filter((a) => a.appreciation === "validee").length,
+    rejetee: sorted.filter((a) => a.appreciation === "rejetee").length,
+    attente: sorted.filter((a) => !a.appreciation).length,
+  };
   return (
-    <div className="space-y-2.5">
-      {sorted.map((a, i) => {
-        const cat = READONLY_CATEGORY[a.category] ?? { icon: "📎", label: a.category };
-        const coords = a.category === "geolocation" ? parseLatLng(a.note) : null;
-        const isPdf =
-          !!a.url &&
-          (a.mimeType === "application/pdf" ||
-            /\.pdf(?:$|[?#])/i.test(a.fileName ?? "") ||
-            /\.pdf(?:$|[?#])/i.test((a.url ?? "").split("?")[0].split("/").pop() ?? ""));
-        const when = new Date(a.createdAt).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-        return (
-          <div key={a.id} className="rounded-xl border border-[#E7E2F0] bg-white overflow-hidden">
-            <div className="px-3 py-2 border-b border-[#EFEAF8] flex items-center justify-between gap-2 flex-wrap bg-[#F6F5FA]">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-6 h-6 rounded-full bg-[#E7E2F0] text-[#4A4258] text-[11px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
-                <span className="w-7 h-7 rounded-lg bg-white border border-[#E7E2F0] flex items-center justify-center text-[13px] shrink-0" aria-hidden>{cat.icon}</span>
-                <span className="text-[12px] font-semibold text-[#191224]">{cat.label}</span>
-                {a.fileName && <span className="text-[11px] text-[#6B6478] truncate min-w-0">— {a.fileName}</span>}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-[10.5px] text-[#9A93A8]">{when}</span>
-                {a.appreciation === "validee" && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857] border border-[#BBF7D0] text-[10.5px] font-semibold whitespace-nowrap">✓ Validée</span>
-                )}
-                {a.appreciation === "rejetee" && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#991B1B] border border-[#FECACA] text-[10.5px] font-semibold whitespace-nowrap">✗ Rejetée</span>
-                )}
-                {!a.appreciation && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#EFEAF8] text-[#4A4258] border border-[#E7E2F0] text-[10.5px] font-medium whitespace-nowrap">En attente</span>
-                )}
-              </div>
-            </div>
-            <div className="p-2.5">
-              {a.category === "photo" && a.url ? (
-                // Fichier privé signé, servi par une route API, pas un asset optimisable par next/image.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={a.url} alt={a.fileName ?? "Photo fournie"} className="w-full max-h-80 object-contain rounded-lg bg-[#F6F5FA] border border-[#E7E2F0]" />
-              ) : a.category === "video" && a.url ? (
-                <video controls className="w-full max-h-80 rounded-lg border border-[#E7E2F0] bg-black">
-                  <source src={a.url} type={a.mimeType ?? undefined} />
-                </video>
-              ) : a.category === "geolocation" && coords ? (
-                <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] flex-wrap">
-                  <span className="text-[12.5px] text-[#191224] font-mono">{coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}</span>
-                  <a href={`https://www.google.com/maps?q=${coords.lat},${coords.lng}`} target="_blank" rel="noreferrer" className="text-[11.5px] text-[#1D4ED8] font-medium shrink-0">
-                    Voir sur Google Maps ↗
-                  </a>
-                </div>
-              ) : isPdf || a.url ? (
-                <a href={a.url as string} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] text-[#1D4ED8] text-[12.5px] hover:bg-[#EFEAF8]">
-                  📄 <span className="truncate">{a.fileName ?? "Ouvrir le document"}</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                </a>
-              ) : (
-                <p className="px-3 py-2.5 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] text-[12.5px] text-[#191224] leading-relaxed whitespace-pre-wrap">
-                  {a.note || "(preuve sans contenu lisible)"}
-                </p>
-              )}
-            </div>
-            {/* Avis du client sur cette preuve (2026-09-05) : rejetée → raison + motif + éventuelle
-                demande de nouvelle preuve, pour que le prestataire sache exactement quoi corriger. */}
-            {a.appreciation === "rejetee" && (
-              <div className="mx-2.5 mb-2.5 rounded-md bg-[#FEECEB] border border-[#FECACA] px-2.5 py-2 text-[11px] text-[#991B1B]">
-                <span className="font-semibold">{a.rejectionReason ?? "Preuve non conforme"}</span>
-                {a.rejectionMotif && <span className="block mt-0.5 leading-relaxed">{a.rejectionMotif}</span>}
-                {a.requestNewProof && <span className="block mt-0.5 italic">Une nouvelle preuve a été demandée.</span>}
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div>
+      {/* Bilan du lot */}
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+        {showStatus && counts.validee > 0 && <span className="rounded-full bg-[#E7F7EF] px-2.5 py-1 font-semibold text-[#047857]">{counts.validee} validée{counts.validee > 1 ? "s" : ""}</span>}
+        {showStatus && counts.rejetee > 0 && <span className="rounded-full bg-[#FEECEB] px-2.5 py-1 font-semibold text-[#991B1B]">{counts.rejetee} rejetée{counts.rejetee > 1 ? "s" : ""}</span>}
+        {showStatus && counts.attente > 0 && <span className="rounded-full bg-[#EFEAF8] px-2.5 py-1 font-semibold text-[#4A4258]">{counts.attente} en attente</span>}
+        {!compact && <span className="ml-auto text-[#9A93A8]">Cliquez sur une preuve pour l&apos;ouvrir</span>}
+      </div>
+
+      {/* Galerie : une tuile par preuve, ouverte dans la visionneuse */}
+      <ul className={compact ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5" : "grid grid-cols-2 sm:grid-cols-3 gap-3"}>
+        {sorted.map((a, i) => {
+          const kind = proofKind(a);
+          const coords = kind === "geolocation" ? parseLatLng(a.note) : null;
+          const when = new Date(a.createdAt).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+          const caption =
+            kind === "text"
+              ? a.note || "(preuve sans contenu lisible)"
+              : kind === "geolocation" && coords
+                ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`
+                : a.fileName ?? PROOF_KIND_LABEL[kind];
+          return (
+            <li key={a.id} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setViewerIndex(i)}
+                aria-label={`Ouvrir la preuve ${i + 1} : ${PROOF_KIND_LABEL[kind]}${a.fileName ? `, ${a.fileName}` : ""}`}
+                className={`group flex w-full flex-col overflow-hidden rounded-xl border bg-white text-left transition hover:shadow-[0_6px_18px_rgba(25,18,36,0.10)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 ${
+                  a.appreciation === "rejetee" ? "border-[#FECACA]" : "border-[#E7E2F0] hover:border-[#4C1D95]/40"
+                }`}
+              >
+                <span className={`relative block w-full overflow-hidden bg-[#F6F5FA] ${compact ? "aspect-square" : "aspect-[4/3]"}`}>
+                  {kind === "text" ? (
+                    <span className="block h-full w-full bg-[#FFFBF0] p-3 text-[11.5px] leading-snug text-[#4A4258] line-clamp-6 whitespace-pre-wrap">{caption}</span>
+                  ) : (
+                    <ProofThumb a={a} />
+                  )}
+                  <span className="absolute left-2 top-2 grid h-6 min-w-6 place-items-center rounded-full bg-white/90 px-1.5 text-[11px] font-bold text-[#191224] shadow-sm tabular-nums">
+                    {i + 1}
+                  </span>
+                  {showStatus && (
+                    <span className="absolute right-2 top-2">
+                      <ProofStatusBadge appreciation={a.appreciation} />
+                    </span>
+                  )}
+                  <span className="absolute inset-0 bg-[#191224]/0 transition group-hover:bg-[#191224]/10" aria-hidden />
+                </span>
+                <span className={`block ${compact ? "px-2 py-1.5" : "px-2.5 py-2"}`}>
+                  <span className={`block font-semibold text-[#191224] ${compact ? "text-[11px]" : "text-[12px]"}`}>{PROOF_KIND_LABEL[kind]}</span>
+                  {!compact && <span className="block truncate text-[11px] text-[#6B6478]">{kind === "text" ? when : `${caption} · ${when}`}</span>}
+                  {a.appreciation === "rejetee" && (
+                    <span className="mt-1 block truncate text-[11px] font-semibold text-[#B42318]">{a.rejectionReason ?? "Preuve non conforme"}</span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {viewerIndex !== null && (
+        <ProofViewer attachments={sorted} index={viewerIndex} onIndexChange={setViewerIndex} onClose={() => setViewerIndex(null)} />
+      )}
     </div>
   );
 }
 
-// Ligne du sous-tableau "Historique" — chaque LOT de preuves soumis (regroupé par soumission
-// partielle, voir buildHistoryRows), chaque point d'étape confirmé par le client, ET chaque
-// rejet forment une VERSION ("01-V1", "01-V1-val" ou "01-V1-rej", "01-V2"...) — l'événement qui
-// clôt une soumission reprend son numéro, suffixé "-val" (validée) ou "-rej" (rejetée), pour
-// que les deux se lisent comme une paire. La colonne `percentPartial` porte le taux de
-// progression VALIDÉ PAR LE CLIENT attribuable à CETTE version (l'incrément qu'elle ajoute au
-// cumul : 01-V1 validé 0→50 % → 50 %, 01-V2 validé 50→65 % → 15 %) — jamais le cumul complet,
-// qui reste porté par la barre de progression de l'en-tête (AmountProgressBar) et le bandeau
-// récapitulatif en pied. Un lot REJETÉ ou encore "Envoyée" (rien de validé) porte 0 —
-// `firmBase` conserve, lui, le cumul consolidé au DÉBUT du lot pour la barre bicolore. Chaque
-// lot reste sa propre ligne, distincte du lot corrigé qui la remplace. `kind` permet à chaque
-// vue de filtrer QUEL sous-ensemble de versions
-// afficher (signalé 2026-09-05) : la page prestataire ne liste que les SOUMISSIONS
-// (kind === "preuve", "01-V1"...) pour ne justifier que ses propres versions, la vue client ne
-// liste que ses propres VALIDATIONS (kind === "validation", "01-V1-val"...) — voir les appelants
-// respectifs (deliverable/page.tsx et ValidationClientView.tsx).
-export type HistoryRow = {
-  id: string;
-  version: string;
-  kind: "preuve" | "validation" | "rejet";
-  createdAt: string;
-  by: string;
-  proofsLabel: string;
-  /** Taux de progression VALIDÉ PAR LE CLIENT attribuable à cette version, affiché dans la
-   *  colonne "% partielle" : l'INCRÉMENT que la ligne ajoute au cumul validé (01-V1 validé
-   *  0→50 % → 50 %, 01-V2 validé 50→65 % → 15 %). Ligne "rejet"/"Envoyée" ou re-validation
-   *  sans progrès → 0. La somme des `percentPartial` des lignes = le cumul porté par la barre
-   *  de l'en-tête (AmountProgressBar, via `totalPercent`/firmBase) — pas de doublon ici. */
-  percentPartial: number;
-  /** Niveau cumulé consolidé au DÉBUT du lot de soumission (lignes "preuve" uniquement, 0
-   *  sinon) — alimente la barre bicolore (firmAndPartialPercent) : "ferme" = cumul AVANT le
-   *  lot courant. */
-  firmBase: number;
-  /** Montant (XOF) correspondant à `percentPartial` — conservé pour cohérence, non affiché. */
-  montantPartial: number;
-  batchAttachments: HistoryAttachment[];
-  /** Lignes "preuve" uniquement — statut du badge : "envoyee" (lot courant, rien décidé
-   *  dessus), "validee" (client a confirmé un point d'étape à ou après ce lot) ou "rejetee"
-   *  (client a rejeté CE lot précis — y compris s'il avait déjà été clôturé "validee" par un
-   *  point d'étape puis rejeté SANS nouvelle soumission entre les deux : le rejet vise la
-   *  dernière soumission, voir buildHistoryRows). Sans effet sur les lignes "validation"/
-   *  "rejet" elles-mêmes, dont le badge est fixe (Confirmé / Rejeté). */
-  outcome: "envoyee" | "validee" | "rejetee";
-  /** Ligne "rejet" uniquement — motif saisi par le client. */
-  reason: string | null;
-};
 
-// ── Règle de synchronisation prestataire/client (définitive, 2026-09-07) ───────────────────
-// Les DEUX tableaux (Soumission côté prestataire /deliverable, Validation côté client
-// /missions/[id]) affichent désormais les MÊMES lignes — un même lot de preuves ("01-V1"…,
-// kind "preuve" de buildHistoryRows) — avec un Type fixe par vue ("Soumission"/"Validation")
-// et un Statut dérivé de l'état RÉEL du jalon/de la mission (`currentStatus`, uniquement
-// pertinent pour la ligne COURANTE — les lots déjà clos gardent un statut figé par leur
-// `outcome`) :
-//
-//   Action du prestataire/client        Soumission (prestataire)   Validation (client)
-//   Commence une soumission             En cours                   En attente
-//   Soumet les preuves                  Envoyé                     En attente
-//   Client ouvre la validation          Envoyé                     En cours
-//   Client valide (libération transmise) Validé                    Confirmé
-//   Client valide (PSP a confirmé)      Terminé                    Confirmé
-//   Client rejette                      Révision                   Rejeté
-//   Prestataire corrige et resoumet     En cours (nouvelle version) En attente (nouvelle version)
-//
-// `currentStatus` est un état normalisé commun jalon/mission (voir normalizeSubmissionStatus)
-// — "draft" (pas encore soumis ce tour, ou tour rejeté en attente de resoumission),
-// "submitted" (livrable_soumis), "validated" (jalon `valide` — RELEASE transmis, ou point
-// d'étape partiel confirmé sans validation finale) ou "released" (jalon `libere`/mission
-// `cloturee` — PSP a confirmé le paiement). `reviewOpenedAt` (Jalon/Mission, posé par
-// POST .../review-open) distingue "En attente" de "En cours" côté client tant que le statut
-// reste "submitted" — seul état où cette nuance existe (voir POST .../submit qui le remet à
-// null à chaque nouveau tour).
-export type SubmissionStatus = "draft" | "submitted" | "validated" | "released";
+// Statut d'une version (règle de synchronisation prestataire/client) : src/lib/history-row-status.ts.
+export { getRowTypeStatus, normalizeJalonSubmissionStatus, normalizeMissionSubmissionStatus, type SubmissionStatus } from "@/lib/history-row-status";
+import { getRowTypeStatus, OPEN_BADGE, type SubmissionStatus } from "@/lib/history-row-status";
 
-export function normalizeJalonSubmissionStatus(status: string): SubmissionStatus {
-  if (status === "livrable_soumis") return "submitted";
-  if (status === "valide") return "validated";
-  if (status === "libere") return "released";
-  return "draft"; // en_attente | fonds_sous_sequestre | rejete
-}
-
-export function normalizeMissionSubmissionStatus(status: string): SubmissionStatus {
-  if (status === "livrable_soumis") return "submitted";
-  if (status === "validee") return "validated"; // rarement atteint (RELEASE confirmé directement en `cloturee`)
-  if (status === "cloturee") return "released";
-  return "draft"; // brouillon | publiee | ... | fonds_sous_sequestre | en_cours
-}
-
-const OPEN_BADGE = "bg-[#ede9fe] text-[#6d28d9]";
-const SENT_BADGE = "bg-[#DBEAFE] text-[#1D4ED8] border border-[#BFDBFE]";
-const SUCCESS_BADGE = "bg-[#E7F7EF] text-[#047857] border border-[#BBF7D0]";
-const DANGER_BADGE = "bg-[#FEECEB] text-[#B42318] border border-[#FECACA]";
-
-/** Type + Statut + couleur d'une ligne "preuve", pour UNE vue (prestataire/client) — seule
- *  source de vérité pour les deux tableaux (voir la règle de synchronisation ci-dessus). Les
- *  lignes "validation"/"rejet" (kind) ne sont plus affichées séparément : leur seul rôle
- *  restant est de faire évoluer `outcome`/`firmBase` du lot "preuve" qu'elles closent (voir
- *  buildHistoryRows) — chaque tableau ne montre que les tours de SOUMISSION, correspondance
- *  ligne à ligne entre les deux vues. */
-export function getRowTypeStatus(
-  row: HistoryRow,
-  isLast: boolean,
-  view: "prestataire" | "client",
-  currentStatus: SubmissionStatus,
-  reviewOpenedAt: string | null
-): { typeLabel: string; statutLabel: string; badgeClass: string } {
-  const typeLabel = view === "prestataire" ? "Soumission" : "Validation";
-
-  // Lot déjà clos (rejeté, ou validé par un tour ultérieur qui a suivi) : statut figé, peu
-  // importe l'état courant du jalon/de la mission — seule la ligne COURANTE (isLast) reflète
-  // `currentStatus`.
-  if (row.outcome === "rejetee") {
-    return view === "prestataire"
-      ? { typeLabel, statutLabel: "Révision", badgeClass: DANGER_BADGE }
-      : { typeLabel, statutLabel: "Rejeté", badgeClass: DANGER_BADGE };
-  }
-  if (!isLast || row.outcome === "validee") {
-    // Validé (transitoire, libération en cours) devient Terminé une fois le PSP confirmé —
-    // uniquement pertinent pour la ligne courante, un lot déjà remplacé par un tour suivant
-    // reste simplement "Validé" dans son propre historique.
-    const released = isLast && currentStatus === "released";
-    return view === "prestataire"
-      ? { typeLabel, statutLabel: released ? "Terminé" : "Validé", badgeClass: SUCCESS_BADGE }
-      : { typeLabel, statutLabel: "Confirmé", badgeClass: SUCCESS_BADGE };
-  }
-
-  // Ligne courante, rien encore décidé sur ce lot ("envoyee") : dépend de l'état réel.
-  if (currentStatus === "submitted") {
-    return view === "prestataire"
-      ? { typeLabel, statutLabel: "Envoyé", badgeClass: SENT_BADGE }
-      : { typeLabel, statutLabel: reviewOpenedAt ? "En cours" : "En attente", badgeClass: OPEN_BADGE };
-  }
-  // "draft" (pas encore soumis ce tour) — ou repli défensif si `currentStatus` contredit
-  // `outcome` (ne devrait pas arriver).
-  return view === "prestataire"
-    ? { typeLabel, statutLabel: "En cours", badgeClass: OPEN_BADGE }
-    : { typeLabel, statutLabel: "En attente", badgeClass: OPEN_BADGE };
-}
-
-export function buildHistoryRows(
-  attachments: HistoryAttachment[],
-  checkpoints: Checkpoint[],
-  rejections: Rejection[],
-  montant: number,
-  jalonOrdre: number
-): HistoryRow[] {
-  // Régule la file d'attachments par LOT (soumission partielle) — un lot est "clos" par le
-  // PROCHAIN événement (validation OU rejet) qui le suit chronologiquement ; ce qui reste après
-  // le dernier événement forme automatiquement le lot courant, encore "Envoyée", tant que la
-  // mission n'est pas à 100%. Le préfixe "01" reprend l'indice du jalon/mission affiché en tête
-  // de carte (#01).
-  const versionPrefix = String(jalonOrdre).padStart(2, "0");
-  const sortedAttachments = [...attachments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-  type Event = { kind: "validation" | "rejet"; createdAt: string; by: string; percent?: number; reason?: string };
-  const events: Event[] = [
-    ...checkpoints.map((c): Event => ({ kind: "validation", createdAt: c.createdAt, by: c.validatedByName, percent: c.progress })),
-    ...rejections.map((r): Event => ({ kind: "rejet", createdAt: r.createdAt, by: r.rejectedByName, reason: r.reason })),
-  ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-
-  const rows: HistoryRow[] = [];
-  let cursor = 0;
-  // Cumul courant (0-100) — le palier le plus récent CONFIRMÉ par le client. C'est aussi le
-  // niveau de départ (`firmBase`) du lot de soumission en cours tant qu'aucune décision ne
-  // l'a clos.
-  let cumulative = 0;
-  let submissionCounter = 0;
-
-  // Pousse le lot courant (attachments entre le dernier événement et `boundaryTime`) comme une
-  // ligne "preuve". `postLevel` = palier que la décision de clôture ATTEINT (pour une
-  // validation) — l'incrément affiché en "% partielle" en dérive (postLevel − `cumulative`).
-  // Le `firmBase` de la ligne = `cumulative` au moment de l'appel (donc AVANT la décision qui
-  // clôt le lot). Renvoie false si aucun attachment n'a formé de lot (aucune nouvelle
-  // soumission) — permet à l'appelant de détecter les re-confirmations sans progression.
-  function flushBatch(boundaryTime: string | null, outcome: "validee" | "rejetee" | "envoyee", postLevel: number): boolean {
-    const batch: HistoryAttachment[] = [];
-    while (
-      cursor < sortedAttachments.length &&
-      (boundaryTime === null || new Date(sortedAttachments[cursor].createdAt).getTime() <= new Date(boundaryTime).getTime())
-    ) {
-      batch.push(sortedAttachments[cursor]);
-      cursor++;
-    }
-    if (batch.length === 0) return false;
-    submissionCounter += 1;
-    const last = batch[batch.length - 1];
-    // Incrément validé par le client attribuable à CE lot : la validation qui le clôt fait
-    // passer le cumul de `firmBase` (== cumulative ici, non encore avancé) à `postLevel`.
-    // Un lot rejeté ou encore "Envoyée" n'ajoute rien (0).
-    const partial = outcome === "validee" ? Math.max(0, postLevel - cumulative) : 0;
-    rows.push({
-      id: `v${submissionCounter}`,
-      version: `${versionPrefix}-V${submissionCounter}`,
-      kind: "preuve",
-      createdAt: last.createdAt,
-      by: "Vous",
-      proofsLabel: `${batch.length} preuve${batch.length > 1 ? "s" : ""}`,
-      percentPartial: partial,
-      montantPartial: Math.round((partial / 100) * montant),
-      firmBase: cumulative,
-      batchAttachments: batch,
-      outcome,
-      reason: null,
-    });
-    return true;
-  }
-
-  for (const e of events) {
-    if (e.kind === "validation") {
-      const before = cumulative;
-      const hasNewBatch = flushBatch(e.createdAt, "validee", e.percent ?? before);
-      cumulative = e.percent ?? before;
-      // Pure re-confirmation (même palier, aucune nouvelle soumission entre-temps) : pas de
-      // ligne "validation" — elle dupliquerait la version ("01-V1-val" en double) sans rien
-      // apprendre de neuf. Les confirmations de palier DIFFÉRENT restent affichées.
-      if (e.percent !== before || hasNewBatch) {
-        // Incrément validé par CETTE confirmation (palier atteint − palier précédent).
-        const increment = Math.max(0, cumulative - before);
-        rows.push({
-          id: `v${submissionCounter || 1}-val:${e.createdAt}`,
-          version: `${versionPrefix}-V${submissionCounter || 1}-val`,
-          kind: "validation",
-          createdAt: e.createdAt,
-          by: e.by,
-          proofsLabel: "—",
-          percentPartial: increment,
-          montantPartial: Math.round((increment / 100) * montant),
-          firmBase: 0,
-          batchAttachments: [],
-          outcome: "validee",
-          reason: null,
-        });
-      }
-    } else {
-      // Rejet du lot courant. S'il clôt une NOUVELLE soumission (attachments soumis après le
-      // dernier événement), ce lot passe "rejetee" et la ligne "preuve" le montre. Sinon le
-      // rejet intervient SANS nouvelle soumission : le lot courant avait déjà été clôturé par
-      // un point d'étape (le statut reste livrable_soumis) — le rejet vise pourtant bien CETTE
-      // dernière soumission, celle qui a mis le jalon/mission en attente de validation. On
-      // rebascule donc sa ligne "preuve" en "rejetee" (seule l'issue VISIBLE du lot change ;
-      // le % de point d'étape reste acquis dans la barre/observed — un rejet ne défait pas une
-      // validation antérieure). Signalé 2026-09-05 : après rejet, la ligne du lot affichait
-      // encore "Validé" au lieu de "Rejeté" quand aucun nouveau lot n'était à clôturer.
-      const closedNewBatch = flushBatch(e.createdAt, "rejetee", cumulative);
-      if (!closedNewBatch) {
-        const lastProofIdx = rows.map((r) => r.kind).lastIndexOf("preuve");
-        const lastProof = lastProofIdx >= 0 ? rows[lastProofIdx] : null;
-        if (lastProof && lastProof.outcome !== "rejetee") {
-          rows[lastProofIdx] = { ...lastProof, outcome: "rejetee", percentPartial: 0 };
-        }
-      }
-      // Un rejet ne change JAMAIS le cumul — `cumulative` reste tel quel, incrément validé 0.
-      rows.push({
-        id: `v${submissionCounter || 1}-rej:${e.createdAt}`,
-        version: `${versionPrefix}-V${submissionCounter || 1}-rej`,
-        kind: "rejet",
-        createdAt: e.createdAt,
-        by: e.by,
-        proofsLabel: "—",
-        percentPartial: 0,
-        montantPartial: 0,
-        firmBase: 0,
-        batchAttachments: [],
-        outcome: "rejetee",
-        reason: e.reason ?? null,
-      });
-    }
-  }
-  flushBatch(null, "envoyee", cumulative); // lot courant, pas encore décidé
-
-  return rows;
-}
 
 /** Séparé du cumul confirmé (checkpoints) pour la barre bicolore de l'en-tête de carte :
  *  "ferme" = état cumulé juste avant le lot de preuves COURANT (la dernière ligne "preuve" de
@@ -474,6 +180,36 @@ export function firmAndPartialPercent(historyRows: HistoryRow[], totalPercent: n
 // (toujours false côté client, qui ne soumet jamais de preuve), `submitLabel`/`onSubmit` sont
 // fournis par l'appelant. Sans historique du tout (toute première soumission), l'état vide
 // propose directement ce bouton plutôt que de renvoyer ailleurs.
+// Bouton de la colonne « Détails » : ouvre la fiche mission, rechargée à l'arrivée, avec le
+// bandeau d'évolution (suivi et pilotage) à jour.
+function DetailsLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#4C1D95] hover:border-[#4C1D95] hover:bg-[#F0EAFF] transition-colors"
+      style={{ textDecoration: "none" }}
+      title="Voir le suivi et le pilotage de la mission"
+    >
+      Suivi <ArrowRight className="w-3 h-3" aria-hidden />
+    </Link>
+  );
+}
+
+// Nom du projet (colonne « Projet ») : lien vers la fiche publique quand `href` est fourni.
+function ProjectName({ label, href, className }: { label: string; href?: string; className: string }) {
+  if (!href) return <div className={className} title={label}>{label}</div>;
+  return (
+    <Link
+      href={href}
+      title={`${label} — voir la fiche de la mission`}
+      className={`${className} block hover:text-[#4C1D95] hover:underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 rounded`}
+      style={{ textDecoration: "none" }}
+    >
+      {label}
+    </Link>
+  );
+}
+
 export function RowHistoryTable({
   rows,
   montant,
@@ -486,6 +222,14 @@ export function RowHistoryTable({
   view,
   currentStatus,
   reviewOpenedAt,
+  projectLabel,
+  projectHref,
+  detailsHref,
+  emptyVersion,
+  onRevise,
+  reviseRowId,
+  onReadOnly,
+  onResumeDraft,
 }: {
   /** Lignes "preuve" uniquement (un lot de soumission = une version "01-V1"…) — les DEUX vues
    *  passent désormais le MÊME filtre (`r.kind === "preuve"`), voir la règle de synchronisation
@@ -511,6 +255,31 @@ export function RowHistoryTable({
   /** Jalon.reviewOpenedAt / Mission.reviewOpenedAt — distingue "En attente" de "En cours" côté
    *  client tant que `currentStatus === "submitted"`. Sans effet côté prestataire. */
   reviewOpenedAt: string | null;
+  /** Colonne « Projet » (2026-11-24) : nom du jalon, ou de la mission sans jalon. Omise → pas de colonne. */
+  projectLabel?: string;
+  /** Lien du nom de projet (2026-11-25) — fiche publique de la mission. Omis → texte simple. */
+  projectHref?: string;
+  /** Colonne « Détails » (2026-11-24) : lien vers la fiche mission (suivi et pilotage à jour).
+   *  Omis → pas de colonne. */
+  detailsHref?: string;
+  /** Tableau affiché AVANT toute soumission (2026-11-25) : version de la future première
+   *  soumission (« 01-V1 »), rendue comme une ligne « À soumettre ». Omis → simple message vide. */
+  emptyVersion?: string;
+  /** Vue PRESTATAIRE (2026-11-25) : révision demandée par le client. L'Action de la ligne
+   *  `reviseRowId` (version rejetée, ou brouillon de sa révision) devient « Réviser » et
+   *  appelle `onRevise`. Omis → « Voir » comme avant. */
+  onRevise?: () => void;
+  reviseRowId?: string | null;
+  /** Vues CLIENT et PRESTATAIRE (2026-11-25) : une version déjà décidée s'ouvre
+   *  en LECTURE SEULE via ce rappel, au lieu de rouvrir la modale d'appréciation. Reçoit les
+   *  preuves CUMULÉES de toutes les versions jusqu'à celle-ci incluse (l'appelant n'en garde
+   *  que les validées), et le libellé de la version. Omis → `onViewBatch` comme avant. */
+  onReadOnly?: (attachments: HistoryAttachment[], version: string, outcome: HistoryRow["outcome"]) => void;
+  /** Vue PRESTATAIRE (2026-12-01) : reprise d'un BROUILLON — preuves déposées mais pas encore
+   *  soumises. L'Action de la ligne courante en brouillon devient « Continuer » et rouvre la
+   *  modale de soumission (au lieu d'un simple aperçu qui laissait le prestataire sans issue).
+   *  Omis → « Voir » comme avant. */
+  onResumeDraft?: () => void;
 }) {
   // Suivi LOCAL (par ouverture du dropdown) des lots déjà consultés — bascule le libellé
   // Action de "Voir" à "Ouvert ✓" après un premier clic, sans persister au-delà de cette
@@ -527,6 +296,86 @@ export function RowHistoryTable({
     </button>
   );
 
+  if (rows.length === 0 && emptyVersion) {
+    const money0 = (v: number) => `${v.toLocaleString("fr-FR")} ${currency}`;
+    const pendingBadge = "bg-[#F6F5FA] text-[#6B6478] border border-[#E7E3EF]";
+    const action = canSubmitProofs ? <SubmitButton /> : <span className="text-[#9A93A8] text-[12px]">—</span>;
+    return (
+      <div>
+        <div className="hidden sm:block">
+          <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
+            <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[12px]`}>
+              <thead>
+                <tr className="bg-[#F6F5FA] text-[10.5px] tracking-wide text-[#6B6478] uppercase">
+                  {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}
+                  <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Version</th>
+                  <th className="hidden md:table-cell text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Type</th>
+                  <th className="hidden md:table-cell text-right font-semibold py-1.5 px-1.5 whitespace-nowrap">Preuves</th>
+                  <th className="text-right font-semibold py-1.5 px-1.5 whitespace-nowrap">% partielle</th>
+                  {detailsHref && <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Détails</th>}
+                  <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Statut</th>
+                  <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t border-[#EFEAF8]">
+                  {projectLabel && (
+                    <td className="py-1.5 px-1.5 max-w-[200px]" title={projectLabel}>
+                      <ProjectName label={projectLabel} href={projectHref} className="truncate font-medium text-[#191224]" />
+                    </td>
+                  )}
+                  <td className="py-1.5 px-1.5 whitespace-nowrap">
+                    <div className="font-mono font-semibold text-[#191224]">{emptyVersion}</div>
+                    <div className="text-[10.5px] text-[#9A93A8] mt-0.5">Première soumission</div>
+                  </td>
+                  <td className="hidden md:table-cell py-1.5 px-1.5 text-center">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${OPEN_BADGE}`}>
+                      {view === "client" ? "Validation" : "Soumission"}
+                    </span>
+                  </td>
+                  <td className="hidden md:table-cell py-1.5 px-1.5 text-right whitespace-nowrap text-[#6B6478]">0 preuve</td>
+                  <td className="py-1.5 px-1.5 text-right font-bold text-[#191224] whitespace-nowrap">0%</td>
+                  {detailsHref && (
+                    <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
+                      <DetailsLink href={detailsHref} />
+                    </td>
+                  )}
+                  <td className="py-1.5 px-1.5 text-center">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${pendingBadge}`}>
+                      {view === "client" ? "En attente des preuves" : "À soumettre"}
+                    </span>
+                  </td>
+                  <td className="py-1.5 px-1.5 text-center whitespace-nowrap">{action}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="sm:hidden px-3.5 py-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              {projectLabel && <ProjectName label={projectLabel} href={projectHref} className="truncate text-[11px] font-medium text-[#6B6478]" />}
+              <div className="font-mono font-semibold text-[#191224] text-[13px]">{emptyVersion}</div>
+              <div className="text-[10.5px] text-[#9A93A8] mt-0.5">Première soumission</div>
+            </div>
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${pendingBadge}`}>
+                {view === "client" ? "En attente des preuves" : "À soumettre"}
+              </span>
+              {action}
+            </div>
+          </div>
+        </div>
+        <div className="bg-[#191224] text-white px-4 py-3 flex flex-wrap items-center gap-3">
+          <span className="text-[11.5px]">
+            Total jalon <strong>{money0(montant)}</strong> — Validé <strong>0%</strong> {money0(0)} libéré — Reste <strong>100%</strong> {money0(montant)}
+          </span>
+          <div className="flex-1 min-w-[120px] h-2 rounded-full bg-white/15 overflow-hidden" />
+        </div>
+      </div>
+    );
+  }
+
   if (rows.length === 0) {
     return (
       <div className="py-4 text-center">
@@ -539,6 +388,103 @@ export function RowHistoryTable({
       </div>
     );
   }
+
+  // Libellé de la colonne Action (2026-11-24). Côté PRESTATAIRE, un lot sur lequel le client
+  // ne s'est pas encore prononcé (outcome « envoyee ») affiche « En attente » : c'est la réponse
+  // du client qui conditionne la suite. Une fois tranché (validé / rejeté) : « Voir ». Côté
+  // client, bascule « Voir » → « Ouvert ✓ » après consultation.
+  // Pendant CÔTÉ CLIENT (2026-11-24) : un lot non tranché est À SON tour → « À apprécier » (mis
+  // en avant) ; le DERNIER lot rejeté attend la version corrigée du prestataire → « En attente ».
+  const lastRowId = rows[rows.length - 1]?.id;
+  // Lot déposé mais NON SOUMIS (2026-11-29) : la ligne courante « envoyée » d'une portée encore
+  // en brouillon (fonds séquestrés, en cours, rejet). Personne n'attend le client : c'est au
+  // prestataire de soumettre. Sans cette garde, le client voyait « À apprécier » sur des preuves
+  // qu'il ne pouvait pas apprécier, et le prestataire « En attente » du client.
+  const isDraft = (r: HistoryRow) => r.outcome === "envoyee" && r.id === lastRowId && currentStatus === "draft";
+  const clientDraft = (r: HistoryRow) => view === "client" && isDraft(r);
+  const awaitingClient = (r: HistoryRow) => view === "prestataire" && r.outcome === "envoyee" && !isDraft(r);
+  const clientToReview = (r: HistoryRow) => view === "client" && r.outcome === "envoyee" && !isDraft(r);
+  const clientAwaitingProvider = (r: HistoryRow) => view === "client" && r.outcome === "rejetee" && r.id === lastRowId;
+  // Révision demandée par le client : la ligne désignée par l'appelant (version rejetée, ou
+  // brouillon de sa révision) ouvre la correction au lieu de l'aperçu.
+  const providerToRevise = (r: HistoryRow) =>
+    view === "prestataire" && !!onRevise && !!reviseRowId && r.kind === "preuve" && r.id === reviseRowId;
+  // Brouillon côté prestataire (2026-12-01) : la ligne mène à la modale de soumission, seul
+  // endroit où le brouillon peut être complété puis envoyé. La révision garde la priorité.
+  const providerResumeDraft = (r: HistoryRow) =>
+    view === "prestataire" && !!onResumeDraft && isDraft(r) && !providerToRevise(r);
+  // Ouverture d'un lot : lecture seule côté client pour une version déjà décidée, modale
+  // d'appréciation pour la version « À apprécier ».
+  const openBatch = (r: HistoryRow) => {
+    // Version déjà DÉCIDÉE par le client (validée ou rejetée), dans les deux vues : la version
+    // encore « envoyée » garde son propre lot (à apprécier côté client, en attente côté
+    // prestataire).
+    if (onReadOnly && r.outcome !== "envoyee") {
+      // Cumul : toutes les versions jusqu'à celle-ci incluse (les lignes sont chronologiques).
+      const upTo = rows.slice(0, rows.findIndex((x) => x.id === r.id) + 1);
+      onReadOnly(upTo.flatMap((x) => x.batchAttachments), r.version, r.outcome);
+    }
+    else onViewBatch(r.batchAttachments);
+    setOpenedIds((prev) => ({ ...prev, [r.id]: true }));
+  };
+  const runAction = (r: HistoryRow) => {
+    if (providerToRevise(r)) {
+      onRevise!();
+      return;
+    }
+    if (providerResumeDraft(r)) {
+      onResumeDraft!();
+      return;
+    }
+    if (clientDraft(r)) return;
+    openBatch(r);
+  };
+  const actionLabel = (r: HistoryRow) =>
+    providerToRevise(r) ? (
+      <>Réviser <PenLine className="w-3.5 h-3.5" aria-hidden /></>
+    ) : providerResumeDraft(r) ? (
+      <>Continuer <Upload className="w-3.5 h-3.5" aria-hidden /></>
+    ) : clientDraft(r) ? (
+      <>En préparation <Hourglass className="w-3.5 h-3.5" aria-hidden /></>
+    ) : awaitingClient(r) || clientAwaitingProvider(r) ? (
+      <>En attente <Hourglass className="w-3.5 h-3.5" aria-hidden /></>
+    ) : clientToReview(r) ? (
+      <>À apprécier <BadgeCheck className="w-3.5 h-3.5" aria-hidden /></>
+    ) : view === "client" && openedIds[r.id] ? (
+      <>Ouvert <Check className="w-3.5 h-3.5" /></>
+    ) : (
+      <>Voir <ExternalLink className="w-3 h-3" /></>
+    );
+  const actionClass = (r: HistoryRow) =>
+    clientDraft(r)
+      ? "inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] px-2.5 py-0.5 text-[#6B6478] text-[11.5px] font-semibold"
+      : providerResumeDraft(r)
+      ? "inline-flex items-center gap-1 rounded-full bg-[#4C1D95] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#3B1578]"
+      : providerToRevise(r)
+      ? "inline-flex items-center gap-1 rounded-full bg-[#B42318] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#991B1B]"
+      : clientToReview(r)
+      ? "inline-flex items-center gap-1 rounded-full bg-[#C2410C] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#9A3412]"
+      : awaitingClient(r) || clientAwaitingProvider(r)
+        ? "inline-flex items-center gap-1 rounded-full bg-[#FFF6E3] border border-[#FDE68A] px-2.5 py-0.5 text-[#92400E] text-[11.5px] font-semibold hover:bg-[#FDEFC8]"
+        : "inline-flex items-center gap-1 text-[#1D4ED8] text-[12px] font-semibold hover:underline";
+  const actionTitle = (r: HistoryRow) =>
+    providerResumeDraft(r)
+      ? "Brouillon : preuves déposées mais pas encore soumises — continuer pour compléter et envoyer au client"
+      : view === "prestataire" && isDraft(r)
+      ? "Preuves déposées mais pas encore soumises : utilisez « Soumettre preuve » pour que le client puisse les apprécier"
+      : clientDraft(r)
+      ? "Le prestataire prépare ses preuves : il ne les a pas encore soumises, rien à apprécier pour l'instant"
+      : providerToRevise(r)
+      ? "Révision demandée par le client — corriger et resoumettre vos preuves"
+      : awaitingClient(r)
+      ? "En attente de la réponse du client — cliquer pour revoir les preuves envoyées"
+      : clientToReview(r)
+        ? "Preuves envoyées par le prestataire — à apprécier"
+        : clientAwaitingProvider(r)
+          ? "Lot rejeté — en attente de la version corrigée du prestataire"
+          : onReadOnly && r.outcome !== "envoyee"
+            ? "Lecture seule — toutes les preuves validées jusqu'à cette version"
+            : "Voir les preuves de cette version";
 
   const totalMontantCumulative = Math.round((totalPercent / 100) * montant);
   const remainingPercent = Math.max(0, 100 - totalPercent);
@@ -553,13 +499,15 @@ export function RowHistoryTable({
           propre zone si besoin — jamais le bandeau ci-dessous, toujours pleine largeur. */}
       <div className="hidden sm:block">
       <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-        <table className="w-full min-w-[600px] text-[12px]">
+        <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[12px]`}>
         <thead>
           <tr className="bg-[#F6F5FA] text-[10.5px] tracking-wide text-[#6B6478] uppercase">
+            {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}
             <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Version</th>
             <th className="hidden md:table-cell text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Type</th>
             <th className="hidden md:table-cell text-right font-semibold py-1.5 px-1.5 whitespace-nowrap">Preuves</th>
             <th className="text-right font-semibold py-1.5 px-1.5 whitespace-nowrap" title="% de progression validé par le client pour cette version — le cumul figure dans la barre de l'en-tête">% partielle</th>
+            {detailsHref && <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Détails</th>}
             <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Statut</th>
             <th className="text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Action</th>
           </tr>
@@ -573,6 +521,11 @@ export function RowHistoryTable({
             const { typeLabel, statutLabel, badgeClass } = getRowTypeStatus(r, isLast, view, currentStatus, reviewOpenedAt);
             return (
               <tr key={r.id} className="border-t border-[#EFEAF8]">
+                {projectLabel && (
+                  <td className="py-1.5 px-1.5 max-w-[200px]" title={projectLabel}>
+                    <ProjectName label={projectLabel} href={projectHref} className="truncate font-medium text-[#191224]" />
+                  </td>
+                )}
                 <td className="py-1.5 px-1.5 whitespace-nowrap" title={`Par ${r.by}`}>
                   <div className="font-mono font-semibold text-[#191224]">{r.version}</div>
                   <div className="text-[10.5px] text-[#9A93A8] mt-0.5">{when}</div>
@@ -582,8 +535,27 @@ export function RowHistoryTable({
                     {typeLabel}
                   </span>
                 </td>
-                <td className="hidden md:table-cell py-1.5 px-1.5 text-right text-[#6B6478] whitespace-nowrap">{r.proofsLabel}</td>
+                <td className="hidden md:table-cell py-1.5 px-1.5 text-right whitespace-nowrap">
+                  {/* « N preuves » ouvre l'aperçu du lot (modale « Preuves soumises », 2026-11-24). */}
+                  {r.kind === "preuve" && r.batchAttachments.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => openBatch(r)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[11.5px] font-semibold text-[#4C1D95] hover:bg-[#E4D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 transition-colors"
+                      title="Ouvrir les preuves soumises de cette version"
+                    >
+                      <Images className="w-3.5 h-3.5" aria-hidden /> {r.proofsLabel}
+                    </button>
+                  ) : (
+                    <span className="text-[#6B6478]">{r.proofsLabel}</span>
+                  )}
+                </td>
                 <td className="py-1.5 px-1.5 text-right font-bold text-[#191224] whitespace-nowrap">{r.percentPartial}%</td>
+                {detailsHref && (
+                  <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
+                    <DetailsLink href={detailsHref} />
+                  </td>
+                )}
                 <td className="py-1.5 px-1.5 text-center">
                   {/* Sur une ligne "preuve", le badge passe automatiquement de "Envoyée" à
                       "Validé" ou "Rejeté" selon l'issue de ce lot précis (r.outcome) — pas
@@ -599,17 +571,12 @@ export function RowHistoryTable({
                   <div className="flex flex-col items-center gap-1">
                     {r.kind === "preuve" ? (
                       <button
-                        onClick={() => {
-                          onViewBatch(r.batchAttachments);
-                          setOpenedIds((prev) => ({ ...prev, [r.id]: true }));
-                        }}
-                        className="inline-flex items-center gap-1 text-[#1D4ED8] text-[12px] font-semibold hover:underline"
+                        onClick={() => runAction(r)}
+                        disabled={clientDraft(r)}
+                        className={actionClass(r)}
+                        title={actionTitle(r)}
                       >
-                        {openedIds[r.id] ? (
-                          <>Ouvert <Check className="w-3.5 h-3.5" /></>
-                        ) : (
-                          <>Voir <ExternalLink className="w-3 h-3" /></>
-                        )}
+                        {actionLabel(r)}
                       </button>
                     ) : (
                       !(isLast && canSubmitProofs) && <span className="text-[#9A93A8] text-[12px]">—</span>
@@ -640,6 +607,9 @@ export function RowHistoryTable({
             <div key={r.id} className="px-3.5 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
+                  {projectLabel && (
+                    <ProjectName label={projectLabel} href={projectHref} className="truncate text-[11px] font-medium text-[#6B6478]" />
+                  )}
                   <div className="font-mono font-semibold text-[#191224] text-[13px]">{r.version}</div>
                   <div className="text-[10.5px] text-[#9A93A8] mt-0.5">{when}</div>
                 </div>
@@ -648,10 +618,12 @@ export function RowHistoryTable({
                   {badge(statutLabel)}
                   {r.kind === "preuve" && (
                     <button
-                      onClick={() => { onViewBatch(r.batchAttachments); setOpenedIds((prev) => ({ ...prev, [r.id]: true })); }}
-                      className="inline-flex items-center gap-1 text-[#1D4ED8] text-[12px] font-semibold"
+                      onClick={() => runAction(r)}
+                      disabled={clientDraft(r)}
+                      className={actionClass(r)}
+                      title={actionTitle(r)}
                     >
-                      {openedIds[r.id] ? <>Ouvert <Check className="w-3.5 h-3.5" /></> : <>Voir <ExternalLink className="w-3 h-3" /></>}
+                      {actionLabel(r)}
                     </button>
                   )}
                 </div>
@@ -661,6 +633,11 @@ export function RowHistoryTable({
                 <span className="text-[10px] uppercase tracking-wider text-[#6B6478] font-semibold">% partielle</span>
                 <span className="text-[#191224] font-bold">{r.percentPartial}%</span>
               </div>
+              {detailsHref && (
+                <div className="mt-2 flex justify-end">
+                  <DetailsLink href={detailsHref} />
+                </div>
+              )}
             </div>
           );
         })}

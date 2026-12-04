@@ -109,7 +109,7 @@ afterAll(async () => {
   await prisma.user.deleteMany({ where: { id: { in: [clientId, providerId] } } });
 });
 
-describe("compte de versement non vérifié : rien ne part, tout reste dû", () => {
+describe("prestataire non payable (compte de versement ou identité non vérifiés) : rien ne part, tout reste dû", () => {
   let orderId = "";
   let retentionContractId = "";
   let mediationId = "";
@@ -175,8 +175,18 @@ describe("compte de versement non vérifié : rien ne part, tout reste dû", () 
     expect(await prisma.pspEscrowOperation.count({ where: { contractId: contract.id, instructionType: { in: ["unfreeze", "release"] } } })).toBe(0);
   });
 
-  it("vérification du compte : les trois versements partent", async () => {
+  it("compte vérifié mais identité (KYC) plus vérifiée : rien ne part, tout reste dû", async () => {
+    // Le KYC est remis en vérification APRÈS la signature (pièce révoquée, contrôle a posteriori).
+    await prisma.user.update({ where: { id: providerId }, data: { kycStatus: "en_attente" } });
     await setPayout("verifie");
+    expect(await releaseAwaitingPayouts(providerId)).toMatchObject({ gigOrders: 0, retentions: 0, mediations: 0 });
+    expect(await completeGigOrder(orderId)).toEqual({ ok: false, error: "payout_unverified" });
+    expect(await prisma.pspEscrowOperation.count({ where: { contractId: retentionContractId, instructionType: "retention_release" } })).toBe(0);
+    expect((await prisma.mediation.findUniqueOrThrow({ where: { id: mediationId } })).outcome).toBe("en_cours");
+  });
+
+  it("identité et compte vérifiés : les trois versements partent", async () => {
+    await prisma.user.update({ where: { id: providerId }, data: { kycStatus: "verifie" } });
     const report = await releaseAwaitingPayouts(providerId);
     expect(report).toMatchObject({ gigOrders: 1, retentions: 1, mediations: 1 });
 

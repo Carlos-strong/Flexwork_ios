@@ -18,6 +18,7 @@
  * mission close, séquestre cohérent (aucune règle d'or violée), montants versés et rendus exacts.
  */
 
+import { runRetentionReleaseSweep } from "@/lib/retention-release";
 import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 
 const mockAuth = vi.fn();
@@ -31,6 +32,7 @@ import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[pr
 import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
 import { POST as certPost } from "@/app/api/signature/certificate/route";
 import { POST as signPost } from "@/app/api/signature/sign/route";
+import { POST as escrowHoldPost } from "@/app/api/missions/[id]/escrow/hold/route";
 import { POST as jalonHoldPost } from "@/app/api/missions/[id]/jalons/[jalonId]/hold/route";
 import { POST as jalonDeliverablePost } from "@/app/api/missions/[id]/jalons/[jalonId]/deliverable/route";
 import { POST as jalonSubmitPost } from "@/app/api/missions/[id]/jalons/[jalonId]/submit/route";
@@ -235,9 +237,11 @@ async function candidaterEtRetenir(cas: Cas, missionId: string, prestataireId: s
 async function contratEtSignatures(cas: Cas, missionId: string, prestataireId: string, prestataireCert: string) {
   // Candidature à prix fixe en mode à jalons : le découpage est saisi par le client au contrat.
   const corps = cas.type === "FIXED" && cas.mode !== "F2" ? { jalons: JALONS_SAISIS } : {};
+  // Généré automatiquement à la sélection (2026-11-25), sauf découpage en jalons à saisir.
   authAs(ids.client);
-  const res = await ok(await contractPost(postReq(corps), at(missionId)), "génération du contrat");
-  const contractId = (await res.json()).id as string;
+  const auto = await prisma.prestationContract.findUnique({ where: { missionId }, select: { id: true } });
+  if (auto && corps.jalons) throw new Error(`${cas.mode} · contrat généré automatiquement alors que le découpage devait être saisi`);
+  const contractId = auto?.id ?? ((await (await ok(await contractPost(postReq(corps), at(missionId)), "génération du contrat")).json()).id as string);
   authAs(prestataireId);
   await ok(await signPost(postReq({ contractId, certificateId: prestataireCert, passphrase: PASSPHRASE })), "signature du prestataire");
   authAs(ids.client);
@@ -405,10 +409,12 @@ describe("matrice des parcours : publication → candidature → contrat → pai
         if (cas.mode === "S1") expect(contrat.fundingGranularity).toBe("upfront");
         if (cas.type === "RATE") expect(contrat.spotTimeTerms).toMatchObject({ rate: TEMPS[cas.mode].rate, maxQuantity: TEMPS[cas.mode].max });
 
-        // 5. Financement : séquestre unique (sans jalon, S1, au temps), déclenché à la signature ;
-        //    sinon jalon par jalon, juste avant sa livraison.
+        // 5. Financement : séquestre unique (sans jalon, S1, au temps), déposé par le client depuis
+        //    la page séquestre après la signature ; sinon jalon par jalon, avant sa livraison.
         const parJalon = contrat.jalons.length > 0 && contrat.fundingGranularity === "per_jalon";
         if (!parJalon) {
+          authAs(ids.client);
+          await ok(await escrowHoldPost(postReq(), at(missionId)), "dépôt sous séquestre");
           expect(await pspConfirme(contractId)).toEqual(["hold"]);
           expect((await escrowBalance(contractId)).funded).toBe(prix);
         }
@@ -427,8 +433,12 @@ describe("matrice des parcours : publication → candidature → contrat → pai
             }
             await livrerJalon(cas, missionId, contractId, jalon.id, prestataire.id);
           }
-          // J4 : la retenue part en une fois après le dernier jalon.
-          if (cas.mode === "J4") await pspConfirme(contractId);
+          // J4 : la retenue part en une fois, 7 jours après le dernier jalon (passe planifiée).
+          if (cas.mode === "J4") {
+            const { retentionDueAt } = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId } });
+            expect(await runRetentionReleaseSweep(retentionDueAt!)).toMatchObject({ emitted: 1 });
+            await pspConfirme(contractId);
+          }
         }
 
         // 7. Contrôles finaux.

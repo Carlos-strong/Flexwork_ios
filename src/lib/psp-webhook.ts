@@ -1,3 +1,4 @@
+import { closeMission } from "@/lib/mission-closure";
 import { randomUUID } from "crypto";
 import type { PspOperationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -56,6 +57,8 @@ export async function closeJalonFullyReleased(jalonId: string, contractId: strin
     where: { id: contractId },
     select: {
       retentionRate: true,
+      retentionDelayDays: true,
+      retentionDueAt: true,
       mission: { select: { currency: true } },
       jalons: { select: { montant: true, status: true } },
     },
@@ -67,7 +70,20 @@ export async function closeJalonFullyReleased(jalonId: string, contractId: strin
   // il n'y a plus rien à transmettre : la mission se clôture ici, comportement historique.
   const retention = totalRetentionAmount(contract.jalons, contract.retentionRate);
   if (retention <= 0) {
-    await prisma.mission.update({ where: { id: missionId }, data: { status: "cloturee" } });
+    await closeMission(missionId);
+    return;
+  }
+
+  // Retenue DIFFÉRÉE (2026-11-29, PrestationContract.retentionDelayDays) : la mission passe
+  // `validee` — tout est validé, plus de litige possible (src/lib/mediation-rules.ts) — et
+  // l'échéance est posée UNE fois ; la passe planifiée (src/lib/retention-release.ts) instruit
+  // le versement à l'échéance. Sans délai (contrats antérieurs), versement immédiat.
+  if (contract.retentionDelayDays > 0) {
+    const dueAt = contract.retentionDueAt ?? retentionDueFrom(new Date(), contract.retentionDelayDays);
+    await prisma.$transaction([
+      prisma.prestationContract.update({ where: { id: contractId }, data: { retentionDueAt: dueAt } }),
+      prisma.mission.update({ where: { id: missionId }, data: { status: "validee" } }),
+    ]);
     return;
   }
 
@@ -78,6 +94,11 @@ export async function closeJalonFullyReleased(jalonId: string, contractId: strin
     currency: contract.mission.currency,
     missionStatus: "validee",
   });
+}
+
+/** Échéance du versement de la retenue : `delayDays` jours après la libération du dernier jalon. */
+export function retentionDueFrom(releasedAt: Date, delayDays: number): Date {
+  return new Date(releasedAt.getTime() + delayDays * 86_400_000);
 }
 
 // Libération FINALE de la retenue de garantie (règle 18.10, mode J4) — une seule instruction
@@ -400,11 +421,26 @@ async function applyPspWebhookEventCore(
     await prisma.mission.updateMany({
       where: {
         id: contract.missionId,
-        status: { notIn: ["mediation_ouverte", "cloturee"] },
+        // `annulee` (2026-11-27) : le remboursement d'un dépôt arrivé après l'annulation pour
+        // défaut ne requalifie pas l'engagement — il reste annulé, avec sa cause.
+        status: { notIn: ["mediation_ouverte", "cloturee", "annulee"] },
       },
       data: { status: "remboursee" },
     });
     return { ok: true };
+  }
+
+  // Dépôt confirmé APRÈS l'annulation de l'engagement pour défaut (2026-11-27, consigne 2.5) :
+  // aucune transition — la mission n'est pas réactivée d'office —, et les fonds sont rendus
+  // intégralement au client (src/lib/engagement-deadlines.ts::refundLateHold). Placé avant les
+  // branches `hold`, qui feraient sinon passer la mission annulée à `fonds_sous_sequestre`.
+  if (operation.instructionType === "hold") {
+    const target = await prisma.mission.findUnique({ where: { id: contract.missionId }, select: { status: true } });
+    if (target?.status === "annulee") {
+      const { refundLateHold } = await import("@/lib/engagement-deadlines");
+      await refundLateHold(contractId);
+      return { ok: true };
+    }
   }
 
   // Retenue de garantie (règle 18.10) : une seule instruction porte TOUTE la retenue du
@@ -417,10 +453,7 @@ async function applyPspWebhookEventCore(
     // règlement d'une mission ARRÊTÉE (route admin de solde de retenue), auquel cas une médiation
     // est probablement ouverte. Solder le séquestre ne tranche pas le litige — la médiation
     // garde la main sur l'état de la mission.
-    await prisma.mission.updateMany({
-      where: { id: contract.missionId, status: { not: "mediation_ouverte" } },
-      data: { status: "cloturee" },
-    });
+    await closeMission(contract.missionId, { keep: ["mediation_ouverte"] });
     return { ok: true };
   }
 
@@ -521,10 +554,7 @@ async function applyPspWebhookEventCore(
     // atteint le prix du contrat, jamais sur un simple palier intermédiaire.
     const montant = contractPrice(operation.contract);
     if (await isFullyReleased({ contractId: contractId, jalonId: null }, montant)) {
-      await prisma.mission.update({
-        where: { id: contract.missionId },
-        data: { status: "cloturee" },
-      });
+      await closeMission(contract.missionId);
     }
   }
 

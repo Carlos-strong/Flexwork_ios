@@ -107,7 +107,7 @@ describe("accept — annonce, places et engagements (2026-11-10)", () => {
     const first = await acceptPost(postReq(), atProposal(missionId, proposalIds[0]));
     expect(first.status).toBe(200);
     const { engagementId } = await first.json();
-    expect(await prisma.mission.findUniqueOrThrow({ where: { id: engagementId } })).toMatchObject({ parentMissionId: missionId, status: "proposition_acceptee" });
+    expect(await prisma.mission.findUniqueOrThrow({ where: { id: engagementId } })).toMatchObject({ parentMissionId: missionId, status: "contrat_genere" });
     expect(await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[0] } })).toMatchObject({ missionId: engagementId, status: "acceptee" });
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("publiee");
     // Retenir ne refuse plus les autres : refus à l'échéance seulement.

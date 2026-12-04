@@ -22,6 +22,7 @@ import {
 } from "@/lib/devis";
 import { getFinancingMode, checkDevisPaymentMode, isDevisPaymentModeKey, DEVIS_FIXED_MODE_KEY } from "@/lib/financing-modes";
 import { RATE_UNIT_LABEL, expectedMaxAmount } from "@/lib/spot-time";
+import { exceedsFixedBudget, overBudgetMessage } from "@/lib/fixed-budget";
 
 /** Prix fixe / au temps — corps de POST /api/missions/[id]/proposals, KYC déjà vérifié. */
 export async function submitProposalAs({
@@ -119,6 +120,14 @@ export async function submitProposalAs({
       return NextResponse.json({ error: "payment_mode_invalid" }, { status: 400 });
     }
     paymentModeKey = paymentMode.mode.key;
+  }
+
+  // Prix fixe (2026-11-27) : le budget publié est un plafond — src/lib/fixed-budget.ts.
+  if (exceedsFixedBudget(mission, montant)) {
+    return NextResponse.json(
+      { error: "over_budget", message: overBudgetMessage(mission.budget, mission.currency), budget: mission.budget },
+      { status: 400 }
+    );
   }
 
   // Ligne synthétique unique — un prix fixe/taux n'a pas de jalons, seulement un montant.

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { publicationExpiry } from "@/lib/mission-expiry";
 import { clientPublicationRight } from "@/lib/kyc-policy";
 import { announcePublication, publishBlocker } from "@/lib/mission-publish";
+import { clientAbandonStanding } from "@/lib/client-abandons";
 
 // Publication d'un BROUILLON existant (2026-10-06) — typiquement celui enregistré quand le
 // client a cliqué « Publier » et que les contrôles d'identité l'ont retenu. Mêmes conditions et
@@ -43,9 +44,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "mission_not_draft" }, { status: 409 });
   }
 
-  const blocker = publishBlocker(mission);
+  const blocker = publishBlocker(mission, await clientAbandonStanding(userId));
   if (blocker) {
-    return NextResponse.json(blocker, { status: 400 });
+    return NextResponse.json(blocker, { status: blocker.error === "publication_suspended" ? 403 : 400 });
   }
   const right = await clientPublicationRight(userId);
   if (!right.ok) {

@@ -102,6 +102,8 @@ export function autoRejectSubmissionOperations(
           rejectionReason: opts.reason,
           revisionCount: { increment: 1 },
           declaredProgress: 0,
+          // Nouveau cycle : plus de soumission à 100 % en cours (délai tacite, 2026-12-02).
+          completeSubmittedAt: null,
         },
       }),
       prisma.progressRejection.create({
@@ -112,7 +114,7 @@ export function autoRejectSubmissionOperations(
   return [
     prisma.mission.update({
       where: { id: missionId },
-      data: { status: "fonds_sous_sequestre", declaredProgress: 0 },
+      data: { status: "fonds_sous_sequestre", declaredProgress: 0, completeSubmittedAt: null },
     }),
     prisma.progressRejection.create({
       data: { missionId, reason: opts.reason, rejectedById: opts.rejectedById },

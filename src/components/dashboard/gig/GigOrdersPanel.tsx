@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
-import { ShoppingCart } from "lucide-react";
+import { PenLine, ShoppingCart } from "lucide-react";
+import { TableFrame, TABLE_BTN, TBODY, THEAD_ROW, useListView, ViewToggle } from "@/components/dashboard/table-view";
 import { Avatar } from "@/components/avatar";
 import { timeAgo } from "@/lib/time-ago";
 
@@ -69,6 +70,10 @@ export default function GigOrdersPanel({
 }) {
   const isClient = as === "client";
   const [orders, setOrders] = useState<GigOrderItem[] | null>(null);
+  // Côté client, tableau par défaut (2026-11-25) comme /missions/[id]/proposals ; le
+  // prestataire garde sa liste de cartes.
+  const [clientView, setView] = useListView("fw:client-orders-view");
+  const view = isClient ? clientView : "cards";
 
   useEffect(() => {
     fetchDedupe(`/api/gigs/orders${isClient ? "?as=client" : ""}`)
@@ -101,13 +106,16 @@ export default function GigOrdersPanel({
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1">
         <h2 className="text-[18px] font-extrabold text-[#191224]">{isClient ? "Mes commandes" : "Commandes reçues"}</h2>
         <p className="text-[13px] text-gray-500 mt-1">
           {isClient
             ? "Les Gigs que vous avez achetés. Vous signez en premier — les fonds passent alors sous séquestre — puis le prestataire accepte sous 24h, sinon vous êtes remboursé automatiquement."
             : "Les achats de tes Gigs. Le client signe en premier ; tu contre-signes sous 24h, sinon remboursement automatique."}
         </p>
+      </div>
+      {isClient && <ViewToggle view={view} onChange={setView} label="Présentation des commandes" />}
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -138,6 +146,66 @@ export default function GigOrdersPanel({
               : "Une commande apparaîtra ici dès qu'un client achète un de tes Gigs."}
           </p>
         </div>
+      ) : view === "table" ? (
+        <TableFrame minWidth={860}>
+          <thead>
+            <tr className={THEAD_ROW}>
+              <th scope="col" className="text-left font-semibold py-3 px-4">Service</th>
+              <th scope="col" className="text-left font-semibold py-3 px-3">Prestataire</th>
+              <th scope="col" className="text-left font-semibold py-3 px-3">Statut</th>
+              <th scope="col" className="text-right font-semibold py-3 px-3">Montant</th>
+              <th scope="col" className="text-right font-semibold py-3 px-3">Commandée</th>
+              <th scope="col" className="text-right font-semibold py-3 px-4">Actions</th>
+            </tr>
+          </thead>
+          <tbody className={TBODY}>
+            {orders.map((o) => {
+              // Signature 1/2 attendue du client : l'action est mise en avant.
+              const toSign = o.status === "created";
+              return (
+                <tr key={o.id} className={`align-middle ${o.status === "cancelled" || o.status === "refunded" ? "opacity-60" : ""}`}>
+                  <td className="py-3 px-4">
+                    <div className="font-bold text-[#191224] line-clamp-2 max-w-[260px]">{o.titre}</div>
+                    <div className="mt-0.5 text-[12px] text-[#6B6478] flex items-center gap-1.5">
+                      <span className="truncate max-w-[160px]">{o.domaine}</span>
+                      <span className="font-mono text-[10.5px] text-[#9A93A8]">#{o.id.slice(-6).toUpperCase()}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar src={o.counterpart.avatarUrl} initials={o.counterpart.name.charAt(0)} size={32} gradient="from-[#6D28D9] to-[#B42318]" />
+                      <span className="font-semibold text-[#191224] truncate max-w-[160px]">{o.counterpart.name}</span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-3">
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold border max-w-[240px] ${ORDER_STATUS_STYLE[o.status] ?? "bg-gray-100"}`}>
+                      {STATUS_LABEL[as][o.status] ?? o.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">
+                    {o.montant.toLocaleString("fr-FR")} {o.currency === "XOF" ? "FCFA" : o.currency}
+                  </td>
+                  <td className="py-3 px-3 text-right text-[12.5px] text-[#6B6478] whitespace-nowrap">{timeAgo(o.createdAt)}</td>
+                  <td className="py-3 px-4 text-right">
+                    {toSign ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenOrder(o.id)}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12.5px] font-bold hover:bg-[#3B1578] whitespace-nowrap"
+                      >
+                        <PenLine className="w-3.5 h-3.5" aria-hidden /> Signer
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => onOpenOrder(o.id)} className={TABLE_BTN}>
+                        Voir la commande
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableFrame>
       ) : (
         <div className="flex flex-col gap-3">
           {orders.map((o) => (

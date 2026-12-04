@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Download, FileText, Pencil, ScrollText } from "lucide-react";
+import { AlertTriangle, Archive, Download, FileText, Pencil, ScrollText } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { REVISION_REQUESTED_BADGE, REVISION_REQUESTED_LABEL } from "@/lib/proposal-status";
 import {
@@ -108,6 +108,8 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
   const searchParams = useSearchParams();
   const tab: "devis" | "contrats" = searchParams.get("tab") === "contrats" ? "contrats" : "devis";
   const filter = searchParams.get("f") ?? "tous";
+  // Archives du même espace : /client/archives, ou /dashboard/<rôle>/archives (2026-11-29).
+  const archivesHref = viewer === "client" ? "/client/archives" : (pathname ?? "").replace(/\/devis-contrats.*$/, "/archives");
 
   const [data, setData] = useState<Payload | null>(null);
   const heldMissionId = searchParams.get("envoi") === "en-attente" ? searchParams.get("mission") : null;
@@ -124,12 +126,12 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
     { id: "negociation", label: "En négociation", count: data?.counts.negociation },
     { id: "valides", label: "Validés", count: data?.counts.valide },
     { id: "rejetes", label: "Rejetés", count: data?.counts.rejete },
-    { id: "clotures", label: "Clôturés", count: data?.counts.devisCloture },
+    // « Clôturés » retiré (2026-11-29) : une mission définitivement clôturée ne vit plus que dans
+    // les Archives (src/lib/mission-archive.ts) — lien ci-dessous.
   ];
   const contratFilters = [
     { id: "tous", label: "Tous" },
     { id: "en-cours", label: "En cours", count: data?.counts.enCours },
-    { id: "clotures", label: "Clôturés", count: data?.counts.cloture },
   ];
 
   const filteredDevis = useMemo(() => {
@@ -209,6 +211,14 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             </button>
           );
         })}
+        <Link
+          href={archivesHref}
+          className="whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold bg-[#F6F5FA] text-gray-600 hover:bg-gray-100 inline-flex items-center gap-1"
+          style={{ textDecoration: "none" }}
+          title="Devis et contrats des missions définitivement clôturées"
+        >
+          <Archive className="w-3.5 h-3.5" aria-hidden /> Archives
+        </Link>
       </div>
 
       {/* Arrivée depuis « Envoyer ma candidature » sans identité vérifiée (?envoi=en-attente) :

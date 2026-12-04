@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { checkInEventSchema } from "@/lib/validation";
-import { isCheckInToolActive, computeCheckInRetentionDate } from "@/lib/checkin-tool";
+import {
+  isCheckInToolActive,
+  computeCheckInRetentionDate,
+  canCheckInAtStatus,
+  CHECKIN_FUNDS_REQUIRED_MESSAGE,
+} from "@/lib/checkin-tool";
 
 // A12 — le pointage est un outil ENTRE les parties, pas un système d'information de la
 // plateforme : ces routes ne sont accessibles qu'au client et au prestataire du contrat
@@ -35,6 +40,14 @@ export async function POST(
 
   if (!isCheckInToolActive(contract.clientOptedInCheckIn, contract.providerOptedInCheckIn)) {
     return NextResponse.json({ error: "checkin_tool_not_active" }, { status: 409 });
+  }
+
+  // Pas de pointage avant le séquestre confirmé (2026-11-27) — src/lib/checkin-tool.ts.
+  if (!canCheckInAtStatus(contract.mission.status)) {
+    return NextResponse.json(
+      { error: "funds_not_secured", message: CHECKIN_FUNDS_REQUIRED_MESSAGE, status: contract.mission.status },
+      { status: 409 }
+    );
   }
 
   const missionDeadline = new Date(

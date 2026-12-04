@@ -70,14 +70,31 @@ export function applicationDeadlineLabel(dateExpiration: Date | string | null, n
 /** Durée de la réserve après la clôture de l'annonce. */
 export const RESERVE_DAYS = 30;
 
-/** Fin de la réserve d'une annonce close (null si l'annonce n'est pas close ou sans date). */
-export function reserveUntil(m: { status: string; dateExpiration: Date | string | null }): Date | null {
-  if (m.status !== "annonce_close" || !m.dateExpiration) return null;
-  return new Date(new Date(m.dateExpiration).getTime() + RESERVE_DAYS * DAY_MS);
+/** Annonce close aux candidatures : échue (`annonce_close`) ou échue sans plus aucun
+ *  prestataire retenu après une annulation pour défaut (`expiree_sans_attribution`, 2026-11-27). */
+export function isClosedAnnonceStatus(status: string): boolean {
+  return status === "annonce_close" || status === "expiree_sans_attribution";
+}
+
+type ReserveAnnonce = { status: string; dateExpiration: Date | string | null; reserveOpenUntil?: Date | string | null };
+
+/**
+ * Fin de la réserve d'une annonce close (null si l'annonce n'est pas close). La plus tardive de :
+ *   - RESERVE_DAYS après la date limite de candidature ;
+ *   - `reserveOpenUntil`, rouverte pour 7 jours par l'annulation pour défaut d'un engagement
+ *     (src/lib/engagement-deadlines.ts) — elle ne raccourcit jamais une réserve en cours.
+ */
+export function reserveUntil(m: ReserveAnnonce): Date | null {
+  if (!isClosedAnnonceStatus(m.status)) return null;
+  const fromDeadline = m.dateExpiration ? new Date(new Date(m.dateExpiration).getTime() + RESERVE_DAYS * DAY_MS) : null;
+  const reopened = m.reserveOpenUntil ? new Date(m.reserveOpenUntil) : null;
+  if (!fromDeadline) return reopened;
+  if (!reopened) return fromDeadline;
+  return reopened.getTime() > fromDeadline.getTime() ? reopened : fromDeadline;
 }
 
 /** La réserve d'une annonce close est-elle encore mobilisable ? */
-export function isReserveOpen(m: { status: string; dateExpiration: Date | string | null }, now: Date = new Date()): boolean {
+export function isReserveOpen(m: ReserveAnnonce, now: Date = new Date()): boolean {
   const until = reserveUntil(m);
   return !!until && until.getTime() > now.getTime();
 }

@@ -1,3 +1,4 @@
+import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
 // Règles pures du désistement (2026-11-11) — sans dépendance serveur, pour être partagées par
 // la route (src/lib/engagement-withdrawal.ts) et les écrans (cartes des retenus, panneau du
 // prestataire).
@@ -24,5 +25,5 @@ export function canWithdrawEngagement(e: {
  */
 export function favoritesAvailable(input: { annonceStatus: string; reserveOpen: boolean; favoris: number }): boolean {
   if (input.favoris <= 0) return false;
-  return input.annonceStatus === "publiee" || (input.annonceStatus === "annonce_close" && input.reserveOpen);
+  return input.annonceStatus === "publiee" || (isClosedAnnonceStatus(input.annonceStatus) && input.reserveOpen);
 }

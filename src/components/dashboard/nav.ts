@@ -1,4 +1,4 @@
-import { LayoutDashboard, Briefcase, MessageSquare, Heart, FileText, Wallet, Star, Handshake, Sparkles, UserRound, HardHat, Users } from "lucide-react";
+import { LayoutDashboard, Archive, Briefcase, MessageSquare, Heart, FileText, Wallet, Star, Handshake, Sparkles, UserRound, HardHat, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { providerUrl } from "@/lib/provider-urls";
 import { ROLE_DASHBOARD } from "@/lib/role-dashboard";
@@ -37,6 +37,9 @@ export type DashboardUser = {
 export const CLIENT_NAV: NavItem[] = [
   { id: "dashboard", label: "Tableau de bord", Icon: LayoutDashboard, href: "/client/dashboard" },
   { id: "missions", label: "Mes Missions", Icon: Briefcase, href: "/client/missions" },
+  // Archives (2026-11-29) : missions définitivement clôturées (paiement confirmé), retirées
+  // de « Mes Missions » — src/lib/mission-archive.ts.
+  { id: "archives", label: "Archives", Icon: Archive, href: "/client/archives" },
   { id: "messages", label: "Messages", Icon: MessageSquare, href: "/client/messages" },
   { id: "propositions", label: "Propositions", Icon: FileText, href: "/client/propositions" },
   // Pendant client de la rubrique Offres du prestataire : catalogue des Gigs + commandes
@@ -66,6 +69,7 @@ export const providerNav = (role: string): NavItem[] => [
   { id: "candidatures", label: "Mes candidatures", Icon: FileText, href: providerUrl(role, "candidatures") },
   { id: "offres", label: "Offres", Icon: Handshake, href: providerUrl(role, "offres") },
   { id: "wallet", label: "Wallet", Icon: Wallet, href: providerUrl(role, "wallet") },
+  { id: "archives", label: "Archives", Icon: Archive, href: providerUrl(role, "archives") },
   // « Mon profil » était la rubrique MANQUANTE du sidebar prestataire (2026-09-23) : le
   // formulaire existait, mais aucun lien n'y menait — il fallait connaître l'URL. Le badge et
   // le compte de versement, eux, s'atteignent depuis la carte de complétion du tableau de bord.

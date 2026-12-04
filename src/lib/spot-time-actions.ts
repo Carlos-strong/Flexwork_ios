@@ -1,3 +1,4 @@
+import { announceMissionClosed } from "@/lib/mission-closure";
 import type { AttendanceStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { emitContractRefund, emitDisputeFreeze, emitScopedRelease, emitUnfreeze } from "@/lib/escrow";
@@ -685,6 +686,9 @@ export async function closeTimeContract(args: { missionId: string; clientId: str
   // Hors transaction, comme toute émission : le remboursement prend lui-même le verrou. S'il
   // échoue ici (PSP indisponible), la mission est close et le balayage des reliquats le reprendra.
   const refund = await emitContractRefund({ contractId: contract.id, currency: contract.mission.currency });
+  // Clôture effective : les deux parties en sont prévenues (src/lib/mission-closure.ts), après
+  // l'émission du remboursement — le client vient lui-même de clôturer, le message le confirme.
+  if (!verdict.alreadyClosed) await announceMissionClosed(args.missionId);
   // Déjà close et rien à rendre : la demande n'a eu aucun effet, et il faut le dire.
   if (verdict.alreadyClosed && !refund) return { ok: false, error: "already_closed" };
   const montant = refund ? `${refund.amount.toLocaleString("fr-FR")} ${contract.mission.currency}` : null;

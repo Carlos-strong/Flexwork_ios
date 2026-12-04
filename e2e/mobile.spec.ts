@@ -119,7 +119,7 @@ test.describe("V-01 — mobile 375 px", () => {
     await verifierPage(page, "/missions/new");
     await verifierPage(page, `/missions/${mission.id}`);
     await verifierPage(page, `/missions/${mission.id}/escrow`, () =>
-      expect(page.getByRole("button", { name: "Payer et séquestrer les fonds" })).toBeVisible()
+      expect(page.getByRole("button", { name: /^Payer / })).toBeVisible()
     );
     await verifierPage(page, "/profile/client");
   });

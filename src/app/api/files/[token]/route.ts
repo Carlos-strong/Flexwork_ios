@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { readStoredFile, verifyPrivateFileToken } from "@/lib/storage";
+import { parsePieceTokenId, readMediationElements } from "@/lib/mediation-opening";
 
 // Sert les fichiers privés (documents de déclaration Phase 3) via URL signée à durée
 // limitée, après vérification des droits d'accès (propriétaire de la déclaration,
@@ -135,6 +136,40 @@ export async function GET(
       headers: {
         "Content-Type": message.mimeType ?? "application/octet-stream",
         "Content-Disposition": disposition,
+      },
+    });
+  }
+
+  // Pièce d'un dossier de litige (2026-11-27). Plus stricte que les pièces de mission : seuls
+  // les deux signataires du contrat et les admins médiation/superviseur — un candidat écarté
+  // n'a rien à lire dans un différend entre le client et le prestataire retenu.
+  if (decoded.kind === "mediation_piece") {
+    const ref = parsePieceTokenId(decoded.id);
+    const mediation = ref
+      ? await prisma.mediation.findUnique({
+          where: { id: ref.mediationId },
+          include: { contract: { select: { clientId: true, providerId: true } } },
+        })
+      : null;
+    if (!ref || !mediation) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    const isParty = mediation.contract.clientId === requesterId || mediation.contract.providerId === requesterId;
+    const isMediator = requester?.adminRole === "mediation" || requester?.adminRole === "superviseur";
+    if (!isParty && !isMediator) return NextResponse.json({ error: "not_found" }, { status: 404 });
+
+    // Même ordre que GET /api/missions/[id]/mediation : pièces du client, puis du prestataire.
+    const all = [
+      ...(readMediationElements(mediation.clientElements)?.pieces ?? []),
+      ...(readMediationElements(mediation.providerElements)?.pieces ?? []),
+    ];
+    const piece = all[ref.index];
+    if (!piece) return NextResponse.json({ error: "not_found" }, { status: 404 });
+
+    const buffer = await readStoredFile(piece.path);
+    const inline = piece.mimeType.startsWith("image/") || piece.mimeType.startsWith("video/") || piece.mimeType === "application/pdf";
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        "Content-Type": piece.mimeType || "application/octet-stream",
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(piece.name)}"`,
       },
     });
   }

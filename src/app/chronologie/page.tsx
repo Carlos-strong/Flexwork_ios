@@ -12,7 +12,8 @@ import { MISSION_PHASES, LITIGE_INDEX } from "@/lib/mission-phases";
 // Chronologie des pages — Publication → Clôture
 // Intégration de la maquette « Chronologie-Pages-Publication-Cloture-Vjr.html » dans
 // l'application : les 14 étapes de la maquette (16 depuis le 2026-11-11 : validation/paiement par
-// jalon et médiation ajoutées pour coller au code) sont mappées sur les pages et
+// jalon et médiation ajoutées pour coller au code ; 17 depuis le 2026-11-27 : branche du défaut
+// de signature ou de financement) sont mappées sur les pages et
 // fonctionnalités RÉELLEMENT implémentées (routes Next.js, composants, API).
 // La maquette a été retirée du dépôt le 16 septembre 2026, son contenu étant
 // désormais porté par cette page — c'est ici, et non dans un fichier HTML, que
@@ -57,7 +58,7 @@ type ChronoStep = {
   id: string;
   /** Index dans MISSION_PHASES. */
   phase: number;
-  /** Étape hors du parcours nominal (médiation) : affichée comme une branche. */
+  /** Étape hors du parcours nominal (médiation, défaut d'échéance) : affichée comme une branche. */
   branch?: boolean;
   role: string;
   date: string;
@@ -83,10 +84,13 @@ const STEPS: ChronoStep[] = [
     status: "Publié",
     statusTone: "green",
     description:
-      "Page Mission publiée — ouverte aux candidatures. Formulaire réel de création : titre, description, domaine (risque MEDIUM auto), budget, délai, mode (FIXED / TAUX / QUOTE), tags, date d'expiration. Publication possible avec un KYC en attente (au plus 3 missions en ligne non vérifiées) ; le KYC vérifié n'est exigé qu'aux étapes sensibles (contractualiser, financer, signer).",
-    links: [{ label: "/missions/new", href: "/missions/new", note: "Publier une mission" }],
+      "Page Mission publiée — ouverte aux candidatures. Formulaire réel de création : titre, description, domaine (risque MEDIUM auto), budget, délai, mode (FIXED / TAUX / QUOTE), tags, date d'expiration. Publication possible avec un KYC en attente (au plus 3 missions en ligne non vérifiées) ; le KYC vérifié n'est exigé qu'aux étapes sensibles (contractualiser, financer, signer). Compteur d'abandons du client : bandeau dès 2 sélections non finalisées, financement immédiat (2 h après signature) dès 3, publication suspendue 30 jours dès 5. Une annonce échue sans attribution se republie pré-remplie.",
+    links: [
+      { label: "/missions/new", href: "/missions/new", note: "Publier une mission" },
+      { label: "/missions/new?republier=[id]", href: "/missions/new?republier=[id]", note: "Republier une annonce échue (pré-remplie)" },
+    ],
     detail:
-      "src/app/missions/new/page.tsx → POST /api/missions. Le MÉTIER choisi dans la taxonomie détermine le palier de risque (Metier.riskLevel) et l'éventuelle assurance effective. Publication : POST /api/missions/[id]/publish, droits calculés par clientPublicationRight (src/lib/kyc-policy.ts) — KYC rejeté = mission gardée en brouillon « publication demandée ».",
+      "src/app/missions/new/page.tsx → POST /api/missions. Le MÉTIER choisi dans la taxonomie détermine le palier de risque (Metier.riskLevel) et l'éventuelle assurance effective. Publication : POST /api/missions/[id]/publish, droits calculés par clientPublicationRight (src/lib/kyc-policy.ts) — KYC rejeté = mission gardée en brouillon « publication demandée ». Abandons : publishBlocker(mission, clientAbandonStanding) refuse la publication au palier 5 (403 publication_suspended), bandeau via GET /api/users/me/abandons (src/lib/client-abandons.ts). Republication : src/lib/mission-republish.ts (dates, responsable de chantier et pièces jointes non repris).",
   },
   {
     id: "02",
@@ -98,7 +102,7 @@ const STEPS: ChronoStep[] = [
     status: "Ouvert",
     statusTone: "green",
     description:
-      "Carte mission (tags, localisation, deadline J-X) dans le dashboard du rôle + page détail synchronisée sur le statut réel : budget publié vs prix convenu (contrat), délai souhaité vs convenu, risque, actions selon le statut.",
+      "Carte mission (tags, localisation, deadline J-X) dans le dashboard du rôle + page détail synchronisée sur le statut réel : budget publié vs prix convenu (contrat), délai souhaité vs convenu, risque, actions selon le statut. Côté prestataire : fiabilité de paiement du client, formulée par paliers (« Engagements de paiement honorés »…).",
     links: [
       { label: "/missions/[id]", href: "/missions/[id]", note: "Détail mission" },
       { label: "Liste (dashboard rôle)", href: "ROLE_MISSIONS", note: "Mes missions / missions ouvertes" },
@@ -152,8 +156,8 @@ const STEPS: ChronoStep[] = [
     status: "12 reçues",
     statusTone: "blue",
     description:
-      "Tableau récapitulatif des candidatures reçues (desktop) / cartes (mobile) : Artisan | Montant TTC | Délai | Jalons | Statut | Voir. Adapté au mode (devis QUOTE vs prix fixe/taux).",
-    links: [{ label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Candidatures reçues" }],
+      "Tableau récapitulatif des candidatures reçues (desktop) / cartes (mobile) : Artisan | Montant TTC | Délai | Jalons | Statut | Voir. Adapté au mode (devis QUOTE vs prix fixe/taux). Chaque candidat porte sa fiabilité d'engagement (désistements et défauts de signature sur 12 mois, par paliers). En prix fixe, une candidature au-dessus du budget publié est refusée. Annonce échue sans attribution : réserve rouverte 7 jours et bouton « Republier l'annonce ».",
+    links: [{ label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Candidatures reçues · réserve · republier" }],
     detail:
       "src/app/missions/[id]/proposals/page.tsx + GET /api/missions/[id]/proposals. Réservé au client propriétaire. Statistiques + filtres (Toutes / En négociation / Devis validé / Refusée / Contrat signé). Une candidature dont la révision est attendue s'affiche « Révision demandée » tant que la négociation n'est pas close (src/lib/proposal-status.ts).",
   },
@@ -236,7 +240,7 @@ const STEPS: ChronoStep[] = [
       { label: "/api/missions/[id]/contract/document?format=pdf", href: "/api/missions/[id]/contract/document?format=pdf", note: "Export PDF" },
     ],
     detail:
-      "POST /api/missions/[id]/contract + src/lib/contract-clauses.ts (buildContractSections, 10 articles + médiation) + src/lib/contract-document.ts (PDF via pdf-lib, bandeau, jalons, QR signatures). Délai = delaiPropose de la contre-proposition.",
+      "POST /api/missions/[id]/contract + src/lib/contract-clauses.ts (buildContractSections, 10 articles + médiation) + src/lib/contract-model.ts (modèle de document partagé écran/HTML/PDF : l’essentiel, parties, articles numérotés) + contract-html.ts / contract-pdf.ts (exports, QR signatures). Délai = delaiPropose de la contre-proposition. Généré automatiquement à la sélection (accept-proposal.ts) ; la génération pose l'échéance de signature du prestataire (Mission.firstSignatureDueAt, 48 h).",
   },
   {
     id: "11",
@@ -248,10 +252,10 @@ const STEPS: ChronoStep[] = [
     status: "Signé x2",
     statusTone: "green",
     description:
-      "2 signatures électroniques (RSA-SHA256), hash SHA-256, QR de preuve généré, vérification publique. Ordre imposé serveur : le prestataire signe en premier, le client contre-signe (48 h max). KYC vérifié exigé pour signer.",
+      "2 signatures électroniques (RSA-SHA256), hash SHA-256, QR de preuve généré, vérification publique. Ordre imposé serveur : le prestataire signe en premier (48 h après la génération), le client contre-signe (48 h après la signature du prestataire). Rappels 24 h et 6 h avant chaque échéance ; passé le délai, la sélection est annulée (voir branche 12b). KYC vérifié exigé pour signer.",
     links: [{ label: "/missions/[id]/contract", href: "/missions/[id]/contract", note: "SignContractModal + SignatureQRCode" }],
     detail:
-      "POST /api/signature/sign (ordre + expirations 48 h, src/lib/contract-expiry.ts) + /api/signature/verify. Composants SignContractModal (src/components/sign-contract-modal.tsx) et SignatureQRCode. À la contre-signature, la mission passe « contrat_signe » et le serveur TENTE le séquestre automatique (voir étape 12) ; la notification envoyée aux deux parties dit ce qui s'est réellement passé.",
+      "POST /api/signature/sign (ordre + échéances de signature, src/lib/engagement-deadlines.ts) + /api/signature/verify. Composants SignContractModal (src/components/sign-contract-modal.tsx) et SignatureQRCode. Échéance affichée en haut de la page contrat (EngagementDeadlinePanel). À la contre-signature, la mission passe « contrat_signe » et l'échéance de financement est posée ; aucun séquestre automatique (depuis le 2026-11-25), le client est redirigé vers la page séquestre. Signature après échéance : 409 signature_deadline_expired et annulation immédiate.",
   },
   {
     id: "12",
@@ -263,13 +267,33 @@ const STEPS: ChronoStep[] = [
     status: "487k bloqués",
     statusTone: "blue",
     description:
-      "Instruction HOLD au PSP agréé (FedaPay / Mobile Money) — la plateforme ne détient jamais les fonds. Contrat SANS jalons : instruction créée automatiquement à la 2ᵉ signature, le client autorise ensuite le paiement chez le PSP. Contrat À jalons (mode recommandé) : rien n'est déclenché à la signature, le client finance chaque jalon depuis la page séquestre.",
+      "Instruction HOLD au PSP agréé (FedaPay / Mobile Money) — la plateforme ne détient jamais les fonds. Contrat SANS jalons : après la 2ᵉ signature, le client est redirigé vers la page séquestre, où il dépose les fonds et autorise le paiement chez le PSP. Contrat À jalons (mode recommandé) : rien n'est déclenché à la signature, le client finance chaque jalon depuis la page séquestre. Délai de financement : 72 h après la double signature (2 h pour un client au palier 3 d'abandons), affiché sur la page avec les rappels 24 h / 6 h. Un dépôt en cours suspend l'annulation 30 min ; un dépôt confirmé après l'annulation est remboursé intégralement.",
     links: [
       { label: "/missions/[id]/escrow", href: "/missions/[id]/escrow", note: "Paiement sous séquestre" },
       { label: "/psp-sandbox", href: "/psp-sandbox", note: "Console sandbox (dev)" },
     ],
     detail:
-      "src/app/missions/[id]/escrow/page.tsx + src/lib/escrow.ts (requestContractHold, contractPrice = prix convenu ; renvoie use_jalon_hold sur un contrat à jalons) + POST /api/missions/[id]/jalons/[jalonId]/hold (HOLD au montant du jalon). Mêmes garde-fous : flag PSP par zone, assurance effective si risque élevé, responsable chantier désigné en vérification OPR. PSP virtuel : src/lib/psp-virtual.ts (webhook signé HMAC, US-503).",
+      "src/app/missions/[id]/escrow/page.tsx + src/lib/escrow.ts (requestContractHold, contractPrice = prix convenu ; renvoie use_jalon_hold sur un contrat à jalons) + POST /api/missions/[id]/jalons/[jalonId]/hold (HOLD au montant du jalon). Mêmes garde-fous : flag PSP par zone, assurance effective si risque élevé, responsable chantier désigné en vérification OPR. PSP virtuel : src/lib/psp-virtual.ts (webhook signé HMAC, US-503). Dépôt après échéance : 409 funding_deadline_expired. Dépôt tardif : psp-webhook.ts → refundLateHold (src/lib/engagement-deadlines.ts), la mission reste annulée.",
+  },
+  {
+    id: "12b",
+    phase: 1,
+    branch: true,
+    role: "SYSTEM",
+    date: "À l'échéance",
+    title: "Défaut de signature ou de financement",
+    src: ["— aucune maquette VJR (consigne « garantie de signature et de financement », 2026-11-27)"],
+    status: "Sélection annulée",
+    statusTone: "red",
+    description:
+      "Branche hors parcours nominal. Signature du prestataire, contre-signature du client ou dépôt des fonds non faits dans le délai : la sélection est annulée automatiquement (contrôle toutes les 10 min). Exclusivité du prestataire levée, place libérée sur l'offre, contrat marqué annulé (signatures et piste d'audit conservées). Partie défaillante enregistrée : désistement pour le prestataire, abandon pour le client. Offre encore ouverte : la place est de nouveau disponible ; offre échue : « Expirée sans attribution », réserve 7 jours ou republication. Après un défaut de financement, le client peut proposer une relance, que le prestataire accepte sous 24 h.",
+    links: [
+      { label: "/missions/[id]/contract", href: "/missions/[id]/contract", note: "Cause de l'annulation · relance" },
+      { label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Réserve · republier" },
+      { label: "/admin/abandons", href: "/admin/abandons", note: "Support : contestation d'un abandon" },
+    ],
+    detail:
+      "src/lib/engagement-deadlines.ts (processEngagementDeadlines, cancelEngagementForDefault, reopenAnnonceAfterDefault, proposeRelaunch / acceptRelaunch) exécuté par la tâche contract-expirations (worker, ou GET /api/cron/contract-expirations) avec sendDeadlineReminders. Relance : POST /api/missions/[id]/relaunch et /relaunch/accept. Compteur d'abandons : src/lib/client-abandons.ts ; contestation : POST /api/admin/abandons/[missionId]/void (Modération). Chaque notification mène à la page du geste attendu (src/lib/notification-links.ts).",
   },
   {
     id: "13",
@@ -281,14 +305,14 @@ const STEPS: ChronoStep[] = [
     status: "En cours",
     statusTone: "blue",
     description:
-      "Suivi des échéances (2026-09-05 / 12 / 19), statut de chaque jalon (En attente / Financé / Livrable soumis / Validé / Payé), pointage de présence GPS (opt-in), soumission de livrables jalon par jalon avec preuves typées. Début de la boucle répétée pour chaque jalon : financer → livrer → valider → payer.",
+      "Suivi des échéances (2026-09-05 / 12 / 19), statut de chaque jalon (En attente / Financé / Livrable soumis / Validé / Payé), pointage de présence GPS (opt-in, refusé tant que les fonds ne sont pas sous séquestre), soumission de livrables jalon par jalon avec preuves typées. Début de la boucle répétée pour chaque jalon : financer → livrer → valider → payer.",
     links: [
       { label: "/missions/[id]", href: "/missions/[id]", note: "Suivi jalons" },
       { label: "/missions/[id]/checkin", href: "/missions/[id]/checkin", note: "Pointage GPS" },
       { label: "/missions/[id]/deliverable", href: "/missions/[id]/deliverable", note: "Soumettre le livrable" },
     ],
     detail:
-      "Jalons : GET /api/missions/[id]/jalons (progression déclarée/constatée) + POST /api/missions/[id]/jalons/[jalonId]/submit. Pointage : src/app/missions/[id]/checkin/page.tsx (opt-in, GPS, purge auto). Livrable : src/app/missions/[id]/deliverable/page.tsx (photo/vidéo/document/géoloc/autre).",
+      "Jalons : GET /api/missions/[id]/jalons (progression déclarée/constatée) + POST /api/missions/[id]/jalons/[jalonId]/submit. Pointage : src/app/missions/[id]/checkin/page.tsx (opt-in, GPS, purge auto ; 409 funds_not_secured avant fonds_sous_sequestre, canCheckInAtStatus dans src/lib/checkin-tool.ts). Livrable : src/app/missions/[id]/deliverable/page.tsx (photo/vidéo/document/géoloc/autre).",
   },
   {
     id: "14",

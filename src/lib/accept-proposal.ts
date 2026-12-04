@@ -1,7 +1,9 @@
 import { Prisma, type ProposalStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
+import { generateContract } from "@/lib/generate-contract";
 import { isOpenForApplications, isReserveOpen, PLACE_TAKING_ENGAGEMENT, placesRecherchees } from "@/lib/mission-expiry";
+import { exceedsFixedBudget } from "@/lib/fixed-budget";
 
 // Retenir un prestataire sur une annonce (2026-11-10) — logique partagée par :
 //   - POST /api/missions/[id]/proposals/[proposalId]/accept (prix fixe / au temps) ;
@@ -24,8 +26,9 @@ import { isOpenForApplications, isReserveOpen, PLACE_TAKING_ENGAGEMENT, placesRe
 // Statuts d'une candidature encore OUVERTE sur l'annonce.
 export const ACCEPTABLE_PROPOSAL_STATUSES = ["envoyee", "preselectionnee", "en_negociation"] as const;
 
-export type RetainError = "mission_not_open" | "proposal_not_acceptable" | "places_full";
-export type AcceptResult = { ok: true; engagementId: string } | { ok: false; error: RetainError };
+export type RetainError = "mission_not_open" | "proposal_not_acceptable" | "places_full" | "over_budget";
+export type RetainResult = { ok: true; engagementId: string } | { ok: false; error: RetainError };
+export type AcceptResult = { ok: true; engagementId: string; contractGenerated: boolean } | { ok: false; error: RetainError };
 
 class RetainRefused extends Error {
   constructor(readonly code: RetainError) {
@@ -85,7 +88,7 @@ export async function retainProposal(opts: {
   from?: readonly ProposalStatus[];
   to?: ProposalStatus;
   extra?: Prisma.MissionProposalUncheckedUpdateInput;
-}): Promise<AcceptResult> {
+}): Promise<RetainResult> {
   const { annonceId, proposalId } = opts;
   const from = opts.from ?? ACCEPTABLE_PROPOSAL_STATUSES;
   const to = opts.to ?? "acceptee";
@@ -98,7 +101,7 @@ export async function retainProposal(opts: {
       const annonce = await tx.mission.findUnique({ where: { id: annonceId } });
       const proposal = await tx.missionProposal.findFirst({
         where: { id: proposalId, missionId: annonceId, status: { in: [...from] } },
-        select: { id: true, status: true },
+        select: { id: true, status: true, montant: true },
       });
       // Annonce ouverte, ou — RÉSERVE (2026-11-11) — annonce close dont la réserve court encore,
       // pour un candidat présélectionné : il remplace un prestataire qui s'est désisté.
@@ -110,7 +113,15 @@ export async function retainProposal(opts: {
       const retained = await tx.mission.count({ where: { parentMissionId: annonceId, ...PLACE_TAKING_ENGAGEMENT } });
       if (retained >= placesRecherchees(annonce)) throw new RetainRefused("places_full");
       if (!proposal) throw new RetainRefused("proposal_not_acceptable");
+      // Prix fixe (2026-11-27) : une candidature au-dessus du budget publié (envoyée avant la
+      // règle) ne peut pas être retenue — src/lib/fixed-budget.ts.
+      if (exceedsFixedBudget(annonce, proposal.montant)) throw new RetainRefused("over_budget");
 
+      // Annonce échue restée sans prestataire après une annulation pour défaut (2026-11-27) :
+      // un candidat de la réserve est retenu, elle redevient une annonce close ordinaire.
+      if (annonce.status === "expiree_sans_attribution") {
+        await tx.mission.update({ where: { id: annonceId }, data: { status: "annonce_close" } });
+      }
       const engagement = await tx.mission.create({ data: engagementData(annonce as unknown as Record<string, unknown>), select: { id: true } });
       // La candidature retenue (et son historique de rounds, attaché à elle) passe sur
       // l'engagement : c'est là que la route contrat la trouvera.
@@ -142,11 +153,38 @@ export async function retainProposal(opts: {
 export async function acceptProposal(annonceId: string, proposalId: string): Promise<AcceptResult> {
   const result = await retainProposal({ annonceId, proposalId });
   if (!result.ok) return result;
-  await notifyRetained(result.engagementId, proposalId, "candidature_acceptee", {
-    provider: (t) => `Votre candidature à « ${t} » a été acceptée — le contrat va être généré pour signature.`,
-    client: (t) => `Vous avez retenu un prestataire pour « ${t} ». Prochaine étape : la génération du contrat.`,
-  });
-  return result;
+  const contractGenerated = await autoGenerateContract(result.engagementId);
+  // Contrat généré : sa propre notification (« contrat prêt à signer ») informe déjà les deux
+  // parties. Sinon (cas que seule la page contrat sait traiter), le client est invité à le générer.
+  if (!contractGenerated) {
+    await notifyRetained(result.engagementId, proposalId, "candidature_acceptee", {
+      provider: (t) => `Votre candidature à « ${t} » a été acceptée — le contrat va être généré pour signature.`,
+      client: (t) => `Vous avez retenu un prestataire pour « ${t} ». Prochaine étape : la génération du contrat.`,
+    });
+  }
+  return { ...result, contractGenerated };
+}
+
+/**
+ * Génération AUTOMATIQUE du contrat dès qu'un prestataire est retenu (2026-11-25) : le contrat
+ * part en attente de la signature du prestataire sans que le client repasse par la page
+ * contrat. Ne fait jamais échouer la sélection : si la génération est refusée (découpage en jalons à
+ * saisir, retenue de garantie sur un devis à une seule ligne, conditions au temps incomplètes), l'engagement reste
+ * « à contractualiser » et la page contrat garde son bouton « Générer le contrat » pour corriger.
+ */
+export async function autoGenerateContract(engagementId: string): Promise<boolean> {
+  try {
+    const engagement = await prisma.mission.findUnique({ where: { id: engagementId }, select: { clientId: true } });
+    if (!engagement) return false;
+    const generated = await generateContract(engagementId, engagement.clientId, null, { auto: true });
+    if (!generated.ok) {
+      console.warn("[accept-proposal] Contrat non généré automatiquement :", engagementId, generated.body.error);
+    }
+    return generated.ok;
+  } catch (err) {
+    console.error("[accept-proposal] Échec de la génération automatique du contrat :", err);
+    return false;
+  }
 }
 
 /** Notifie le prestataire retenu et le client, sur l'ENGAGEMENT. */

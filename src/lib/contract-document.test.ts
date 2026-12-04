@@ -181,6 +181,23 @@ describe("Export documentaire PDF du contrat (2026-08-31)", () => {
     }
   });
 
+  it("export HTML au format du modèle (2026-11-30) : en-tête, l'essentiel, articles numérotés, QR", async () => {
+    authAs(clientId);
+    const res = await documentGet(new Request(`http://localhost/api/missions/${missionId}/contract/document?format=html`), {
+      params: Promise.resolve({ id: missionId }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/html");
+    const html = await res.text();
+    const ref = contractId.slice(0, 8).toUpperCase();
+    expect(html).toContain(`Référence <b>${ref}</b>`);
+    expect(html).toContain("L'essentiel en un coup d'œil");
+    expect(html.match(/<section class="art">/g)!.length).toBeGreaterThanOrEqual(12);
+    // Une signature posée par le fixture : un QR embarqué et une seule « Signature vérifiable ».
+    expect(html.match(/<img src="data:image\/png;base64,/g)).toHaveLength(1);
+    expect(html.match(/Signature vérifiable/g)).toHaveLength(1);
+  });
+
   it("refuse un tiers (404) — F-02 étendu", async () => {
     const outsider = await prisma.user.create({
       data: { email: `doc-out-${RUN}@flexwork.test`, tel: `+229${RUN}7`, role: "client", status: "active" },

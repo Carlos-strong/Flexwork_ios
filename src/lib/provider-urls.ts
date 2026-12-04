@@ -27,6 +27,7 @@ const PROVIDER_SECTIONS = [
   "offres",
   "devis-contrats",
   "wallet",
+  "archives",
   "favoris",
 ] as const;
 export type ProviderSection = (typeof PROVIDER_SECTIONS)[number];

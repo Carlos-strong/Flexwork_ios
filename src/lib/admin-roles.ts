@@ -240,6 +240,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     children: [
       { id: "signalements-recus", label: "Signalements reçus", href: "/admin/reports", hint: "Ce que le public a signalé." },
       { id: "signalements-declarations", label: "Déclarations", href: "/admin/reports/declarations", hint: "Ce qui est publié, et de quoi le retirer." },
+      { id: "signalements-abandons", label: "Abandons clients", href: "/admin/abandons", hint: "Sélections annulées faute de contre-signature ou de financement ; contestations." },
     ],
   },
   {

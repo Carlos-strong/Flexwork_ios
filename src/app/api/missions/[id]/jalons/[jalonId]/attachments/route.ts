@@ -59,6 +59,8 @@ export async function GET(
         rejectionMotif: a.rejectionMotif,
         requestNewProof: a.requestNewProof,
         appreciatedAt: a.appreciatedAt,
+        // Révision : preuve rejetée que celle-ci corrige (2026-11-25).
+        replacesId: a.replacesId,
       };
     })),
   });

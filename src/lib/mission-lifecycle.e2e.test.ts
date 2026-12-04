@@ -170,9 +170,11 @@ describe("Cycle de vie complet d'une mission (création → clôture)", () => {
     expect(mission.currency).toBe("XOF");
   });
 
+  // Modèle J1 (par jalons, mêmes réglages que le repli manuel) : sur un prix fixe, le découpage est
+  // saisi par le client au contrat — la génération automatique à la sélection s'abstient alors.
   it("E2 — le prestataire candidature à prix fixe", async () => {
     authAs(providerId);
-    const res = await proposalPost(postReq({ montant: BUDGET, message: "Expert senior — je peux livrer sous 2 semaines." }), {
+    const res = await proposalPost(postReq({ montant: BUDGET, message: "Expert senior — je peux livrer sous 2 semaines.", financingModeKey: "J1" }), {
       params: Promise.resolve({ id: missionId }),
     });
     expect(res.status).toBe(200);

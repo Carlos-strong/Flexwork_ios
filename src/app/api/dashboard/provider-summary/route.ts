@@ -1,3 +1,5 @@
+import { isArchived } from "@/lib/mission-archive";
+import { payoutBlockersFor } from "@/lib/payout-blockers-query";
 import { NextResponse } from "next/server";
 import { openAnnonceWhere } from "@/lib/mission-expiry";
 import { auth } from "@/auth";
@@ -5,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { weightedJalonsProgress } from "@/lib/jalons";
 
 import { PROVIDER_PAYOUT_TYPES } from "@/lib/escrow-instructions";
+import { retentionAmount } from "@/lib/jalons";
 import { escrowBalancesFor } from "@/lib/escrow";
 import { missionDomainFilter } from "@/lib/domain-match";
 import { initials } from "@/lib/initials";
@@ -30,6 +33,9 @@ const IN_PROGRESS_STATUSES = [
   "fonds_sous_sequestre",
   "en_cours",
   "livrable_soumis",
+  // Litige en cours (2026-11-25) : la mission reste celle du prestataire, en pause — elle
+  // disparaissait jusqu'ici de sa liste.
+  "mediation_ouverte",
 ] as const;
 
 const COMPLETED_STATUSES = ["validee", "cloturee"] as const;
@@ -83,7 +89,7 @@ export async function GET() {
     contract: { providerId: userId },
   };
 
-  const [openMissions, inProgressMissions, completedTotal, completedThisMonth, proposals, releases, releasesThisMonth, notifications] =
+  const [openMissions, inProgressMissions, completedTotal, completedThisMonth, proposals, releases, releasesThisMonth, notifications, completedMissions] =
     await Promise.all([
       // Missions ouvertes correspondant au domaine — mêmes règles que GET /api/missions
       // pour rester cohérent avec /missions/<role>.
@@ -98,10 +104,12 @@ export async function GET() {
         where: { status: { in: [...IN_PROGRESS_STATUSES] }, contract: { providerId: userId } },
         include: {
           client: { select: { firstname: true, lastname: true } },
-          contract: { include: { jalons: { select: { status: true, montant: true, observedProgress: true } } } },
+          contract: { include: { jalons: { select: { status: true, montant: true, observedProgress: true, submittedAt: true, completeSubmittedAt: true, clientValidatedAt: true } } } },
         },
         orderBy: { updatedAt: "desc" },
-        take: 5,
+        // Toutes ses missions actives (2026-11-25) — 5 seulement jusqu'ici : la page Missions du
+        // prestataire, seule à lire cette liste, en cachait le reste.
+        take: 100,
       }),
       prisma.mission.count({ where: completedMissionWhere }),
       prisma.mission.count({ where: { ...completedMissionWhere, updatedAt: { gte: startOfMonth } } }),
@@ -122,7 +130,184 @@ export async function GET() {
         orderBy: { createdAt: "desc" },
         take: 4,
       }),
+      // Missions terminées (2026-11-25) — comptées jusqu'ici, jamais listées : le filtre
+      // « Livrées » de la page Missions restait vide.
+      prisma.mission.findMany({
+        where: completedMissionWhere,
+        include: {
+          client: { select: { firstname: true, lastname: true } },
+          contract: { include: { jalons: { select: { status: true, montant: true, observedProgress: true, submittedAt: true, completeSubmittedAt: true, clientValidatedAt: true } } } },
+        },
+        orderBy: { updatedAt: "desc" },
+        take: 50,
+      }),
     ]);
+
+  // ── Étapes de paiement de chaque mission (2026-11-26) ─────────────────────────────────────
+  // Quatre étapes, dans l'ordre : « Livrée — en revue client » → « Validée » → « Versement en
+  // cours » → « Versement effectué ». Règles :
+  //   - l'avancement (même 100 %) ne fait entrer dans aucune étape : seule la SOUMISSION du
+  //     livrable ouvre la revue, et seule la VALIDATION du client (`clientValidatedAt`) la clôt ;
+  //   - « en cours » et « effectué » viennent EXCLUSIVEMENT des ordres de versement au
+  //     prestataire et de leur confirmation par webhook PSP — jamais du seul statut de mission ;
+  //   - un litige ouvert est un indicateur à part : il gèle la libération et masque l'étape ;
+  //   - la retenue de garantie (contrats à jalons) a sa propre ligne et ne retient pas la mission
+  //     en « versement en cours » ;
+  //   - montants NETS : la plateforme ne prélève aucune commission sur un versement, le montant
+  //     de l'ordre est ce que le prestataire reçoit.
+  // Un état indéterminable (mission soldée sans aucun ordre de versement…) est journalisé comme
+  // anomalie et signalé à l'écran, jamais rangé en silence dans un état plausible.
+  const payoutMissionIds = [...inProgressMissions, ...completedMissions].map((m) => m.id);
+  // Raisons de non-versement (2026-11-29, src/lib/payout-blockers.ts) : compte de versement,
+  // séquestre, refus de l'opérateur, validation attendue, retenue à échéance…
+  const blockersBy = await payoutBlockersFor(payoutMissionIds, "prestataire");
+  const payoutOps = payoutMissionIds.length
+    ? await prisma.pspEscrowOperation.findMany({
+        where: {
+          instructionType: { in: PROVIDER_PAYOUT_TYPES },
+          status: { in: ["pending", "confirmed"] },
+          contract: { missionId: { in: payoutMissionIds }, providerId: userId },
+        },
+        select: {
+          amount: true,
+          status: true,
+          instructionType: true,
+          instructionSentAt: true,
+          pspConfirmedAt: true,
+          contract: { select: { missionId: true } },
+        },
+      })
+    : [];
+  // Litiges des contrats listés (2026-11-26) : une soumission touchée par un litige n'a plus de
+  // libération automatique (src/lib/tacit-acceptance.ts, disputedSinceSubmission) — l'écran ne
+  // doit donc plus en annoncer l'échéance.
+  const mediations = payoutMissionIds.length
+    ? await prisma.mediation.findMany({
+        where: { contract: { missionId: { in: payoutMissionIds }, providerId: userId } },
+        select: { createdAt: true, contract: { select: { missionId: true } } },
+      })
+    : [];
+  const lastDisputeBy = new Map<string, Date>();
+  for (const md of mediations) {
+    const id = md.contract.missionId;
+    const prev = lastDisputeBy.get(id);
+    if (!prev || md.createdAt > prev) lastDisputeBy.set(id, md.createdAt);
+  }
+
+  type Agg = { paid: number; pending: number; sentAt: Date | null; confirmedAt: Date | null };
+  const emptyAgg = (): Agg => ({ paid: 0, pending: 0, sentAt: null, confirmedAt: null });
+  const payoutBy = new Map<string, { release: Agg; retention: Agg }>();
+  for (const op of payoutOps) {
+    const id = op.contract?.missionId;
+    if (!id) continue;
+    const agg = payoutBy.get(id) ?? { release: emptyAgg(), retention: emptyAgg() };
+    const b = op.instructionType === "retention_release" ? agg.retention : agg.release;
+    if (op.status === "confirmed") {
+      b.paid += op.amount;
+      if (op.pspConfirmedAt && (!b.confirmedAt || op.pspConfirmedAt > b.confirmedAt)) b.confirmedAt = op.pspConfirmedAt;
+    } else {
+      b.pending += op.amount;
+    }
+    if (!b.sentAt || op.instructionSentAt > b.sentAt) b.sentAt = op.instructionSentAt;
+    payoutBy.set(id, agg);
+  }
+
+  type PayoutMission = {
+    id: string;
+    status: string;
+    submittedAt: Date | null;
+    completeSubmittedAt: Date | null;
+    clientValidatedAt: Date | null;
+    observedProgress: number;
+    contract: {
+      acceptanceDeadlineDays: number;
+      retentionRate: number;
+      jalons: { status: string; montant: number; submittedAt: Date | null; completeSubmittedAt: Date | null; clientValidatedAt: Date | null }[];
+    } | null;
+  };
+  type PayoutStep = "revue" | "validee" | "en_cours" | "effectue";
+  const payoutOf = (m: PayoutMission) => {
+    const agg = payoutBy.get(m.id) ?? { release: emptyAgg(), retention: emptyAgg() };
+    const rel = agg.release;
+    const jalons = m.contract?.jalons ?? [];
+    const litige = m.status === "mediation_ouverte";
+
+    let step: PayoutStep | null;
+    let reviewSince: Date | null = null;
+    // Point de départ du délai tacite : la soumission À 100 % (2026-12-02), pas toute soumission.
+    let tacitSince: Date | null = null;
+    if (jalons.length > 0) {
+      const inReview = jalons.filter((j) => j.status === "livrable_soumis");
+      // `valide` : validé (par le client, ou tacitement) en attente de versement.
+      const validatedUnpaid = jalons.some((j) => (j.clientValidatedAt || j.status === "valide") && j.status !== "libere");
+      const allPaid = jalons.every((j) => j.status === "libere");
+      reviewSince = inReview.length ? new Date(Math.min(...inReview.map((j) => (j.submittedAt ?? new Date()).getTime()))) : null;
+      const complete = inReview.map((j) => j.completeSubmittedAt).filter((d): d is Date => !!d);
+      tacitSince = complete.length ? new Date(Math.min(...complete.map((d) => d.getTime()))) : null;
+      step =
+        rel.pending > 0 ? "en_cours"
+        : inReview.length > 0 ? "revue"
+        : validatedUnpaid ? "validee"
+        : allPaid && rel.paid > 0 ? "effectue"
+        : null;
+    } else {
+      // Validée : geste du client, statut soldé, ou ordre FINAL déjà émis (acceptation tacite ou
+      // validation à 100 % — un palier progressif, lui, part sous 100 %).
+      const validated =
+        !!m.clientValidatedAt || ["validee", "cloturee"].includes(m.status) || (rel.pending > 0 && m.observedProgress >= 100);
+      reviewSince = m.status === "livrable_soumis" ? m.submittedAt : null;
+      tacitSince = m.status === "livrable_soumis" ? m.completeSubmittedAt : null;
+      step =
+        rel.pending > 0 && validated ? "en_cours"
+        : validated && rel.paid > 0 && rel.pending === 0 ? "effectue"
+        : validated ? "validee"
+        : m.status === "livrable_soumis" ? "revue"
+        // Financement progressif : un palier versé AVANT la validation finale reste un
+        // versement en cours d'exécution, pas une étape de paiement.
+        : null;
+    }
+
+    // Anomalie : mission soldée côté statut mais aucun ordre de versement ne l'atteste.
+    const anomaly = !litige && ["validee", "cloturee"].includes(m.status) && rel.paid === 0 && rel.pending === 0;
+    if (anomaly) {
+      console.warn("[provider-summary] versement indéterminable : mission soldée sans ordre de versement", { missionId: m.id, status: m.status });
+    }
+
+    // Échéance de libération automatique (acceptation tacite) pendant la revue client.
+    const days = m.contract?.acceptanceDeadlineDays ?? 0;
+    const lastDispute = lastDisputeBy.get(m.id);
+    const disputedReview = step === "revue" && !!reviewSince && !!lastDispute && lastDispute >= reviewSince;
+    const autoReleaseAt =
+      step === "revue" && days > 0 && tacitSince && !disputedReview ? new Date(tacitSince.getTime() + days * 86400000).toISOString() : null;
+
+    // Retenue de garantie — ligne à part.
+    const rate = m.contract?.retentionRate ?? 0;
+    const retentionTotal = rate > 0 ? Math.round(jalons.reduce((sum, j) => sum + retentionAmount(j.montant, rate), 0)) : 0;
+    const ret = agg.retention;
+    const retention =
+      retentionTotal > 0
+        ? {
+            rate,
+            amount: retentionTotal,
+            state: ret.paid >= retentionTotal - 1 ? ("versee" as const) : ret.pending > 0 ? ("en_cours" as const) : ("retenue" as const),
+            // Date réelle quand elle existe (ordre émis / confirmé) ; sinon la libération suit la
+            // clôture du dernier jalon — aucune date n'est fixée à l'avance.
+            date: (ret.paid >= retentionTotal - 1 ? ret.confirmedAt : ret.pending > 0 ? ret.sentAt : null)?.toISOString() ?? null,
+          }
+        : null;
+
+    return {
+      step: litige ? null : step,
+      litige,
+      anomaly,
+      paid: Math.round(rel.paid),
+      pending: Math.round(rel.pending),
+      autoReleaseAt: litige ? null : autoReleaseAt,
+      // Revue touchée par un litige clos : libération selon l'issue du litige, pas de délai.
+      disputedReview: !litige && disputedReview,
+      retention,
+    };
+  };
 
   // "Activité récente" : flux reconstruit à partir des tables d'événements réels. Depuis le
   // 2026-09-09, la table Notification porte TOUS les types d'événements (elle alimente la
@@ -260,7 +445,16 @@ export async function GET() {
       // validation partielle (observedProgress < 100, pas encore `libere`) pèse déjà dans
       // l'avancement, proportionnellement à son montant, plutôt que de compter pour 0 tant
       // qu'il n'est pas intégralement payé.
-      const progress = jalons.length > 0 ? weightedJalonsProgress(jalons) : STATUS_PROGRESS[m.status] ?? 0;
+      // Sans jalon, une fois l'exécution lancée, l'avancement RÉEL constaté par le client
+      // (2026-11-25) — l'approximation par statut affichait 90 % pour tout livrable soumis, qu'il
+      // soit constaté à 14 % ou à 100 %. Avant le séquestre, le repli par statut reste parlant.
+      const executing = ["fonds_sous_sequestre", "en_cours", "livrable_soumis", "mediation_ouverte"].includes(m.status);
+      const progress =
+        jalons.length > 0
+          ? weightedJalonsProgress(jalons)
+          : executing
+            ? m.observedProgress
+            : STATUS_PROGRESS[m.status] ?? 0;
       const echeance = new Date(m.createdAt);
       echeance.setDate(echeance.getDate() + m.delaiJours);
       return {
@@ -279,8 +473,24 @@ export async function GET() {
         // sur "En cours" (et `status` lui-même était absent de la réponse jusqu'ici, donc
         // aucune mission, jalons ou non, n'affichait jamais "En révision").
         hasPendingJalon: jalons.some((j) => j.status === "livrable_soumis"),
+        payout: { ...payoutOf(m), blockers: blockersBy.get(m.id) ?? [] },
       };
     }),
+    // Archivage (2026-11-29, src/lib/mission-archive.ts) : une mission définitivement clôturée et
+    // payée part dans les Archives. Une anomalie de versement la garde ici, à vérifier.
+    completed: completedMissions
+      .map((m) => ({
+      id: m.id,
+      titre: m.titre,
+      client: clientPublicName(m.client),
+      budget: m.budget,
+      currency: m.currency,
+      progress: 100,
+      status: m.status,
+      completedAt: m.updatedAt.toISOString(),
+      payout: { ...payoutOf(m), blockers: blockersBy.get(m.id) ?? [] },
+    }))
+      .filter((m) => !isArchived(m.status) || m.payout.anomaly),
     activity: activityFeed.map((a) => ({ id: a.id, message: a.message, icon: a.icon, createdAt: a.time.toISOString() })),
   });
 }

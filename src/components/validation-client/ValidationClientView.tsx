@@ -38,43 +38,60 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, BadgeCheck } from "lucide-react";
+import Link from "next/link";
+import { BadgeCheck, ChevronDown, Hourglass } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { refreshBadges } from "@/lib/badge-sync";
 import { useUserIdentity } from "@/components/user-identity";
-import ClientProofValidationModal, { type ConstatProof } from "@/components/validation-client/ClientProofValidationModal";
+import { ProofBatchModal } from "@/components/proofs/ProofBatchModal";
+import MissionFollowUpModal from "@/components/validation-client/MissionFollowUpModal";
+import ClientProofValidationModal, { type AppreciationDraft, type ConstatProof } from "@/components/validation-client/ClientProofValidationModal";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { releasableBeforeRetention, retentionAmount } from "@/lib/jalons";
-import { missionEscrowStatusLabel } from "@/lib/mission-status";
+import { MISSION_STATUS_STYLE, missionEscrowStatusLabel } from "@/lib/mission-status";
+import { closureMarker, completionBadge } from "@/lib/mission-completion";
 // Même modèle que la vue prestataire (missions/[id]/deliverable) — badge domaine, montant +
 // conversion EUR + barre bicolore ferme/hachurée + légende, dropdown "Historique"
 // Version/Type/Preuves/%cumulé/Statut/Action (signalé 2026-09-05 : "utiliser ce modèle... au
 // niveau client"). `canSubmitProofs` reste FIGÉ à false ici : le client ne soumet jamais de
 // preuve, seul "Voir" (lecture seule) lui est ouvert dans la colonne Action.
 import {
-  PROFESSIONAL_TYPE_LABEL,
   RowHistoryTable,
-  AmountProgressBar,
   buildHistoryRows,
-  firmAndPartialPercent,
   normalizeJalonSubmissionStatus,
   normalizeMissionSubmissionStatus,
   type Rejection,
   type HistoryAttachment,
 } from "@/components/mission-history-table";
+import { readOnlyProofs } from "@/lib/history-rows";
 import { parseLatLng } from "@/lib/proof-format";
 import { initialsFromName } from "@/lib/initials";
 import { personFullName } from "@/lib/person-name";
+import { tacitReleaseDate } from "@/lib/tacit-acceptance-rules";
+import { canOpenMediation } from "@/lib/mediation-rules";
 
 type Mission = {
   id: string; titre: string; budget: number; currency: string; status: string; isOwner: boolean;
   contractPrice: number | null; declaredProgress: number; observedProgress: number;
+  /** Travail validé à 100 % : plus de litige possible (src/lib/mediation-rules.ts canOpenMediation). */
+  workValidated?: boolean;
   professionalType: string | null;
   reviewOpenedAt: string | null;
+  // Soumission en revue (acceptation tacite, 2026-11-27).
+  submittedAt?: string | null;
+  /** Soumission à 100 % — point de départ de la libération automatique (2026-12-02). */
+  completeSubmittedAt?: string | null;
+  /** Validation définitive du client : plus aucune décision attendue (2026-12-02). */
+  clientValidatedAt?: string | null;
   // Mode OPR (2026-10-01) : le responsable désigné ouvre aussi cette vue, et transmet ici.
   isSiteManager?: boolean;
   verifiedAt?: string | null;
   verificationNote?: string | null;
+  // Lieu de la mission — section « Localisation du site » de la vue « Voir » (2026-11-25).
+  mode?: string | null;
+  pays?: string | null;
+  ville?: string | null;
+  quartier?: string | null;
 };
 type Jalon = {
   id: string;
@@ -89,6 +106,12 @@ type Jalon = {
   reviewOpenedAt: string | null;
   verifiedAt?: string | null;
   verificationNote?: string | null;
+  /** Soumission en revue. */
+  submittedAt?: string | null;
+  /** Soumission à 100 % — point de départ de la libération automatique (2026-12-02). */
+  completeSubmittedAt?: string | null;
+  /** Validation définitive du client : plus aucune décision attendue (2026-12-02). */
+  clientValidatedAt?: string | null;
 };
 // Forme minimale d'une preuve acceptée par les aperçus (ProofItem/ProofSummaryGrid) : les
 // deux sources la satisfont — le `Attachment` local de cette vue (porte `mimeType`) et le
@@ -112,12 +135,11 @@ type ProofLike = {
   rejectionReason?: string | null;
   rejectionMotif?: string | null;
   requestNewProof?: boolean;
+  // Révision (2026-11-25) : preuve rejetée que celle-ci corrige.
+  replacesId?: string | null;
   appreciatedAt?: string | null;
 };
 type Attachment = ProofLike & { mimeType: string | null };
-// Type du payload de rejet d'une preuve — même forme que la route .../appreciate (action
-// "rejetee") : raison prédéfinie + motif détaillé ≥ 20 + demande de nouvelle preuve.
-type ProofRejectPayload = { reason: string; motif: string; requestNewProof: boolean };
 
 const JALON_STATUS: Record<string, { label: string; color: string }> = {
   en_attente: { label: "En attente de financement", color: "text-[#6B6478]" },
@@ -130,6 +152,8 @@ const JALON_STATUS: Record<string, { label: string; color: string }> = {
 
 type Row = {
   key: string;
+  /** Motif du dernier rejet (jalon rejeté) — même libellé que la vue prestataire. */
+  rejectionNote?: string | null;
   ordre: number;
   titre: string;
   montant: number;
@@ -144,6 +168,10 @@ type Row = {
    *  de synchronisation prestataire/client, mission-history-table.tsx). */
   status: string;
   reviewOpenedAt: string | null;
+  /** Soumission en revue (acceptation tacite, 2026-11-27). */
+  submittedAt: string | null;
+  /** Soumission à 100 % : la libération automatique court depuis cette date (2026-12-02). */
+  completeSubmittedAt: string | null;
   scope: { kind: "jalon"; jalonId: string } | { kind: "mission" };
   // Transmission du responsable de chantier (mode OPR) pour le livrable courant.
   verifiedAt: string | null;
@@ -188,7 +216,6 @@ export function ValidationClientView({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<string | null>(null);
   // Preuve en cours d'appréciation (Valider/Rejeter) — évite les doubles clics, par preuve.
-  const [appreciating, setAppreciating] = useState<string | null>(null);
   // Toast de confirmation (maquette Flexwork-Modal-Appreciation-Preuves.html, 2026-09-08) —
   // même rôle informatif après chaque décision (preuve ou jalon), auto-masqué après 3s. Un
   // nouveau toast remplace le précédent (pas de file d'attente, une seule notification à la
@@ -200,12 +227,9 @@ export function ValidationClientView({
   }
   const [observedDraft, setObservedDraft] = useState<Record<string, number>>({});
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
-  // Dropdown "Historique" par jalon — INDÉPENDANT du panneau de décision (openRowKey), même
-  // modèle que la vue prestataire (2026-09-05, "remplacer intégralement la carte") : la carte
-  // affiche toujours son en-tête + montant/barre, le chevron ne déplie QUE l'historique
-  // versionné, "Vérifier" ouvre séparément le panneau de décision (preuves, déclaration,
-  // validation, rejet).
-  const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
+  // Tableau d'historique (étapes / versions) de chaque ligne, sous un dropdown déplié par
+  // défaut (2026-12-02) — clé = row.key ; absent = ouvert.
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
   // ── Bloc « Votre constat sur site » de la modale (maquette
   //    Flexwork-Modal-Client-Validation-Preuve.html), indexé par périmètre (jalonId ou
   //    "mission") : deux jalons ouverts tour à tour n'échangent ni leur texte de constat, ni
@@ -221,6 +245,9 @@ export function ValidationClientView({
   const [providerParty, setProviderParty] = useState<{ firstname: string | null; lastname: string | null } | null>(null);
   // Taux de retenue de garantie du contrat (0 hors mode J4) — alimente les montants annoncés.
   const [retentionRate, setRetentionRate] = useState(0);
+  // Délai d'acceptation tacite figé au contrat (jours) — date de libération automatique annoncée
+  // au client sur l'écran de revue (2026-11-27, src/lib/tacit-acceptance-rules.ts).
+  const [acceptanceDeadlineDays, setAcceptanceDeadlineDays] = useState<number | null>(null);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   // Historique des rejets — pendant de `checkpoints`, même modèle que la vue prestataire (voir
   // GET .../rejections). Alimente le dropdown "Historique" pour distinguer une soumission
@@ -232,6 +259,12 @@ export function ValidationClientView({
   // du lot précis, corrélation prestataire) ; null → la modale ouverte depuis l'en-tête
   // ("Voir"/"Vérifier") affiche toutes les preuves courantes du périmètre.
   const [viewingBatch, setViewingBatch] = useState<HistoryAttachment[] | null>(null);
+  // Lecture seule (2026-11-25) : toutes les preuves validées définitivement jusqu'à la
+  // version ouverte par « Voir » / « Ouvert » de l'historique (cumul des versions).
+  // « Voir » (2026-11-25) : suivi en lecture seule du périmètre (preuves, avancement, constats,
+  // localisation) — clé de la ligne ouverte.
+  const [followUpKey, setFollowUpKey] = useState<string | null>(null);
+  const [readOnlyBatch, setReadOnlyBatch] = useState<{ version: string; rejected: boolean; attachments: HistoryAttachment[] } | null>(null);
 
   // Prestataire du contrat — l'en-tête de la modale nomme les deux parties
   // (« Client X • Prestataire Y »), pas des initiales figées.
@@ -247,6 +280,7 @@ export function ValidationClientView({
         // réelle de 570 000. Le taux vient du contrat, jamais du catalogue de modes — c'est
         // celui sous lequel les deux parties ont signé.
         if (typeof c.retentionRate === "number") setRetentionRate(c.retentionRate);
+        if (typeof c.acceptanceDeadlineDays === "number") setAcceptanceDeadlineDays(c.acceptanceDeadlineDays);
         if (c.validationMode === "opr" || c.validationMode === "client") setValidationMode(c.validationMode);
       })
       .catch(() => {});
@@ -413,42 +447,6 @@ export function ValidationClientView({
     setViewingBatch(null);
   }
 
-  // Appréciation d'UNE preuve par le client (2026-09-05, maquette "Appréciation des
-  // preuves") — pré-validation par preuve, persistée (POST .../appreciate). `row` fournit le
-  // scope (jalon ou mission entière). Après succès, `reload` rafraîchit l'état des preuves.
-  async function validateProof(row: Row, attachmentId: string) {
-    const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
-    const url = jalonId
-      ? `/api/missions/${missionId}/jalons/${jalonId}/deliverable/${attachmentId}/appreciate`
-      : `/api/missions/${missionId}/deliverable/${attachmentId}/appreciate`;
-    setError(null);
-    setAppreciating(attachmentId);
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "validee" }),
-      });
-    } catch {
-      setAppreciating(null);
-      onNetworkError();
-      return;
-    }
-    setAppreciating(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(
-        data.error === "proof_locked"
-          ? "Cette preuve fait partie de l'historique (déjà décidée) — elle ne peut plus être modifiée."
-          : "Échec de la validation de la preuve."
-      );
-      return;
-    }
-    showToast("Appréciation enregistrée — freelance notifié");
-    reload();
-  }
-
   // ── Preuves de CONSTAT du client (GET/POST/DELETE .../constat, voir src/lib/constat.ts).
   //    Elles n'entrent JAMAIS dans le lot du prestataire : les listes de livrable les
   //    excluent côté serveur, elles ne sont ni appréciées ni comptées dans « N preuves ».
@@ -539,12 +537,70 @@ export function ValidationClientView({
   // par le prestataire quand le client n'a encore rien constaté, alors qu'un recalcul local
   // retombait sur `observedProgress` (0). Les deux divergeaient — la modale affichait 50%
   // et le point d'étape enregistrait 0%, sans que rien ne le signale.
-  async function saveAppreciationAndConstat(row: Row, progress: number) {
+  // Appréciation EN LOT (2026-11-25) : les Valider / Rejeter de la modale sont des
+  // brouillons ; « Enregistrer appréciation + constat » les envoie ici, en un seul appel
+  // (POST .../deliverable/appreciations). Renvoie null en cas d'échec (erreur affichée), sinon
+  // le nombre de preuves rejetées — un rejet renvoie la soumission en révision, et il n'y a
+  // alors pas de point d'étape à enregistrer.
+  async function persistDecisions(row: Row, decisions: AppreciationDraft[]): Promise<{ rejected: number } | null> {
+    if (decisions.length === 0) return { rejected: 0 };
+    const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
+    const url = jalonId
+      ? `/api/missions/${missionId}/jalons/${jalonId}/deliverable/appreciations`
+      : `/api/missions/${missionId}/deliverable/appreciations`;
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decisions }),
+      });
+    } catch {
+      onNetworkError();
+      return null;
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setError(
+        data.error === "proof_locked"
+          ? "Ces preuves font déjà partie de l'historique (lot décidé entre-temps) — rechargez la page."
+          : data.error === "no_deliverable_submitted"
+            ? "Cette soumission n'est plus en attente de votre décision."
+            : "Échec de l'enregistrement de l'appréciation des preuves."
+      );
+      return null;
+    }
+    const data = (await res.json().catch(() => ({}))) as { rejected?: number };
+    return { rejected: data.rejected ?? 0 };
+  }
+
+  // Après un rejet : la soumission repart en révision chez le prestataire — pas de point
+  // d'étape ni de transmission, on referme et on recharge.
+  function finishWithRejection(key: string, rejected: number) {
+    showToast(`Appréciation enregistrée — ${rejected} preuve${rejected > 1 ? "s" : ""} renvoyée${rejected > 1 ? "s" : ""} en révision au prestataire`);
+    setConstatText((prev) => ({ ...prev, [key]: "" }));
+    setAttested((prev) => ({ ...prev, [key]: false }));
+    closeDecision();
+    reload();
+    refreshBadges();
+  }
+
+  async function saveAppreciationAndConstat(row: Row, progress: number, decisions: AppreciationDraft[] = []) {
     const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
     const key = jalonId ?? "mission";
     const note = (constatText[key] ?? "").trim();
     setError(null);
     setSubmitting(jalonId ? `${jalonId}:step` : "mission:step");
+    const persisted = await persistDecisions(row, decisions);
+    if (!persisted) {
+      setSubmitting(null);
+      return;
+    }
+    if (persisted.rejected > 0) {
+      setSubmitting(null);
+      finishWithRejection(key, persisted.rejected);
+      return;
+    }
     const url = jalonId
       ? `/api/missions/${missionId}/jalons/${jalonId}/checkpoint`
       : `/api/missions/${missionId}/checkpoint`;
@@ -572,7 +628,29 @@ export function ValidationClientView({
       );
       return;
     }
-    showToast(`Taux ${progress}% et constat enregistrés — prestataire notifié`);
+    // Clôture automatique à 100 % (2026-11-25) : la réponse porte le résultat de la validation
+    // finale déclenchée dans la foulée. Un blocage n'annule pas le point d'étape (enregistré) :
+    // on dit au client pourquoi le solde n'est pas parti.
+    const data = (await res.json().catch(() => ({}))) as { finalValidation?: { httpStatus?: number; error?: string; missing?: number; currency?: string; payoutPending?: boolean } | null };
+    const fv = data.finalValidation;
+    if (fv && (fv.httpStatus ?? 200) >= 400) {
+      setError(
+        fv.error === "escrow_insufficient"
+          ? `Point d'étape à 100 % enregistré, mais le séquestre ne couvre pas le solde (il manque ${Math.round(fv.missing ?? 0).toLocaleString("fr-FR")} ${fv.currency ?? ""}). Rechargez le séquestre pour terminer la mission.`
+          : fv.error === "verification_required"
+            ? "Point d'étape à 100 % enregistré. La mission se terminera après la transmission du responsable de chantier."
+            : "Point d'étape à 100 % enregistré, mais la clôture n'a pas pu être déclenchée. Utilisez « Valider — libérer »."
+      );
+      setSubmitting(null);
+      reload();
+      refreshBadges();
+      return;
+    }
+    showToast(
+      progress >= 100
+        ? `${jalonId ? "Jalon terminé" : "Mission terminée"} — ${fv?.payoutPending ? "le versement partira dès que le compte du prestataire sera vérifié" : "versement du solde au prestataire déclenché"}`
+        : `Taux ${progress}% et constat enregistrés — prestataire notifié`
+    );
     setConstatText((prev) => ({ ...prev, [key]: "" }));
     setAttested((prev) => ({ ...prev, [key]: false }));
     closeDecision();
@@ -583,13 +661,23 @@ export function ValidationClientView({
   // Mode OPR — geste du RESPONSABLE : enregistre l'avancement constaté (observe-progress, sans
   // effet financier) puis, à 100 %, TRANSMET le livrable au client pour validation définitive.
   // Ses observations de terrain accompagnent la transmission.
-  async function saveVerification(row: Row, progress: number) {
+  async function saveVerification(row: Row, progress: number, decisions: AppreciationDraft[] = []) {
     const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
     const key = jalonId ?? "mission";
     const note = (constatText[key] ?? "").trim();
     const base = jalonId ? `/api/missions/${missionId}/jalons/${jalonId}` : `/api/missions/${missionId}`;
     setError(null);
     setSubmitting(jalonId ? `${jalonId}:step` : "mission:step");
+    const persisted = await persistDecisions(row, decisions);
+    if (!persisted) {
+      setSubmitting(null);
+      return;
+    }
+    if (persisted.rejected > 0) {
+      setSubmitting(null);
+      finishWithRejection(key, persisted.rejected);
+      return;
+    }
     try {
       if (progress > row.observedProgress) {
         const res = await fetch(`${base}/observe-progress`, {
@@ -634,40 +722,6 @@ export function ValidationClientView({
     reload();
     refreshBadges();
   }
-
-  async function rejectProof(row: Row, attachmentId: string, payload: ProofRejectPayload) {
-    const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
-    const url = jalonId
-      ? `/api/missions/${missionId}/jalons/${jalonId}/deliverable/${attachmentId}/appreciate`
-      : `/api/missions/${missionId}/deliverable/${attachmentId}/appreciate`;
-    setError(null);
-    setAppreciating(attachmentId);
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "rejetee", reason: payload.reason, motif: payload.motif, requestNewProof: payload.requestNewProof }),
-      });
-    } catch {
-      setAppreciating(null);
-      onNetworkError();
-      return;
-    }
-    setAppreciating(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(
-        data.error === "proof_locked"
-          ? "Cette preuve fait partie de l'historique (déjà décidée) — elle ne peut plus être modifiée."
-          : "Échec du rejet de la preuve."
-      );
-      return;
-    }
-    showToast("Preuve rejetée — nouvelle preuve demandée au prestataire");
-    reload();
-  }
-
 
   useEffect(() => {
     if (!openRowKey) return;
@@ -751,15 +805,19 @@ export function ValidationClientView({
         montant: j.montant,
         currency,
         statusLabel: (JALON_STATUS[j.status] ?? { label: j.status, color: "text-[#6B6478]" }).label,
-        canDecide: j.status === "livrable_soumis",
+        // Validé par le client (versement en cours ou bloqué) : plus rien à décider (2026-12-02).
+        canDecide: j.status === "livrable_soumis" && !j.clientValidatedAt,
         declaredProgress: j.declaredProgress,
         observedProgress: j.observedProgress,
         attachments: attachmentsByJalon[j.id] ?? [],
         status: j.status,
         reviewOpenedAt: j.reviewOpenedAt,
+        submittedAt: j.submittedAt ?? null,
+        completeSubmittedAt: j.completeSubmittedAt ?? null,
         scope: { kind: "jalon", jalonId: j.id },
         verifiedAt: j.verifiedAt ?? null,
         verificationNote: j.verificationNote ?? null,
+        rejectionNote: j.status === "rejete" && j.rejectionReason ? `${j.rejectionReason} (révision n°${j.revisionCount})` : null,
       }))
     : [{
         key: "mission",
@@ -767,19 +825,22 @@ export function ValidationClientView({
         titre: mission.titre,
         montant: mission.contractPrice ?? mission.budget,
         currency,
-        statusLabel: missionEscrowStatusLabel(mission.status),
-        canDecide: mission.status === "livrable_soumis",
+        statusLabel: mission.status === "livrable_soumis" && mission.clientValidatedAt ? "Validée — versement en cours" : missionEscrowStatusLabel(mission.status),
+        // Validée par le client : le statut reste « livrable soumis » jusqu'à la confirmation du
+        // versement (ou la levée d'un blocage), mais la décision est prise (2026-12-02).
+        canDecide: mission.status === "livrable_soumis" && !mission.clientValidatedAt,
         declaredProgress: mission.declaredProgress,
         observedProgress: mission.observedProgress,
         attachments: missionAttachments,
         status: mission.status,
         reviewOpenedAt: mission.reviewOpenedAt,
+        submittedAt: mission.submittedAt ?? null,
+        completeSubmittedAt: mission.completeSubmittedAt ?? null,
         scope: { kind: "mission" as const },
         verifiedAt: mission.verifiedAt ?? null,
         verificationNote: mission.verificationNote ?? null,
       }];
   const rowsToDecide = rows.filter((r) => r.canDecide);
-  const totalMontant = rows.reduce((s, r) => s + r.montant, 0) || 1;
 
   // Noms et initiales des deux parties, affichés dans l'en-tête de la modale.
   const clientDisplayName = identity?.name ?? "Client";
@@ -794,10 +855,17 @@ export function ValidationClientView({
   const opr = validationMode === "opr";
   // Client en OPR : il CONSULTE ce que le responsable a vérifié, puis valide définitivement.
   const clientOpr = opr && !estResponsable;
+  const missionStatusStyle = mission
+    ? MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? null
+    : null;
 
   return (
     <div>
       <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
+        {/* En-tête « Validation Client — Mode client » retiré (2026-11-24, pendant de la carte
+            « Gestion des livrables — Mode Freelance » supprimée côté prestataire) : chaque ligne
+            porte déjà son bouton « Apprécier ». Conservé en OPR, où il explique qui vérifie. */}
+        {opr && (
         <div className="px-4 lg:px-5 py-3 border-b border-[#EFEAF8] flex items-center justify-between gap-3">
           <div>
             <h2 className="text-[13px] font-semibold">{estResponsable ? "Vérification OPR" : "Validation Client"}</h2>
@@ -820,6 +888,7 @@ export function ValidationClientView({
             </button>
           )}
         </div>
+        )}
 
         {/* Liste de jalons en CARTES (même modèle que la vue prestataire) — l'action de
             décision du client vit dans une MODALE de lecture + validation, ouverte par
@@ -829,7 +898,7 @@ export function ValidationClientView({
             rôle client — "Soumission preuve"/"Déclaration progression" y restent en
             LECTURE SEULE, ce sont des actions prestataire, voir
             /missions/[id]/deliverable). */}
-        <div className="p-4 space-y-3">
+        <div className="divide-y divide-[#EFEAF8]">
           {rows.map((row) => {
             const rowScopeKey = row.scope.kind === "jalon" ? row.scope.jalonId : null;
             const rowCheckpoints = checkpoints.filter((c) => c.jalonId === rowScopeKey);
@@ -841,7 +910,13 @@ export function ValidationClientView({
             // point d'étape — un point d'étape en baisse (régression) ne fait pas reculer la
             // barre/l'en-tête (voir cumulativeCheckpointProgress).
             const totalPercent = cumulativeCheckpointProgress(rowCheckpoints) ?? 0;
-            const { firmPercent, partialPercent } = firmAndPartialPercent(historyRows, totalPercent);
+            // Badge de statut du bandeau : « Terminé » dès que la mission (ou ce jalon) est
+            // validée à 100 % (2026-11-27), « Clôturée » seulement une fois le prestataire
+            // crédité (2026-11-29), sinon le statut actuel de la mission.
+            const rowStatusBadge =
+              totalPercent >= 100 || row.observedProgress >= 100 || mission?.status === "cloturee"
+                ? completionBadge(mission?.status)
+                : missionStatusStyle;
             // Rien de neuf à vérifier depuis le dernier point d'étape confirmé : le
             // prestataire n'a pas déclaré plus de progression depuis (sa seule façon de
             // signaler une avancée tant que le statut reste "livrable_soumis" — il ne peut
@@ -850,7 +925,6 @@ export function ValidationClientView({
             // a déjà été traité, pas une nouvelle décision à prendre.
             const latestChecked = cumulativeCheckpointProgress(rowCheckpoints);
             const hasNothingNewToDecide = latestChecked !== null && row.declaredProgress <= latestChecked;
-            const pctOfTotal = Math.round((row.montant / totalMontant) * 100);
             const isOpen = openRowKey === row.key;
 
             const jalonId = row.scope.kind === "jalon" ? row.scope.jalonId : null;
@@ -868,7 +942,12 @@ export function ValidationClientView({
             // 100%. La règle existait déjà côté serveur (POST .../checkpoint refuse en
             // `progress_regression`) mais l'écran laissait descendre jusqu'à 0 : le client ne
             // découvrait le refus qu'après avoir tout saisi.
-            const progressFloor = totalPercent;
+            // Plancher = le PLUS HAUT entre ce cumul et le dernier taux constaté
+            // (`observedProgress`, 2026-11-25) : c'est lui que le serveur compare (POST
+            // .../checkpoint et .../observe-progress refusent tout taux inférieur), et il peut
+            // dépasser les points d'étape — constat sans point d'étape, validation de lot,
+            // constat du responsable en OPR. Même calcul que le curseur du prestataire.
+            const progressFloor = Math.max(totalPercent, row.observedProgress);
             // La valeur affichée ne peut jamais partir sous le plancher — y compris quand la
             // progression déclarée par le prestataire (valeur de départ suggérée) est plus
             // basse que ce qui est déjà acquis.
@@ -903,7 +982,6 @@ export function ValidationClientView({
             // une fois validé, Rejeté). Le client n'agit plus depuis ce tableau (Action "—") :
             // sa décision se prend dans la modale ouverte par "Vérifier"/"Voir" de l'en-tête.
             const clientHistoryRows = historyRows.filter((r) => r.kind === "preuve");
-            const hasHistory = clientHistoryRows.length > 0;
             const currentStatus =
               row.scope.kind === "jalon" ? normalizeJalonSubmissionStatus(row.status) : normalizeMissionSubmissionStatus(row.status);
             // Preuves montrées dans la modale d'appréciation : le lot relu depuis le dropdown
@@ -915,6 +993,15 @@ export function ValidationClientView({
                 ? historyRows.find((h) => h.kind === "preuve" && sameBatchIds(h.batchAttachments, viewingBatch))
                 : undefined;
             const proofsShown: ProofLike[] = viewingBatch && viewingBatch.length > 0 ? viewingBatch : openProofsRow;
+            // Révision (2026-11-25) : preuves rejetées que les corrections affichées remplacent,
+            // et version révisée (« 01-V1 » pour un lot « 01-V1-R1 ») — la modale les montre
+            // côte à côte, comme la modale de révision du prestataire.
+            const replacedIds = new Set(proofsShown.map((p) => p.replacesId).filter((id): id is string => !!id));
+            const revisionOriginals = Object.fromEntries(
+              row.attachments.filter((a) => replacedIds.has(a.id)).map((a) => [a.id, a])
+            );
+            const shownHistoryRow = viewedVersion ?? [...clientHistoryRows].reverse().find((h) => sameBatchIds(h.batchAttachments, proofsShown));
+            const revisionOf = shownHistoryRow?.version.match(/^(.*)-R\d+$/)?.[1] ?? null;
             // Bouton "Apprécier" (2026-09-08, maquette Flexwork-Modal-Appreciation-Preuves.html
             // — renommé depuis "Vérifier") — équivalent CLIENT de "Soumettre preuve" côté
             // prestataire (même position dans l'en-tête, juste avant le chevron) : "Voir" une
@@ -923,30 +1010,54 @@ export function ValidationClientView({
             const verifyLabel = hasNothingNewToDecide || clientOpr ? "Voir" : estResponsable ? "Vérifier" : "Apprécier";
             // Mode OPR : transmission du responsable pour CE livrable.
             const transmis = !!row.verifiedAt;
+            // État de la ligne hors décision — synchronisé avec ce que voit le prestataire.
+            const rejectedProofs = openProofsRow.filter((a) => a.appreciation === "rejetee");
+            const rowState: "closed" | "fund" | "corrected" | "proofs" | null =
+              row.observedProgress >= 100 || ["valide", "libere", "validee", "cloturee"].includes(row.status)
+                ? "closed"
+                : row.status === "en_attente"
+                  ? "fund"
+                  : row.status === "rejete" || rejectedProofs.length > 0
+                    ? "corrected"
+                    : ["fonds_sous_sequestre", "en_cours"].includes(row.status)
+                      ? "proofs"
+                      : null;
 
             return (
-              <div key={row.key} className="rounded-xl border border-[#E7E2F0] bg-white overflow-hidden">
+              <div key={row.key}>
                 {/* En-tête TOUJOURS visible — même modèle que la carte prestataire
                     (mission-history-table.tsx / missions/[id]/deliverable) : badge domaine +
                     statut + preuves total, titre, montant + conversion EUR + barre bicolore.
                     "Soumettre preuve" y est remplacé par "Vérifier"/"Voir" (action CLIENT), le
                     chevron ne déplie plus que l'historique versionné (signalé 2026-09-05,
                     "remplacer intégralement la carte"). */}
-                <div className="p-4 lg:p-5">
+                {/* Simplification (2026-11-24, pendant de /missions/[id]/deliverable) : l'en-tête
+                    de carte (#01, type de prestataire, statut, nombre de preuves, % du total,
+                    titre, chevron) et la barre de montant sont retirés — la colonne « Projet »
+                    de l'historique porte le nom du jalon, et l'historique est toujours déplié.
+                    Restent, tant qu'une décision est attendue : « Apprécier » / « Valider — … »
+                    (libération des fonds), et en OPR la pastille + l'avis du responsable. */}
+                {/* Pendant client (2026-11-24) de l'en-tête de ligne prestataire — même place, à
+                    droite : « Apprécier » / « Valider » quand une décision est attendue ; sinon
+                    l'état synchronisé avec le prestataire : « Financer ce jalon » (à faire par le
+                    client), « En attente des preuves » (au prestataire de soumettre), « En
+                    attente de la version corrigée » (après un rejet), « Mission Clôturée ». */}
+                {(row.canDecide || rowState !== null || rejectedProofs.length > 0 || row.rejectionNote) && (
+                <div className="p-4 lg:p-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                      <span className="font-mono font-bold text-[#191224]">#{String(row.ordre).padStart(2, "0")}</span>
-                      {mission.professionalType && (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#ede9fe] text-[#6d28d9] text-[11.5px] font-medium whitespace-nowrap">
-                          {PROFESSIONAL_TYPE_LABEL[mission.professionalType] ?? mission.professionalType}
+                    <div className="flex flex-wrap items-center gap-2 text-[12px] min-w-0">
+                      {/* Titre de la mission (ou du jalon) + statut actuel, à gauche du bandeau
+                          (2026-11-27). */}
+                      <h3 className="text-[14px] font-semibold text-[#191224] truncate max-w-full">{row.titre}</h3>
+                      {rowStatusBadge && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${rowStatusBadge.dot}`} aria-hidden />
+                          {rowStatusBadge.label}
                         </span>
                       )}
-                      {/* "À valider" ne veut plus dire "rien fait" dès qu'un point d'étape a
-                          été confirmé — sinon le statut ment sur l'avancement réel (signalé
-                          2026-09-04). Distincte pastille (bleue, pas ambre) tant que la
-                          décision finale reste en attente ; au-delà (canDecide=false), le
-                          vrai statut reprend le dessus normalement. */}
-                      {opr && row.canDecide ? (
+                      {opr && (
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${
                             transmis ? "bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8]" : "bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E]"
@@ -954,24 +1065,67 @@ export function ValidationClientView({
                         >
                           {transmis ? "Vérifié — validation définitive attendue" : "En vérification (responsable chantier)"}
                         </span>
-                      ) : row.canDecide && rowCheckpoints.length > 0 ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8]">
-                          Partiellement validé
-                        </span>
-                      ) : (
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${row.canDecide ? "bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E]" : "bg-[#EFEAF8] text-[#4A4258]"}`}>
-                          {row.statusLabel}
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                      {!row.canDecide && rowState === "closed" && (
+                        // « Clôturée » seulement une fois le prestataire crédité (2026-11-29).
+                        (() => {
+                          const marker = closureMarker({
+                            missionStatus: mission?.status,
+                            scope: row.scope.kind === "jalon" ? "jalon" : "mission",
+                            scopeStatus: row.status,
+                          });
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap ${
+                                marker.credited ? "bg-[#191224] text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              }`}
+                              title={marker.title}
+                            >
+                              {marker.label}
+                            </span>
+                          );
+                        })()
+                      )}
+                      {!row.canDecide && rowState === "fund" && (
+                        estResponsable ? (
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[11.5px] font-semibold whitespace-nowrap">En attente de financement</span>
+                        ) : (
+                          <Link
+                            href={`/missions/${missionId}/escrow`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#047857] text-white text-[11.5px] font-semibold hover:bg-[#065F46] whitespace-nowrap"
+                            style={{ textDecoration: "none" }}
+                            title="Mettre le montant de ce jalon sous séquestre pour que le prestataire puisse l'exécuter"
+                          >
+                            Financer ce jalon
+                          </Link>
+                        )
+                      )}
+                      {!row.canDecide && rowState === "corrected" && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[#92400E] text-[11.5px] font-semibold whitespace-nowrap" title="Vous avez rejeté ce lot : le prestataire doit soumettre une version corrigée">
+                          <Hourglass className="w-3.5 h-3.5" aria-hidden /> En attente de la version corrigée
                         </span>
                       )}
-                      <span className="text-[#6B6478] whitespace-nowrap">
-                        {row.attachments.length} preuve{row.attachments.length !== 1 ? "s" : ""} total
-                      </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EFEAF8] text-[#6B6478] border border-[#E7E2F0] whitespace-nowrap">{pctOfTotal}% du total</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                      {!row.canDecide && rowState === "proofs" && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[11.5px] font-semibold whitespace-nowrap" title="Fonds sous séquestre : le prestataire exécute et soumettra ses preuves">
+                          <Hourglass className="w-3.5 h-3.5" aria-hidden /> En attente des preuves du prestataire
+                        </span>
+                      )}
                       {row.canDecide && (
                         <button
-                          onClick={() => (isOpen ? closeDecision() : openVerification(row.key))}
+                          onClick={() => {
+                            // « Voir » : rien de neuf à décider → suivi en LECTURE SEULE, pas la
+                            // modale d'appréciation (2026-11-25).
+                            if (verifyLabel === "Voir") {
+                              setFollowUpKey(row.key);
+                              reload();
+                              loadConstat(jalonId);
+                              return;
+                            }
+                            if (isOpen) closeDecision();
+                            else openVerification(row.key);
+                          }}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E] text-[11.5px] font-semibold hover:brightness-95"
                         >
                           <BadgeCheck className="w-3.5 h-3.5" />
@@ -1007,63 +1161,136 @@ export function ValidationClientView({
                           )}
                         </span>
                       )}
-                      {hasHistory && (
-                        <button
-                          onClick={() => {
-                            const expanding = !expandedHistory[row.key];
-                            setExpandedHistory((prev) => ({ ...prev, [row.key]: expanding }));
-                            // Synchronise les colonnes (Statut/Preuves/% partielle) avec l'état
-                            // réel avant d'ouvrir le dropdown (l'autre partie a pu agir).
-                            if (expanding) reload();
-                          }}
-                          className="w-7 h-7 rounded-full border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] shrink-0"
-                          title="Historique preuves & validations partielles"
-                        >
-                          {expandedHistory[row.key] ? <ChevronUp className="w-3.5 h-3.5 text-[#6B6478]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#6B6478]" />}
-                        </button>
-                      )}
                     </div>
                   </div>
 
-                  <h3 className="mt-2.5 text-[14.5px] font-semibold text-[#191224]">{row.titre}</h3>
+                  {/* Libération automatique (acceptation tacite, maquette « En revue — à vous de
+                      décider », 2026-11-27) : sans réponse du client, le serveur libère les fonds à
+                      cette date (src/lib/tacit-acceptance.ts). Suspendue pendant une médiation.
+                      Affichée SEULEMENT une fois l'exécution constatée à 100 % par le client sans
+                      qu'il ait encore autorisé le paiement (2026-12-02) — `row.canDecide` reste vrai
+                      tant que les fonds ne sont pas libérés. */}
+                  {!estResponsable && row.canDecide && progressFloor >= 100 && mission?.status !== "mediation_ouverte" && (() => {
+                    const releaseAt = tacitReleaseDate(row.completeSubmittedAt, acceptanceDeadlineDays);
+                    if (!releaseAt) return null;
+                    const days = Math.max(0, Math.ceil((releaseAt.getTime() - Date.now()) / 86_400_000));
+                    return (
+                      <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] px-3.5 py-2.5 text-[12.5px] text-[#1E3A8A] leading-relaxed">
+                        <div className="text-[11.5px] font-semibold text-[#1D4ED8]">En revue — à vous de décider</div>
+                        <div className="font-semibold text-[#191224]">
+                          Libération automatique le {releaseAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
+                        </div>
+                        <div>
+                          {days > 0 ? `Dans ${days} jour${days > 1 ? "s" : ""}. ` : "Échéance atteinte. "}
+                          Sans réponse de votre part, les fonds sont versés au prestataire.
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  {!estResponsable && row.canDecide && canOpenMediation(mission?.status ?? "", mission?.workValidated) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11.5px] text-[#6B6478] max-w-[520px]">
+                        Une demande de modifications relance le délai de revue à la prochaine livraison. Un litige gèle
+                        immédiatement les fonds.
+                      </p>
+                      <Link
+                        href={`/missions/${missionId}/mediation`}
+                        className="inline-flex items-center px-3 py-1.5 rounded-full border border-[#B42318] text-[#B42318] text-[11.5px] font-semibold hover:bg-[#FEECEB] whitespace-nowrap"
+                        style={{ textDecoration: "none" }}
+                      >
+                        Ouvrir un litige
+                      </Link>
+                    </div>
+                  )}
                   {/* Observations transmises par le responsable de chantier (mode OPR). */}
-                  {opr && row.canDecide && transmis && (
-                    <p className="mt-1.5 text-[12px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">
+                  {opr && transmis && (
+                    <p className="text-[12px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">
                       Vérifié par le responsable chantier le {new Date(row.verifiedAt!).toLocaleDateString("fr-FR")}
                       {row.verificationNote ? ` — « ${row.verificationNote} »` : ""}
                       {estResponsable ? " · transmis au client." : ""}
                     </p>
                   )}
+                  {row.rejectionNote && <div className="text-[11.5px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
+                  {/* Preuves rejetées du lot courant — les MÊMES que le prestataire voit à corriger. */}
+                  {rejectedProofs.length > 0 && (
+                    <div className="space-y-1.5">
+                      {rejectedProofs.map((p) => (
+                        <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[11.5px] text-[#991B1B]">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
+                            <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
+                          </div>
+                          {p.rejectionMotif && <p className="mt-0.5 leading-relaxed">{p.rejectionMotif}</p>}
+                          {p.requestNewProof && <p className="mt-0.5 italic">Nouvelle preuve demandée au prestataire.</p>}
+                        </div>
+                      ))}
+                      <p className="text-[11px] text-[#92400E]">Le prestataire a été informé ; vous serez prévenu dès qu&apos;il soumettra une version corrigée.</p>
+                    </div>
+                  )}
+                </div>
+                )}
 
-                  <AmountProgressBar
+                {/* Historique — corrélé au prestataire, toujours déplié (2026-11-24) : liste les
+                    SOUMISSIONS ("01-V1"…) ; « À apprécier » / « Voir » (colonne Action) ou le
+                    bouton « N preuves » ouvrent la modale de lecture + décision sur CE lot.
+                    canSubmitProofs reste false : le client ne soumet jamais de preuve.
+                    Toujours affiché (2026-11-25), même avant la première soumission : une ligne
+                    « 01-V1 · En attente des preuves » tient alors lieu d'historique. */}
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen((prev) => ({ ...prev, [row.key]: !(prev[row.key] ?? true) }))}
+                  aria-expanded={historyOpen[row.key] ?? true}
+                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[12.5px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
+                >
+                  <span className="min-w-0 truncate">
+                    Étapes de la mission — {row.titre}
+                    <span className="ml-1.5 font-normal text-[#6B6478]">
+                      · {clientHistoryRows.length} version{clientHistoryRows.length > 1 ? "s" : ""} · {totalPercent}%
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 text-[#6B6478] transition-transform ${(historyOpen[row.key] ?? true) ? "rotate-180" : ""}`}
+                    aria-hidden
+                  />
+                </button>
+                {(historyOpen[row.key] ?? true) && (
+                <div className="bg-[#F6F5FA] overflow-x-auto">
+                  <RowHistoryTable
+                    projectLabel={row.titre}
+                    projectHref={`/missions/${missionId}/publique`}
+                    rows={clientHistoryRows}
                     montant={row.montant}
                     currency={row.currency}
                     totalPercent={totalPercent}
-                    firmPercent={firmPercent}
-                    partialPercent={partialPercent}
+                    onViewBatch={(batch) => openBatchReview(batch, row.key)}
+                    onReadOnly={(cumulative, version, outcome) =>
+                      setReadOnlyBatch({ version, rejected: outcome === "rejetee", attachments: readOnlyProofs(cumulative, outcome) })
+                    }
+                    canSubmitProofs={false}
+                    submitLabel=""
+                    onSubmit={() => {}}
+                    emptyVersion={`${String(row.ordre).padStart(2, "0")}-V1`}
+                    view="client"
+                    currentStatus={currentStatus}
+                    reviewOpenedAt={row.reviewOpenedAt}
                   />
                 </div>
+                )}
 
-                {/* Dropdown "Historique" — corrélé au prestataire : liste les SOUMISSIONS
-                    ("01-V1"…) avec leur nombre de preuves ; "Voir" (colonne Action) ouvre la
-                    modale de lecture + décision sur CE lot. canSubmitProofs reste false : le
-                    client ne soumet jamais de preuve. */}
-                {hasHistory && expandedHistory[row.key] && (
-                  <div className="bg-[#F6F5FA] overflow-x-auto">
-                    <RowHistoryTable
-                      rows={clientHistoryRows}
-                      montant={row.montant}
-                      currency={row.currency}
-                      totalPercent={totalPercent}
-                      onViewBatch={(batch) => openBatchReview(batch, row.key)}
-                      canSubmitProofs={false}
-                      submitLabel=""
-                      onSubmit={() => {}}
-                      view="client"
-                      currentStatus={currentStatus}
-                      reviewOpenedAt={row.reviewOpenedAt}
-                    />
-                  </div>
+                {followUpKey === row.key && (
+                  <MissionFollowUpModal
+                    scopeLabel={jalonId ? `Jalon ${row.ordre} — ${row.titre}` : row.titre}
+                    observedProgress={Math.max(row.observedProgress, totalPercent)}
+                    declaredProgress={row.declaredProgress}
+                    budget={row.montant}
+                    currency={row.currency}
+                    proofs={row.attachments}
+                    checkpoints={rowCheckpoints}
+                    constatProofs={constatByScope[draftKey] ?? []}
+                    location={{ mode: mission?.mode, pays: mission?.pays, ville: mission?.ville, quartier: mission?.quartier }}
+                    verificationNote={row.verificationNote}
+                    onClose={() => setFollowUpKey(null)}
+                  />
                 )}
 
                 {/* Modale « Apprécier les preuves + Constat » — reproduction intégrale de la
@@ -1086,8 +1313,9 @@ export function ValidationClientView({
                     providerName={providerDisplayName}
                     providerInitials={providerInitials}
                     proofs={proofsShown}
+                    originals={revisionOriginals}
+                    revisionOf={revisionOf}
                     appreciableIds={row.canDecide && !clientOpr && !(estResponsable && transmis) ? appreciableIds : new Set<string>()}
-                    busyProofId={appreciating}
                     error={error}
                     observedProgress={draftValue}
                     minProgress={progressFloor}
@@ -1102,10 +1330,7 @@ export function ValidationClientView({
                     onRemoveConstat={(id) => removeConstatProof(jalonId, id)}
                     attested={attested[draftKey] ?? false}
                     onAttestedChange={(value) => setAttested((prev) => ({ ...prev, [draftKey]: value }))}
-                    onValidateProof={(id) => validateProof(row, id)}
-                    onRejectProof={(id, payload) => rejectProof(row, id, payload)}
-                    onCancelReject={(id) => validateProof(row, id)}
-                    onSave={() => (estResponsable ? saveVerification(row, draftValue) : saveAppreciationAndConstat(row, draftValue))}
+                    onSave={(decisions) => (estResponsable ? saveVerification(row, draftValue, decisions) : saveAppreciationAndConstat(row, draftValue, decisions))}
                     saving={savingStep}
                     saveLabel={
                       estResponsable
@@ -1125,10 +1350,11 @@ export function ValidationClientView({
                     saveDisabledReason={
                       !row.canDecide
                         ? "Ce périmètre n'est plus en attente de décision."
-                        : !proofsReady
-                          ? estResponsable || !opr
-                            ? "Validez d'abord chaque preuve du lot courant."
-                            : "Le responsable chantier doit d'abord apprécier chaque preuve."
+                        // Les décisions par preuve sont désormais des brouillons de la modale
+                        // (2026-11-25) : seule l'appréciation du RESPONSABLE (client en OPR, qui
+                        // n'apprécie pas lui-même) doit être déjà enregistrée.
+                        : !proofsReady && clientOpr
+                          ? "Le responsable chantier doit d'abord apprécier chaque preuve."
                           : estResponsable && transmis
                             ? "Déjà transmis au client — en attente de sa validation définitive."
                             : clientOpr && row.observedProgress <= totalPercent
@@ -1142,6 +1368,20 @@ export function ValidationClientView({
           })}
         </div>
       </div>
+
+      {readOnlyBatch && (
+        <ProofBatchModal
+          attachments={readOnlyBatch.attachments}
+          onClose={() => setReadOnlyBatch(null)}
+          title={readOnlyBatch.rejected ? "Preuves validées et rejetées" : "Preuves validées définitivement"}
+          subtitle={
+            readOnlyBatch.rejected
+              ? `Lecture seule — toutes les preuves validées et rejetées jusqu'à la version ${readOnlyBatch.version}, avec le motif de chaque rejet.`
+              : `Lecture seule — toutes les preuves validées jusqu'à la version ${readOnlyBatch.version}. Elles sont acquises et ne peuvent plus être modifiées.`
+          }
+          emptyMessage={`Aucune preuve appréciée jusqu'à la version ${readOnlyBatch.version}.`}
+        />
+      )}
 
       {/* Toast de confirmation — maquette Flexwork-Modal-Appreciation-Preuves.html
           (2026-09-08), auto-masqué après 3s (showToast). */}

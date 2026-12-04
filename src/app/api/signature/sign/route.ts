@@ -4,9 +4,14 @@ import { prisma } from "@/lib/db";
 import { kycBlockFor } from "@/lib/kyc-policy";
 import { InvalidPassphraseError, SignatureService } from "@/lib/signature";
 import { requireContractParty } from "@/lib/resource-guard";
-import { counterSignDeadline, cancelExpiredContract } from "@/lib/contract-expiry";
+import {
+  counterSignatureDueFrom,
+  DEADLINE_EXPIRED_MESSAGE,
+  enforceDeadlineNow,
+  deadlineConfig,
+  fundingDueForClient,
+} from "@/lib/engagement-deadlines";
 import { notifyMissionParties } from "@/lib/mission-notify";
-import { requestContractHold } from "@/lib/escrow";
 import { personFullName } from "@/lib/person-name";
 
 export const dynamic = "force-dynamic";
@@ -50,10 +55,20 @@ export async function POST(req: Request) {
     // direct pouvait signer dans n'importe quel ordre.
     const order = await prisma.prestationContract.findUnique({
       where: { id: contractId },
-      select: { clientId: true, providerId: true, clientSignedAt: true, providerSignedAt: true, mission: { select: { status: true } } },
+      select: { clientId: true, providerId: true, clientSignedAt: true, providerSignedAt: true, missionId: true, mission: { select: { status: true } } },
     });
     if (!order) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    // Échéance de signature ou de contre-signature dépassée (2026-11-27) : la signature est
+    // refusée et la sélection annulée tout de suite, sans attendre le passage planifié
+    // (src/lib/engagement-deadlines.ts).
+    const expiredKind = await enforceDeadlineNow(order.missionId);
+    if (expiredKind) {
+      return NextResponse.json(
+        { error: "signature_deadline_expired", kind: expiredKind, message: DEADLINE_EXPIRED_MESSAGE[expiredKind] },
+        { status: 409 }
+      );
     }
     // Engagement annulé (désistement ou retrait, 2026-11-11, src/lib/engagement-withdrawal.ts) :
     // son contrat ne peut plus être signé.
@@ -72,15 +87,7 @@ export async function POST(req: Request) {
         );
       }
       if (order.providerSignedAt) {
-        // Le prestataire a signé (1/2) : le client dispose de 48h pour contre-signer (2/2),
-        // sinon le contrat est annulé sans pénalité (voir src/lib/contract-expiry.ts).
-        if (Date.now() > counterSignDeadline(order.providerSignedAt).getTime()) {
-          await cancelExpiredContract(contractId);
-          return NextResponse.json(
-            { error: "counter_sign_expired", message: "Délai de contre-signature (48h) dépassé — le contrat a été annulé. Le prestataire doit signer à nouveau." },
-            { status: 409 }
-          );
-        }
+        // Le prestataire a signé (1/2) : l'échéance de contre-signature est contrôlée plus haut.
       } else {
         return NextResponse.json(
           { error: "provider_must_sign_first", message: "Le prestataire doit signer le contrat en premier." },
@@ -139,46 +146,31 @@ export async function POST(req: Request) {
     });
 
     const bothSigned = !!signedContract?.clientSignedAt && !!signedContract?.providerSignedAt;
+    // Échéances (2026-11-27) : la signature du prestataire ouvre le délai de contre-signature,
+    // la double signature ouvre le délai de financement. Posées une fois, jamais recalculées.
     if (bothSigned) {
       await prisma.mission.update({
         where: { id: signedContract!.missionId },
-        data: { status: "contrat_signe" },
+        // Délai réduit pour un client au palier 3 du compteur d'abandons (fundingDueForClient).
+        data: { status: "contrat_signe", fundingDueAt: await fundingDueForClient(signedContract!.clientId) },
+      });
+    } else if (signedContract?.providerSignedAt && !signedContract.clientSignedAt) {
+      await prisma.mission.update({
+        where: { id: signedContract.missionId },
+        data: { counterSignatureDueAt: counterSignatureDueFrom() },
       });
     }
 
 
     if (bothSigned && signedContract) {
-      // Workflow étape 5 — la contre-signature du CLIENT (2/2) déclenche le paiement sécurisé :
-      // instruction HOLD au PSP créée AUTOMATIQUEMENT (best-effort). Si les prérequis ne sont
-      // pas réunis (flag PSP par zone, assurance effective pour mission à risque élevé, contrat
-      // à jalons…), l'instruction n'est pas créée et le client devra la déclencher manuellement
-      // depuis la page séquestre — la signature elle-même n'est jamais un échec.
-      //
-      // Tenté AVANT la notification de contrat signé (2026-09-10) : jusqu'ici la notification
-      // partait d'abord et affirmait dans tous les cas « le paiement sous séquestre est
-      // déclenché automatiquement », alors qu'un contrat à jalons (mode recommandé) reçoit
-      // toujours `use_jalon_hold` et ne déclenche jamais rien. Le prestataire croyait ses
-      // fonds sécurisés à tort. La notification décrit désormais ce qui s'est réellement passé.
-      let holdOutcome: { ok: true; amount: number; currency: string } | { ok: false; error: string };
-      try {
-        const hold = await requestContractHold(contractId);
-        holdOutcome = hold.ok
-          ? { ok: true, amount: hold.operation.amount, currency: hold.operation.currency }
-          : { ok: false, error: hold.error };
-      } catch (err) {
-        console.error("[signature/sign] échec du déclenchement auto du séquestre :", err);
-        holdOutcome = { ok: false, error: "exception" };
-      }
-
-      // Une seule phrase, partagée par les deux parties : elles doivent lire la même chose sur
-      // l'état réel du séquestre (asymétrie = litige).
-      const escrowLine = holdOutcome.ok
-        ? `Le paiement sous séquestre (${Math.round(holdOutcome.amount).toLocaleString("fr-FR")} ${holdOutcome.currency}) a été déclenché automatiquement.`
-        : holdOutcome.error === "use_jalon_hold"
-          ? "Le paiement est fractionné en jalons : le client finance chaque jalon depuis la page séquestre de la mission — aucun séquestre global n'est déclenché."
-          : holdOutcome.error === "site_manager_required"
-            ? "Le séquestre n'a pas été déclenché : la mission est en vérification OPR et aucun responsable chantier n'est encore désigné. Le client doit le désigner, puis financer depuis la page séquestre."
-          : "Le séquestre n'a PAS pu être déclenché automatiquement — le client doit le lancer depuis la page séquestre de la mission.";
+      // Financement (2026-11-25) : la contre-signature NE déclenche PLUS le séquestre. Elle le
+      // faisait automatiquement (« workflow étape 5 ») : le HOLD partait sans que le client ait
+      // vu la page de dépôt ni consenti au débit, et la PSP virtuelle le confirmait aussitôt —
+      // « fonds sous séquestre » sans paiement visible. Le client est désormais redirigé vers la
+      // page séquestre (contract/page.tsx, handleCloseSigning), seule à instruire le HOLD après
+      // son accord explicite. Une seule phrase pour les deux parties (asymétrie = litige).
+      const escrowLine =
+        "Prochaine étape : le client dépose les fonds sous séquestre depuis la page de financement de la mission. Le prestataire démarre une fois les fonds sécurisés.";
 
       // 2/2 — la mission est engagée : les DEUX parties sont prévenues (avant 2026-09-09,
       // seul le prestataire l'était ; le client ne recevait un signal que si le séquestre
@@ -204,25 +196,29 @@ export async function POST(req: Request) {
         },
       });
     } else if (signedContract?.providerSignedAt && !signerIsClient) {
-      // 1/2 — le prestataire vient de signer : le client doit contre-signer sous 48h.
+      // 1/2 — le prestataire vient de signer : le client doit contre-signer avant l'échéance
+      // (src/lib/engagement-deadlines.ts), sinon la sélection est annulée et l'abandon enregistré.
+      const h = deadlineConfig().counterSignatureHours;
+      const who = personFullName(signedContract.provider) || "L'utilisateur";
+      const titre = signedContract.mission.titre;
       await notifyMissionParties({
         missionId: signedContract.missionId,
         type: "provider_signed",
         counterpart: {
           userId: signedContract.clientId,
-          message: `${personFullName(signedContract.provider) || "L'utilisateur"} a signé le contrat — contre-signe sous 48h pour « ${signedContract.mission.titre} »`,
+          message: `${who} a signé le contrat — contre-signez sous ${h} h pour « ${titre} »`,
           email: {
-            subject: "Contre-signature requise sous 48h",
-            text: `${personFullName(signedContract.provider) || "L'utilisateur"} a signé le contrat pour la mission « ${signedContract.mission.titre} ». Vous disposez de 48h pour contre-signer, sinon le contrat sera annulé sans pénalité.`,
-            html: `<p>${personFullName(signedContract.provider) || "L'utilisateur"} a signé le contrat pour la mission <strong>${signedContract.mission.titre}</strong>.</p><p>Vous disposez de <strong>48h</strong> pour contre-signer, sinon le contrat sera annulé sans pénalité.</p>`,
+            subject: `Contre-signature requise sous ${h} h`,
+            text: `${who} a signé le contrat pour la mission « ${titre} ». Vous disposez de ${h} heures pour contre-signer. Passé ce délai, la sélection est annulée et un abandon est enregistré sur votre compte.`,
+            html: `<p>${who} a signé le contrat pour la mission <strong>${titre}</strong>.</p><p>Vous disposez de <strong>${h} heures</strong> pour contre-signer. Passé ce délai, la sélection est annulée et un abandon est enregistré sur votre compte.</p>`,
           },
         },
         actor: {
           userId,
-          message: `Votre signature a été enregistrée pour « ${signedContract.mission.titre} » — le client doit contre-signer sous 48h.`,
+          message: `Votre signature a été enregistrée pour « ${titre} » — le client doit contre-signer sous ${h} h.`,
           email: {
-            subject: `Signature enregistrée — ${signedContract.mission.titre}`,
-            text: `Votre signature du contrat pour la mission « ${signedContract.mission.titre} » a bien été enregistrée. Le client dispose de 48h pour contre-signer, sinon le contrat sera annulé sans pénalité.`,
+            subject: `Signature enregistrée — ${titre}`,
+            text: `Votre signature du contrat pour la mission « ${titre} » a bien été enregistrée. Le client dispose de ${h} heures pour contre-signer ; sans contre-signature, la sélection est annulée sans aucune pénalité pour vous et vous êtes libéré.`,
           },
         },
       });

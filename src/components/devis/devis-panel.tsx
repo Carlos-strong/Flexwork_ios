@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import type { DevisData } from "@/lib/devis";
 import { canClientRequestRevision, canProviderReviseDevis } from "@/lib/devis";
 import { authorDisplayName, PROPOSAL_STATUS_LABEL, type DevisProposalPayload } from "./types";
@@ -26,6 +26,8 @@ export function DevisPanel({
   canSubmit = true,
   onChanged,
   currency,
+  hideTracker = false,
+  hideRevisions = false,
 }: {
   missionId: string;
   maxRounds: number;
@@ -33,6 +35,10 @@ export function DevisPanel({
   isClient: boolean;
   canSubmit?: boolean;
   onChanged?: () => void;
+  /** Masque la carte « Ma candidature » (round + étapes) ; le statut passe alors dans l'en-tête du devis. */
+  hideTracker?: boolean;
+  /** Masque l'« Historique des révisions » (page mission, 2026-11-24). */
+  hideRevisions?: boolean;
   /** Devise réelle de la mission (mission.currency) — jamais un symbole fixe, ce projet
       travaille en XOF, jamais en euros. */
   currency: string;
@@ -87,12 +93,11 @@ export function DevisPanel({
 
   return (
     <div className="space-y-4">
+      {!hideTracker && (
       <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
         <div className="flex items-center justify-between">
           <h3 className="text-[13px] font-semibold">Ma candidature</h3>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[11px] font-semibold border border-[#FDE68A]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" /> {PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status}
-          </span>
+          <ProposalStatusBadge status={proposal.status} />
         </div>
         <div className="mt-4 flex items-center justify-between">
           <div className="text-[12px] font-medium text-[#191224]">Round {proposal.roundActuel}/{maxRounds}</div>
@@ -117,12 +122,13 @@ export function DevisPanel({
           <span className={`text-right ${stepIndex === 2 ? "font-medium text-[#191224]" : ""}`}>{STEPS[2]}</span>
         </div>
       </div>
+      )}
 
       {devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
-          <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between">
+          <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
             <h3 className="text-[13px] font-semibold">Devis — Round {proposal.roundActuel}</h3>
-            <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>
+            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>}
           </div>
           <div className="p-4 lg:p-5">
             <DevisDetails devis={devis} currency={currency} />
@@ -163,7 +169,7 @@ export function DevisPanel({
         </div>
       )}
 
-      <Revisions revisions={proposal.revisions} />
+      {!hideRevisions && <Revisions revisions={proposal.revisions} />}
     </div>
   );
 }
@@ -521,6 +527,8 @@ export function FixedPricePanel({
   isClient,
   onChanged,
   currency,
+  hideTracker = false,
+  hideRevisions = false,
 }: {
   missionId: string;
   maxRounds: number;
@@ -528,6 +536,10 @@ export function FixedPricePanel({
   isClient: boolean;
   onChanged?: () => void;
   currency: string;
+  /** Masque la carte « Ma candidature » (round + étapes) ; le statut passe alors dans l'en-tête du prix. */
+  hideTracker?: boolean;
+  /** Masque l'« Historique des révisions » (page mission, 2026-11-24). */
+  hideRevisions?: boolean;
 }) {
   const devis: DevisData | null = proposal.devisData;
   const isClosed = proposal.status === "acceptee" || proposal.status === "refusee" || proposal.status === "annulee_definitive";
@@ -548,13 +560,13 @@ export function FixedPricePanel({
 
   return (
     <div className="space-y-4">
-      <NegotiationTracker status={proposal.status} roundActuel={proposal.roundActuel} maxRounds={maxRounds} />
+      {!hideTracker && <NegotiationTracker status={proposal.status} roundActuel={proposal.roundActuel} maxRounds={maxRounds} />}
 
       {devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
-          <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between">
+          <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
             <h3 className="text-[13px] font-semibold">Prix proposé — Round {proposal.roundActuel}</h3>
-            <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>
+            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>}
           </div>
           <div className="p-4 lg:p-5">
             <DevisDetails devis={devis} currency={currency} />
@@ -599,8 +611,18 @@ export function FixedPricePanel({
         </div>
       )}
 
-      <Revisions revisions={proposal.revisions} />
+      {!hideRevisions && <Revisions revisions={proposal.revisions} />}
     </div>
+  );
+}
+
+// Pastille de statut de la candidature — partagée par la carte « Ma candidature » et, quand
+// celle-ci est masquée (hideTracker), par l'en-tête du devis / du prix proposé.
+function ProposalStatusBadge({ status }: { status: string }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[11px] font-semibold border border-[#FDE68A]">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" /> {PROPOSAL_STATUS_LABEL[status] ?? status}
+    </span>
   );
 }
 
@@ -624,9 +646,7 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-[13px] font-semibold">Ma candidature</h3>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[11px] font-semibold border border-[#FDE68A]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" /> {PROPOSAL_STATUS_LABEL[status] ?? status}
-        </span>
+        <ProposalStatusBadge status={status} />
       </div>
       <div className="mt-4 flex items-center justify-between">
         <div className="text-[12px] font-medium text-[#191224]">Round {roundActuel}/{maxRounds}</div>
@@ -693,7 +713,7 @@ export function AcceptFixedPrice({
         onAccepted?.();
         return;
       }
-      setFeedback("Prestataire retenu — ouverture de l'étape contrat…");
+      setFeedback("Prestataire retenu — contrat généré, en attente de sa signature…");
       onAccepted?.();
       setTimeout(() => router.push(`/missions/${engagementId ?? missionId}/contract`), 1200);
     } else {
@@ -800,9 +820,18 @@ function ResubmitPrice({
 
 export function Revisions({ revisions }: { revisions: DevisProposalPayload["revisions"] }) {
   if (!revisions?.length) return null;
+  // Repliable (2026-11-24) : l'historique est secondaire, il se déplie à la demande. <details>
+  // natif — clavier et lecteurs d'écran gérés par le navigateur, sans état React.
   return (
-    <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-      <h3 className="text-[13px] font-semibold mb-4">Historique des révisions</h3>
+    <details className="group bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 lg:p-5 hover:bg-[#F6F5FA] transition-colors [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <h3 className="text-[13px] font-semibold">Historique des révisions</h3>
+          <span className="rounded-full bg-[#EFEAF8] px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">{revisions.length}</span>
+        </span>
+        <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-[#6B6478] transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-[#E7E2F0] p-4 lg:p-5">
       <div className="relative pl-6 border-l border-[#E7E2F0] space-y-5">
         {revisions.map((rev) => (
           <div key={rev.id} className="relative">
@@ -818,7 +847,8 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
           </div>
         ))}
       </div>
-    </div>
+      </div>
+    </details>
   );
 }
 

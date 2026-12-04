@@ -38,7 +38,7 @@ describe("MISSION_STATUSES / MISSION_STATUS_STYLE face à l'enum Prisma", () => 
     expect(new Set(libelles).size).toBe(libelles.length);
   });
 
-  it("une mission remboursée ne se lit ni « Brouillon » ni « Terminée »", () => {
+  it("une mission remboursée ne se lit ni « Brouillon » ni « Terminé »", () => {
     // Le schéma fait de `remboursee` un état À PART pour qu'un abandon ne passe pas pour une
     // réussite. Confondre son libellé avec celui de `cloturee` annulerait cette distinction.
     const remboursee = MISSION_STATUS_STYLE.remboursee;
@@ -66,6 +66,6 @@ describe("libellé de statut sur l'écran de validation client", () => {
       expect(libelle, `« ${statut} » fuit en clair à l'écran`).not.toBe(statut);
     }
     expect(missionEscrowStatusLabel("remboursee")).toBe("Remboursée");
-    expect(missionEscrowStatusLabel("cloturee")).toBe("Terminée");
+    expect(missionEscrowStatusLabel("cloturee")).toBe("Clôturée");
   });
 });

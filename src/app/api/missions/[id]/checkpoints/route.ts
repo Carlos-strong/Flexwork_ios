@@ -43,6 +43,8 @@ export async function GET(
       // d'étape ; sans cet ordre, impossible de les présenter dans l'ordre du contrat.
       jalonOrdre: c.jalon?.ordre ?? null,
       progress: c.progress,
+      // Constat sur site saisi avec ce point d'étape (2026-11-25), null s'il n'y en a pas.
+      note: (c as { note?: string | null }).note ?? null,
       validatedByName: personFullName(c.validatedBy) || "Client",
       createdAt: c.createdAt,
     })),

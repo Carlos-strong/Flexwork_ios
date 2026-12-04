@@ -1,3 +1,5 @@
+import { closeMission } from "@/lib/mission-closure";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { utcTimestamp } from "@/lib/sql-time";
 import { contractPrice, emitScopedRelease, releasedAmounts } from "@/lib/escrow";
@@ -9,6 +11,59 @@ import {
 import { closeJalonFullyReleased } from "@/lib/psp-webhook";
 import { notifyMissionParties } from "@/lib/mission-notify";
 import { escrowScope, type DeliverableScope } from "@/lib/deliverable-scope";
+import { assertProofsValidated } from "@/lib/proof-appreciation";
+import { canClientFinalize } from "@/lib/validation-mode";
+import { isTacitlyAccepted } from "@/lib/tacit-acceptance-rules";
+import { isProviderPayable } from "@/lib/mobile-money";
+
+// ── Versement à la FIN de la mission (2026-11-25) ──────────────────────────────────────────
+// Second fait générateur, servi par le même balayage : une portée TERMINÉE — constatée à 100 %
+// par le client, chaque preuve validée, transmise par le responsable en mode OPR — est libérée
+// au prestataire depuis le séquestre SANS attendre le délai contractuel. Le point d'étape à
+// 100 % le fait déjà dans la foulée (src/lib/deliverable-actions.ts, handleCheckpoint) ; ce
+// balayage rattrape ce qui n'a pas pu partir à ce moment-là (séquestre rechargé depuis, compte
+// de versement vérifié depuis, portée passée à 100 % avant cette règle…). Même exclusion que
+// l'acceptation tacite : AUCUN versement tant qu'un litige (médiation) est pendant.
+export type ReleaseTrigger = "tacit" | "completed";
+
+/** La portée est-elle terminée au sens du versement automatique ? */
+export async function isCompletedForRelease(scope: DeliverableScope, submittedAt: Date | null = null): Promise<boolean> {
+  if (scope.observedProgress < 100) return false;
+  if (!canClientFinalize(scope.validationMode, scope.verifiedAt)) return false;
+  // Validation EXPLICITE du client exigée (2026-11-26) : un point d'étape à 100 % enregistré par
+  // le CLIENT lui-même (« Enregistrer et terminer la mission »), après la soumission en revue.
+  // Un simple constat à 100 % (observe-progress) n'est pas une validation ; le taux DÉCLARÉ par
+  // le prestataire n'entre jamais en compte. Vaut en « Moi-même » comme en OPR, où les 100 % du
+  // responsable attendent toujours la confirmation du client.
+  const confirmed = await prisma.progressCheckpoint.count({
+    where: {
+      missionId: scope.missionId,
+      jalonId: scope.jalonId,
+      progress: { gte: 100 },
+      validatedById: scope.clientId,
+      ...(submittedAt ? { createdAt: { gte: submittedAt } } : {}),
+    },
+  });
+  if (confirmed === 0) return false;
+  return (await assertProofsValidated({ missionId: scope.missionId, jalonId: scope.jalonId })) === null;
+}
+
+/**
+ * Litige survenu pendant la revue de CETTE soumission (2026-11-26) : médiation ouverte après
+ * `submittedAt`, qu'elle soit encore en cours ou close. Aucune libération automatique ne peut
+ * alors partir — ni par le délai tacite, ni par la fin de mission : les fonds ne bougent plus
+ * que sur ce que l'issue du litige ordonne (versement, remboursement, maintien bloqué). Sans
+ * cette règle, la mission retrouvait à la clôture du litige son statut d'avant (« livrable
+ * soumis ») avec l'ANCIENNE date de soumission : délai déjà écoulé, le balayage suivant versait
+ * tout — y compris après un désaccord, qui dégèle l'intégralité du séquestre. Une NOUVELLE
+ * soumission du prestataire (submittedAt postérieur au litige) relance un délai complet.
+ */
+export async function disputedSinceSubmission(contractId: string, submittedAt: Date | null): Promise<boolean> {
+  const count = await prisma.mediation.count({
+    where: { contractId, ...(submittedAt ? { createdAt: { gte: submittedAt } } : {}) },
+  });
+  return count > 0;
+}
 
 // Acceptation tacite du livrable (2026-09-14) — application de la clause que le contrat fait
 // signer aux deux parties :
@@ -38,27 +93,7 @@ import { escrowScope, type DeliverableScope } from "@/lib/deliverable-scope";
 // celui d'une validation manuelle, à l'octet près — seul le FAIT GÉNÉRATEUR change.
 
 /** Échéance au-delà de laquelle le silence du client vaut acceptation. */
-export function tacitAcceptanceDeadline(submittedAt: Date, acceptanceDeadlineDays: number): Date {
-  return new Date(submittedAt.getTime() + acceptanceDeadlineDays * 24 * 60 * 60 * 1000);
-}
-
-/**
- * Le délai est-il écoulé ?
- *
- * Un `acceptanceDeadlineDays` nul ou négatif DÉSACTIVE la règle au lieu de la déclencher
- * immédiatement. C'est le sens le moins dangereux de la seule valeur ambiguë : un contrat mal
- * renseigné doit laisser la main au client, jamais payer sans délai. La borne est stricte
- * (`>`), pour qu'une acceptation ne survienne pas dans la milliseconde même de l'échéance.
- */
-export function isTacitlyAccepted(
-  submittedAt: Date | null,
-  acceptanceDeadlineDays: number,
-  now: Date = new Date()
-): boolean {
-  if (!submittedAt) return false;
-  if (!Number.isFinite(acceptanceDeadlineDays) || acceptanceDeadlineDays <= 0) return false;
-  return now.getTime() > tacitAcceptanceDeadline(submittedAt, acceptanceDeadlineDays).getTime();
-}
+export { tacitAcceptanceDeadline, isTacitlyAccepted } from "@/lib/tacit-acceptance-rules";
 
 export type TacitOutcome =
   | { applied: true; missionId: string; jalonId: string | null; amount: number }
@@ -68,6 +103,8 @@ export type TacitOutcome =
 type Candidate = {
   scope: DeliverableScope;
   submittedAt: Date | null;
+  /** Soumission à 100 % (2026-12-02) : seul point de départ du délai d'acceptation tacite. */
+  completeSubmittedAt: Date | null;
   acceptanceDeadlineDays: number;
   missionStatus: string;
 };
@@ -96,6 +133,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
     },
     include: {
       mission: true,
+      provider: { select: { kycStatus: true, payoutAccount: { select: { status: true } } } },
       jalons: {
         select: {
           id: true,
@@ -103,7 +141,9 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
           montant: true,
           status: true,
           observedProgress: true,
+          clientValidatedAt: true,
           submittedAt: true,
+          completeSubmittedAt: true,
           verifiedAt: true,
         },
       },
@@ -112,6 +152,12 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
 
   const candidates: Candidate[] = [];
   for (const contract of contracts) {
+    // Validé par le client, versement retenu faute de prestataire payable (identité ou compte de
+    // versement) : la décision est prise et le payable attend — c'est la vérification du compte qui
+    // le libère (src/lib/payout-release.ts). Le balayage n'a rien à y refaire (2026-12-02). Un
+    // séquestre insuffisant, lui, reste ici : la recharge n'a pas d'autre relance que ce balayage.
+    const payable = isProviderPayable(contract.provider.kycStatus, contract.provider.payoutAccount?.status);
+    const awaitsPayoutAccount = (validatedAt: Date | null) => !!validatedAt && !payable;
     const base = {
       missionId: contract.missionId,
       contractId: contract.id,
@@ -121,7 +167,8 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
       missionTitre: contract.mission.titre,
       financingMode: contract.financingMode,
       retentionRate: contract.retentionRate,
-      // Le délai tacite court depuis la SOUMISSION, en mode OPR comme en « Moi-même » : il
+      // Le délai tacite court depuis la SOUMISSION À 100 % (2026-12-02), en mode OPR comme en
+      // « Moi-même » : il
       // protège le prestataire de l'inaction du responsable autant que de celle du client.
       validationMode: contract.validationMode,
       siteManagerId: contract.siteManagerId,
@@ -131,6 +178,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
     if (contract.jalons.length > 0) {
       for (const jalon of contract.jalons) {
         if (jalon.status !== "livrable_soumis") continue;
+        if (awaitsPayoutAccount(jalon.clientValidatedAt)) continue;
         candidates.push({
           scope: {
             ...base,
@@ -143,6 +191,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
             verifiedAt: jalon.verifiedAt,
           },
           submittedAt: jalon.submittedAt,
+          completeSubmittedAt: jalon.completeSubmittedAt,
           acceptanceDeadlineDays: contract.acceptanceDeadlineDays,
           missionStatus: contract.mission.status,
         });
@@ -151,6 +200,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
     }
 
     if (contract.mission.status !== "livrable_soumis") continue;
+    if (awaitsPayoutAccount(contract.mission.clientValidatedAt)) continue;
     candidates.push({
       scope: {
         ...base,
@@ -163,6 +213,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
         verifiedAt: contract.mission.verifiedAt,
       },
       submittedAt: contract.mission.submittedAt,
+      completeSubmittedAt: contract.mission.completeSubmittedAt,
       acceptanceDeadlineDays: contract.acceptanceDeadlineDays,
       missionStatus: contract.mission.status,
     });
@@ -181,7 +232,7 @@ async function findCandidates(contractIds?: string[]): Promise<Candidate[]> {
  * notifications. Ce qui méritait d'être partagé l'est déjà : `escrowScope`,
  * `releasableBeforeRetention`, `remainingReleasableAmount`, `emitScopedRelease`.
  */
-export async function applyTacitAcceptance(scope: DeliverableScope): Promise<TacitOutcome> {
+export async function applyTacitAcceptance(scope: DeliverableScope, trigger: ReleaseTrigger = "tacit"): Promise<TacitOutcome> {
   const identity = { missionId: scope.missionId, jalonId: scope.jalonId };
 
   // Les fonds doivent être séquestrés : sans HOLD confirmé, il n'y a rien à libérer et accepter
@@ -225,12 +276,9 @@ export async function applyTacitAcceptance(scope: DeliverableScope): Promise<Tac
     if (scope.jalonId) {
       await closeJalonFullyReleased(scope.jalonId, scope.contractId, scope.missionId);
     } else {
-      await prisma.mission.update({
-        where: { id: scope.missionId },
-        data: { status: "cloturee" },
-      });
+      await closeMission(scope.missionId);
     }
-    await notifyTacitlyAccepted(scope, 0);
+    await notifyReleased(scope, 0, trigger);
     return { applied: true, ...identity, amount: 0 };
   }
 
@@ -271,13 +319,40 @@ export async function applyTacitAcceptance(scope: DeliverableScope): Promise<Tac
     });
   }
 
-  await notifyTacitlyAccepted(scope, operation.amount);
+  await notifyReleased(scope, operation.amount, trigger);
   return { applied: true, ...identity, amount: operation.amount };
 }
 
 // Notification explicite des DEUX parties. Le client doit apprendre qu'un paiement est parti
 // sans son geste — c'est la contrepartie de son silence, et la seule chose qui rende la clause
 // loyale en pratique : elle ne doit jamais être découverte après coup sur un relevé.
+async function notifyReleased(scope: DeliverableScope, amount: number, trigger: ReleaseTrigger) {
+  if (trigger === "completed") return notifyCompletedReleased(scope, amount);
+  return notifyTacitlyAccepted(scope, amount);
+}
+
+// Mission (ou jalon) terminée : le versement est la suite normale du constat à 100 % du client.
+async function notifyCompletedReleased(scope: DeliverableScope, amount: number) {
+  const cible = scope.jalonTitre ? `le jalon « ${scope.jalonTitre} »` : `la mission « ${scope.missionTitre} »`;
+  const montant = amount > 0 ? `${amount.toLocaleString("fr-FR")} ${scope.currency}` : null;
+  await notifyMissionParties({
+    missionId: scope.missionId,
+    type: "deliverable_completed_released",
+    counterpart: {
+      userId: scope.providerId,
+      message: `Mission terminée — ${cible} est achevé à 100 %${montant ? ` : ${montant} libérés depuis le séquestre` : ""}.`,
+      email: {
+        subject: `Paiement libéré — ${scope.jalonTitre ?? scope.missionTitre}`,
+        text: `${cible[0].toUpperCase()}${cible.slice(1)} est terminé (100 % constatés par le client, sans litige en cours). Le paiement a été libéré automatiquement depuis le séquestre.${montant ? ` Montant : ${montant}.` : ""}`,
+      },
+    },
+    actor: {
+      userId: scope.clientId,
+      message: `Mission terminée — ${cible} est achevé à 100 %${montant ? ` : ${montant} libérés au prestataire depuis le séquestre` : ""}.`,
+    },
+  });
+}
+
 async function notifyTacitlyAccepted(scope: DeliverableScope, amount: number) {
   const cible = scope.jalonTitre ? `le jalon « ${scope.jalonTitre} »` : "la mission";
   const montant = amount > 0 ? `${amount.toLocaleString("fr-FR")} ${scope.currency}` : null;
@@ -327,7 +402,9 @@ export async function runTacitAcceptanceSweep(now: Date = new Date()): Promise<S
 }
 
 /**
- * Contrats ayant AU MOINS un livrable dont le délai tacite est écoulé (2026-10-01).
+ * Contrats ayant AU MOINS un livrable dont le délai tacite est écoulé (2026-10-01), ou constaté à
+ * 100 % (versement à la fin de la mission, 2026-11-25 — la décision fine reste celle de
+ * `isCompletedForRelease`, relue par contrat).
  *
  * Le balayage complet charge tous les livrables soumis, avec leurs contrats et jalons, pour n'en
  * retenir qu'une poignée — un coût qui croît avec l'activité, pas avec le travail à faire. Le
@@ -336,24 +413,40 @@ export async function runTacitAcceptanceSweep(now: Date = new Date()): Promise<S
  * `findCandidates` (médiation ouverte, délai nul ou négatif = règle désactivée) ; la décision
  * finale reste celle de `isTacitlyAccepted`, relue par contrat.
  */
+// Prestataire payable (identité ET compte de versement vérifiés) — pendant SQL de
+// `isProviderPayable` (src/lib/mobile-money.ts), pour la sélection du worker.
+const PAYABLE_PROVIDER_SQL = Prisma.sql`EXISTS (
+  SELECT 1 FROM "User" u JOIN "PayoutAccount" pa ON pa."userId" = u.id
+   WHERE u.id = c."providerId" AND u."kycStatus" = 'verifie' AND pa.status = 'verifie'
+)`;
+
 export async function findDueTacitContractIds(now: Date = new Date(), limit = 5000): Promise<string[]> {
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT c.id
       FROM "PrestationContract" c
       JOIN "Mission" m ON m.id = c."missionId"
      WHERE m.status <> 'mediation_ouverte'
-       AND c."acceptanceDeadlineDays" > 0
        AND (
          EXISTS (
            SELECT 1 FROM "Jalon" j
             WHERE j."contractId" = c.id
               AND j.status = 'livrable_soumis'
-              AND j."submittedAt" + c."acceptanceDeadlineDays" * interval '1 day' < ${utcTimestamp(now)}
+              AND (
+                (c."acceptanceDeadlineDays" > 0 AND j."completeSubmittedAt" + c."acceptanceDeadlineDays" * interval '1 day' < ${utcTimestamp(now)})
+                OR j."observedProgress" >= 100
+              )
+              AND NOT EXISTS (SELECT 1 FROM "Mediation" md WHERE md."contractId" = c.id AND md."createdAt" >= j."submittedAt")
+              AND (j."clientValidatedAt" IS NULL OR ${PAYABLE_PROVIDER_SQL})
          )
          OR (
            m.status = 'livrable_soumis'
-           AND m."submittedAt" + c."acceptanceDeadlineDays" * interval '1 day' < ${utcTimestamp(now)}
+           AND (
+             (c."acceptanceDeadlineDays" > 0 AND m."completeSubmittedAt" + c."acceptanceDeadlineDays" * interval '1 day' < ${utcTimestamp(now)})
+             OR m."observedProgress" >= 100
+           )
+           AND NOT EXISTS (SELECT 1 FROM "Mediation" md WHERE md."contractId" = c.id AND md."createdAt" >= m."submittedAt")
            AND NOT EXISTS (SELECT 1 FROM "Jalon" j WHERE j."contractId" = c.id)
+           AND (m."clientValidatedAt" IS NULL OR ${PAYABLE_PROVIDER_SQL})
          )
        )
      LIMIT ${limit}`;
@@ -370,12 +463,23 @@ async function processCandidates(candidates: Candidate[], now: Date): Promise<Sw
 
   for (const candidate of candidates) {
     const identity = { missionId: candidate.scope.missionId, jalonId: candidate.scope.jalonId };
-    if (!isTacitlyAccepted(candidate.submittedAt, candidate.acceptanceDeadlineDays, now)) {
+    // Soumission touchée par un litige : plus de libération automatique (voir plus haut).
+    if (await disputedSinceSubmission(candidate.scope.contractId, candidate.submittedAt)) {
+      report.skipped.push({ ...identity, reason: "disputed_submission" });
+      continue;
+    }
+    // Terminée (100 % validés par le client) : versée sans attendre ; sinon, l'acceptation tacite.
+    const trigger: ReleaseTrigger | null = (await isCompletedForRelease(candidate.scope, candidate.submittedAt))
+      ? "completed"
+      : isTacitlyAccepted(candidate.completeSubmittedAt, candidate.acceptanceDeadlineDays, now)
+        ? "tacit"
+        : null;
+    if (!trigger) {
       report.skipped.push({ ...identity, reason: "within_deadline" });
       continue;
     }
     try {
-      const outcome = await applyTacitAcceptance(candidate.scope);
+      const outcome = await applyTacitAcceptance(candidate.scope, trigger);
       if (outcome.applied) {
         report.applied++;
         report.amount += outcome.amount;
@@ -401,6 +505,10 @@ async function processCandidates(candidates: Candidate[], now: Date): Promise<Sw
  */
 export async function countDueTacitAcceptances(now: Date = new Date()): Promise<{ candidates: number; due: number }> {
   const candidates = await findCandidates();
-  const due = candidates.filter((c) => isTacitlyAccepted(c.submittedAt, c.acceptanceDeadlineDays, now)).length;
+  let due = 0;
+  for (const c of candidates) {
+    if (await disputedSinceSubmission(c.scope.contractId, c.submittedAt)) continue;
+    if (isTacitlyAccepted(c.completeSubmittedAt, c.acceptanceDeadlineDays, now) || (await isCompletedForRelease(c.scope, c.submittedAt))) due++;
+  }
   return { candidates: candidates.length, due };
 }

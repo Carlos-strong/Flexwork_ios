@@ -2,6 +2,8 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { MissionWizard } from "@/components/mission/MissionWizard";
 import { PublishAuthGate } from "@/components/mission/PublishAuthGate";
+import { prisma } from "@/lib/db";
+import { REPUBLISHABLE_STATUSES, republishPrefill } from "@/lib/mission-republish";
 
 // Publication d'une mission — tunnel en quatre étapes (2026-09-23), en remplacement du
 // formulaire d'une seule page. Tout l'état vit dans le composant client : un tunnel partage
@@ -16,13 +18,31 @@ import { PublishAuthGate } from "@/components/mission/PublishAuthGate";
 // pas — l'API refuse de toute façon (`self_invitation`, POST /api/missions).
 export const dynamic = "force-dynamic";
 
-export default async function PublishMissionPage({ searchParams }: { searchParams: { pour?: string | string[] } }) {
+export default async function PublishMissionPage({
+  searchParams,
+}: {
+  searchParams: { pour?: string | string[]; republier?: string | string[] };
+}) {
   const session = await auth();
   if (!session?.user) return <PublishAuthGate />;
 
   const userId = (session.user as { id?: string }).id;
   const pour = Array.isArray(searchParams.pour) ? searchParams.pour[0] : searchParams.pour;
   if (userId && pour && pour === userId) return <SelfPublishBlocked userId={userId} />;
+
+  // Republication pré-remplie (2026-11-27) : seulement SA propre annonce échue ; sinon le tunnel
+  // s'ouvre vide, sans dire si l'annonce existe (src/lib/mission-republish.ts).
+  const republier = Array.isArray(searchParams.republier) ? searchParams.republier[0] : searchParams.republier;
+  if (userId && republier) {
+    const source = await prisma.mission.findFirst({
+      where: { id: republier, clientId: userId, parentMissionId: null, status: { in: [...REPUBLISHABLE_STATUSES] } },
+      include: {
+        categorie: { select: { libelle: true, secteur: true, allowsOprVerification: true } },
+        metier: { select: { libelle: true } },
+      },
+    });
+    if (source) return <MissionWizard prefill={republishPrefill(source)} />;
+  }
 
   return <MissionWizard />;
 }

@@ -224,7 +224,7 @@ describe("V-J12 — acceptation tacite en OPR sans transmission", () => {
     });
     await prisma.jalon.update({
       where: { id: jalonId! },
-      data: { status: "livrable_soumis", submittedAt: new Date(Date.now() - 8 * DAY) },
+      data: { status: "livrable_soumis", declaredProgress: 100, submittedAt: new Date(Date.now() - 8 * DAY), completeSubmittedAt: new Date(Date.now() - 8 * DAY) },
     });
 
     const report = await runTacitAcceptanceSweep();

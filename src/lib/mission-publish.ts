@@ -24,13 +24,24 @@ export type PublishBlocker = { error: string; reason?: string | null };
  *    publiable — il engagerait un prestataire à chiffrer selon un mode que la plateforme ne
  *    sait pas encore exécuter.
  */
-export function publishBlocker(m: {
-  budgetType: string | null | undefined;
-  budget: number | null | undefined;
-  financingModeKey: string | null | undefined;
-  timeRate: number | null | undefined;
-  timeMaxQuantity: number | null | undefined;
-}): PublishBlocker | null {
+export function publishBlocker(
+  m: {
+    budgetType: string | null | undefined;
+    budget: number | null | undefined;
+    financingModeKey: string | null | undefined;
+    timeRate: number | null | undefined;
+    timeMaxQuantity: number | null | undefined;
+  },
+  /** Situation d'abandons du client (src/lib/client-abandons.ts, 2026-11-27). Omise : non contrôlée. */
+  standing?: { suspendedUntil: Date | null } | null,
+): PublishBlocker | null {
+  // Palier 5 du compteur d'abandons : publication suspendue, examen par le support.
+  if (standing?.suspendedUntil) {
+    return {
+      error: "publication_suspended",
+      reason: `Publication suspendue jusqu'au ${standing.suspendedUntil.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} : plusieurs sélections ont été annulées faute de contre-signature ou de financement. Le support examine votre compte ; vous pouvez le contacter pour contester un abandon.`,
+    };
+  }
   const mode = m.financingModeKey ? getFinancingMode(m.financingModeKey) : null;
   if (mode?.family === "temps" && !(m.timeRate && m.timeMaxQuantity)) {
     return { error: "time_terms_required_to_publish" };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { proposalBadge, proposalBaseStatus, summarizeProposals, trackProposal, TRACKING_STEPS } from "@/lib/proposal-tracking";
+import { finishedMissionHref, proposalBadge, proposalBaseStatus, summarizeProposals, trackProposal, TRACKING_STEPS } from "@/lib/proposal-tracking";
 
 // État et suivi d'une candidature (2026-11-09) : une règle pour le tableau de bord et les
 // rubriques « Mes candidatures » / « Propositions ».
@@ -20,7 +20,7 @@ describe("badge et statut de base", () => {
     expect(proposalBadge(p("acceptee", "proposition_acceptee"), "provider")).toBe("Acceptée");
     expect(proposalBadge(p("acceptee", "contrat_signe"), "provider")).toBe("Contrat signé");
     expect(proposalBadge(p("devis_valide", "fonds_sous_sequestre"), "client")).toBe("Fonds séquestrés");
-    expect(proposalBadge(p("acceptee", "cloturee"), "client")).toBe("Terminée");
+    expect(proposalBadge(p("acceptee", "cloturee"), "client")).toBe("Clôturée");
     // …mais reste « En négociation » / « Acceptée » dans les filtres (statut de base).
     expect(proposalBaseStatus(p("devis_valide"), "provider")).toBe("En négociation");
     expect(proposalBaseStatus(p("acceptee"), "provider")).toBe("Acceptée");
@@ -58,6 +58,23 @@ describe("suivi : étape et prochaine action", () => {
     expect(trackProposal(p("acceptee", "proposition_acceptee"), "provider")).toMatchObject({ step: 2, group: "retenue" });
     expect(trackProposal(p("acceptee", "contrat_genere"), "provider")).toMatchObject({ step: 3, actionRequired: true });
     expect(trackProposal(p("acceptee", "contrat_signe"), "client")).toMatchObject({ step: 3, actionRequired: true });
+  });
+
+  it("contrat généré : le prestataire signe en premier, puis le client contre-signe", () => {
+    const signed = (providerSignedAt: string | null) =>
+      ({ status: "acceptee", mission: { status: "contrat_genere", contract: { providerSignedAt, clientSignedAt: null } } });
+    expect(trackProposal(signed(null), "provider")).toMatchObject({ action: "Signer le contrat", actionRequired: true });
+    expect(trackProposal(signed(null), "client")).toMatchObject({ action: "Attendre la signature du prestataire", actionRequired: false });
+    const now = new Date().toISOString();
+    expect(trackProposal(signed(now), "provider")).toMatchObject({
+      action: "Attendre la signature du client",
+      next: "Vous avez signé : en attente de la contre-signature du client.",
+      actionRequired: false,
+    });
+    expect(trackProposal(signed(now), "client")).toMatchObject({ action: "Contre-signer le contrat", actionRequired: true });
+  });
+
+  it("parcours d'une candidature retenue (suite)", () => {
     expect(trackProposal(p("acceptee", "contrat_signe"), "provider")).toMatchObject({ step: 3, actionRequired: false });
     expect(trackProposal(p("acceptee", "fonds_sous_sequestre"), "provider")).toMatchObject({ step: 4, actionRequired: true });
     expect(trackProposal(p("acceptee", "livrable_soumis"), "client")).toMatchObject({ step: 4, actionRequired: true });
@@ -89,5 +106,22 @@ describe("répartition du tableau de bord", () => {
       actionRequired: 2, // révision demandée + contrat à signer
     });
     expect(summarizeProposals(list, "client").actionRequired).toBe(4); // 2 à examiner + présélection + contrat
+  });
+});
+
+describe("carte de suivi d'une mission terminée → page livrables (2026-11-29)", () => {
+  const m = (status: string, missionStatus: string, workValidated = false) => ({ status, mission: { id: "eng1", status: missionStatus, workValidated } });
+
+  it("prestataire retenu, mission validée à 100 % ou clôturée : la page livrables", () => {
+    expect(finishedMissionHref(m("acceptee", "livrable_soumis", true), "provider")).toBe("/missions/eng1/deliverable");
+    expect(finishedMissionHref(m("devis_valide", "validee"), "provider")).toBe("/missions/eng1/deliverable");
+    expect(finishedMissionHref(m("acceptee", "cloturee"), "provider")).toBe("/missions/eng1/deliverable");
+  });
+
+  it("sinon le lien habituel : mission en cours, litige, candidature non retenue, ou vue client", () => {
+    expect(finishedMissionHref(m("acceptee", "en_cours"), "provider")).toBeNull();
+    expect(finishedMissionHref(m("acceptee", "mediation_ouverte", true), "provider")).toBeNull();
+    expect(finishedMissionHref(m("envoyee", "publiee"), "provider")).toBeNull();
+    expect(finishedMissionHref(m("acceptee", "cloturee"), "client")).toBeNull();
   });
 });

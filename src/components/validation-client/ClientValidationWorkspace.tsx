@@ -13,6 +13,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import DashboardLayout, { CLIENT_NAV, type DashboardUser } from "@/components/dashboard/DashboardLayout";
 import { useUserIdentity } from "@/components/user-identity";
 import { ValidationClientView } from "@/components/validation-client/ValidationClientView";
@@ -23,6 +24,7 @@ import { SITE_MANAGER_NAV } from "@/components/dashboard/SiteManagerDashboard";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { SiteManagerCard } from "@/components/validation-client/SiteManagerCard";
 import { personFullName } from "@/lib/person-name";
+import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
 
 const FALLBACK_USER: DashboardUser = {
   initials: "CL",
@@ -74,16 +76,28 @@ export default function ClientValidationWorkspace({
       user={user}
       navItems={estResponsable ? SITE_MANAGER_NAV : CLIENT_NAV}
       activeNav={estResponsable ? "dashboard" : "missions"}
-      title={estResponsable ? "Vérification OPR" : "Validation Client"}
+      title={estResponsable ? "Vérification OPR" : "Validation des livrables"}
     >
-      <div className="page-width space-y-4">
-        <MissionTracker missionId={missionId} />
+      {/* Pendant de /missions/[id]/deliverable côté prestataire (2026-11-24) : colonne élargie
+          (1040 px) pour le tableau d'historique, et en-tête de mission compact — sans message
+          d'étape ni barre des phases ; les accès contrat / médiation / avis restent sur une
+          ligne discrète (ils n'existent nulle part ailleurs pour le client). */}
+      <div className="fluid-doc [--fw:1040px] mx-auto space-y-4 text-[#191224]">
+        <MissionTracker missionId={missionId} compact compactActions />
+        {/* Échéance de financement, ou annulation pour défaut et relance (2026-11-27). */}
+        {!estResponsable && <EngagementDeadlinePanel missionId={missionId} isClient isProvider={false} />}
         {/* Client en OPR : désigner, remplacer ou retirer le responsable, là où il valide. */}
         {!estResponsable && <SiteManagerCard missionId={missionId} />}
         <ValidationClientView missionId={missionId} viewerRole={role} />
         {/* Contrat au temps : le responsable vérifie aussi les relevés de présence ici (le
             panneau ne s'affiche pas hors contrat au temps). */}
         {estResponsable && <AttendancePanel missionId={missionId} />}
+        {/* Même pied que la page « Gestion des livrables » du prestataire. */}
+        {!estResponsable && (
+          <Link href="/client/missions" className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+            ← Retour à mes missions
+          </Link>
+        )}
       </div>
       {interlocutor && identity?.id && (
         <MessageBubble

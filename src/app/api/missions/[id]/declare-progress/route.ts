@@ -46,7 +46,13 @@ export async function POST(
 
   const updated = await prisma.mission.update({
     where: { id: missionId },
-    data: { declaredProgress: progress },
+    // Passage à 100 % pendant la revue : le délai d'acceptation tacite démarre (2026-12-02) ;
+    // repasser sous 100 % l'annule. Hors revue, POST .../submit le posera.
+    data: {
+      declaredProgress: progress,
+      completeSubmittedAt:
+        progress < 100 ? null : contract.mission.status === "livrable_soumis" ? (contract.mission.completeSubmittedAt ?? new Date()) : contract.mission.completeSubmittedAt,
+    },
   });
 
   return NextResponse.json({ declaredProgress: updated.declaredProgress });

@@ -1,10 +1,10 @@
 "use client";
 
+import { MissionPayoutBlockers } from "@/components/payout/PayoutBlockers";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { X, ChevronDown, ChevronUp } from "lucide-react";
 import DashboardLayout, { providerNav, type DashboardUser } from "@/components/dashboard/DashboardLayout";
 import { useUserIdentity } from "@/components/user-identity";
 import { missionsHrefForRole, type Role } from "@/lib/role-dashboard";
@@ -13,19 +13,22 @@ import MissionTracker from "@/components/mission-tracker";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import {
-  PROFESSIONAL_TYPE_LABEL,
-  ReadOnlyProofCategories,
   RowHistoryTable,
-  AmountProgressBar,
   buildHistoryRows,
-  firmAndPartialPercent,
   normalizeJalonSubmissionStatus,
   normalizeMissionSubmissionStatus,
+  type HistoryAttachment,
   type Rejection,
 } from "@/components/mission-history-table";
+import { readOnlyProofs } from "@/lib/history-rows";
 import { canHoldJalonSequential } from "@/lib/jalons";
 import ProviderProofSubmissionModal from "@/components/deliverable/ProviderProofSubmissionModal";
+import ProviderProofRevisionModal, { type RevisionTarget } from "@/components/deliverable/ProviderProofRevisionModal";
+import { ProofBatchModal } from "@/components/proofs/ProofBatchModal";
 import { personFullName } from "@/lib/person-name";
+import { ChevronDown } from "lucide-react";
+import { MISSION_STATUS_STYLE } from "@/lib/mission-status";
+import { closureMarker, completionBadge } from "@/lib/mission-completion";
 
 type Jalon = {
   id: string; ordre: number; titre: string; montant: number; status: string;
@@ -53,8 +56,10 @@ type Attachment = {
   rejectionReason?: string | null;
   rejectionMotif?: string | null;
   requestNewProof?: boolean;
+  // Révision (2026-11-25) : preuve rejetée que celle-ci corrige.
+  replacesId?: string | null;
 };
-type MissionSummary = { titre: string; status: string; currency: string; budget: number; contractPrice: number | null; declaredProgress: number; observedProgress: number; reviewOpenedAt: string | null };
+type MissionSummary = { titre: string; status: string; currency: string; budget: number; contractPrice: number | null; declaredProgress: number; observedProgress: number; reviewOpenedAt: string | null; clientValidatedAt?: string | null };
 
 const JALON_STATUS_LABEL: Record<string, string> = {
   en_attente: "Non démarré",
@@ -150,10 +155,6 @@ export default function DeliverablePage() {
   // Jalons séquentiels (règle 18.8/18.9) — sans effet si faux (comportement historique).
   const [jalonsSequential, setJalonsSequential] = useState(false);
   const [mission, setMission] = useState<MissionSummary | null>(null);
-  // Type professionnel de la mission — badge "Prestataire indépendant" de l'en-tête carte (2026-09-04).
-  // Propriété de la MISSION (pas du jalon), chargée une fois indépendamment du cas jalon/sans
-  // jalon (contrairement à `mission`, qui ne l'est que pour le cas sans jalon).
-  const [professionalType, setProfessionalType] = useState<string | null>(null);
   const [attachmentsByJalon, setAttachmentsByJalon] = useState<Record<string, Attachment[]>>({});
   const [missionAttachments, setMissionAttachments] = useState<Attachment[]>([]);
   // Motif du dernier rejet (contrat sans jalon) — symétrique à Jalon.rejectionReason, posé
@@ -166,7 +167,18 @@ export default function DeliverablePage() {
   // pendant l'appel DELETE.
   const [removing, setRemoving] = useState<string | null>(null);
   const [declaredDraft, setDeclaredDraft] = useState<Record<string, number>>({});
+  // Tableau d'historique de chaque ligne replié sous un dropdown (2026-11-27, synchro avec la
+  // vue client) — clé = row.key.
+  // Tableau « Étapes de la mission » déplié par défaut (2026-12-02) : absent = ouvert.
+  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
+  // Révision (2026-11-25) : ligne dont la modale « Réviser la soumission » est ouverte, et
+  // preuve rejetée dont la correction est en cours d'envoi.
+  const [revisingKey, setRevisingKey] = useState<string | null>(null);
+  // Lecture seule (2026-11-25) : toutes les preuves validées par le client jusqu'à la version
+  // ouverte par « Voir » de l'historique — même aperçu que côté client.
+  const [readOnlyBatch, setReadOnlyBatch] = useState<{ version: string; rejected: boolean; attachments: HistoryAttachment[] } | null>(null);
+  const [revisionBusy, setRevisionBusy] = useState<string | null>(null);
   // Champs propres à la modale de soumission (maquette Flexwork-Modal-Prestataire-
   // Soumission.html) : le commentaire « Difficultés rencontrées » part avec la soumission
   // (POST .../submit, transporté jusqu'au client via la notification), l'attestation « les
@@ -174,9 +186,6 @@ export default function DeliverablePage() {
   // indexés par ligne (jalon ou mission) — deux jalons ouverts n'échangent pas leur texte.
   const [submissionComment, setSubmissionComment] = useState<Record<string, string>>({});
   const [submissionAttested, setSubmissionAttested] = useState<Record<string, boolean>>({});
-  // Dropdown "Historique" par ligne de la table récapitulative — indépendant de la modale de
-  // soumission (openRowKey) : consulter l'historique n'exige pas d'ouvrir le formulaire.
-  const [expandedHistory, setExpandedHistory] = useState<Record<string, boolean>>({});
   // Aperçu LECTURE SEULE d'un lot de preuves historique (bouton "Voir" du dropdown) — distinct
   // de openRowKey : ce lot est déjà écoulé, jamais éditable, donc pas la même modale que la
   // soumission en cours.
@@ -290,12 +299,6 @@ export default function DeliverablePage() {
       .catch(() => { setJalons([]); onNetworkError(); });
     loadCheckpoints();
     loadRejections();
-    // Chargé indépendamment du cas jalon/sans jalon (voir le state) — évite de dupliquer le
-    // fetch mission uniquement pour ce badge quand le contrat a des jalons.
-    fetchDedupe(`/api/missions/${missionId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m) => m && setProfessionalType(m.professionalType ?? null))
-      .catch(() => {});
   }, [missionId, onNetworkError, loadAttachments, loadMissionAttachments, loadCheckpoints, loadRejections]);
 
   useEffect(() => {
@@ -333,41 +336,75 @@ export default function DeliverablePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [openRowKey]);
 
-  async function uploadProof(jalonId: string, category: string, opts: { file?: File; note?: string }) {
+  async function uploadProof(jalonId: string, category: string, opts: { file?: File; note?: string; replacesId?: string }): Promise<boolean> {
     setError(null);
     setSubmitting(`${jalonId}:${category}`);
     const formData = new FormData();
     formData.append("category", category);
     if (opts.file) formData.append("file", opts.file);
     if (opts.note) formData.append("note", opts.note);
+    if (opts.replacesId) formData.append("replacesId", opts.replacesId);
     const res = await fetch(`/api/missions/${missionId}/jalons/${jalonId}/deliverable`, { method: "POST", body: formData });
     setSubmitting(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(data.error === "jalon_not_ready" ? "Ce jalon n'est pas encore financé ou déjà soumis." : "Échec de l'envoi de la preuve.");
-      return;
+      setError(uploadErrorMessage(data.error, "Ce jalon n'est pas encore financé ou déjà soumis."));
+      return false;
     }
     loadAttachments(jalonId);
+    return true;
   }
 
   // Pendant de uploadProof ci-dessus, scopé à la mission entière (jalonId toujours null côté
   // serveur) — même route .../deliverable, réécrite le 2026-09-02 pour accumuler au lieu de
   // soumettre directement (voir POST .../deliverable/submit ci-dessous).
-  async function uploadMissionProof(category: string, opts: { file?: File; note?: string }) {
+  async function uploadMissionProof(category: string, opts: { file?: File; note?: string; replacesId?: string }): Promise<boolean> {
     setError(null);
     setSubmitting(`mission:${category}`);
     const formData = new FormData();
     formData.append("category", category);
     if (opts.file) formData.append("file", opts.file);
     if (opts.note) formData.append("note", opts.note);
+    if (opts.replacesId) formData.append("replacesId", opts.replacesId);
     const res = await fetch(`/api/missions/${missionId}/deliverable`, { method: "POST", body: formData });
     setSubmitting(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(data.error === "mission_not_ready" ? "La mission n'est pas prête pour la soumission du livrable." : "Échec de l'envoi de la preuve.");
-      return;
+      setError(uploadErrorMessage(data.error, "La mission n'est pas prête pour la soumission du livrable."));
+      return false;
     }
     loadMissionAttachments();
+    return true;
+  }
+
+  function uploadErrorMessage(code: string | undefined, notReady: string): string {
+    if (code === "jalon_not_ready" || code === "mission_not_ready") return notReady;
+    if (code === "proof_already_replaced") return "Cette preuve a déjà une correction : retirez-la avant d'en déposer une autre.";
+    if (code === "replaced_proof_not_rejected" || code === "replaced_proof_not_found") return "Cette preuve n'est plus à corriger — rechargez la page.";
+    return "Échec de l'envoi de la preuve.";
+  }
+
+  // ── Révision (2026-11-25) ──────────────────────────────────────────────────────────────
+  // Correction d'UNE preuve rejetée : même route d'envoi, avec `replacesId`.
+  async function uploadCorrection(row: Row, target: RevisionTarget, opts: { file?: File; note?: string }) {
+    setRevisionBusy(target.id);
+    const payload = { ...opts, replacesId: target.id };
+    if (row.scope.kind === "jalon") await uploadProof(row.scope.jalonId, target.category, payload);
+    else await uploadMissionProof(target.category, payload);
+    setRevisionBusy(null);
+  }
+
+  function captureCorrectionGeolocation(row: Row, target: RevisionTarget) {
+    if (!navigator.geolocation) {
+      setError("La géolocalisation n'est pas disponible sur cet appareil.");
+      return;
+    }
+    setRevisionBusy(target.id);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { void uploadCorrection(row, target, { note: `${pos.coords.latitude},${pos.coords.longitude}` }); },
+      () => { setRevisionBusy(null); setError("Position non capturée — vérifiez l'autorisation de géolocalisation."); },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   // Retire une preuve du TOUR COURANT (jalon ou mission) depuis la modale — seul le
@@ -462,7 +499,7 @@ export default function DeliverablePage() {
   // et l'envoi dans un seul geste : le taux affiché doit donc partir AVEC la soumission —
   // sans cet enregistrement préalable, bouger le curseur puis cliquer « Soumettre » envoyait
   // les preuves sous l'ancien taux déclaré.
-  async function submitJalonForValidation(jalonId: string) {
+  async function submitJalonForValidation(jalonId: string): Promise<boolean> {
     setError(null);
     setSubmitting(`${jalonId}:submit`);
     const declared = declaredDraft[jalonId];
@@ -483,22 +520,23 @@ export default function DeliverablePage() {
     } catch {
       setSubmitting(null);
       onNetworkError();
-      return;
+      return false;
     }
     setSubmitting(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error === "no_proof_attached" ? "Ajoutez au moins une preuve avant de soumettre." : "Échec de la soumission.");
-      return;
+      return false;
     }
     setSubmissionComment((prev) => ({ ...prev, [jalonId]: "" }));
     setSubmissionAttested((prev) => ({ ...prev, [jalonId]: false }));
     setOpenRowKey(null);
     reload();
+    return true;
   }
 
   // Pendant, au niveau mission entière — voir submitJalonForValidation ci-dessus.
-  async function submitMissionForValidation() {
+  async function submitMissionForValidation(): Promise<boolean> {
     setError(null);
     setSubmitting("mission:submit");
     const declared = declaredDraft.mission;
@@ -519,17 +557,18 @@ export default function DeliverablePage() {
     } catch {
       setSubmitting(null);
       onNetworkError();
-      return;
+      return false;
     }
     setSubmitting(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setError(data.error === "no_proof_attached" ? "Ajoutez au moins une preuve avant de soumettre." : "Échec de la soumission.");
-      return;
+      return false;
     }
     setSubmissionComment((prev) => ({ ...prev, mission: "" }));
     setSubmissionAttested((prev) => ({ ...prev, mission: false }));
     setSuccess(true);
+    return true;
   }
 
   if (success) {
@@ -615,7 +654,12 @@ export default function DeliverablePage() {
               titre: mission.titre,
               montant: mission.contractPrice ?? mission.budget,
               currency: mission.currency,
-              statusLabel: MISSION_DELIVERABLE_STATUS_LABEL[mission.status] ?? mission.status,
+              // Validée par le client, versement pas encore confirmé (2026-12-02) : même intitulé
+              // que le jalon `valide` — plus « en attente du client ».
+              statusLabel:
+                mission.status === "livrable_soumis" && mission.clientValidatedAt
+                  ? JALON_STATUS_LABEL.valide
+                  : MISSION_DELIVERABLE_STATUS_LABEL[mission.status] ?? mission.status,
               rejectionNote: missionRejectionReason,
               canSubmitProofs:
                 mission.status === "fonds_sous_sequestre" ||
@@ -627,6 +671,44 @@ export default function DeliverablePage() {
             }];
           })()
         : [];
+
+  // Révision en attente sur une ligne (2026-11-25) : le client a rejeté des preuves de la
+  // dernière soumission et aucune autre soumission n'a été envoyée depuis. Cible = les preuves
+  // rejetées de cette version ; corrections = preuves du tour courant qui les remplacent.
+  function revisionFor(row: Row) {
+    if (!row.canSubmitProofs) return null;
+    const scopeKey = row.scope.kind === "jalon" ? row.scope.jalonId : null;
+    const status =
+      row.scope.kind === "jalon" ? normalizeJalonSubmissionStatus(row.scope.jalon.status) : normalizeMissionSubmissionStatus(mission?.status ?? "");
+    if (status === "submitted") return null; // révision déjà envoyée : au client de répondre
+    const history = buildHistoryRows(
+      row.attachments,
+      checkpoints.filter((c) => c.jalonId === scopeKey),
+      rejections.filter((r) => r.jalonId === scopeKey),
+      row.montant,
+      row.ordre
+    ).filter((r) => r.kind === "preuve");
+    let idx = history.length - 1;
+    while (idx >= 0 && history[idx].outcome !== "rejetee") idx--;
+    if (idx < 0) return null;
+    const later = history.slice(idx + 1);
+    if (later.some((r) => r.outcome !== "envoyee")) return null;
+    const rejected = history[idx];
+    const targets = rejected.batchAttachments.filter((a) => a.appreciation === "rejetee");
+    if (targets.length === 0) return null;
+    const corrections: Record<string, HistoryAttachment | undefined> = {};
+    for (const t of targets) corrections[t.id] = row.openAttachments.find((a) => a.replacesId === t.id);
+    return {
+      versionLabel: rejected.version,
+      targets,
+      corrections,
+      keptCount: rejected.batchAttachments.filter((a) => a.appreciation === "validee").length,
+      reviseRowId: later[0]?.id ?? rejected.id,
+    };
+  }
+
+  const revisingRow = rows.find((r) => r.key === revisingKey) ?? null;
+  const revision = revisingRow ? revisionFor(revisingRow) : null;
 
   const openRow = rows.find((r) => r.key === openRowKey) ?? null;
   // ── Valeurs dérivées consommées par la modale de soumission (maquette prestataire).
@@ -684,24 +766,16 @@ export default function DeliverablePage() {
       activeNav="missions"
       title="Gestion des livrables"
     >
-      <div className="fluid-doc [--fw:860px] mx-auto space-y-4 text-[#191224]">
-        {/* Bandeau d'évolution de la mission — même tracker que /missions/[id] (côté prestataire). */}
-        <MissionTracker missionId={missionId} />
+      {/* Colonne élargie 860 → 1040 px (2026-11-24) : le tableau d'historique (Projet, Version,
+          Type, Preuves, % partielle, Détails, Statut, Action) tient sans défilement horizontal. */}
+      <div className="fluid-doc [--fw:1040px] mx-auto space-y-4 text-[#191224]">
+        {/* En-tête de la mission (titre, contrat, statut) — version compacte (2026-11-24) : message
+            d'étape, médiation, barre des phases, fil d'Ariane et carte « Gestion des livrables »
+            retirés pour alléger la page. La médiation reste accessible depuis /missions/[id]. */}
+        <MissionTracker missionId={missionId} compact hideBadge />
 
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
-          <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
-          <span>›</span>
-          <span className="text-[#191224] font-medium">Livrable</span>
-        </div>
-
-        <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-[13px] font-semibold">Gestion des livrables — Mode Freelance</h1>
-            <p className="text-[12px] text-[#6B6478] mt-0.5">
-              Table {rows.length === 1 ? "jalon" : "jalons"} avec {rows.reduce((s, r) => s + r.attachments.length, 0)} preuve(s) — {rows[0]?.statusLabel ?? "—"}
-            </p>
-          </div>
-        </div>
+        {/* Raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts). */}
+        <MissionPayoutBlockers missionId={missionId} refreshKey={`${mission?.status}:${mission?.observedProgress}`} />
 
         {error && !openRow && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
 
@@ -738,7 +812,6 @@ export default function DeliverablePage() {
             // point d'étape — une confirmation en baisse (régression) ne fait pas reculer la
             // barre/l'en-tête (voir cumulativeCheckpointProgress).
             const totalPercent = cumulativeCheckpointProgress(rowCheckpoints) ?? 0;
-            const { firmPercent, partialPercent } = firmAndPartialPercent(historyRows, totalPercent);
             // Progression constatée (cumul validé) de CE périmètre — 100 % ⇒ l'en-tête remplace
             // "Soumettre preuve" par le marqueur terminal "Mission Clôturée".
             const observed = row.scope.kind === "jalon" ? row.scope.jalon.observedProgress : (mission?.observedProgress ?? 0);
@@ -746,134 +819,161 @@ export default function DeliverablePage() {
             // chaque preuve (Valider/Rejeter). L'avis est porté par les preuves encore ouvertes
             // (row.openAttachments) — une preuve rejetée doit être remplacée, une validée est
             // acceptée. Un rejet ne clôt PAS le tour (voir proof-appreciation.ts).
-            const openValidated = row.openAttachments.filter((a) => a.appreciation === "validee");
             const openRejected = row.openAttachments.filter((a) => a.appreciation === "rejetee");
-            const openPending = row.openAttachments.filter((a) => !a.appreciation).length;
-            const hasClientFeedback =
-              openValidated.length > 0 || openRejected.length > 0 || openPending > 0;
+            const rowRevision = revisionFor(row);
+            // Brouillon (2026-12-01) : preuves du tour courant déposées mais pas encore soumises.
+            // Un seul modèle partout : l'en-tête, le bandeau et la ligne du tableau mènent tous à
+            // la modale de soumission, seul endroit où un brouillon se complète et s'envoie.
+            const draftCount =
+              row.canSubmitProofs && !rowRevision && currentStatus === "draft" ? row.openAttachments.length : 0;
+            // Bandeau synchronisé avec la vue client (2026-11-27) : titre + statut actuel de la
+            // mission, « Terminé » dès que ce périmètre est validé à 100 %.
+            const missionStatusStyle = mission
+              ? MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? null
+              : null;
+            // « Clôturée » seulement une fois le prestataire crédité, sinon « Terminé » (2026-11-29).
+            const rowStatusBadge =
+              totalPercent >= 100 || observed >= 100 || mission?.status === "cloturee"
+                ? completionBadge(mission?.status)
+                : missionStatusStyle;
+            const marker = closureMarker({
+              missionStatus: mission?.status,
+              scope: row.scope.kind === "jalon" ? "jalon" : "mission",
+              scopeStatus: row.scope.kind === "jalon" ? row.scope.jalon.status : (mission?.status ?? ""),
+            });
             return (
               <Fragment key={row.key}>
-                <div className="p-4 lg:p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                      <span className="font-mono font-bold text-[#191224]">#{String(row.ordre).padStart(2, "0")}</span>
-                      {professionalType && (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#ede9fe] text-[#6d28d9] text-[11.5px] font-medium whitespace-nowrap">
-                          {PROFESSIONAL_TYPE_LABEL[professionalType] ?? professionalType}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#92400E] text-[11.5px] font-medium whitespace-nowrap">
-                        {row.statusLabel}
-                      </span>
-                      <span className="text-[#6B6478] whitespace-nowrap">
-                        {row.attachments.length} preuve{row.attachments.length !== 1 ? "s" : ""} total
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {/* "Soumettre preuve" vit ici, à droite de la ligne méta de la carte (à
-                          côté du chevron Historique), tant que la progression validée n'atteint
-                          pas 100 % : ouvre la modale pour ajouter/soumettre les preuves du tour
-                          courant. À 100 %, le bouton devient le marqueur terminal
-                          "Mission Clôturée" (signalé 2026-09-05). */}
-                      {row.canSubmitProofs ? (
-                        <button
-                          onClick={() => openVerification(row.key)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-semibold hover:bg-[#3B1578] shrink-0"
-                          title="Ajouter / soumettre des preuves pour finir la progression"
-                        >
-                          Soumettre preuve
-                        </button>
-                      ) : observed >= 100 ? (
-                        <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#191224] text-white text-[11.5px] font-semibold whitespace-nowrap shrink-0"
-                          title="Progression validée à 100 % — mission clôturée"
-                        >
-                          Mission Clôturée
-                        </span>
-                      ) : null}
-                      {hasHistory && (
-                        <button
-                          onClick={() => {
-                            const expanding = !expandedHistory[row.key];
-                            setExpandedHistory((prev) => ({ ...prev, [row.key]: expanding }));
-                            // Synchronise les colonnes (Statut/Preuves/% partielle) avec l'état
-                            // réel avant d'ouvrir le dropdown (l'autre partie a pu agir).
-                            if (expanding) reload();
-                          }}
-                          className="w-7 h-7 rounded-full border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] shrink-0"
-                          title="Historique preuves & validations partielles"
-                        >
-                          {expandedHistory[row.key] ? <ChevronUp className="w-3.5 h-3.5 text-[#6B6478]" /> : <ChevronDown className="w-3.5 h-3.5 text-[#6B6478]" />}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <h3 className="mt-2.5 text-[14.5px] font-semibold text-[#191224]">{row.titre}</h3>
-                  {row.rejectionNote && <div className="text-[11.5px] text-[#B42318] mt-0.5">Motif : {row.rejectionNote}</div>}
-
-                  {/* Avis du client sur les preuves de ce tour — le prestataire voit quelles
-                      preuves sont validées / en attente / rejetées (raison + motif + demande de
-                      nouvelle preuve) avant de resoumettre (2026-09-05). */}
-                  {hasClientFeedback && (
-                    <div className="mt-2.5 rounded-xl border border-[#EFEAF8] bg-[#F6F5FA] px-3 py-2.5">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                        <span className="font-semibold text-[#191224]">Avis du client sur ce tour :</span>
-                        {openValidated.length > 0 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857] border border-[#BBF7D0] font-semibold">✓ {openValidated.length} validée{openValidated.length > 1 ? "s" : ""}</span>
-                        )}
-                        {openRejected.length > 0 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#991B1B] border border-[#FECACA] font-semibold">✗ {openRejected.length} rejetée{openRejected.length > 1 ? "s" : ""}</span>
-                        )}
-                        {openPending > 0 && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#EFEAF8] text-[#4A4258] border border-[#E7E2F0]">{openPending} en attente</span>
-                        )}
-                      </div>
-                      {openRejected.length > 0 && (
-                        <div className="mt-2 space-y-1.5">
-                          {openRejected.map((p) => (
-                            <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[11.5px] text-[#991B1B]">
-                              <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
-                                <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
-                              </div>
-                              {p.rejectionMotif && <p className="mt-0.5 leading-relaxed">{p.rejectionMotif}</p>}
-                              {p.requestNewProof && <p className="mt-0.5 italic">Une nouvelle preuve vous est demandée.</p>}
-                            </div>
-                          ))}
-                          <p className="text-[11px] text-[#92400E]">Cliquez sur « Soumettre preuve » pour fournir une preuve corrigée.</p>
+                {/* Simplification (2026-11-24) : l'en-tête de carte (#01, type de prestataire,
+                    statut, nombre de preuves, titre, chevron) est retiré — la colonne « Projet »
+                    de l'historique porte le nom du jalon, et l'historique est toujours déplié.
+                    Restent, au besoin : « Soumettre preuve » / « Mission Clôturée », et les
+                    preuves REJETÉES avec leur motif (ce que le prestataire doit corriger). */}
+                {(
+                  <div className="p-4 lg:p-5 space-y-2.5">
+                    {(
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <h3 className="text-[14px] font-semibold text-[#191224] truncate max-w-full">{row.titre}</h3>
+                          {rowStatusBadge && (
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${rowStatusBadge.dot}`} aria-hidden />
+                              {rowStatusBadge.label}
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  )}
-
-                  <AmountProgressBar
+                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                        {row.canSubmitProofs ? (
+                          rowRevision ? (
+                            <button
+                              onClick={() => setRevisingKey(row.key)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B42318] text-white text-[11.5px] font-semibold hover:bg-[#991B1B] shrink-0"
+                              title="Corriger les preuves rejetées selon les observations du client"
+                            >
+                              Réviser la soumission {rowRevision.versionLabel}
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => openVerification(row.key)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-semibold hover:bg-[#3B1578] shrink-0"
+                              title={
+                                draftCount > 0
+                                  ? "Reprendre le brouillon : compléter puis envoyer vos preuves au client"
+                                  : "Ajouter / soumettre des preuves pour finir la progression"
+                              }
+                            >
+                              {draftCount > 0 ? "Continuer la soumission" : "Soumettre preuve"}
+                            </button>
+                          )
+                        ) : observed >= 100 ? (
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
+                              marker.credited ? "bg-[#191224] text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            }`}
+                            title={marker.title}
+                          >
+                            {marker.label}
+                          </span>
+                        ) : null}
+                        </div>
+                      </div>
+                    )}
+                    {draftCount > 0 && (
+                      <div className="rounded-lg bg-[#F3EEFF] border border-[#DDD6FE] px-3 py-2 text-[12px] text-[#4C1D95] leading-relaxed">
+                        <span className="font-semibold">
+                          Brouillon — {draftCount} preuve{draftCount > 1 ? "s" : ""} déposée{draftCount > 1 ? "s" : ""}, pas encore
+                          envoyée{draftCount > 1 ? "s" : ""} au client.
+                        </span>{" "}
+                        Cliquez sur « Continuer la soumission », indiquez votre avancement, cochez l&apos;attestation puis
+                        « Soumettre pour validation ».
+                      </div>
+                    )}
+                    {row.rejectionNote && <div className="text-[11.5px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
+                    {openRejected.length > 0 && (
+                      <div className="space-y-1.5">
+                        {openRejected.map((p) => (
+                          <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[11.5px] text-[#991B1B]">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
+                              <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
+                            </div>
+                            {p.rejectionMotif && <p className="mt-0.5 leading-relaxed">{p.rejectionMotif}</p>}
+                            {p.requestNewProof && <p className="mt-0.5 italic">Une nouvelle preuve vous est demandée.</p>}
+                          </div>
+                        ))}
+                        <p className="text-[11px] text-[#92400E]">Cliquez sur « Soumettre preuve » pour fournir une preuve corrigée.</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {/* Tableau toujours affiché (2026-11-25), même avant la toute première soumission :
+                    une ligne « 01-V1 · À soumettre » tient alors lieu d'historique. */}
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen((prev) => ({ ...prev, [row.key]: !(prev[row.key] ?? true) }))}
+                  aria-expanded={historyOpen[row.key] ?? true}
+                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[12.5px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
+                >
+                  <span className="min-w-0 truncate">
+                    Étapes de la mission — {row.titre}
+                    <span className="ml-1.5 font-normal text-[#6B6478]">
+                      · {providerHistoryRows.length} version{providerHistoryRows.length > 1 ? "s" : ""} · {totalPercent}%
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 shrink-0 text-[#6B6478] transition-transform ${(historyOpen[row.key] ?? true) ? "rotate-180" : ""}`}
+                    aria-hidden
+                  />
+                </button>
+                {(historyOpen[row.key] ?? true) && (
+                <div className="bg-[#F6F5FA] overflow-x-auto">
+                  {/* Lecture seule (Voir) dans le dropdown : l'action de soumission vit
+                      désormais dans l'en-tête de la carte ("Soumettre preuve"), plus dans la
+                      colonne ACTION du sous-tableau (signalé 2026-09-05). */}
+                  <RowHistoryTable
+                    rows={providerHistoryRows}
+                    projectLabel={row.titre}
+                    projectHref={`/missions/${missionId}/publique`}
                     montant={row.montant}
                     currency={row.currency}
                     totalPercent={totalPercent}
-                    firmPercent={firmPercent}
-                    partialPercent={partialPercent}
+                    onViewBatch={setViewingBatch}
+                    onReadOnly={(cumulative, version, outcome) =>
+                      setReadOnlyBatch({ version, rejected: outcome === "rejetee", attachments: readOnlyProofs(cumulative, outcome) })
+                    }
+                    canSubmitProofs={!hasHistory && row.canSubmitProofs}
+                    submitLabel="Soumettre preuve"
+                    onSubmit={() => openVerification(row.key)}
+                    emptyVersion={`${String(row.ordre).padStart(2, "0")}-V1`}
+                    onRevise={rowRevision ? () => setRevisingKey(row.key) : undefined}
+                    onResumeDraft={row.canSubmitProofs ? () => openVerification(row.key) : undefined}
+                    reviseRowId={rowRevision?.reviseRowId ?? null}
+                    view="prestataire"
+                    currentStatus={currentStatus}
+                    reviewOpenedAt={reviewOpenedAt}
                   />
                 </div>
-                {hasHistory && expandedHistory[row.key] && (
-                  <div className="bg-[#F6F5FA] overflow-x-auto">
-                    {/* Lecture seule (Voir) dans le dropdown : l'action de soumission vit
-                        désormais dans l'en-tête de la carte ("Soumettre preuve"), plus dans la
-                        colonne ACTION du sous-tableau (signalé 2026-09-05). */}
-                    <RowHistoryTable
-                      rows={providerHistoryRows}
-                      montant={row.montant}
-                      currency={row.currency}
-                      totalPercent={totalPercent}
-                      onViewBatch={setViewingBatch}
-                      canSubmitProofs={false}
-                      submitLabel=""
-                      onSubmit={() => {}}
-                      view="prestataire"
-                      currentStatus={currentStatus}
-                      reviewOpenedAt={reviewOpenedAt}
-                    />
-                  </div>
                 )}
               </Fragment>
             );
@@ -942,30 +1042,52 @@ export default function DeliverablePage() {
         />
       )}
 
+      {/* Révision (2026-11-25) : correction des preuves rejetées de la dernière soumission. */}
+      {revisingRow && revision && (
+        <ProviderProofRevisionModal
+          versionLabel={revision.versionLabel}
+          scopeLabel={`${revisingRow.titre}${jalons.length > 0 ? ` - Jalon ${revisingRow.ordre}/${jalons.length}` : ""}`}
+          targets={revision.targets}
+          keptCount={revision.keptCount}
+          corrections={revision.corrections}
+          busyTargetId={revisionBusy}
+          removingId={removing}
+          error={error}
+          comment={submissionComment[revisingRow.key] ?? ""}
+          onCommentChange={(value) => setSubmissionComment((prev) => ({ ...prev, [revisingRow.key]: value }))}
+          onReplaceFile={(target, file) => uploadCorrection(revisingRow, target, { file })}
+          onReplaceNote={(target, note) => uploadCorrection(revisingRow, target, { note })}
+          onCaptureGeo={(target) => captureCorrectionGeolocation(revisingRow, target)}
+          onRemoveCorrection={(id) => removeProof(revisingRow.scope, id)}
+          submitting={submitting === (revisingRow.scope.kind === "jalon" ? `${revisingRow.scope.jalonId}:submit` : "mission:submit")}
+          onSubmit={async () => {
+            const ok =
+              revisingRow.scope.kind === "jalon"
+                ? await submitJalonForValidation(revisingRow.scope.jalonId)
+                : await submitMissionForValidation();
+            if (ok) setRevisingKey(null);
+          }}
+          onClose={() => { setRevisingKey(null); setError(null); }}
+        />
+      )}
+
       {/* Aperçu LECTURE SEULE d'un lot de preuves historique — ouvert depuis "Voir" dans le
           dropdown "Historique" (2026-09-04). Modale volontairement plus légère que celle de
           soumission ci-dessus (pas de progression, pas de bouton de validation) : ce lot est
           déjà écoulé, il n'y a rien à faire dessus, juste à le consulter. */}
-      {viewingBatch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setViewingBatch(null)} />
-          <div className="relative w-full max-w-[480px] max-h-[80vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-[#E7E2F0] p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-bold text-[15px]">Preuves soumises — lecture seule</h2>
-                <p className="text-[11.5px] text-[#6B6478] mt-0.5">
-                  Soumission partielle déjà écoulée, non modifiable depuis cet aperçu.
-                </p>
-              </div>
-              <button onClick={() => setViewingBatch(null)} className="p-1.5 rounded-full hover:bg-[#EFEAF8] shrink-0" aria-label="Fermer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="mt-4">
-              <ReadOnlyProofCategories attachments={viewingBatch} />
-            </div>
-          </div>
-        </div>
+      {viewingBatch && <ProofBatchModal attachments={viewingBatch} onClose={() => setViewingBatch(null)} />}
+      {readOnlyBatch && (
+        <ProofBatchModal
+          attachments={readOnlyBatch.attachments}
+          onClose={() => setReadOnlyBatch(null)}
+          title={readOnlyBatch.rejected ? "Preuves validées et rejetées" : "Preuves validées définitivement"}
+          subtitle={
+            readOnlyBatch.rejected
+              ? `Lecture seule — toutes vos preuves validées et rejetées par le client jusqu'à la version ${readOnlyBatch.version}, avec le motif de chaque rejet.`
+              : `Lecture seule — toutes vos preuves validées par le client jusqu'à la version ${readOnlyBatch.version}. Elles sont acquises et ne peuvent plus être modifiées.`
+          }
+          emptyMessage={`Aucune preuve appréciée par le client jusqu'à la version ${readOnlyBatch.version}.`}
+        />
       )}
       {interlocutor && (identity?.id ?? userId) && (
         <MessageBubble

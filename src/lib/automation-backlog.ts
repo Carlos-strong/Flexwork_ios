@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { COUNTER_SIGN_DEADLINE_MS } from "@/lib/contract-expiry";
 import { PROVIDER_SIGN_DEADLINE_MS } from "@/lib/gig-expiry";
 import { countDueTacitAcceptances } from "@/lib/tacit-acceptance";
 import { countResidualRefundsDue } from "@/lib/residual-refund";
@@ -43,8 +42,15 @@ export type AutomationTask = {
 
 export async function getAutomationBacklog(now: Date = new Date()): Promise<AutomationTask[]> {
   const [contracts, devis, gigs, tacit, residual, payments, emails] = await Promise.all([
-    prisma.prestationContract.count({
-      where: { providerSignedAt: { not: null, lt: new Date(now.getTime() - COUNTER_SIGN_DEADLINE_MS) }, clientSignedAt: null },
+    // Engagements dont une échéance stockée est dépassée (src/lib/engagement-deadlines.ts).
+    prisma.mission.count({
+      where: {
+        OR: [
+          { status: "contrat_genere", contract: { providerSignedAt: null }, firstSignatureDueAt: { lt: now } },
+          { status: "contrat_genere", contract: { providerSignedAt: { not: null }, clientSignedAt: null }, counterSignatureDueAt: { lt: now } },
+          { status: "contrat_signe", fundingDueAt: { lt: now } },
+        ],
+      },
     }),
     // Annonces échues pas encore closes (closeExpiredAnnonces, 2026-11-10).
     prisma.mission.count({ where: { status: "publiee", parentMissionId: null, dateExpiration: { lt: now } } }),
@@ -65,8 +71,8 @@ export async function getAutomationBacklog(now: Date = new Date()): Promise<Auto
     {
       key: "contract-expirations",
       route: "/api/cron/contract-expirations",
-      label: "Expiration des contrats",
-      effect: "Annule les contrats dont le client n’a pas contre-signé dans le délai.",
+      label: "Échéances de signature et de financement",
+      effect: "Envoie les rappels 24 h et 6 h avant chaque échéance, puis annule la sélection quand la signature, la contre-signature ou le dépôt des fonds n’a pas eu lieu dans le délai.",
       schedule: "toutes les 10 min",
       movesMoney: false,
       due: contracts,

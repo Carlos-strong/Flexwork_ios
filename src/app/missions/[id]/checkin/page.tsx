@@ -60,7 +60,13 @@ export default function CheckinPage({ params }: { params: { id: string } }) {
       loadEvents();
     } else {
       const data = await res.json().catch(() => ({}));
-      setError(data.error === "checkin_tool_not_active" ? "Les deux parties doivent activer le pointage avant tout horodatage." : "Échec de l'enregistrement.");
+      setError(
+        data.error === "checkin_tool_not_active"
+          ? "Les deux parties doivent activer le pointage avant tout horodatage."
+          : data.error === "funds_not_secured"
+            ? (data.message ?? "Le pointage n'est possible qu'une fois les fonds de la mission sécurisés sous séquestre.")
+            : "Échec de l'enregistrement."
+      );
     }
   }
 

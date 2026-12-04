@@ -33,7 +33,9 @@ import { POST as appreciatePost } from "@/app/api/missions/[id]/jalons/[jalonId]
 import { POST as observePost } from "@/app/api/missions/[id]/jalons/[jalonId]/observe-progress/route";
 import { POST as validatePost } from "@/app/api/missions/[id]/jalons/[jalonId]/validate/route";
 import { operateVirtualPsp } from "@/lib/psp-virtual";
-import { RETENTION_RATE_J4 } from "@/lib/financing-modes";
+import { RETENTION_DELAY_DAYS, RETENTION_RATE_J4 } from "@/lib/financing-modes";
+import { runRetentionReleaseSweep } from "@/lib/retention-release";
+import { releaseAwaitingPayouts } from "@/lib/payout-release";
 import { PROVIDER_PAYOUT_TYPES } from "@/lib/escrow-instructions";
 import { prisma } from "@/lib/db";
 import { givePayoutAccount } from "@/test/payout-fixture";
@@ -299,19 +301,43 @@ describe("Retenue de garantie (J4) — le total instruit vaut exactement le prix
     expect(await missionStatus()).not.toBe("cloturee");
   });
 
-  it("R4 — le dernier jalon libéré déclenche l'instruction finale de retenue, sans clôturer", async () => {
+  it("R4 — le dernier jalon libéré pose l'échéance à J+7 : rien ne part avant, ni par la relance des versements", async () => {
+    const avant = Date.now();
     const instruit = await releaseJalon(jalon2Id);
     expect(instruit).toBe(MONTANT_J2 - RETENUE_J2);
+
+    // Tous les jalons sont payés : la mission est validée (plus de litige possible), mais la
+    // retenue attend son échéance contractuelle — 7 jours, figés au contrat (Article 4).
+    expect(await missionStatus()).toBe("validee");
+    expect(await retentionOperation(), "aucune retenue avant l'échéance").toBeNull();
+    const c = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId } });
+    expect(c.retentionDelayDays).toBe(RETENTION_DELAY_DAYS);
+    expect(c.retentionDueAt).not.toBeNull();
+    const delai = c.retentionDueAt!.getTime() - avant;
+    expect(delai).toBeGreaterThanOrEqual(7 * 86_400_000 - 60_000);
+    expect(delai).toBeLessThanOrEqual(7 * 86_400_000 + 60_000);
+
+    // Ni la passe planifiée avant l'échéance, ni la relance des versements (compte vérifié) ne
+    // la font partir plus tôt.
+    expect(await runRetentionReleaseSweep(new Date(c.retentionDueAt!.getTime() - 3_600_000))).toMatchObject({ due: 0, emitted: 0 });
+    expect((await releaseAwaitingPayouts(providerId)).retentions).toBe(0);
+    expect(await retentionOperation()).toBeNull();
+  });
+
+  it("R4 bis — à l'échéance, la passe instruit la retenue en une fois, sans clôturer", async () => {
+    const c = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId } });
+    expect(await runRetentionReleaseSweep(c.retentionDueAt!)).toMatchObject({ due: 1, emitted: 1 });
 
     const retention = await retentionOperation();
     expect(retention, "l'instruction de retenue doit exister").not.toBeNull();
     expect(retention!.amount).toBe(RETENUE_TOTALE);
     expect(retention!.jalonId, "la retenue n'appartient à aucun jalon").toBeNull();
     expect(retention!.status).toBe("pending");
-
-    // Le point central : tous les jalons sont payés, mais de l'argent est encore en vol — la
-    // mission ne doit surtout pas être annoncée terminée avant la confirmation du PSP.
+    // De l'argent est encore en vol : la mission n'est pas annoncée terminée avant la confirmation.
     expect(await missionStatus()).toBe("validee");
+
+    // Idempotente : repasser ne réémet rien.
+    expect(await runRetentionReleaseSweep(c.retentionDueAt!)).toMatchObject({ emitted: 0 });
   });
 
   it("R5 — la mission ne se clôture qu'à la confirmation de la retenue", async () => {

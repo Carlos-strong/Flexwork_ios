@@ -201,6 +201,20 @@ export function observedProgressUpdate(scope: DeliverableScope, progress: number
 }
 
 /**
+ * Constat à 100 % pendant la revue (2026-12-02) : le livrable est complet même si le prestataire
+ * avait déclaré moins. Le délai d'acceptation tacite démarre alors, s'il ne court pas déjà
+ * (`completeSubmittedAt`, posé sinon par la soumission à 100 %). Utile en OPR, où les 100 %
+ * constatés par le responsable attendent encore la validation du client.
+ */
+export async function markCompleteIfFull(scope: Pick<DeliverableScope, "jalonId" | "missionId">, progress: number) {
+  if (progress < 100) return;
+  const where = { status: "livrable_soumis" as const, completeSubmittedAt: null };
+  const data = { completeSubmittedAt: new Date() };
+  if (scope.jalonId) await prisma.jalon.updateMany({ where: { id: scope.jalonId, ...where }, data });
+  else await prisma.mission.updateMany({ where: { id: scope.missionId, ...where }, data });
+}
+
+/**
  * Désignation du livrable dans les messages adressés aux parties : « le jalon « Gros œuvre » »
  * ou simplement « le livrable ». Centralisée pour que les deux variantes d'une même
  * notification ne divergent pas de formulation.

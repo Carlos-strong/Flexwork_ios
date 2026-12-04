@@ -27,13 +27,15 @@ type Props = {
   /** Montant affiché à droite du fil d'Ariane (revenus du prestataire). */
   solde?: string;
   topAction?: ReactNode;
+  /** Pied de page du site, rendu en bas de la zone qui défile (composant serveur passé par la route). */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
 const EXTRA_SECTION_LABELS: Record<string, string> = { "devis-contrats": "Devis & Contrats" };
 
 export default function DashboardLayout(p: Props) {
-  const { user, navItems, activeNav, solde, title, topAction, children } = p;
+  const { user, navItems, activeNav, solde, title, topAction, footer, children } = p;
   // Libellé de la rubrique : le titre passé par la page, sinon celui de la rubrique active.
   // « Devis & Contrats » n'est pas une rubrique de navItems (elle vit dans le groupe Documents
   // du menu du compte) : sans ce repli, son fil d'Ariane affichait « Tableau de bord ».
@@ -67,8 +69,12 @@ export default function DashboardLayout(p: Props) {
           </div>
         </div>
       </div>
-      <main className="flex-1 overflow-y-auto [scrollbar-gutter:stable] p-4 md:p-6">
-        <div className="page-width">{children}</div>
+      <main className="flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="p-4 md:p-6">
+          <div className="page-width">{children}</div>
+        </div>
+        {/* Le pied de page défile avec le contenu (src/components/dashboard/DashboardFooter.tsx). */}
+        {footer}
       </main>
     </div>
   );

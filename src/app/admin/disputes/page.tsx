@@ -26,9 +26,94 @@ type MediationItem = {
   reason: string;
   proposedResolution: string | null;
   createdAt: string;
+  negotiationDeadline: string | null;
   openedBy: string;
   mission: { id: string; titre: string };
 };
+
+type SettingItem = { key: string; label: string; value: number; defaultValue: number; min: number; max: number; updatedAt: string | null };
+
+function negotiationLabel(deadline: string | null): { text: string; overdue: boolean } {
+  if (!deadline) return { text: "—", overdue: false };
+  const d = new Date(deadline);
+  const left = d.getTime() - Date.now();
+  const when = d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  if (left <= 0) return { text: `Écoulée (${when})`, overdue: true };
+  const h = Math.floor(left / 3_600_000);
+  return { text: `${when} · ${h >= 1 ? `${h} h` : `${Math.ceil(left / 60_000)} min`}`, overdue: false };
+}
+
+// Délai de négociation directe (2026-11-27) : 14 h par défaut. Ne s'applique qu'aux litiges
+// ouverts APRÈS la modification — l'échéance d'un litige est figée à son ouverture.
+function NegotiationSetting({ canAct }: { canAct: boolean }) {
+  const [item, setItem] = useState<SettingItem | null>(null);
+  const [value, setValue] = useState("");
+  const [justification, setJustification] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/admin/settings");
+    if (!res.ok) return;
+    const found = ((await res.json()).items as SettingItem[]).find((i) => i.key === "mediation.negotiation_hours") ?? null;
+    setItem(found);
+    if (found) setValue(String(found.value));
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!item) return;
+    setMsg(null);
+    const res = await fetch("/api/admin/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: item.key, value: Number(value), justification }),
+    });
+    if (res.ok) {
+      setJustification("");
+      setMsg({ ok: true, text: "Délai enregistré. Il s'applique aux prochains litiges ouverts." });
+      load();
+    } else {
+      const code = (await res.json().catch(() => null))?.error;
+      setMsg({ ok: false, text: code === "out_of_range" ? `Entre ${item.min} et ${item.max} heures.` : "Échec de l'enregistrement." });
+    }
+  }
+
+  if (!item) return null;
+  return (
+    <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h2 className="text-[13px] font-semibold">Délai de négociation</h2>
+        <span className="text-[12px] text-[#6B6478]">
+          Actuel : <strong className="text-[#191224]">{item.value} h</strong>
+          {item.value !== item.defaultValue && ` (défaut ${item.defaultValue} h)`}
+        </span>
+      </div>
+      <p className="text-[12px] text-[#6B6478]">
+        Temps laissé au client et au prestataire pour s&apos;entendre après l&apos;ouverture d&apos;un litige. Un changement ne
+        s&apos;applique qu&apos;aux litiges ouverts ensuite.
+      </p>
+      {canAct && (
+        <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-[140px_1fr_auto] gap-2 items-end">
+          <label className="text-[12px] text-[#4A4258]">
+            Heures
+            <input type="number" min={item.min} max={item.max} step={1} required value={value} onChange={(e) => setValue(e.target.value)} className={inputCls} />
+          </label>
+          <label className="text-[12px] text-[#4A4258]">
+            Justification
+            <input required value={justification} onChange={(e) => setJustification(e.target.value)} className={inputCls} placeholder="Motif du changement (journalisé)" />
+          </label>
+          <button type="submit" className="h-10 px-4 rounded-full bg-[#4C1D95] text-white text-[12.5px] font-semibold hover:bg-[#3B1578]">
+            Enregistrer
+          </button>
+        </form>
+      )}
+      {msg && <p className={`text-[12px] ${msg.ok ? "text-[#047857]" : "text-[#B42318]"}`}>{msg.text}</p>}
+    </div>
+  );
+}
 
 type FinanceTotals = { held: number; payables: Record<string, { count: number; amount: number }> };
 
@@ -137,6 +222,8 @@ export default function AdminMediationPage() {
           />
         </div>
 
+        <NegotiationSetting canAct={canAct} />
+
         {!canAct && (
           <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[12.5px] text-[#6B6478]">
             <strong className="text-[#191224]">Consultation seule.</strong> Proposer une résolution appartient au rôle{" "}
@@ -165,6 +252,7 @@ export default function AdminMediationPage() {
                     <th className="px-4 py-2.5">Motif</th>
                     <th className="px-4 py-2.5">Ouvert par</th>
                     <th className="px-4 py-2.5">Ouvert le</th>
+                    <th className="px-4 py-2.5">Négociation</th>
                     <th className="px-4 py-2.5">Proposition</th>
                     {canAct && <th className="px-4 py-2.5">Action</th>}
                   </tr>
@@ -179,6 +267,9 @@ export default function AdminMediationPage() {
                       <td className="px-4 py-3 text-[#6B6478]">{m.reason}</td>
                       <td className="px-4 py-3 text-[#6B6478]">{m.openedBy}</td>
                       <td className="px-4 py-3 text-[#6B6478]">{new Date(m.createdAt).toLocaleDateString("fr-FR")}</td>
+                      <td className={`px-4 py-3 whitespace-nowrap ${negotiationLabel(m.negotiationDeadline).overdue ? "text-[#B42318] font-medium" : "text-[#6B6478]"}`}>
+                        {negotiationLabel(m.negotiationDeadline).text}
+                      </td>
                       <td className="px-4 py-3 text-[#6B6478]">{m.proposedResolution ?? "—"}</td>
                       {canAct && (
                         <td className="px-4 py-3">

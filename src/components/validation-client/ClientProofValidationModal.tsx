@@ -23,6 +23,9 @@
 import { useEffect, useRef, useState } from "react";
 import { parseLatLng } from "@/lib/proof-format";
 import { formatFileSize } from "@/lib/proof-format";
+import { Maximize2 } from "lucide-react";
+import { ProofThumb, ProofViewer } from "@/components/proofs/ProofViewer";
+import type { HistoryAttachment } from "@/components/mission-history-table";
 
 // Raisons de rejet — liste et libellés de la maquette, dans son ordre.
 const CLIENT_REJECT_REASONS = [
@@ -57,6 +60,8 @@ export type ReviewProof = {
   rejectionReason?: string | null;
   rejectionMotif?: string | null;
   requestNewProof?: boolean;
+  /** Révision (2026-11-25) : preuve rejetée que celle-ci corrige. */
+  replacesId?: string | null;
 };
 
 export type ConstatProof = {
@@ -71,6 +76,13 @@ export type ConstatProof = {
 };
 
 export type RejectPayload = { reason: string; motif: string; requestNewProof: boolean };
+
+/** Décision de BROUILLON sur une preuve (2026-11-25) : Valider / Rejeter ne sont plus envoyés
+ *  sur-le-champ — ils restent modifiables ou supprimables dans la modale, et seul « Enregistrer
+ *  appréciation + constat » les transmet, toutes ensemble (POST .../deliverable/appreciations). */
+export type AppreciationDraft =
+  | { attachmentId: string; action: "validee" }
+  | { attachmentId: string; action: "rejetee"; reason: string; motif: string; requestNewProof: boolean };
 
 // Libellé de catégorie affiché sous chaque vignette (« 2,3 Mo • Photos »).
 const CATEGORY_LABEL: Record<string, string> = {
@@ -98,9 +110,8 @@ export default function ClientProofValidationModal({
   clientInitials,
   providerName,
   providerInitials,
-  proofs,
+  proofs: rawProofs,
   appreciableIds,
-  busyProofId,
   error,
   observedProgress,
   minProgress,
@@ -115,15 +126,14 @@ export default function ClientProofValidationModal({
   onRemoveConstat,
   attested,
   onAttestedChange,
-  onValidateProof,
-  onRejectProof,
-  onCancelReject,
   onSave,
   saving,
   saveDisabledReason,
   saveLabel = "Enregistrer appréciation + constats",
   progressReadOnly = false,
   progressNotice = null,
+  originals = {},
+  revisionOf = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -138,7 +148,6 @@ export default function ClientProofValidationModal({
   /** Preuves du lot COURANT — seules elles offrent Valider/Rejeter (les autres appartiennent
    *  à l'historique, figé). */
   appreciableIds: Set<string>;
-  busyProofId: string | null;
   error: string | null;
   observedProgress: number;
   /** Plancher du curseur = cumul DÉJÀ CONFIRMÉ fermement par les points d'étape précédents.
@@ -157,11 +166,12 @@ export default function ClientProofValidationModal({
   onRemoveConstat: (id: string) => void;
   attested: boolean;
   onAttestedChange: (value: boolean) => void;
-  onValidateProof: (proofId: string) => void;
-  onRejectProof: (proofId: string, payload: RejectPayload) => void;
-  /** « Annuler rejet » — remet la preuve en attente. */
-  onCancelReject: (proofId: string) => void;
-  onSave: () => void;
+  /** Supprimé (2026-11-25) : « Annuler rejet » VALIDAIT la preuve (même route que Valider) au
+   *  lieu de la remettre en attente — et une preuve rejetée est de toute façon verrouillée côté
+   *  serveur (le rejet a renvoyé la soumission en révision). Conservé optionnel, ignoré. */
+  onCancelReject?: (proofId: string) => Promise<boolean | void> | void;
+  /** Enregistre les décisions de brouillon (toutes ensemble) puis le constat. */
+  onSave: (decisions: AppreciationDraft[]) => void | Promise<void>;
   saving: boolean;
   saveDisabledReason?: string | null;
   // Mode de vérification OPR (2026-10-01) : le responsable « Enregistre et transmet » ; le client
@@ -169,14 +179,41 @@ export default function ClientProofValidationModal({
   saveLabel?: string;
   progressReadOnly?: boolean;
   progressNotice?: string | null;
+  /** Révision (2026-11-25) : preuves d'origine rejetées, par id — une correction
+   *  (`replacesId`) s'affiche alors À CÔTÉ de la preuve qu'elle remplace et de votre
+   *  observation, pour juger si la remarque a été prise en compte. */
+  originals?: Record<string, ReviewProof>;
+  /** Version révisée (« 01-V1 ») quand le lot affiché est une révision — bandeau d'en-tête. */
+  revisionOf?: string | null;
 }) {
   const [rejecting, setRejecting] = useState<ReviewProof | null>(null);
+  // Visionneuse plein écran : preuves à apprécier, ou constats du client (onglet actif). La liste
+  // est relue à chaque rendu → l'appréciation (Validée / Rejetée) s'y met à jour en direct.
+  const [viewer, setViewer] = useState<{ source: "review" | "constat"; index: number } | null>(null);
   const [rejectForm, setRejectForm] = useState<RejectPayload>({ reason: "", motif: "", requestNewProof: false });
   const [constatOpen, setConstatOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(CONSTAT_TABS[0].label);
   const [toast, setToast] = useState<string | null>(null);
+  // Filtre par catégorie de la grille (2026-11-25) — null = toutes.
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  // Le rejet est désormais un brouillon local : plus d'envoi, donc plus d'attente ni d'échec.
+  const rejectSubmitting = false;
+  const [rejectError, setRejectError] = useState<string | null>(null);
+  const [viewerLock, setViewerLock] = useState(false);
+  // Décisions de brouillon par preuve — perdues si la modale se ferme sans enregistrer.
+  const [drafts, setDrafts] = useState<Record<string, AppreciationDraft>>({});
+  // Saisie en cours dans le champ numérique du taux : ramenée dans [plancher, 100] seulement à
+  // la fin de la saisie — ajustée à chaque chiffre, « 75 » avec un plancher de 50 donnait 50
+  // puis 100 (« 505 »).
+  const [progressText, setProgressText] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
   const constatInput = useRef<HTMLInputElement | null>(null);
+  // « Enregistrer » ne reste plus grisé en silence (2026-11-25) : un clic alors qu'il manque
+  // quelque chose amène à l'élément concerné et le met en évidence.
+  const proofsRef = useRef<HTMLDivElement | null>(null);
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const attestRef = useRef<HTMLLabelElement | null>(null);
+  const [nudge, setNudge] = useState<"proofs" | "progress" | "attest" | null>(null);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -184,6 +221,31 @@ export default function ClientProofValidationModal({
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   };
   useEffect(() => () => { if (toastTimer.current) window.clearTimeout(toastTimer.current); }, []);
+
+  // Échap ferme d'abord la sous-modale ouverte (rejet, constat), pas toute la modale : écouté en
+  // phase de capture pour passer avant l'écouteur de la vue, qui ferme la modale entière.
+  useEffect(() => {
+    if (!open || (!rejecting && !constatOpen)) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      if (rejecting) { if (!rejectSubmitting) setRejecting(null); }
+      else setConstatOpen(false);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, rejecting, constatOpen, rejectSubmitting]);
+
+  // Échap avec des décisions non enregistrées : confirmation, sinon la modale reste ouverte.
+  useEffect(() => {
+    if (!open || Object.keys(drafts).length === 0 || rejecting || constatOpen || viewer) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (!window.confirm("Abandonner les appréciations non enregistrées ?")) e.stopImmediatePropagation();
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, drafts, rejecting, constatOpen, viewer]);
 
   // La maquette verrouille le défilement de la page derrière la modale.
   useEffect(() => {
@@ -194,12 +256,62 @@ export default function ClientProofValidationModal({
 
   if (!open) return null;
 
+  // Vue EFFECTIVE des preuves : état enregistré, surchargé par les décisions de brouillon.
+  const proofs: ReviewProof[] = rawProofs.map((p) => {
+    const d = drafts[p.id];
+    if (!d) return p;
+    return d.action === "validee"
+      ? { ...p, appreciation: "validee", rejectionReason: null, rejectionMotif: null, requestNewProof: false }
+      : { ...p, appreciation: "rejetee", rejectionReason: d.reason, rejectionMotif: d.motif, requestNewProof: d.requestNewProof };
+  });
+  const isDraft = (id: string) => !!drafts[id];
+  // Jamais sous la dernière limite appréciée (plancher), jamais au-dessus de 100.
+  const commitProgressText = () => {
+    if (progressText === null) return;
+    const n = Math.round(Number(progressText));
+    if (progressText.trim() !== "" && Number.isFinite(n)) onObservedProgressChange(Math.min(100, Math.max(minProgress, n)));
+    setProgressText(null);
+  };
+  const draftCount = Object.keys(drafts).length;
   const total = proofs.length;
   const appreciated = proofs.filter((p) => p.appreciation === "validee" || p.appreciation === "rejetee").length;
-  // Le bouton principal de la maquette : un taux > 0, l'attestation cochée, au moins une
-  // preuve appréciée. `saveDisabledReason` y ajoute les gardes serveur (une preuve encore en
-  // attente ou rejetée interdit de confirmer le point d'étape).
-  const canSave = observedProgress > 0 && attested && appreciated > 0 && !saveDisabledReason && !saving;
+  // Preuves du lot courant sur lesquelles aucune décision n'est encore prise.
+  const undecided = proofs.filter((p) => appreciableIds.has(p.id) && !p.appreciation).length;
+  // Un rejet renvoie la soumission en révision : pas de point d'étape, donc pas de taux exigé.
+  const hasRejection = proofs.some((p) => appreciableIds.has(p.id) && p.appreciation === "rejetee");
+  const needsProgress = !hasRejection;
+  // Enregistrer : chaque preuve du lot appréciée, l'attestation cochée, et un taux > 0 sauf
+  // renvoi en révision. `saveDisabledReason` y ajoute les gardes de la vue.
+  const canSave =
+    !saveDisabledReason && !saving && total > 0 && appreciated > 0 && undecided === 0 && attested && (!needsProgress || observedProgress > 0);
+  // Élément à corriger pour pouvoir enregistrer (null = rien côté saisie : le blocage vient du
+  // serveur — `saveDisabledReason` — ou de l'envoi en cours).
+  const missingField: "proofs" | "progress" | "attest" | null = saveDisabledReason
+    ? saveDisabledReason.includes("preuve") ? "proofs" : null
+    : total === 0 || appreciated === 0 || undecided > 0
+      ? "proofs"
+      : needsProgress && observedProgress <= 0
+        ? "progress"
+        : !attested
+          ? "attest"
+          : null;
+  // La mise en évidence s'efface d'elle-même dès que le champ signalé est rempli.
+  const activeNudge = nudge !== null && nudge === missingField ? nudge : null;
+  const handleSave = () => {
+    if (saving) return;
+    if (!canSave) {
+      setNudge(missingField);
+      const target = missingField === "proofs" ? proofsRef : missingField === "progress" ? progressRef : missingField === "attest" ? attestRef : null;
+      target?.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setNudge(null);
+    void onSave(Object.values(drafts));
+  };
+  const requestClose = () => {
+    if (draftCount > 0 && !window.confirm("Abandonner les appréciations non enregistrées ?")) return;
+    onClose();
+  };
 
   // Pourquoi le bouton est gris, en toutes lettres. Il l'était auparavant en silence, et le cas
   // le plus déroutant n'était pas une saisie incomplète : après un premier point d'étape, TOUTES
@@ -212,9 +324,9 @@ export default function ClientProofValidationModal({
       ? saveDisabledReason
       : total === 0
         ? "Le prestataire doit soumettre une nouvelle preuve avant que vous puissiez confirmer un point d'étape supérieur."
-        : appreciated === 0
-          ? "Validez ou rejetez au moins une preuve ci-dessus."
-          : observedProgress <= 0
+        : appreciated === 0 || undecided > 0
+          ? `Validez ou rejetez chaque preuve ci-dessus${undecided > 0 ? ` (${undecided} en attente)` : ""}.`
+          : needsProgress && observedProgress <= 0
             ? "Indiquez le taux d'exécution que vous constatez sur site."
             : !attested
               ? "Cochez l'attestation de constat pour enregistrer."
@@ -222,16 +334,56 @@ export default function ClientProofValidationModal({
   const now = new Date();
   const nowLabel = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-  const countByCategory = (category: string) => proofs.filter((p) => p.category === category).length;
+  const validatedCount = proofs.filter((p) => p.appreciation === "validee").length;
+  const corrections = proofs.filter((p) => p.replacesId && originals[p.replacesId]);
+  const correctionsDone = corrections.filter((p) => p.appreciation === "validee" || p.appreciation === "rejetee").length;
+  const rejectedCount = proofs.filter((p) => p.appreciation === "rejetee").length;
+  // Preuves du lot courant encore à apprécier — cible de « Tout valider ».
+  const pendingActionableIds = proofs
+    .filter((p) => p.appreciation !== "validee" && p.appreciation !== "rejetee" && appreciableIds.has(p.id))
+    .map((p) => p.id);
+  // Filtres présents dans le lot uniquement (une pastille « Vidéos (0) » n'aide personne).
+  const categories = Array.from(new Set(proofs.map((p) => p.category)));
+  const shownProofs = categoryFilter ? proofs.filter((p) => p.category === categoryFilter) : proofs;
   const activeTabDef = CONSTAT_TABS.find((t) => t.label === activeTab) ?? CONSTAT_TABS[0];
   const constatInTab = constatProofs.filter((p) => p.category === activeTabDef.category);
 
-  const submitReject = () => {
-    if (!rejecting) return;
-    if (!rejectForm.reason || rejectForm.motif.trim().length < 4) return;
-    onRejectProof(rejecting.id, rejectForm);
+  const rejectValid = !!rejectForm.reason && rejectForm.motif.trim().length >= 4;
+  const openReject = (proof: ReviewProof) => {
+    setRejecting(proof);
+    // « Modifier » un rejet de brouillon : le formulaire reprend la raison et le motif saisis.
+    // Sinon, une preuve rejetée doit en général être remplacée : demande cochée par défaut.
+    const d = drafts[proof.id];
+    setRejectForm(
+      d?.action === "rejetee"
+        ? { reason: d.reason, motif: d.motif, requestNewProof: d.requestNewProof }
+        : { reason: "", motif: "", requestNewProof: true }
+    );
+    setRejectError(null);
+  };
+  const removeDraft = (id: string) =>
+    setDrafts((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  const submitReject = async () => {
+    if (!rejecting || !rejectValid || rejectSubmitting) return;
+    const id = rejecting.id;
+    setDrafts((prev) => ({
+      ...prev,
+      [id]: { attachmentId: id, action: "rejetee", reason: rejectForm.reason, motif: rejectForm.motif.trim(), requestNewProof: rejectForm.requestNewProof },
+    }));
     setRejecting(null);
-    showToast("Preuve rejetée");
+  };
+  const validateOne = (id: string) => setDrafts((prev) => ({ ...prev, [id]: { attachmentId: id, action: "validee" } }));
+  const validateAll = () => {
+    if (pendingActionableIds.length === 0) return;
+    setDrafts((prev) => {
+      const next = { ...prev };
+      for (const id of pendingActionableIds) next[id] = { attachmentId: id, action: "validee" };
+      return next;
+    });
   };
 
   return (
@@ -261,7 +413,7 @@ export default function ClientProofValidationModal({
               </div>
             </div>
             <button
-              onClick={onClose}
+              onClick={requestClose}
               className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-500 shrink-0"
               aria-label="Fermer"
             >
@@ -275,19 +427,62 @@ export default function ClientProofValidationModal({
               <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>
             )}
 
-            <div>
+            <div ref={proofsRef} className={`rounded-xl transition-shadow ${activeNudge === "proofs" ? "ring-2 ring-[#F59E0B] ring-offset-4" : ""}`}>
               <div className="flex items-baseline justify-between gap-2 mb-3">
                 <h3 className="text-[13px] font-bold text-gray-700">
                   Preuves soumises par {providerName} • {total} preuve(s)
                 </h3>
-                <span className="text-[11px] text-gray-400 hidden md:inline">Plus de taux par preuve — validation directe 100%</span>
+                {pendingActionableIds.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={validateAll}
+                    className="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-60"
+                    title="Valider toutes les preuves encore en attente de ce lot"
+                  >
+                    ✅ Tout valider ({pendingActionableIds.length})
+                  </button>
+                )}
               </div>
 
-              <div className="flex gap-2 mb-4 flex-wrap">
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-white border border-gray-200">Photos ({countByCategory("photo")})</span>
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-white border border-gray-200">Vidéos ({countByCategory("video")})</span>
-                <span className="text-[11px] px-2.5 py-1 rounded-full bg-white border border-gray-200">Documents ({countByCategory("document")})</span>
-              </div>
+              {/* Filtres par catégorie (2026-11-25) : seules les catégories présentes, cliquables. */}
+              {categories.length > 1 && (
+                <div className="flex gap-2 mb-4 flex-wrap" role="group" aria-label="Filtrer les preuves">
+                  {[null, ...categories].map((cat) => {
+                    const active = categoryFilter === cat;
+                    const count = cat ? proofs.filter((p) => p.category === cat).length : total;
+                    return (
+                      <button
+                        key={cat ?? "all"}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setCategoryFilter(cat)}
+                        className={`text-[11px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white text-gray-600 border-gray-200 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
+                      >
+                        {cat ? (CATEGORY_LABEL[cat] ?? cat) : "Toutes"} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {revisionOf && corrections.length > 0 && (
+                <div className="mb-4 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="text-[13px] font-semibold text-[#92400E]">Révision de la soumission {revisionOf}</div>
+                    <span className="text-[11.5px] font-semibold text-[#92400E] bg-white border border-[#FDE68A] rounded-full px-2.5 py-0.5">
+                      {correctionsDone}/{corrections.length} correction{corrections.length > 1 ? "s" : ""} appréciée{correctionsDone > 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[12px] text-[#78350F] leading-snug">
+                    {providerName} a corrigé {corrections.length > 1 ? `les ${corrections.length} preuves` : "la preuve"} que vous aviez rejetée{corrections.length > 1 ? "s" : ""}.
+                    Comparez chaque correction à votre observation, puis validez-la ou rejetez-la à nouveau.
+                  </p>
+                  <div className="mt-2 h-1.5 rounded-full bg-[#FDE68A]/60 overflow-hidden">
+                    <div className="h-full rounded-full bg-[#D97706] transition-all" style={{ width: `${corrections.length ? (correctionsDone / corrections.length) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              )}
 
               {total === 0 ? (
                 <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl text-[12px] text-gray-400">
@@ -295,63 +490,59 @@ export default function ClientProofValidationModal({
                 </div>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {proofs.map((proof) => {
+                  {shownProofs.map((proof) => {
+                    const idx = proofs.indexOf(proof);
                     const validated = proof.appreciation === "validee";
                     const rejected = proof.appreciation === "rejetee";
                     const pending = !validated && !rejected;
                     const actionable = appreciableIds.has(proof.id);
-                    const busy = busyProofId === proof.id;
+                    const busy = saving;
+                    const draft = isDraft(proof.id);
                     const name = proofName(proof);
                     const coords = parseLatLng(proof.note);
-                    return (
+                    const original = proof.replacesId ? originals[proof.replacesId] : undefined;
+                    const card = (
                       <div
-                        key={proof.id}
+                        key={original ? undefined : proof.id}
                         className={`bg-white border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col ${validated ? "border-[#22c55e] border-2" : rejected ? "border-[#fecaca]" : "border-gray-200"}`}
                       >
                         <div className="relative">
-                          <div className="aspect-[4/3] w-full bg-gray-100 overflow-hidden">
-                            {/* Fichier privé signé servi par une route API — pas un asset
-                                optimisable par next/image. */}
-                            {proof.category === "photo" && proof.url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={proof.url} alt={name} className="w-full h-full object-cover" />
-                            ) : proof.category === "video" && proof.url ? (
-                              <video controls preload="metadata" className="w-full h-full object-cover bg-black">
-                                <source src={proof.url} type={proof.mimeType ?? undefined} />
-                              </video>
-                            ) : proof.category === "geolocation" ? (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <div className="bg-white px-2 py-1 rounded-full shadow text-[10px] font-medium">
-                                  📍 {coords ? `${coords.lat.toFixed(4)}N ${coords.lng.toFixed(4)}E` : name}
-                                </div>
-                              </div>
-                            ) : proof.url ? (
-                              <a
-                                href={proof.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="w-full h-full flex flex-col items-center justify-center gap-2 p-3 text-gray-700"
-                              >
-                                <span className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-[20px]">📄</span>
-                                <span className="text-[11px] font-medium truncate max-w-full">Ouvrir ↗</span>
-                              </a>
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-3">
-                                <span className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-[18px]">📎</span>
-                                <span className="text-[11px] text-gray-600 truncate max-w-full">{name}</span>
-                              </div>
+                          {/* Visionneuse (2026-11-24) — même lecteur que le prestataire (ProofViewer) :
+                              clic sur la vignette → plein écran, zoom, vidéo, PDF, géolocalisation,
+                              navigation entre preuves, et Valider / Rejeter sans quitter l'aperçu. */}
+                          <button
+                            type="button"
+                            onClick={() => setViewer({ source: "review", index: idx })}
+                            aria-label={`Agrandir la preuve : ${name}`}
+                            className="group/thumb relative block aspect-[4/3] w-full bg-gray-100 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]"
+                          >
+                            <ProofThumb a={proof} />
+                            {proof.category === "geolocation" && coords && (
+                              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-white px-2 py-1 rounded-full shadow text-[10px] font-medium text-[#191224] whitespace-nowrap">
+                                📍 {coords.lat.toFixed(4)}N {coords.lng.toFixed(4)}E
+                              </span>
                             )}
-                          </div>
+                            <span className="absolute inset-0 grid place-items-center bg-black/0 group-hover/thumb:bg-black/35 transition-colors">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#191224] opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity">
+                                <Maximize2 className="w-3.5 h-3.5" aria-hidden /> Agrandir
+                              </span>
+                            </span>
+                          </button>
                           <div className="absolute top-2 left-2 flex gap-1">
                             {pending && <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EFEAF8] text-gray-600 border">En attente</span>}
+                            {proof.replacesId && (
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FFF6E3] text-[#92400E] border border-[#FDE68A] font-medium" title="Correction d'une preuve que vous aviez rejetée">
+                                Correction
+                              </span>
+                            )}
                             {validated && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857] border border-[#bbf7d0] font-medium">
-                                Validée • 100%
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#047857] border border-dashed border-[#22c55e]" : "bg-[#E7F7EF] text-[#047857] border border-[#bbf7d0]"}`}>
+                                {draft ? "Validée · à enregistrer" : "Validée"}
                               </span>
                             )}
                             {rejected && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] font-medium">
-                                Rejetée
+                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#B42318] border border-dashed border-[#B42318]" : "bg-[#FEECEB] text-[#B42318] border border-[#fecaca]"}`}>
+                                {draft ? "Rejetée · à enregistrer" : "Rejetée"}
                               </span>
                             )}
                           </div>
@@ -374,19 +565,45 @@ export default function ClientProofValidationModal({
                         </div>
 
                         <div className="mt-auto flex w-full h-9 rounded-b-xl overflow-hidden border-t border-gray-100">
-                          {pending ? (
+                          {draft ? (
+                            // Décision de BROUILLON : modifiable ou supprimable jusqu'à
+                            // « Enregistrer appréciation + constat ».
+                            <div className="flex w-full text-[11.5px] font-medium">
+                              <span className={`flex-1 flex items-center justify-center ${validated ? "bg-[#E7F7EF] text-[#047857]" : "bg-[#FEECEB] text-[#B42318]"}`}>
+                                {validated ? "✓ Validée" : "✕ Rejetée"}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => openReject(proof)}
+                                title={validated ? "Changer d'avis : rejeter cette preuve" : "Modifier la raison ou le motif du rejet"}
+                                className="px-2.5 bg-white text-[#4C1D95] hover:bg-[#F3EEFF] border-l border-gray-100 disabled:opacity-60"
+                              >
+                                Modifier
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => removeDraft(proof.id)}
+                                title="Retirer cette décision — la preuve repasse en attente"
+                                className="px-2.5 bg-white text-gray-600 hover:bg-gray-50 border-l border-gray-100 disabled:opacity-60"
+                              >
+                                Supprimer
+                              </button>
+                            </div>
+                          ) : pending ? (
                             actionable ? (
                               <>
                                 <button
                                   disabled={busy}
-                                  onClick={() => { onValidateProof(proof.id); showToast("Preuve validée"); }}
+                                  onClick={() => validateOne(proof.id)}
                                   className="w-1/2 bg-[#4C1D95] text-white text-[13px] font-medium flex items-center justify-center gap-1 hover:bg-[#3B1578] transition disabled:opacity-60"
                                 >
-                                  <span className="text-[12px]">✅</span> Valider
+                                  {busy ? "…" : <><span className="text-[12px]">✅</span> Valider</>}
                                 </button>
                                 <button
                                   disabled={busy}
-                                  onClick={() => { setRejecting(proof); setRejectForm({ reason: "", motif: "", requestNewProof: false }); }}
+                                  onClick={() => openReject(proof)}
                                   className="w-1/2 bg-white text-[#B42318] text-[13px] font-medium flex items-center justify-center gap-1 hover:bg-[#FEECEB] transition border-l border-gray-100 disabled:opacity-60"
                                 >
                                   <span className="text-[12px]">❌</span> Rejeter
@@ -399,20 +616,39 @@ export default function ClientProofValidationModal({
                             )
                           ) : validated ? (
                             <div className="w-full bg-[#E7F7EF] text-[#047857] text-[12px] font-medium flex items-center justify-center">
-                              ✓ Validée à 100%
+                              ✓ Validée
                             </div>
                           ) : (
-                            <div className="flex w-full">
-                              <button
-                                disabled={busy || !actionable}
-                                onClick={() => onCancelReject(proof.id)}
-                                className="w-1/2 bg-white text-gray-600 text-[11px] hover:bg-gray-50 disabled:opacity-50"
-                              >
-                                Annuler rejet
-                              </button>
-                              <div className="w-1/2 bg-[#FEECEB] text-[#B42318] text-[11px] flex items-center justify-center font-medium">Rejetée</div>
+                            <div className="w-full bg-[#FEECEB] text-[#B42318] text-[11.5px] flex items-center justify-center font-medium">
+                              Rejetée — correction attendue du prestataire
                             </div>
                           )}
+                        </div>
+                      </div>
+                    );
+                    if (!original) return card;
+                    // Correction d'une preuve rejetée : la preuve d'origine et VOTRE observation
+                    // à gauche, la correction (et ses actions) à droite.
+                    return (
+                      <div key={proof.id} className="col-span-2 md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB]/60 p-3">
+                        <div className="flex flex-col">
+                          <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#B42318] mb-2">Preuve rejetée · votre observation</div>
+                          <div className="bg-white border border-[#FECACA] rounded-xl overflow-hidden flex flex-col flex-1">
+                            <div className="relative aspect-[4/3] w-full bg-gray-100 overflow-hidden opacity-80">
+                              <ProofThumb a={original} />
+                              <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] font-medium">Rejetée</span>
+                            </div>
+                            <div className="p-2.5 space-y-1">
+                              <div className="text-[11px] font-medium text-gray-900 truncate">{proofName(original)}</div>
+                              <div className="text-[12px] font-semibold text-[#991B1B]">{original.rejectionReason ?? "Preuve non conforme"}</div>
+                              {original.rejectionMotif && <p className="text-[11.5px] text-gray-700 leading-snug">« {original.rejectionMotif} »</p>}
+                              {original.requestNewProof && <p className="text-[10.5px] italic text-[#92400E]">Nouvelle preuve demandée</p>}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex flex-col">
+                          <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#047857] mb-2">Correction du prestataire</div>
+                          {card}
                         </div>
                       </div>
                     );
@@ -425,7 +661,7 @@ export default function ClientProofValidationModal({
               <div className="bg-white border border-gray-200 rounded-2xl p-5">
                 <h3 className="text-[14px] font-bold text-gray-800 mb-4">Votre constat sur site</h3>
 
-                <div className="mb-5">
+                <div ref={progressRef} className={`mb-5 rounded-xl transition-shadow ${activeNudge === "progress" ? "ring-2 ring-[#F59E0B] ring-offset-4" : ""}`}>
                   <label className="text-[13px] font-medium text-gray-700 flex items-center gap-1">
                     Taux d&apos;exécution constaté sur site <span className="text-[#B42318]">*</span>
                   </label>
@@ -453,9 +689,12 @@ export default function ClientProofValidationModal({
                         type="number"
                         min={minProgress}
                         max={100}
-                        value={observedProgress}
+                        value={progressText ?? String(observedProgress)}
                         disabled={progressReadOnly}
-                        onChange={(e) => onObservedProgressChange(Math.min(100, Math.max(minProgress, Number(e.target.value) || 0)))}
+                        onChange={(e) => setProgressText(e.target.value)}
+                        onBlur={commitProgressText}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitProgressText(); } }}
+                        aria-label={`Taux constaté, entre ${minProgress} et 100 %`}
                         className="w-[55px] h-8 border border-gray-200 rounded-lg text-[13px] text-center"
                       />
                     </div>
@@ -555,7 +794,10 @@ export default function ClientProofValidationModal({
                   )}
                 </div>
 
-                <label className="flex items-start gap-2 mt-4 cursor-pointer">
+                <label
+                  ref={attestRef}
+                  className={`flex items-start gap-2 mt-4 cursor-pointer rounded-lg p-1 -m-1 transition-shadow ${activeNudge === "attest" ? "ring-2 ring-[#F59E0B] bg-[#FFFBEB]" : ""}`}
+                >
                   <input
                     type="checkbox"
                     checked={attested}
@@ -574,22 +816,45 @@ export default function ClientProofValidationModal({
           {/* Pied */}
           <div className="shrink-0 px-5 md:px-6 py-4 border-t border-gray-200 bg-[#F6F5FA] flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="text-[12px] text-gray-500">
-              <div>{appreciated}/{total} preuves appréciées • Taux site {observedProgress}% • {constatProofs.length} preuve(s) constat</div>
+              <div>
+                {appreciated}/{total} preuves appréciées
+                {total > 0 && (
+                  <span className="text-gray-400"> ({validatedCount} validée{validatedCount > 1 ? "s" : ""}, {rejectedCount} rejetée{rejectedCount > 1 ? "s" : ""}, {total - appreciated} en attente)</span>
+                )}{" "}
+                • Taux site {observedProgress}% • {constatProofs.length} preuve(s) constat
+              </div>
+              {draftCount > 0 && (
+                <div className="mt-0.5 text-[11.5px] text-[#4C1D95] font-medium">
+                  {draftCount} décision{draftCount > 1 ? "s" : ""} à enregistrer — rien n&apos;est transmis avant « {hasRejection ? "Enregistrer et renvoyer en révision" : saveLabel} ».
+                </div>
+              )}
               {blockedReason && (
-                <div className="mt-1 text-[12px] text-[#92400E] max-w-[46ch] leading-snug">{blockedReason}</div>
+                <div className={`mt-1 text-[12px] max-w-[46ch] leading-snug ${activeNudge ? "text-[#B42318] font-semibold" : "text-[#92400E]"}`}>{blockedReason}</div>
+              )}
+              {/* L'erreur serveur s'affiche AUSSI ici, à côté du bouton : en haut du corps
+                  défilant, elle passait inaperçue et le bouton semblait ne rien faire. */}
+              {error && !blockedReason && (
+                <div role="alert" className="mt-1 text-[12px] font-semibold text-[#B42318] max-w-[46ch] leading-snug">{error}</div>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={onClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[13px] text-gray-700 hover:bg-gray-50">
+              <button onClick={requestClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[13px] text-gray-700 hover:bg-gray-50">
                 Annuler
               </button>
               <button
-                disabled={!canSave}
+                disabled={saving}
+                aria-disabled={!canSave}
                 title={blockedReason ?? undefined}
-                onClick={() => { showToast(`Taux ${observedProgress}% et constat enregistrés - prestataire notifié`); onSave(); }}
-                className={`h-9 px-5 rounded-xl text-[13px] font-medium transition ${canSave ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
+                onClick={handleSave}
+                className={`h-9 px-5 rounded-xl text-[13px] font-medium transition ${canSave ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-[#E9E5F2] text-[#6B6478] hover:bg-[#DDD6FE]"}`}
               >
-                {saving ? "Envoi..." : saveLabel}
+                {saving
+                  ? "Envoi..."
+                  : hasRejection
+                    ? "Enregistrer et renvoyer en révision"
+                    : observedProgress >= 100 && !progressReadOnly && saveLabel === "Enregistrer appréciation + constats"
+                      ? "Enregistrer et terminer la mission"
+                      : saveLabel}
               </button>
             </div>
           </div>
@@ -604,17 +869,25 @@ export default function ClientProofValidationModal({
             <p className="text-[12px] text-gray-500 mt-1 truncate">{proofName(rejecting)}</p>
             <div className="mt-4 space-y-4">
               <div>
-                <label className="text-[12px] font-medium text-gray-700">Raison du rejet *</label>
-                <select
-                  value={rejectForm.reason}
-                  onChange={(e) => setRejectForm({ ...rejectForm, reason: e.target.value })}
-                  className="mt-1 w-full h-9 border border-gray-200 rounded-xl px-3 text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                >
-                  <option value="">Sélectionner</option>
-                  {CLIENT_REJECT_REASONS.map((reason) => (
-                    <option key={reason} value={reason}>{reason}</option>
-                  ))}
-                </select>
+                <span className="text-[12px] font-medium text-gray-700">Raison du rejet *</span>
+                {/* Pastilles (2026-11-25) : un clic au lieu d'ouvrir une liste déroulante. */}
+                <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Raison du rejet">
+                  {CLIENT_REJECT_REASONS.map((reason) => {
+                    const active = rejectForm.reason === reason;
+                    return (
+                      <button
+                        key={reason}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setRejectForm({ ...rejectForm, reason })}
+                        className={`text-[11.5px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#B42318] text-white border-[#B42318]" : "bg-white text-gray-700 border-gray-200 hover:border-[#B42318] hover:text-[#B42318]"}`}
+                      >
+                        {reason}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div>
                 <label className="text-[12px] font-medium text-gray-700">Motif détaillé *</label>
@@ -622,15 +895,15 @@ export default function ClientProofValidationModal({
                   rows={3}
                   value={rejectForm.motif}
                   onChange={(e) => setRejectForm({ ...rejectForm, motif: e.target.value })}
-                  placeholder="Ex. Photo floue..."
+                  onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submitReject(); } }}
+                  autoFocus
+                  placeholder={rejectForm.reason && rejectForm.reason !== "Autre" ? `Précisez : ${rejectForm.reason.toLowerCase()}…` : "Ex. Photo floue, angle ne montrant pas l'ouvrage…"}
                   maxLength={300}
                   className={`mt-1 w-full border rounded-xl p-2.5 text-[13px] resize-none focus:outline-none focus:ring-2 transition-colors ${rejectForm.motif.length === 0 ? "border-gray-200 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" : rejectForm.motif.trim().length < 4 ? "border-[#fecaca] bg-[#FEECEB] focus:ring-[#B42318]/20 focus:border-[#B42318]" : "border-[#4C1D95] bg-[#E7F7EF] focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"}`}
                 />
                 <div className="mt-1.5 flex justify-between items-center">
                   <span className={`text-[11px] ${rejectForm.motif.trim().length >= 4 ? "text-[#4C1D95] font-medium" : "text-[#B42318]"}`}>
-                    {rejectForm.motif.trim().length >= 4
-                      ? `✓ 4 caractères minimum (${rejectForm.motif.length}/300)`
-                      : `4 caractères minimum (actuellement ${rejectForm.motif.length}/300)`}
+                    {rejectForm.motif.trim().length >= 4 ? "✓ Motif suffisant" : "4 caractères minimum"}
                   </span>
                   <span className="text-[11px] text-gray-400">{rejectForm.motif.length}/300</span>
                 </div>
@@ -642,19 +915,23 @@ export default function ClientProofValidationModal({
                   onChange={(e) => setRejectForm({ ...rejectForm, requestNewProof: e.target.checked })}
                   className="w-4 h-4 rounded border-gray-300 text-[#4C1D95]"
                 />
-                <span className="text-[12px] text-gray-700">Demander nouvelle preuve</span>
+                <span className="text-[12px] text-gray-700">Demander une nouvelle preuve au prestataire</span>
               </label>
+              {rejectError && (
+                <div className="rounded-lg border border-[#fecaca] bg-[#FEECEB] px-2.5 py-1.5 text-[12px] text-[#B42318]">{rejectError}</div>
+              )}
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <button onClick={() => setRejecting(null)} className="h-9 px-4 rounded-xl bg-gray-100 text-[13px] text-gray-700 hover:bg-gray-200">
+              <button disabled={rejectSubmitting} onClick={() => setRejecting(null)} className="h-9 px-4 rounded-xl bg-gray-100 text-[13px] text-gray-700 hover:bg-gray-200 disabled:opacity-60">
                 Annuler
               </button>
               <button
-                disabled={!rejectForm.reason || rejectForm.motif.trim().length < 4}
+                disabled={!rejectValid || rejectSubmitting}
                 onClick={submitReject}
-                className={`h-9 px-4 rounded-xl text-[13px] font-medium transition-colors ${!rejectForm.reason || rejectForm.motif.trim().length < 4 ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-[#B42318] text-white hover:bg-[#B42318]"}`}
+                title={!rejectForm.reason ? "Choisissez une raison" : !rejectValid ? "Motif : 4 caractères minimum" : "Ctrl/⌘ + Entrée"}
+                className={`h-9 px-4 rounded-xl text-[13px] font-medium transition-colors ${!rejectValid || rejectSubmitting ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-[#B42318] text-white hover:bg-[#991B1B]"}`}
               >
-                Confirmer rejet
+                {rejectSubmitting ? "Envoi…" : "Rejeter (à enregistrer)"}
               </button>
             </div>
           </div>
@@ -737,23 +1014,13 @@ export default function ClientProofValidationModal({
                           </div>
                         </div>
                         <div className="flex gap-1">
-                          {proof.url ? (
-                            <a
-                              href={proof.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="h-7 px-2.5 rounded-full bg-gray-50 border text-[11px] hover:bg-gray-100 flex items-center"
-                            >
-                              Voir
-                            </a>
-                          ) : (
-                            <button
-                              onClick={() => showToast(`Aperçu ${name}`)}
-                              className="h-7 px-2.5 rounded-full bg-gray-50 border text-[11px] hover:bg-gray-100"
-                            >
-                              Voir
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => setViewer({ source: "constat", index: constatInTab.indexOf(proof) })}
+                            className="h-7 px-2.5 rounded-full bg-gray-50 border text-[11px] hover:bg-gray-100"
+                          >
+                            Voir
+                          </button>
                           <button
                             onClick={() => onRemoveConstat(proof.id)}
                             className="h-7 px-2.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] text-[11px] hover:bg-[#FEECEB]"
@@ -776,6 +1043,86 @@ export default function ClientProofValidationModal({
           </div>
         </div>
       )}
+
+      {viewer && (() => {
+        const list: HistoryAttachment[] = viewer.source === "review" ? proofs : constatInTab;
+        if (list.length === 0) return null;
+        const index = Math.min(viewer.index, list.length - 1);
+        return (
+          <ProofViewer
+            attachments={list}
+            index={index}
+            onIndexChange={(i) => setViewer({ ...viewer, index: i })}
+            onClose={() => setViewer(null)}
+            actions={
+              viewer.source !== "review"
+                ? undefined
+                : (a) => {
+                    if (!appreciableIds.has(a.id)) return null;
+                    // Tout envoi en cours bloque les boutons (pas seulement celui de CETTE preuve) :
+                    // « Valider » passe à la preuve suivante, et un double-clic la validait aussi.
+                    const busy = saving || viewerLock;
+                    const proof = proofs.find((p) => p.id === a.id);
+                    if (!proof) return null;
+                    const btn = "inline-flex items-center gap-1.5 h-10 px-5 rounded-full text-[13px] font-semibold transition disabled:opacity-60";
+                    if (isDraft(proof.id)) {
+                      return (
+                        <>
+                          <span className={`inline-flex items-center h-10 px-5 rounded-full text-white text-[13px] font-semibold ${proof.appreciation === "validee" ? "bg-[#047857]" : "bg-[#B42318]"}`}>
+                            {proof.appreciation === "validee" ? "✓ Validée" : "✕ Rejetée"} · à enregistrer
+                          </span>
+                          <button type="button" disabled={busy} onClick={() => removeDraft(proof.id)} className={`${btn} bg-white/10 text-white hover:bg-white/20`}>
+                            Supprimer la décision
+                          </button>
+                        </>
+                      );
+                    }
+                    if (proof.appreciation === "rejetee") {
+                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold">Preuve rejetée</span>;
+                    }
+                    if (proof.appreciation === "validee") {
+                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#047857] text-white text-[13px] font-semibold">✓ Preuve validée</span>;
+                    }
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            // Décision de brouillon, puis passage à la preuve suivante encore à
+                            // apprécier.
+                            if (viewerLock) return;
+                            setViewerLock(true);
+                            const next = proofs.findIndex((p, i) => i > index && !p.appreciation && appreciableIds.has(p.id));
+                            validateOne(proof.id);
+                            if (next >= 0) setViewer({ ...viewer, index: next });
+                            // Courte pause avant de réarmer : le clic suivant doit être un choix
+                            // délibéré sur la NOUVELLE preuve affichée, pas un rebond du premier.
+                            window.setTimeout(() => setViewerLock(false), 700);
+                          }}
+                          className={`${btn} bg-[#4C1D95] text-white hover:bg-[#3B1578]`}
+                        >
+                          ✅ Valider
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            // La fenêtre de rejet s'ouvre sous la visionneuse : on referme celle-ci.
+                            setViewer(null);
+                            openReject(proof);
+                          }}
+                          className={`${btn} bg-white text-[#B42318] hover:bg-[#FEECEB]`}
+                        >
+                          ❌ Rejeter
+                        </button>
+                      </>
+                    );
+                  }
+            }
+          />
+        );
+      })()}
 
       {/* Toast */}
       {toast && (

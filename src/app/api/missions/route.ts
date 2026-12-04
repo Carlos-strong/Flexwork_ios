@@ -1,3 +1,4 @@
+import { withoutArchived } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
 import type { RiskLevel, Secteur } from "@prisma/client";
 import { auth } from "@/auth";
@@ -13,6 +14,7 @@ import { getFinancingMode } from "@/lib/financing-modes";
 import { expectedMaxAmount } from "@/lib/spot-time";
 import { missionDomainFilter } from "@/lib/domain-match";
 import { resolveSiteManager } from "@/lib/site-manager";
+import { clientAbandonStanding } from "@/lib/client-abandons";
 
 // US-401 (Phase 4) : le client publie une mission ; son domaine détermine automatiquement
 // son palier de risque et si une assurance effective est requise (US-702).
@@ -69,15 +71,18 @@ export async function POST(req: Request) {
   // quelle une fois débloquée.
   let publicationBlock: KycBlock | null = null;
   if (wantsPublish) {
-    const blocker = publishBlocker({
-      budgetType: isTimeMode ? "RATE" : parsed.data.budgetType,
-      budget,
-      financingModeKey: parsed.data.financingModeKey,
-      timeRate,
-      timeMaxQuantity,
-    });
+    const blocker = publishBlocker(
+      {
+        budgetType: isTimeMode ? "RATE" : parsed.data.budgetType,
+        budget,
+        financingModeKey: parsed.data.financingModeKey,
+        timeRate,
+        timeMaxQuantity,
+      },
+      await clientAbandonStanding(userId),
+    );
     if (blocker) {
-      return NextResponse.json(blocker, { status: 400 });
+      return NextResponse.json(blocker, { status: blocker.error === "publication_suspended" ? 403 : 400 });
     }
     const right = await clientPublicationRight(userId);
     if (!right.ok) publicationBlock = { error: right.error, message: right.message };
@@ -367,7 +372,10 @@ export async function GET() {
       _count: { _all: true },
     });
     const openBy = new Map(open.map((o) => [o.missionId, o._count._all]));
-    return NextResponse.json({ items: missions.map((m) => ({ ...m, openCandidatures: openBy.get(m.id) ?? 0 })) });
+    // Archivage (2026-11-29, src/lib/mission-archive.ts) : une mission définitivement clôturée —
+    // et toute annonce dont tous les retenus le sont — quitte les listes ; elle ne vit plus que
+    // dans les Archives (GET /api/missions/archives).
+    return NextResponse.json({ items: withoutArchived(missions).map((m) => ({ ...m, openCandidatures: openBy.get(m.id) ?? 0 })) });
   }
 
   const mainDomain =

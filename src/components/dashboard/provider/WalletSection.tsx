@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import Link from "next/link";
-import { Wallet, ShieldCheck, Clock, Landmark } from "lucide-react";
+import { AlertTriangle, Wallet, ShieldCheck, Clock, Landmark } from "lucide-react";
+import { PAYOUT_WARNING, PayoutBlockers, PayoutBlockersModal } from "@/components/payout/PayoutBlockers";
+import type { PayoutBlocker } from "@/lib/payout-blockers";
 
 type Summary = {
   stats: {
@@ -11,6 +13,9 @@ type Summary = {
     missionsCompleted: number;
   };
   escrow?: { owed: number; awaitingFunding: number; retained: number; blocked: number; inFlight: number };
+  // Missions et raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts).
+  inProgress?: { id: string; titre: string; payout?: { blockers?: PayoutBlocker[] } }[];
+  completed?: { id: string; titre: string; payout?: { blockers?: PayoutBlocker[] } }[];
 };
 
 type PayoutStatus = "non_renseigne" | "en_attente" | "verifie" | "rejete";
@@ -77,6 +82,11 @@ export default function WalletSection() {
       .catch(() => setSummary(null));
   }, []);
 
+  // Fenêtre « Versement en attente — pourquoi ? » de la mission choisie.
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const closeDetails = useCallback(() => setDetailsId(null), []);
+  const detailsMission = [...(summary?.inProgress ?? []), ...(summary?.completed ?? [])].find((m) => m.id === detailsId) ?? null;
+
   const total = summary?.stats.revenueTotal ?? 0;
   const month = summary?.stats.revenueThisMonth ?? 0;
   const completed = summary?.stats.missionsCompleted ?? 0;
@@ -142,7 +152,7 @@ export default function WalletSection() {
             {[
               { label: "Reconnu dû", value: escrow.owed, hint: "validé, couvert par le séquestre", tone: "text-[#047857]" },
               { label: "Versement en cours", value: escrow.inFlight, hint: "en route vers ton compte", tone: "text-[#191224]" },
-              { label: "Retenue de garantie", value: escrow.retained, hint: "versée au dernier jalon", tone: "text-[#191224]" },
+              { label: "Retenue de garantie", value: escrow.retained, hint: "versée 7 jours après le dernier jalon", tone: "text-[#191224]" },
               { label: "Gelé par un litige", value: escrow.blocked, hint: "ni versé, ni rendu", tone: escrow.blocked > 0 ? "text-[#B42318]" : "text-[#191224]" },
             ].map((t) => (
               <div key={t.label}>
@@ -160,6 +170,39 @@ export default function WalletSection() {
           )}
         </div>
       )}
+
+      {/* Pourquoi certains versements ne sont pas encore effectifs (2026-11-29) — une ligne par
+          mission concernée, mêmes raisons que sur la carte de la mission et sa page livrables. */}
+      {(() => {
+        const blocked = [...(summary?.inProgress ?? []), ...(summary?.completed ?? [])].filter((m) => (m.payout?.blockers?.length ?? 0) > 0);
+        if (blocked.length === 0) return null;
+        return (
+          <div role="status" className={`rounded-[16px] border p-4 md:p-5 ${PAYOUT_WARNING.box}`}>
+            <div className={`flex items-center gap-1.5 text-[11px] uppercase tracking-widest font-bold mb-3 ${PAYOUT_WARNING.title}`}>
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> Versements en attente — pourquoi
+            </div>
+            <ul className="divide-y divide-[#FDE68A]">
+              {blocked.map((m) => (
+                <li key={m.id} className="py-2.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold text-[#191224] truncate">{m.titre}</div>
+                    <PayoutBlockers blockers={m.payout!.blockers} compact />
+                  </div>
+                  {/* Détails dans une fenêtre (2026-11-29) : raisons complètes, qui doit agir, échéance. */}
+                  <button
+                    type="button"
+                    onClick={() => setDetailsId(m.id)}
+                    aria-haspopup="dialog"
+                    className="shrink-0 text-[12px] font-bold text-[#92400E] hover:underline"
+                  >
+                    Détails →
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
         <div className="bg-white rounded-[16px] border border-gray-100 p-4">
@@ -189,6 +232,14 @@ export default function WalletSection() {
         À la validation du livrable, la plateforme instruit la libération vers ton compte — c&apos;est la
         protection anti-arnaque de FlexWork.
       </div>
+      {detailsMission && (detailsMission.payout?.blockers?.length ?? 0) > 0 && (
+        <PayoutBlockersModal
+          title={detailsMission.titre}
+          blockers={detailsMission.payout!.blockers!}
+          missionHref={`/missions/${detailsMission.id}/deliverable`}
+          onClose={closeDetails}
+        />
+      )}
     </div>
   );
 }

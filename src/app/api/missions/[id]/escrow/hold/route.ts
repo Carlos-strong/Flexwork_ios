@@ -10,8 +10,9 @@ import { kycBlockFor } from "@/lib/kyc-policy";
 // Prérequis bloquant : contrat PSP signé + validation juridique (etat-consolide-Flexwork.md
 // §5) — développée derrière un flag, jamais activée en production sans confirmation.
 // Depuis 2026-08-30, la logique (garde-fous + montant = prix du contrat, pas le budget
-// publié) est partagée avec le déclenchement automatique post-contre-signature via
-// src/lib/escrow.ts::requestContractHold. Seule l'autorisation (client propriétaire) est ici.
+// publié) vit dans src/lib/escrow.ts::requestContractHold. Seule l'autorisation (client
+// propriétaire) est ici. Depuis 2026-11-25, c'est le SEUL déclencheur : la contre-signature ne
+// finance plus rien, le client dépose les fonds depuis la page séquestre.
 export async function POST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }

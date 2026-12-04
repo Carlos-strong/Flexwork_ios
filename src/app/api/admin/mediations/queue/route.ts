@@ -26,6 +26,7 @@ export async function GET() {
       reason: m.reason,
       proposedResolution: m.proposedResolution,
       createdAt: m.createdAt,
+      negotiationDeadline: m.negotiationDeadline,
       openedBy: m.openedBy.email,
       mission: m.contract.mission,
     })),

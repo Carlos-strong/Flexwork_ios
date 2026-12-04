@@ -48,7 +48,7 @@ test.describe("N — barre de navigation et menu du compte", () => {
 
     const menu = await openMenu(page);
     await expect(menu).toContainText(presta.email);
-    for (const name of ["Tableau de bord", "Missions disponibles", "Messages", "Mes candidatures", "Offres", "Wallet", "Mon profil", "Mes devis", "Contrats signés", "Mon profil public", "Déconnexion"]) {
+    for (const name of ["Tableau de bord", "Missions disponibles", "Messages", "Mes candidatures", "Offres", "Wallet", "Archives", "Mon profil", "Mes devis", "Contrats signés", "Mon profil public", "Déconnexion"]) {
       await expect(menu.getByRole("menuitem", { name: new RegExp(`^${name}\\s*(\\d+|99\\+)?$`) }), name).toBeVisible();
     }
     await expect(menu.getByRole("menuitem", { name: /^Tableau de bord/ })).toHaveAttribute("aria-current", "page");
@@ -72,7 +72,7 @@ test.describe("N — barre de navigation et menu du compte", () => {
     await login(page, client);
     await page.goto("/client/dashboard");
     let menu = await openMenu(page);
-    for (const name of ["Mes Missions", "Propositions", "Paiements", "Espace prestataire"]) {
+    for (const name of ["Mes Missions", "Archives", "Propositions", "Paiements", "Espace prestataire"]) {
       await expect(menu.getByRole("menuitem", { name: new RegExp(`^${name}\\s*(\\d+|99\\+)?$`) }), name).toBeVisible();
     }
     await expect(menu.getByRole("menuitem", { name: /^Missions disponibles/ })).toHaveCount(0);

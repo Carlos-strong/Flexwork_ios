@@ -57,7 +57,19 @@ export async function POST(
   const updated = await prisma.mission.update({
     where: { id: missionId },
     // Nouvelle soumission : toute vérification OPR antérieure portait sur un autre livrable.
-    data: { status: "livrable_soumis", reviewOpenedAt: null, submittedAt: new Date(), verifiedAt: null, verifiedById: null, verificationNote: null },
+    // Délai d'acceptation tacite (2026-12-02) : il ne court que pour une soumission à 100 %.
+    data: (() => {
+      const now = new Date();
+      return {
+        status: "livrable_soumis" as const,
+        reviewOpenedAt: null,
+        submittedAt: now,
+        completeSubmittedAt: contract.mission.declaredProgress >= 100 ? now : null,
+        verifiedAt: null,
+        verifiedById: null,
+        verificationNote: null,
+      };
+    })(),
   });
 
   // Notifie le client qu'un livrable attend sa vérification (contrat SANS jalon).

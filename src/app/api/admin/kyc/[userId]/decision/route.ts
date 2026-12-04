@@ -1,3 +1,4 @@
+import { releaseAwaitingPayouts } from "@/lib/payout-release";
 import { NextResponse } from "next/server";
 import { notifyPendingPublications } from "@/lib/mission-publish";
 import { sendPendingApplications } from "@/lib/candidature-submit";
@@ -110,6 +111,12 @@ export async function POST(
     // Candidatures retenues faute de KYC : elles partent maintenant au client, sans nouvelle
     // validation du prestataire (src/lib/candidature-submit.ts).
     await sendPendingApplications(userId);
+    // Versements suspendus faute d'identité vérifiée (2026-11-29, src/lib/escrow.ts
+    // payoutReadyFor) : ils partent maintenant si le compte de versement l'est aussi. Non
+    // bloquant — une créance non transmise ici reste due et réinstructible.
+    await releaseAwaitingPayouts(userId).catch((e) => {
+      console.error("[kyc-decision] reprise des versements en attente échouée (non bloquant) :", e);
+    });
   }
 
   // logAdminAction (US-801) exige une justification non vide pour TOUTE action admin —

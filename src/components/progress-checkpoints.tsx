@@ -15,6 +15,8 @@ export type Checkpoint = {
   jalonTitre: string | null;
   jalonOrdre: number | null;
   progress: number;
+  /** Constat sur site saisi avec ce point d'étape (2026-11-25). */
+  note?: string | null;
   validatedByName: string;
   createdAt: string;
 };

@@ -49,6 +49,8 @@ type Summary = {
   missions?: { missionId: string; missionTitre: string; missionStatus: string }[];
   toVerify?: AVerifier[];
   toVerifyCount?: number;
+  /** Livrables transmis : c'est au client d'autoriser le paiement (src/lib/payment-gate.ts). */
+  awaitingClient?: { missionId: string; missionTitre: string }[];
   pendingCount: number;
   lowFundsCount: number;
 };
@@ -186,6 +188,28 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {/* Transmis au client (2026-11-29) : la main est au client, qui autorise le paiement. */}
+          {(summary?.awaitingClient?.length ?? 0) > 0 && (
+            <div className="bg-white rounded-[20px] border border-gray-100 overflow-hidden mb-4">
+              <div className="px-5 py-3 border-b border-gray-50 font-semibold text-[14px] text-[#191224]">
+                Transmis — en attente du client
+              </div>
+              <ul className="divide-y divide-gray-50">
+                {summary!.awaitingClient!.map((m) => (
+                  <li key={m.missionId} className="px-5 py-3 flex items-center justify-between gap-3">
+                    <span className="text-[13px] text-[#191224] truncate">{m.missionTitre}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#92400E] text-[11.5px] font-bold">
+                      En attente du client
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="px-5 py-2.5 border-t border-gray-50 text-[11.5px] text-zinc-400">
+                Vos vérifications sont transmises : le client autorise maintenant le paiement du prestataire.
+              </p>
             </div>
           )}
 

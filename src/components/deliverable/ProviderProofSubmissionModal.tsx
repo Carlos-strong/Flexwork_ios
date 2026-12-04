@@ -176,6 +176,15 @@ export default function ProviderProofSubmissionModal({
   // Le bouton de soumission de la maquette : au moins une preuve, un taux > 0, l'attestation
   // cochée. `submitDisabledReason` y ajoute les gardes serveur (statut du jalon).
   const canSubmit = count > 0 && declaredProgress > 0 && attested && !submitDisabledReason && !submitting;
+  // Ce qui manque pour soumettre (2026-12-01), affiché sous le pied : un bouton grisé sans
+  // explication laissait le prestataire en brouillon sans comprendre pourquoi.
+  const missing = submitDisabledReason
+    ? [submitDisabledReason]
+    : [
+        count === 0 && "ajoutez au moins une preuve",
+        declaredProgress <= 0 && "indiquez un avancement supérieur à 0 %",
+        !attested && "cochez l'attestation",
+      ].filter((m): m is string => !!m);
   const today = new Date();
   const todayLabel = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()} ${String(today.getHours()).padStart(2, "0")}:${String(today.getMinutes()).padStart(2, "0")}`;
 
@@ -470,19 +479,29 @@ export default function ProviderProofSubmissionModal({
 
         {/* Pied */}
         <div className="px-5 sm:px-7 py-4 border-t border-gray-200 bg-gray-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <span className="text-[12px] text-gray-500">
-            {count}/{total} preuves ajoutées - Taux {declaredProgress}%
-          </span>
+          <div className="text-[12px] text-gray-500 min-w-0">
+            <div>
+              {count}/{total} preuves ajoutées - Taux {declaredProgress}%
+            </div>
+            {!submitting && missing.length > 0 ? (
+              <div className="mt-0.5 text-[#92400E]">
+                Pour soumettre : {missing.join(" · ")}.
+              </div>
+            ) : (
+              <div className="mt-0.5">Le brouillon est conservé ; seul « Soumettre » l&apos;envoie au client.</div>
+            )}
+          </div>
           <div className="flex gap-2.5 w-full sm:w-auto">
             <button
-              onClick={() => { showToast("Brouillon enregistré"); onSaveDraft(); }}
+              onClick={() => { showToast("Brouillon enregistré — pas encore envoyé au client"); onSaveDraft(); }}
+              title="Conserve vos preuves et votre avancement sans les envoyer : le client ne pourra pas encore les apprécier"
               className="flex-1 sm:flex-none px-4 py-2.5 rounded-full border border-gray-300 bg-white text-gray-700 text-[13px] font-medium hover:bg-gray-50 transition"
             >
               Enregistrer en brouillon
             </button>
             <button
               disabled={!canSubmit}
-              title={submitDisabledReason ?? undefined}
+              title={missing.length > 0 ? `Pour soumettre : ${missing.join(", ")}` : undefined}
               onClick={() => { showToast(`${count} preuves soumises - En attente validation client`); onSubmit(); }}
               className={`flex-1 sm:flex-none px-5 py-2.5 rounded-full text-[13px] font-semibold flex items-center justify-center gap-1.5 transition ${canSubmit ? "bg-[#4C1D95] text-white hover:brightness-105 shadow-sm" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
             >

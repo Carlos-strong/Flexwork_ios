@@ -9,7 +9,7 @@
 // « Retirer » — alors que la plateforme ne détient aucun solde — et des boutons sans action.
 // Chaque filière garde ici ce qui lui est réellement propre (FILIERES) : son libellé et sa
 // carte d'information.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import MissionsSection from "@/components/dashboard/provider/MissionsSection";
 import CandidaturesSection from "@/components/dashboard/provider/CandidaturesSection";
 import OffresSection from "@/components/dashboard/provider/OffresSection";
 import WalletSection from "@/components/dashboard/provider/WalletSection";
+import ArchivesSection from "@/components/dashboard/ArchivesSection";
 import { ProviderProfileCompletionCard } from "@/components/dashboard/ProviderProfileCompletionCard";
 import DevisContratsSection from "@/components/dashboard/DevisContratsSection";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
@@ -27,7 +28,6 @@ import { providerUrl, type ProviderRoleSlug } from "@/lib/provider-urls";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 import type { Session } from "next-auth";
 import { ApplicationsTrackingCard } from "@/components/dashboard/ApplicationsTrackingCard";
-import { timeAgo } from "@/lib/time-ago";
 import { formatBudget } from "@/lib/budget-format";
 import { PendingApplicationsCard } from "@/components/dashboard/PendingApplicationsCard";
 import { CheckCircle2, Search, Send, TrendingUp, Wallet } from "lucide-react";
@@ -124,7 +124,7 @@ const FILIERES: Record<ProviderRoleSlug, Filiere> = {
   },
 };
 
-export default function ProviderDashboard({ slug, initialNav = "dashboard" }: { slug: ProviderRoleSlug; initialNav?: string }) {
+export default function ProviderDashboard({ slug, initialNav = "dashboard", footer }: { slug: ProviderRoleSlug; initialNav?: string; footer?: ReactNode }) {
   const { data: session, status } = useSession() as { data: Session | null; status: string };
   const router = useRouter();
   const currentUserId = (session?.user as { id?: string })?.id ?? "";
@@ -134,10 +134,10 @@ export default function ProviderDashboard({ slug, initialNav = "dashboard" }: { 
   if (status === "loading") return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center"><div className="w-8 h-8 border-[3px] border-[#6D28D9] border-t-transparent rounded-full animate-spin" /></div>;
   if (status === "unauthenticated") return null;
 
-  return <ProviderDashboardContent slug={slug} nav={initialNav} currentUserId={currentUserId} summary={summary} />;
+  return <ProviderDashboardContent slug={slug} nav={initialNav} currentUserId={currentUserId} summary={summary} footer={footer} />;
 }
 
-function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug: ProviderRoleSlug; nav: string; currentUserId: string; summary: Summary | null }) {
+function ProviderDashboardContent({ slug, nav, currentUserId, summary, footer }: { slug: ProviderRoleSlug; nav: string; currentUserId: string; summary: Summary | null; footer?: ReactNode }) {
   const filiere = FILIERES[slug];
   const roleLabel = PROVIDER_ROLE_LABELS[filiere.role];
   const missionsHref = providerUrl(slug, "missions");
@@ -158,6 +158,7 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug:
 
   return (
     <DashboardLayout user={user} navItems={providerNav(slug)} activeNav={nav}
+      footer={footer}
       title="Tableau de bord" solde={summary ? summary.stats.revenueTotal.toLocaleString("fr-FR") : "0"}
     >
       {nav === "messages" ? (
@@ -170,6 +171,8 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug:
         <OffresSection />
       ) : nav === "devis-contrats" ? (
         <DevisContratsSection viewer="provider" />
+      ) : nav === "archives" ? (
+        <ArchivesSection viewer="prestataire" />
       ) : nav === "wallet" ? (
         <WalletSection />
       ) : (
@@ -200,10 +203,11 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug:
       </div>
 
       {/* État et suivi des candidatures envoyées (src/components/dashboard/ApplicationsTrackingCard.tsx) */}
-      <ApplicationsTrackingCard viewer="provider" seeAllHref={providerUrl(slug, "candidatures")} />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-        {/* LEFT — Missions disponibles */}
-        <div className="lg:col-span-2 space-y-4">
+      {/* Un clic sur une carte mène à la rubrique « Mes candidatures » (2026-11-24). */}
+      <ApplicationsTrackingCard viewer="provider" seeAllHref={providerUrl(slug, "candidatures")} cardHref={providerUrl(slug, "candidatures")} />
+      <div className={`grid grid-cols-1 gap-4 md:gap-6 ${filiere.Aside ? "lg:grid-cols-3" : ""}`}>
+        {/* Missions recommandées */}
+        <div className={`space-y-4 ${filiere.Aside ? "lg:col-span-2" : ""}`}>
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display font-bold text-[18px] text-[#191224]">Missions recommandées</h2>
@@ -214,7 +218,7 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug:
             ) : summary.recommended.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">Aucune mission ouverte dans ton domaine pour le moment.</div>
             ) : (
-              <div className="grid sm:grid-cols-2 gap-3">
+              <div className={`grid sm:grid-cols-2 gap-3 ${filiere.Aside ? "" : "lg:grid-cols-3"}`}>
                 {summary.recommended.map((m) => (
                   <MissionCard
                     key={m.id}
@@ -231,78 +235,16 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary }: { slug:
               </div>
             )}
           </div>
-
-          {/* Mes missions en cours */}
-          <div className="bg-white rounded-[20px] border border-gray-100 overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-[14px] text-[#191224]">Missions en cours</h3>
-                {summary && summary.inProgress.length > 0 && <span className="px-1.5 py-0.5 rounded-full bg-[#22C55E] text-white text-[10px] font-bold">{summary.inProgress.length}</span>}
-              </div>
-            </div>
-            {!summary ? (
-              <div className="px-5 py-8 text-center text-[13px] text-zinc-400">Chargement…</div>
-            ) : summary.inProgress.length === 0 ? (
-              <div className="px-5 py-8 text-center text-[13px] text-zinc-400">Aucune mission en cours pour l&apos;instant.</div>
-            ) : (
-            <div className="divide-y divide-gray-50">
-              {summary.inProgress.map((m) => (
-                <div key={m.id} className="px-5 py-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <div>
-                      <div className="text-[13px] font-medium text-[#191224]">{m.titre}</div>
-                      <div className="text-[11px] text-zinc-400">{m.client} • {m.budget.toLocaleString("fr-FR")} {m.currency} • Échéance {new Date(m.echeance).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</div>
-                    </div>
-                    <span className="text-[12px] font-bold text-[#047857]">{m.progress}%</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-[#EFEAF8] overflow-hidden">
-                    <div className="h-full rounded-full bg-[#047857]" style={{ width: `${m.progress}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            )}
-          </div>
         </div>
 
-        {/* RIGHT — Activité & Revenus */}
-        <div className="space-y-4">
-          <div className="bg-white rounded-[20px] border border-gray-100 overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-50">
-              <h3 className="font-semibold text-[14px] text-[#191224]">Activité récente</h3>
-            </div>
-            {!summary ? (
-              <div className="px-5 py-8 text-center text-[13px] text-zinc-400">Chargement…</div>
-            ) : summary.activity.length === 0 ? (
-              <div className="px-5 py-8 text-center text-[13px] text-zinc-400">Aucune activité récente.</div>
-            ) : (
-            <div className="px-5 py-4 space-y-3">
-              {summary.activity.map((a) => (
-                <div key={a.id} className="flex gap-3">
-                  <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">{a.icon}</div>
-                  <div>
-                    <p className="text-[12px] font-medium text-[#191224]">{a.message}</p>
-                    <p className="text-[11px] text-zinc-400">{timeAgo(a.createdAt)}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            )}
+        {/* Encart propre à la filière (modes de devis, garants, pointage). Les cartes
+            « Missions en cours », « Activité récente » et « Revenus totaux » ont été retirées
+            de l'accueil (2026-11-24) : le suivi passe par la carte des candidatures ci-dessus. */}
+        {filiere.Aside && (
+          <div className="space-y-4">
+            <filiere.Aside />
           </div>
-
-          {filiere.Aside && <filiere.Aside />}
-
-          {/* Revenus totaux — pas de "wallet" : la plateforme instruit des paiements PSP mais
-              ne détient jamais de solde interne (voir prisma/schema.prisma, PspEscrowOperation).
-              Ce chiffre est la somme réelle des paiements confirmés reçus, pas un solde
-              retirable — donc pas de bouton "Retirer" ici. */}
-          <div className="bg-[#191224] rounded-[20px] p-5 text-white">
-            <div className="text-[11px] text-white/60 font-semibold uppercase tracking-widest mb-1">Revenus totaux</div>
-            <div className="font-display text-[28px] font-extrabold tracking-tight">{summary ? summary.stats.revenueTotal.toLocaleString("fr-FR") : "—"} FCFA</div>
-            <div className="text-[11px] text-white/40 mt-1">Reçus au total via paiement sécurisé</div>
-            <Link href={missionsHref} className="mt-3 inline-flex h-9 px-4 rounded-full bg-white/10 text-white text-[12px] font-medium items-center hover:bg-white/20 transition-colors" style={{ textDecoration: "none" }}>Voir mes missions</Link>
-          </div>
-        </div>
+        )}
       </div>
       </>
       )}

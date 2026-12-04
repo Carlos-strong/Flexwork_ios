@@ -1,3 +1,4 @@
+import { closeMission } from "@/lib/mission-closure";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
@@ -18,6 +19,7 @@ import {
   deliverableLabel,
   escrowScope,
   observedProgressUpdate,
+  markCompleteIfFull,
   proofScope,
   resolveClientDeliverableScope,
   verificationUpdate,
@@ -110,6 +112,7 @@ export async function handleObserveProgress(req: Request, args: ActionArgs): Pro
   }
 
   await observedProgressUpdate(scope, progress);
+  await markCompleteIfFull(scope, progress);
   return NextResponse.json({ observedProgress: progress });
 }
 
@@ -157,6 +160,17 @@ export async function handleCheckpoint(req: Request, args: ActionArgs): Promise<
     }),
   ]);
 
+  // Constat sur site conservé avec le point d'étape (2026-11-25). Écrit À PART, sans faire
+  // échouer le point d'étape : un serveur lancé avant la migration (client Prisma sans
+  // `note`) enregistre quand même la progression, seul le texte est alors perdu.
+  const constatNote = readNote(body);
+  if (constatNote) {
+    await prisma.progressCheckpoint
+      .update({ where: { id: checkpoint.id }, data: { note: constatNote } })
+      .catch((err) => console.error("[checkpoint] constat non conservé :", err));
+  }
+
+  await markCompleteIfFull(scope, progress);
   const releasedAmount = await emitProgressiveRelease(scope, progress);
   // En financement progressif, confirmer le palier à 100 % EST la validation définitive du client :
   // ce point d'étape libère le solde, et le clic « Valider » qui suit ne fait plus que le constater.
@@ -175,34 +189,69 @@ export async function handleCheckpoint(req: Request, args: ActionArgs): Promise<
   // alors qu'il y est, ou annoncer au client que l'autre « poursuit », décrivait l'inverse de
   // l'état réel. Le reste de l'étape (validation, libération du solde) est alors au client.
   const complet = progress >= 100;
+  // Clôture AUTOMATIQUE à 100 % (2026-11-25) : hors financement progressif (où le palier à 100 %
+  // libère déjà tout), confirmer 100 % vaut validation finale — le solde part dans la foulée,
+  // par la MÊME logique et les MÊMES gardes que « Valider — libérer » (handleValidateDeliverable,
+  // ci-dessous). La mission de CE prestataire se termine ; les autres engagements de l'annonce
+  // ne sont pas concernés.
+  const autoFinalize = complet && scope.financingMode !== "progressive";
+
+  // La validation finale se fait APRÈS l'enregistrement du point d'étape : un blocage (séquestre
+  // insuffisant, transmission OPR manquante, compte de versement non vérifié…) n'efface jamais
+  // le constat à 100 %. Son résultat accompagne la réponse pour que l'écran l'explique.
+  let finalValidation: Record<string, unknown> | null = null;
+  if (autoFinalize) {
+    const res = await handleValidateDeliverable(args);
+    finalValidation = { httpStatus: res.status, ...((await res.json().catch(() => ({}))) as Record<string, unknown>) };
+  }
+
+  // Message rédigé APRÈS l'issue réelle de la validation finale (2026-12-02) : il annonçait
+  // « versement déclenché » même quand rien ne partait (compte de versement non vérifié,
+  // séquestre insuffisant, validation refusée).
+  const outcome: "released" | "payout_pending" | "escrow_insufficient" | "not_finalized" | null = !autoFinalize
+    ? null
+    : finalValidation?.httpStatus === 200
+      ? finalValidation.payoutPending
+        ? "payout_pending"
+        : "released"
+      : finalValidation?.error === "escrow_insufficient"
+        ? "escrow_insufficient"
+        : "not_finalized";
+  const providerTail = !complet
+    ? " — poursuivez pour atteindre les 100%."
+    : outcome === "released"
+      ? " — mission terminée : le versement du solde est déclenché."
+      : outcome === "payout_pending"
+        ? " — mission validée : le versement partira dès que votre identité et votre compte de versement seront vérifiés."
+        : outcome === "escrow_insufficient"
+          ? " — mission validée : le versement partira dès que le client aura rechargé le séquestre."
+          : " — le client peut désormais valider et libérer le solde.";
+  const clientTail = !complet
+    ? " — le prestataire poursuit jusqu'aux 100%."
+    : outcome === "released"
+      ? " — mission terminée : le versement du solde au prestataire est déclenché."
+      : outcome === "payout_pending"
+        ? " — mission validée : le versement partira dès la vérification du compte de versement du prestataire."
+        : outcome === "escrow_insufficient"
+          ? " — mission validée : rechargez le séquestre pour que le versement parte."
+          : " — vous pouvez maintenant valider pour libérer le solde.";
   await notifyMissionParties({
     missionId: scope.missionId,
     type: "progress_checkpoint",
     counterpart: {
       userId: scope.providerId,
-      message:
-        `Point d'étape confirmé à ${progress}%${cible}${montantLibere}` +
-        (complet
-          ? " — le client peut désormais valider et libérer le solde."
-          : " — poursuivez pour atteindre les 100%.") +
-        (note ? ` Constat du client : ${note}` : ""),
+      message: `Point d'étape confirmé à ${progress}%${cible}${montantLibere}${providerTail}` + (note ? ` Constat du client : ${note}` : ""),
     },
     actor: {
       userId,
       message:
         `Vous avez confirmé un point d'étape à ${progress}%${cible}${
-          releasedAmount > 0 ? `${montantLibere} au prestataire.` : ""
-        }${
-          releasedAmount > 0
-            ? ""
-            : complet
-              ? " — vous pouvez maintenant valider pour libérer le solde."
-              : " — le prestataire poursuit jusqu'aux 100%."
+          releasedAmount > 0 ? `${montantLibere} au prestataire.` : clientTail
         }` + (note ? ` Votre constat : ${note}` : ""),
     },
   });
 
-  return NextResponse.json({ observedProgress: progress, checkpoint, releasedAmount });
+  return NextResponse.json({ observedProgress: progress, checkpoint, releasedAmount, finalValidation });
 }
 
 /**
@@ -278,6 +327,7 @@ export async function handleRejectDeliverable(req: Request, args: ActionArgs): P
           rejectionReason,
           revisionCount: { increment: 1 },
           declaredProgress: 0,
+          completeSubmittedAt: null,
           verifiedAt: null,
           verifiedById: null,
           verificationNote: null,
@@ -293,7 +343,17 @@ export async function handleRejectDeliverable(req: Request, args: ActionArgs): P
     const [updated] = await prisma.$transaction([
       prisma.mission.update({
         where: { id: scope.missionId },
-        data: { status: "fonds_sous_sequestre", declaredProgress: 0, verifiedAt: null, verifiedById: null, verificationNote: null },
+        // Même remise à zéro que le jalon ci-dessus : un rejet ouvre un nouveau cycle (2026-12-02).
+        data: {
+          status: "fonds_sous_sequestre",
+          declaredProgress: 0,
+          completeSubmittedAt: null,
+          verifiedAt: null,
+          verifiedById: null,
+          verificationNote: null,
+          clientValidatedById: null,
+          clientValidatedAt: null,
+        },
       }),
       rejection,
     ]);
@@ -410,7 +470,7 @@ export async function handleValidateDeliverable(args: ActionArgs): Promise<NextR
     if (scope.jalonId) {
       await closeJalonFullyReleased(scope.jalonId, scope.contractId, scope.missionId);
     } else {
-      await prisma.mission.update({ where: { id: scope.missionId }, data: { status: "cloturee" } });
+      await closeMission(scope.missionId);
     }
     await notifyValidated(scope, userId, { alreadyReleased: true, releaseAmount: 0, retenue });
     return NextResponse.json({ id: null, status: settledStatus, alreadyFullyReleased: true });

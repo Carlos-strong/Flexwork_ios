@@ -24,6 +24,7 @@ vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
 import { POST as certPost } from "@/app/api/signature/certificate/route";
 import { POST as signPost } from "@/app/api/signature/sign/route";
+import { POST as escrowHoldPost } from "@/app/api/missions/[id]/escrow/hold/route";
 import { POST as deliverablePost } from "@/app/api/missions/[id]/deliverable/route";
 import { POST as deliverableSubmitPost } from "@/app/api/missions/[id]/deliverable/submit/route";
 import { POST as appreciatePost } from "@/app/api/missions/[id]/deliverable/[attachmentId]/appreciate/route";
@@ -169,8 +170,10 @@ describe("Portée MISSION — mêmes garanties que la portée jalon", () => {
       expect((await signPost(postReq({ contractId, certificateId, passphrase: PASSPHRASE }))).status).toBe(200);
     }
 
-    // Le HOLD n'est pas demandé ici : la contre-signature du client le déclenche déjà
-    // automatiquement (voir requestContractHold, src/lib/escrow.ts). Il reste à le confirmer.
+    // La contre-signature ne finance plus rien (2026-11-25) : le client dépose les fonds depuis
+    // la page séquestre, puis la PSP virtuelle confirme.
+    authAs(clientId);
+    expect((await escrowHoldPost(postReq({}), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
     const holdOp = await prisma.pspEscrowOperation.findFirstOrThrow({
       where: { contractId, instructionType: "hold" },
     });

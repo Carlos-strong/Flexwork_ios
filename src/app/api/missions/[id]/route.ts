@@ -1,9 +1,12 @@
+import { isArchived } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { placesRecherchees } from "@/lib/mission-expiry";
 import { contractPrice } from "@/lib/escrow";
 import { isVirtualPspEnabled } from "@/lib/psp-virtual";
+import { clientPaymentReliability } from "@/lib/client-abandons";
+import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
 
 export async function GET(
   _req: Request,
@@ -62,15 +65,18 @@ export async function GET(
   // targetId = client, même agrégat que public-profile) et missions clôturées EN TANT QUE
   // CLIENT (clientId, pas providerId — l'agrégat de public-profile compterait toujours 0
   // pour un client, il est provider-only).
-  const [clientReviews, clientMissionsCompleted] = await Promise.all([
+  const [clientReviews, clientMissionsCompleted, clientReliability] = await Promise.all([
     prisma.review.findMany({ where: { targetId: mission.clientId, suspendu: false }, select: { note: true } }),
     prisma.mission.count({ where: { clientId: mission.clientId, status: "cloturee" } }),
+    // Fiabilité de paiement, formulée de façon neutre (2026-11-27, src/lib/client-abandons.ts).
+    clientPaymentReliability(mission.clientId),
   ]);
   const clientStats = {
     averageRating: clientReviews.length ? clientReviews.reduce((s, r) => s + r.note, 0) / clientReviews.length : null,
     missionsCompleted: clientMissionsCompleted,
     memberSince: mission.client?.createdAt ?? null,
     kycVerified: mission.client?.kycStatus === "verifie",
+    paymentReliability: clientReliability,
   };
 
   // Prix contractuel et statut du séquestre, dérivés CÔTÉ SERVEUR pour la page escrow. Le
@@ -94,6 +100,11 @@ export async function GET(
     holdOp?.status === "pending" && isVirtualPspEnabled() ? (holdOp.pspReference ?? null) : null;
   const { contract: _contract, engagements, ...missionRest } = mission;
   const isOwner = mission.clientId === userId;
+  // Travail validé à 100 % (2026-11-28, src/lib/mission-completion.ts) — réservé aux parties :
+  // l'avancement du travail ne regarde pas un simple visiteur ou un candidat écarté.
+  const isParty =
+    !!contract && (isOwner || contract.providerId === userId || (contract.validationMode === "opr" && contract.siteManagerId === userId));
+  const workValidated = isParty ? (await fullyValidatedMissionIds([mission.id])).has(mission.id) : undefined;
 
   return NextResponse.json({
     ...missionRest,
@@ -102,14 +113,21 @@ export async function GET(
     escrowHoldStatus,
     escrowHoldReference,
     isOwner,
+    workValidated,
     // Places de l'annonce (2026-11-10, src/lib/mission-expiry.ts) — publiques : elles disent au
     // prestataire combien de profils le client cherche et combien il en a déjà retenus.
     placesRecherchees: placesRecherchees(mission),
     prestatairesRetenus: mission._count.engagements,
     // Qui a été retenu : réservé au client.
+    // Archivage (2026-11-29, src/lib/mission-archive.ts) : un engagement définitivement clôturé
+    // quitte la liste — il ne vit plus que dans les Archives. Il reste compté parmi les retenus
+    // (`prestatairesRetenus`) : sa place a bien été pourvue.
     engagements: isOwner
-      ? engagements.map((e) => ({ id: e.id, status: e.status, createdAt: e.createdAt, provider: e.proposals[0]?.provider ?? null }))
+      ? engagements
+          .filter((e) => !isArchived(e.status))
+          .map((e) => ({ id: e.id, status: e.status, createdAt: e.createdAt, provider: e.proposals[0]?.provider ?? null }))
       : undefined,
+    archivedEngagements: isOwner ? engagements.filter((e) => isArchived(e.status)).length : undefined,
     // Mode OPR (2026-10-01) : le responsable de chantier désigné sur le CONTRAT ouvre la mission
     // dans sa vue de vérification. L'identifiant du responsable n'est pas exposé à tous.
     isSiteManager:

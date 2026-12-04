@@ -40,7 +40,7 @@ export async function withdrawEngagement(opts: {
       status: true,
       clientId: true,
       parentMissionId: true,
-      parentMission: { select: { id: true, titre: true, status: true, dateExpiration: true } },
+      parentMission: { select: { id: true, titre: true, status: true, dateExpiration: true, reserveOpenUntil: true } },
       contract: { select: { clientSignedAt: true, providerSignedAt: true } },
       proposals: { where: { status: { in: ["acceptee", "devis_valide"] } }, select: { id: true, providerId: true }, take: 1 },
     },

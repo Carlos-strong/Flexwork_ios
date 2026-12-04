@@ -11,6 +11,7 @@ import {
   expireUnsignedContracts,
 } from "@/lib/scheduled-tasks";
 import { findDueTacitContractIds, runTacitAcceptanceForContract } from "@/lib/tacit-acceptance";
+import { findDueRetentionContractIds, releaseRetentionForContract } from "@/lib/retention-release";
 import { pruneHeartbeats } from "@/lib/worker-heartbeat";
 
 // ---------------------------------------------------------------------------
@@ -40,9 +41,10 @@ export type ScheduledJob = {
 
 export type ItemJob = { name: string; run: (id: string) => Promise<unknown> };
 
-export const ITEM_JOBS: Record<"tacit" | "residual", ItemJob> = {
+export const ITEM_JOBS: Record<"tacit" | "residual" | "retention", ItemJob> = {
   tacit: { name: "tacit-acceptance-contract", run: (contractId) => runTacitAcceptanceForContract(contractId) },
   residual: { name: "residual-refund-contract", run: (contractId) => refundResidualForContract(contractId) },
+  retention: { name: "retention-release-contract", run: (contractId) => releaseRetentionForContract(contractId) },
 };
 
 /** Bilan des files + alertes (ouverture, rappel, résolution) — portée `queues.`. */
@@ -78,6 +80,14 @@ export const SCHEDULED_JOBS: ScheduledJob[] = [
     cron: "5 * * * *",
     run: noop,
     fanOut: { itemQueue: ITEM_JOBS.tacit.name, select: () => findDueTacitContractIds() },
+  },
+  // Retenue de garantie versée 7 jours après le dernier jalon (2026-11-29, src/lib/retention-release.ts).
+  // Toutes les heures (h + 20) : versée dans l'heure qui suit l'échéance.
+  {
+    name: "retention-releases",
+    cron: "20 * * * *",
+    run: noop,
+    fanOut: { itemQueue: ITEM_JOBS.retention.name, select: () => findDueRetentionContractIds() },
   },
   {
     name: "residual-refunds",

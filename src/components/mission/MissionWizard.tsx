@@ -23,7 +23,8 @@ import {
   MISSION_TITRE_SAISIE_MIN,
 } from "@/lib/mission-limits";
 import { TaxonomyCascade, type TaxonomySelection } from "@/components/mission/TaxonomyCascade";
-import { loadMissionDraft, saveMissionDraft, clearMissionDraft } from "@/lib/mission-draft";
+import { loadMissionDraft, saveMissionDraft, clearMissionDraft, type MissionDraft } from "@/lib/mission-draft";
+import type { RepublishPrefill } from "@/lib/mission-republish";
 import { DraftAttachments } from "@/components/mission/DraftAttachments";
 import { VALIDATION_MODE_LABEL, type ValidationMode } from "@/lib/validation-mode";
 import { uuid } from "@/lib/uuid";
@@ -179,7 +180,7 @@ const xof = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 const preview = (text: string, max = 120) =>
   text.trim().length > max ? `${text.trim().slice(0, max)}…` : text.trim();
 
-export function MissionWizard() {
+export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(emptyState);
@@ -197,7 +198,7 @@ export function MissionWizard() {
   // Identifiant de brouillon, stable pour toute la durée du tunnel : il rattache les pièces
   // jointes déposées à l'étape 1 à la mission créée à l'étape 4. Restauré avec le brouillon
   // pour qu'un retour après fermeture d'onglet retrouve ses fichiers.
-  const [draftId] = useState(() => loadMissionDraft()?.draftId || uuid());
+  const [draftId] = useState(() => (prefill ? uuid() : loadMissionDraft()?.draftId || uuid()));
   const hydrated = useRef(false);
   // Mission lancée depuis le profil public d'un prestataire (2026-11-08) :
   // /missions/new?metierId=…&pour=<id>&nom=… — le métier du prestataire est pré-rempli et, à
@@ -260,8 +261,21 @@ export function MissionWizard() {
   }, []);
 
 
+  // Republication (2026-11-27) : l'annonce d'origine pré-remplit le tunnel et remplace un
+  // éventuel brouillon local — c'est l'intention du moment.
+  const [republishedFrom] = useState<string | null>(prefill?.sourceTitre ?? null);
+  // Compteur d'abandons (2026-11-27, étape 4) : bandeau à partir du 2e abandon, suspension au 5e.
+  const [abandons, setAbandons] = useState<{ count: number; banner: boolean; prefundingRequired: boolean; suspendedUntil: string | null; fundingHours?: number } | null>(null);
   useEffect(() => {
-    const draft = loadMissionDraft();
+    fetch("/api/users/me/abandons")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setAbandons(d))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    const draft: MissionDraft | null = prefill
+      ? { ...prefill, step: 0, draftId, savedAt: new Date().toISOString() }
+      : loadMissionDraft();
     hydrated.current = true;
     if (!draft) return;
     setForm((f) => ({
@@ -305,7 +319,8 @@ export function MissionWizard() {
       allowsOprVerification: draft.allowsOprVerification ?? false,
     });
     setStep(Math.min(Math.max(draft.step ?? 0, 0), STEPS.length - 1));
-    setRestored(true);
+    if (!prefill) setRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restauration unique, au montage
   }, []);
 
   // Mission lancée depuis le profil d'un prestataire : le métier de l'URL l'emporte sur celui
@@ -547,7 +562,7 @@ export function MissionWizard() {
       setSubmitting(false);
       const data = await res.json().catch(() => ({}));
       setError(
-        data.error === "financing_mode_unavailable"
+        data.error === "financing_mode_unavailable" || data.error === "publication_suspended"
           ? (data.reason ?? "Ce mode de financement n'est pas encore disponible à la publication.")
           : (SAVE_ERRORS[data.error] ?? "Échec de l'enregistrement de la mission."),
       );
@@ -700,6 +715,40 @@ export function MissionWizard() {
           <h1 className="text-[22px] font-bold text-[#191224] mt-4">{STEPS[step]}</h1>
         </div>
 
+        {abandons?.banner && (
+          <div
+            role="status"
+            className={`px-4 py-3 rounded-xl border text-[13px] leading-relaxed ${
+              abandons.suspendedUntil ? "bg-[#FEECEB] border-[#FECACA] text-[#991B1B]" : "bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]"
+            }`}
+          >
+            {abandons.suspendedUntil ? (
+              <>
+                <strong>Publication suspendue jusqu&apos;au {new Date(abandons.suspendedUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</strong>{" "}
+                Plusieurs sélections ont été annulées faute de contre-signature ou de financement. Le support examine votre compte ;
+                vous pouvez le contacter pour contester un abandon. Vous pouvez préparer un brouillon en attendant.
+              </>
+            ) : abandons.prefundingRequired ? (
+              <>
+                <strong>Financement immédiat exigé.</strong> Plusieurs sélections récentes n&apos;ont pas été finalisées : une fois le
+                contrat signé, vous disposerez de {abandons.fundingHours ?? 2} heures pour déposer les fonds sous séquestre, faute de quoi
+                la sélection sera annulée. Chaque mission financée et menée à terme efface un abandon.
+              </>
+            ) : (
+              <>
+                <strong>Des sélections récentes n&apos;ont pas été finalisées</strong> (contrat non contre-signé ou fonds non déposés
+                dans le délai). Une fois un prestataire retenu, signez et financez dans les délais : chaque mission financée et menée à
+                terme efface un abandon.
+              </>
+            )}
+          </div>
+        )}
+        {republishedFrom && step === 0 && (
+          <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700">
+            Republication de « {republishedFrom} » — les conditions sont reprises. Vérifiez-les, fixez les nouvelles
+            dates et redéposez les pièces jointes avant de publier.
+          </div>
+        )}
         {restored && step === 0 && (
           <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700 flex items-center justify-between gap-3">
             <span>Brouillon restauré — vous reprenez où vous en étiez.</span>

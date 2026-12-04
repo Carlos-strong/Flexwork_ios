@@ -1,3 +1,4 @@
+import { withoutArchived } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -116,6 +117,9 @@ export async function GET() {
       open: groups.filter((g) => g.mission.status === "publiee").length,
       inEscrow,
     },
-    missions,
+    // Archivage (2026-11-29, src/lib/mission-archive.ts) : la liste du tableau de bord ne montre
+    // plus les missions définitivement clôturées — elles vivent dans les Archives. Les compteurs,
+    // eux, restent un bilan complet (« Terminées » compte encore les missions archivées).
+    missions: withoutArchived(missions),
   });
 }

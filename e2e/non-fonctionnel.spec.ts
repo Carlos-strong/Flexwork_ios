@@ -14,7 +14,9 @@ test.describe("V-03 — coupure réseau pendant un paiement", () => {
 
     await login(page, client);
     await page.goto(`/missions/${mission.id}/escrow`);
-    const payer = page.getByRole("button", { name: "Payer et séquestrer les fonds" });
+    // Écran de paiement (2026-11-24) : montant verrouillé, Mobile Money par défaut.
+    await page.getByLabel("Numéro Mobile Money").fill("01 97 00 00 00");
+    const payer = page.getByRole("button", { name: /^Payer / });
     await expect(payer).toBeEnabled();
 
     await context.setOffline(true);
@@ -25,7 +27,9 @@ test.describe("V-03 — coupure réseau pendant un paiement", () => {
 
     await context.setOffline(false);
     await payer.click();
-    await expect(page).toHaveURL(/\/psp-sandbox\/payer/);
+    await expect(page.getByText(/Financement effectif/)).toBeVisible();
+    // Le financement est effectif : confirmé par le webhook signé, la mission passe sous séquestre.
+    await expect.poll(async () => (await prisma.mission.findUnique({ where: { id: mission.id }, select: { status: true } }))?.status).toBe("fonds_sous_sequestre");
     expect(await prisma.pspEscrowOperation.count({ where: { contractId: contract.id, instructionType: "hold" } })).toBe(1);
   });
 
@@ -36,7 +40,8 @@ test.describe("V-03 — coupure réseau pendant un paiement", () => {
 
     await login(page, client);
     await page.goto(`/missions/${mission.id}/escrow`);
-    const payer = page.getByRole("button", { name: "Payer et séquestrer les fonds" });
+    await page.getByLabel("Numéro Mobile Money").fill("01 97 00 00 00");
+    const payer = page.getByRole("button", { name: /^Payer / });
 
     // Le serveur reçoit et traite la demande, mais la réponse n'arrive jamais au navigateur.
     await page.route("**/escrow/hold", async (route) => {

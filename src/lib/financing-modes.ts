@@ -62,6 +62,11 @@ export type JalonStrategy = "none" | "devis_lines" | "equal_split" | "halves";
 // rouvrirait exactement le décalage que ce module a supprimé.
 export const RETENTION_RATE_J4 = 0.05;
 
+// Délai de versement de la retenue de garantie (2026-11-29) : 7 jours après la libération du
+// dernier jalon. Figé au contrat (PrestationContract.retentionDelayDays) pour que le délai
+// énoncé à l'Article 4 soit celui qui s'applique, même si cette valeur change plus tard.
+export const RETENTION_DELAY_DAYS = 7;
+
 // Les quatre seuls leviers que le contrat sait réellement appliquer aujourd'hui (voir
 // PrestationContract.financingMode / .jalonsSequential / .retentionRate et le modèle Jalon,
 // prisma/schema.prisma). Tout mode du catalogue doit se ramener à une combinaison de ces

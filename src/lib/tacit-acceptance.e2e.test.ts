@@ -50,11 +50,15 @@ async function createSubmitted(opts: {
   held?: boolean;
   missionStatus?: "livrable_soumis" | "mediation_ouverte";
   alreadyReleased?: number;
+  /** Avancement déclaré à la soumission (100 par défaut) : sous 100 %, le délai ne court pas. */
+  declaredProgress?: number;
 }) {
   seq++;
   const withJalon = opts.withJalon ?? true;
   const held = opts.held ?? true;
   const submittedAt = daysAgo(opts.submittedDaysAgo);
+  const declaredProgress = opts.declaredProgress ?? 100;
+  const completeSubmittedAt = declaredProgress >= 100 ? submittedAt : null;
 
   const mission = await prisma.mission.create({
     data: {
@@ -67,6 +71,8 @@ async function createSubmitted(opts: {
       delaiJours: 30,
       status: opts.missionStatus ?? (withJalon ? "livrable_soumis" : "livrable_soumis"),
       submittedAt: withJalon ? null : submittedAt,
+      completeSubmittedAt: withJalon ? null : completeSubmittedAt,
+      declaredProgress: withJalon ? 0 : declaredProgress,
     },
   });
   missionIds.push(mission.id);
@@ -91,6 +97,8 @@ async function createSubmitted(opts: {
                 montant: PRIX,
                 status: "livrable_soumis",
                 submittedAt,
+                completeSubmittedAt,
+                declaredProgress,
               },
             },
           }
@@ -206,7 +214,19 @@ describe("acceptation tacite — ce qu'elle REFUSE de faire", () => {
 
   it("sans date de soumission (livrable antérieur au champ), le client garde la main", async () => {
     const { contract, jalon } = await createSubmitted({ submittedDaysAgo: 30 });
-    await prisma.jalon.update({ where: { id: jalon!.id }, data: { submittedAt: null } });
+    await prisma.jalon.update({ where: { id: jalon!.id }, data: { submittedAt: null, completeSubmittedAt: null } });
+
+    const report = await runTacitAcceptanceSweep();
+    expect(report.skipped).toContainEqual({
+      missionId: contract.missionId,
+      jalonId: jalon!.id,
+      reason: "within_deadline",
+    });
+    expect(await releasesFor(contract.id)).toHaveLength(0);
+  });
+
+  it("soumission partielle (sous 100 %) : le délai ne court pas, même écoulé (2026-12-02)", async () => {
+    const { contract, jalon } = await createSubmitted({ submittedDaysAgo: 30, declaredProgress: 60 });
 
     const report = await runTacitAcceptanceSweep();
     expect(report.skipped).toContainEqual({

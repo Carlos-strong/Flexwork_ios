@@ -9,11 +9,11 @@
 // page (params/searchParams). `/dashboard/client` redirige maintenant vers `/client/dashboard`
 // (voir src/app/dashboard/client/page.tsx) ; ce composant est importé par les pages
 // wrapper /client/dashboard, /client/propositions et /client/paiements.
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, FileText, Plus, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, FileText, Plus, ShieldCheck, User } from "lucide-react";
 import { FilterChips, PageHero, PrimaryLink, StatTile } from "@/components/dashboard/proto-ui";
 import { MissionGroupCard, groupProgress, type GroupCardModel } from "@/components/dashboard/MissionGroupCard";
 import { groupAnnonces, groupFilterTags, type MissionGroup } from "@/lib/annonce-groups";
@@ -110,7 +110,9 @@ const NAV_URLS: Record<string, string> = {
 // accède uniquement via le bloc « Documents Contractuels » (voir DashboardLayout).
 type ClientNav = "dashboard" | "propositions" | "paiements" | "offres" | "devis-contrats";
 
-export default function ClientDashboardPage({ initialNav = "dashboard" }: { initialNav?: ClientNav } = {}) {
+// `footer` (2026-11-24) : pied de page des tableaux de bord (DashboardFooter, composant serveur)
+// passé par la page wrapper — même modèle que ProviderDashboard.
+export default function ClientDashboardPage({ initialNav = "dashboard", footer }: { initialNav?: ClientNav; footer?: ReactNode } = {}) {
   const { data: session, status } = useSession() as { data: Session | null; status: string };
   const router = useRouter();
   const currentUserId = (session?.user as { id?: string })?.id ?? "";
@@ -156,7 +158,7 @@ export default function ClientDashboardPage({ initialNav = "dashboard" }: { init
   const counts = Object.fromEntries(FILTERS.map(f => [f, f === "Toutes" ? groups.length : groups.filter(g => (groupFilterTags(g) as string[]).includes(f)).length]));
 
   return (
-    <DashboardLayout user={user} navItems={CLIENT_NAV} activeNav={nav}
+    <DashboardLayout user={user} navItems={CLIENT_NAV} activeNav={nav} footer={footer}
       title={nav==="propositions"?"Tableau de bord / Propositions":nav==="paiements"?"Tableau de bord / Paiements":nav==="offres"?"Tableau de bord / Offres":nav==="devis-contrats"?"Tableau de bord / Devis & Contrats":"Tableau de bord"}
     >
       {nav==="offres" && <ClientOffresPanel />}
@@ -164,16 +166,9 @@ export default function ClientDashboardPage({ initialNav = "dashboard" }: { init
       {nav==="devis-contrats" && <DevisContratsSection viewer="client" />}
 
       {nav==="propositions" && <ClientPropositionsSection />}
-      {nav==="paiements" && <>
-        <div className="flex items-center gap-3 mb-6">
-          <button onClick={()=>goTo("dashboard")} className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-100"><ArrowLeft className="w-4 h-4 text-zinc-600"/></button>
-          <div>
-            <h1 className="text-[22px] font-bold text-[#191224]">Paiements</h1>
-            <p className="text-[12px] text-zinc-500 mt-0.5">Suis tes paiements et séquestres.</p>
-          </div>
-        </div>
-        <ClientPaiementsSection />
-      </>}
+      {/* Page de gestion des paiements (2026-11-29) : en-tête, indicateurs et onglets portés par
+          la section elle-même. */}
+      {nav==="paiements" && <ClientPaiementsSection />}
       {nav==="dashboard" && <>
         {/* Maquette « Vos missions, protégées par l'escrow » (2026-11-11). */}
         <PageHero

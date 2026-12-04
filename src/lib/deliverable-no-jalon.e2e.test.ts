@@ -20,12 +20,13 @@ vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 import { POST as missionPost } from "@/app/api/missions/route";
 import { POST as proposalPost } from "@/app/api/missions/[id]/proposals/route";
 import { POST as acceptPost } from "@/app/api/missions/[id]/proposals/[proposalId]/accept/route";
-import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
 import { POST as certPost } from "@/app/api/signature/certificate/route";
 import { POST as signPost } from "@/app/api/signature/sign/route";
+import { POST as escrowHoldPost } from "@/app/api/missions/[id]/escrow/hold/route";
 import { POST as deliverablePost, GET as deliverableGet } from "@/app/api/missions/[id]/deliverable/route";
 import { POST as deliverableSubmitPost } from "@/app/api/missions/[id]/deliverable/submit/route";
 import { POST as appreciatePost } from "@/app/api/missions/[id]/deliverable/[attachmentId]/appreciate/route";
+import { POST as appreciationsPost } from "@/app/api/missions/[id]/deliverable/appreciations/route";
 import { POST as escrowRejectPost } from "@/app/api/missions/[id]/escrow/reject/route";
 import { POST as escrowReleasePost } from "@/app/api/missions/[id]/escrow/release/route";
 import { POST as declareProgressPost } from "@/app/api/missions/[id]/declare-progress/route";
@@ -122,11 +123,9 @@ describe("Triptyque livrable — contrat SANS jalon (mission entière)", () => {
     // Le parcours se poursuit sur l'ENGAGEMENT créé pour le prestataire retenu (2026-11-10).
     missionId = (await acc.json()).engagementId;
 
-    // Contrat SANS jalon : pas de champ `jalons` dans le body — comportement historique.
-    const c = await contractPost(postReq({}), { params: Promise.resolve({ id: missionId }) });
-    expect(c.status).toBe(200);
-    contractId = (await c.json()).id;
-    const contract = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId }, include: { jalons: true } });
+    // Contrat SANS jalon, généré AUTOMATIQUEMENT à l'acceptation (2026-11-25).
+    const contract = await prisma.prestationContract.findUniqueOrThrow({ where: { missionId }, include: { jalons: true } });
+    contractId = contract.id;
     expect(contract.jalons.length).toBe(0);
 
     authAs(providerId);
@@ -142,8 +141,10 @@ describe("Triptyque livrable — contrat SANS jalon (mission entière)", () => {
     const s2 = await signPost(postReq({ contractId, certificateId: clientCertId, passphrase: PASSPHRASE }));
     expect(s2.status).toBe(200);
 
-    // Contrat sans jalon : la contre-signature déclenche le HOLD global automatiquement
-    // (src/lib/escrow.ts::requestContractHold) — confirmé ici via la PSP virtuelle.
+    // Contrat sans jalon : la contre-signature ne finance plus rien (2026-11-25) — le client
+    // dépose les fonds depuis la page séquestre, confirmés ici via la PSP virtuelle.
+    expect(await prisma.pspEscrowOperation.count({ where: { contractId } })).toBe(0);
+    expect((await escrowHoldPost(postReq({}), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
     const holdOp = await prisma.pspEscrowOperation.findFirstOrThrow({ where: { contractId, instructionType: "hold" } });
     expect((await operateVirtualPsp("authorize", holdOp.pspReference!)).ok).toBe(true);
 
@@ -388,6 +389,83 @@ describe("Triptyque livrable — contrat SANS jalon (mission entière)", () => {
     const updatedProof = await prisma.missionAttachment.findUniqueOrThrow({ where: { id: proof.id } });
     expect(updatedProof.appreciation).toBe("rejetee");
     expect(updatedProof.requestNewProof).toBe(true);
+  });
+
+  it("N14d — révision : la preuve rejetée se corrige (replacesId), une seule correction à la fois", async () => {
+    const rejected = await prisma.missionAttachment.findFirstOrThrow({
+      where: { missionId, jalonId: null, appreciation: "rejetee" },
+      orderBy: { createdAt: "desc" },
+    });
+    const at = { params: Promise.resolve({ id: missionId }) };
+    const correction = (replacesId: string) => {
+      const fd = new FormData();
+      fd.append("replacesId", replacesId);
+      fd.append("file", new File([new Blob(["photo corrigée"])], "preuve-corrigee.jpg", { type: "image/jpeg" }));
+      return new Request("http://localhost/api", { method: "POST", body: fd });
+    };
+    authAs(providerId);
+
+    // Cible inconnue, ou preuve qui n'a pas été rejetée : refusées.
+    expect((await deliverablePost(correction("inexistante"), at)).status).toBe(404);
+    const notRejected = await prisma.missionAttachment.findFirst({
+      where: { missionId, jalonId: null, appreciation: "validee" },
+    });
+    if (notRejected) {
+      const res = await deliverablePost(correction(notRejected.id), at);
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe("replaced_proof_not_rejected");
+    }
+
+    // Correction de la preuve rejetée : même catégorie par défaut, lien conservé.
+    const ok = await deliverablePost(correction(rejected.id), at);
+    expect(ok.status).toBe(200);
+    const created = await prisma.missionAttachment.findUniqueOrThrow({ where: { id: (await ok.json()).id } });
+    expect(created).toMatchObject({ replacesId: rejected.id, category: rejected.category, appreciation: null });
+
+    // Une seconde correction concurrente de la même preuve est refusée.
+    const dup = await deliverablePost(correction(rejected.id), at);
+    expect(dup.status).toBe(409);
+    expect((await dup.json()).error).toBe("proof_already_replaced");
+
+    // GET expose le lien, pour que les deux vues affichent la révision.
+    const list = await (await deliverableGet(new Request("http://localhost/api"), at)).json();
+    expect(list.items.find((i: { id: string }) => i.id === created.id).replacesId).toBe(rejected.id);
+  });
+
+  it("N14e — appréciation EN LOT : deux rejets enregistrés ensemble, un seul renvoi en révision", async () => {
+    const at = { params: Promise.resolve({ id: missionId }) };
+    authAs(providerId);
+    expect((await deliverablePost(proofForm("photo", { file: true }), at)).status).toBe(200);
+    expect((await deliverableSubmitPost(postReq({}), at)).status).toBe(200);
+    const lastRejection = await prisma.progressRejection.findFirstOrThrow({ where: { missionId, jalonId: null }, orderBy: { createdAt: "desc" } });
+    const open = await prisma.missionAttachment.findMany({
+      where: { missionId, jalonId: null, createdAt: { gt: lastRejection.createdAt } },
+    });
+    expect(open.length).toBe(2); // la correction de N14d + la nouvelle photo
+
+    authAs(clientId);
+    // Payload invalide (motif trop court) : rien n'est écrit.
+    expect((await appreciationsPost(postReq({ decisions: [{ attachmentId: open[0].id, action: "rejetee", reason: "Autre", motif: "ko" }] }), at)).status).toBe(400);
+
+    const res = await appreciationsPost(
+      postReq({
+        decisions: open.map((a) => ({ attachmentId: a.id, action: "rejetee", reason: "Qualité insuffisante", motif: `à reprendre (${a.id.slice(-4)})`, requestNewProof: true })),
+      }),
+      at
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, rejected: 2, validated: 0 });
+
+    // Les DEUX preuves sont rejetées (envoyées une par une, la 2ᵉ aurait été verrouillée)…
+    const after = await prisma.missionAttachment.findMany({ where: { id: { in: open.map((a) => a.id) } } });
+    expect(after.every((a) => a.appreciation === "rejetee")).toBe(true);
+    // … avec UN seul renvoi en révision.
+    expect(await prisma.progressRejection.count({ where: { missionId, jalonId: null, createdAt: { gt: lastRejection.createdAt } } })).toBe(1);
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("fonds_sous_sequestre");
+
+    // Rejouer le même lot : la soumission n'est plus en attente de décision.
+    const replay = await appreciationsPost(postReq({ decisions: [{ attachmentId: open[0].id, action: "validee" }] }), at);
+    expect(replay.status).toBe(409);
   });
 
   it("N15 — resoumission puis constat à 100% : le release aboutit, la mission clôture", async () => {

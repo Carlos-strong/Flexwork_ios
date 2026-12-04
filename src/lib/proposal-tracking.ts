@@ -24,14 +24,24 @@ export type ProposalBadge =
   | "Livrable soumis"
   | "Paiement libéré"
   | "Médiation en cours"
-  | "Terminée";
+  | "Terminé"
+  | "Clôturée";
 
 /** Ce qu'il faut pour situer une candidature : son statut, et celui de la mission visée. */
 export type TrackableProposal = {
   status: string;
   revisionRequestedAt?: string | Date | null;
   roundActuel?: number | null;
-  mission: { status: string };
+  mission: {
+    status: string;
+    /** Signatures du contrat de l'engagement, quand il existe (le prestataire signe en premier). */
+    contract?: { clientSignedAt: string | Date | null; providerSignedAt: string | Date | null } | null;
+    /**
+     * Travail validé à 100 % (src/lib/mission-completion.ts), calculé côté serveur. Le badge
+     * passe alors à « Terminé » même si le statut brut est encore `livrable_soumis`.
+     */
+    workValidated?: boolean;
+  };
 };
 
 const BASE_STATUS: Record<string, "Envoyée" | "En négociation" | "Acceptée" | "Refusée"> = {
@@ -53,9 +63,11 @@ const MISSION_STAGE: Record<string, ProposalBadge> = {
   fonds_sous_sequestre: "Fonds séquestrés",
   en_cours: "Travail en cours",
   livrable_soumis: "Livrable soumis",
-  validee: "Paiement libéré",
+  // Jalons payés, retenue de garantie en attente : terminée, pas encore clôturée (2026-11-29).
+  validee: "Terminé",
   mediation_ouverte: "Médiation en cours",
-  cloturee: "Terminée",
+  // Prestataire crédité : seul cas « Clôturée » (src/lib/mission-completion.ts).
+  cloturee: "Clôturée",
 };
 
 const isRetained = (p: TrackableProposal) => p.status === "acceptee" || p.status === "devis_valide";
@@ -71,8 +83,26 @@ export function proposalBadge(p: TrackableProposal, viewer: ProposalViewer): Pro
   // Révision demandée : le statut brut ne bouge pas, seul `revisionRequestedAt` est posé.
   // Le statut terminal prime (src/lib/proposal-status.ts).
   if (isRevisionPending(p)) return REVISION_REQUESTED_LABEL;
-  if (isRetained(p)) return MISSION_STAGE[p.mission.status] ?? "Acceptée";
+  if (isRetained(p)) {
+    // Prestataire crédité → « Clôturée » ; validé à 100 % mais pas encore crédité → « Terminé ».
+    if (p.mission.status === "cloturee") return "Clôturée";
+    // Un litige ouvert prime : il n'est jamais masqué par « Terminé ».
+    if (p.mission.workValidated && p.mission.status !== "mediation_ouverte") return "Terminé";
+    return MISSION_STAGE[p.mission.status] ?? "Acceptée";
+  }
   return proposalBaseStatus(p, viewer);
+}
+
+/**
+ * Mission TERMINÉE côté prestataire (2026-11-29) — badge « Terminé » (validée à 100 %) ou
+ * « Clôturée » (crédité) : la carte de suivi mène à la page livrables de la mission, où le
+ * prestataire retrouve ses preuves, ses validations et l'état de son versement — plus à la
+ * candidature, qui n'a plus rien à suivre. `null` sinon : la carte garde son lien habituel.
+ */
+export function finishedMissionHref(p: TrackableProposal & { mission: { id: string } }, viewer: ProposalViewer): string | null {
+  if (viewer !== "provider" || !isRetained(p)) return null;
+  const badge = proposalBadge(p, viewer);
+  return badge === "Terminé" || badge === "Clôturée" ? `/missions/${p.mission.id}/deliverable` : null;
 }
 
 export const PROPOSAL_BADGE_STYLE: Record<ProposalBadge, string> = {
@@ -89,7 +119,9 @@ export const PROPOSAL_BADGE_STYLE: Record<ProposalBadge, string> = {
   "Livrable soumis": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Paiement libéré": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
   "Médiation en cours": "bg-[#FEECEB] text-[#B42318] border-[#FECACA]",
-  "Terminée": "bg-[#191224] text-white border-[#191224]",
+  // Vert, comme le badge du bandeau livrable/validation (2026-11-28).
+  "Terminé": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
+  "Clôturée": "bg-[#191224] text-white border-[#191224]",
 };
 
 // ── Suivi : étape dans le parcours, et prochaine action ─────────────────────────────────────
@@ -101,6 +133,8 @@ export type ProposalTracking = {
   badge: ProposalBadge;
   /** Index dans TRACKING_STEPS ; -1 = candidature close sans suite (refusée, annulée). */
   step: number;
+  /** Intitulé court de la prochaine action (« Signer le contrat »), du point de vue de `viewer`. */
+  action: string;
   /** Prochaine étape, du point de vue de `viewer`. */
   next: string;
   /** C'est à `viewer` d'agir. */
@@ -112,69 +146,90 @@ export type ProposalTracking = {
 export function trackProposal(p: TrackableProposal, viewer: ProposalViewer): ProposalTracking {
   const badge = proposalBadge(p, viewer);
   const isProvider = viewer === "provider";
-  const t = (step: number, group: ProposalTracking["group"], next: string, actionRequired = false): ProposalTracking => ({
-    badge,
-    step,
-    next,
-    actionRequired,
-    group,
-  });
+  const t = (
+    step: number,
+    group: ProposalTracking["group"],
+    action: string,
+    next: string,
+    actionRequired = false,
+  ): ProposalTracking => ({ badge, step, action, next, actionRequired, group });
 
   if (p.status === "refusee") {
-    return t(-1, "close", isProvider ? "Non retenue pour cette mission." : "Candidature écartée.");
+    return t(-1, "close", "Candidature close", isProvider ? "Non retenue pour cette mission." : "Candidature écartée.");
   }
-  if (p.status === "annulee_definitive") return t(-1, "close", "Négociation close sans accord.");
+  if (p.status === "annulee_definitive") return t(-1, "close", "Négociation close", "Négociation close sans accord.");
 
   if (isRevisionPending(p)) {
     return isProvider
-      ? t(1, "en_discussion", "Le client demande une nouvelle version : à vous de la soumettre.", true)
-      : t(1, "en_discussion", "En attente de la nouvelle version du prestataire.");
+      ? t(1, "en_discussion", "Soumettre une nouvelle version", "Le client demande une nouvelle version : à vous de la soumettre.", true)
+      : t(1, "en_discussion", "Attendre la nouvelle version", "En attente de la nouvelle version du prestataire.");
   }
 
   if (isRetained(p)) {
     switch (p.mission.status) {
-      case "contrat_genere":
-        return t(3, "retenue", "Contrat à signer par les deux parties.", true);
+      case "contrat_genere": {
+        // Le prestataire signe en premier, le client contre-signe (src/lib/mission-flow.ts).
+        // Sans l'état des signatures, on retombe sur le libellé générique.
+        const c = p.mission.contract;
+        if (c?.providerSignedAt && !c.clientSignedAt) {
+          return isProvider
+            ? t(3, "retenue", "Attendre la signature du client", "Vous avez signé : en attente de la contre-signature du client.")
+            : t(3, "retenue", "Contre-signer le contrat", "Le prestataire a signé : à vous de contre-signer.", true);
+        }
+        if (c && !c.providerSignedAt) {
+          return isProvider
+            ? t(3, "retenue", "Signer le contrat", "Contrat prêt : vous signez en premier, le client contre-signera ensuite.", true)
+            : t(3, "retenue", "Attendre la signature du prestataire", "Le prestataire signe en premier, vous contre-signerez ensuite.");
+        }
+        return t(3, "retenue", "Signer le contrat", "Contrat à signer par les deux parties.", true);
+      }
       case "contrat_signe":
         return isProvider
-          ? t(3, "retenue", "Contrat signé : en attente du dépôt des fonds par le client.")
-          : t(3, "retenue", "Contrat signé : déposez les fonds sous séquestre.", true);
+          ? t(3, "retenue", "Attendre le dépôt des fonds", "Contrat signé : en attente du dépôt des fonds par le client.")
+          : t(3, "retenue", "Déposer les fonds", "Contrat signé : déposez les fonds sous séquestre.", true);
       case "fonds_sous_sequestre":
         return isProvider
-          ? t(4, "retenue", "Fonds sécurisés : vous pouvez démarrer la mission.", true)
-          : t(4, "retenue", "Fonds sécurisés : le prestataire peut démarrer.");
+          ? t(4, "retenue", "Démarrer la mission", "Fonds sécurisés : vous pouvez démarrer la mission.", true)
+          : t(4, "retenue", "Attendre le démarrage", "Fonds sécurisés : le prestataire peut démarrer.");
       case "en_cours":
         return isProvider
-          ? t(4, "retenue", "Mission en cours : soumettez le livrable une fois terminé.")
-          : t(4, "retenue", "Mission en cours.");
+          ? t(4, "retenue", "Livrer le travail", "Mission en cours : soumettez le livrable une fois terminé.")
+          : t(4, "retenue", "Suivre la mission", "Mission en cours.");
       case "livrable_soumis":
+        if (p.mission.workValidated) {
+          return isProvider
+            ? t(4, "retenue", "Attendre le versement", "Mission terminée (validée à 100 %) : elle sera clôturée dès que vous serez crédité.")
+            : t(4, "retenue", "Libérer les fonds", "Travail validé à 100 % : validez pour libérer les fonds.", true);
+        }
         return isProvider
-          ? t(4, "retenue", "Livrable soumis : en attente de validation du client.")
-          : t(4, "retenue", "Livrable reçu : à valider.", true);
+          ? t(4, "retenue", "Attendre la validation du client", "Livrable soumis : en attente de validation du client.")
+          : t(4, "retenue", "Valider le livrable", "Livrable reçu : à valider.", true);
       case "validee":
-        return t(4, "retenue", "Livrable validé, paiement libéré.");
+        return isProvider
+          ? t(4, "retenue", "Attendre la retenue de garantie", "Mission terminée : jalons payés, la retenue de garantie sera versée à son échéance.")
+          : t(4, "retenue", "Mission terminée", "Jalons payés : la retenue de garantie sera versée au prestataire à son échéance.");
       case "mediation_ouverte":
-        return t(4, "retenue", "Médiation en cours.");
+        return t(4, "retenue", "Suivre la médiation", "Médiation en cours.");
       case "cloturee":
-        return t(4, "retenue", "Mission terminée.");
+        return t(4, "retenue", "Mission clôturée", "Prestataire crédité : mission clôturée.");
       default:
-        return t(2, "retenue", "Retenue : le contrat est en préparation.");
+        return t(2, "retenue", "Attendre le contrat", "Retenue : le contrat est en préparation.");
     }
   }
 
   if (p.status === "preselectionnee") {
     return isProvider
-      ? t(1, "en_discussion", "Présélectionnée : le client étudie votre offre.")
-      : t(1, "en_discussion", "Présélectionnée : à départager.", true);
+      ? t(1, "en_discussion", "Attendre la décision du client", "Présélectionnée : le client étudie votre offre.")
+      : t(1, "en_discussion", "Départager les candidats", "Présélectionnée : à départager.", true);
   }
   if (p.status === "en_negociation") {
     const round = p.roundActuel ?? 0;
-    return t(1, "en_discussion", round > 0 ? `Négociation en cours (version ${round + 1}).` : "Négociation en cours.");
+    return t(1, "en_discussion", "Poursuivre la négociation", round > 0 ? `Négociation en cours (version ${round + 1}).` : "Négociation en cours.");
   }
   // envoyee
   return isProvider
-    ? t(0, "en_attente", "En attente de la réponse du client.")
-    : t(0, "en_attente", "Nouvelle candidature : à examiner.", true);
+    ? t(0, "en_attente", "Attendre la réponse du client", "En attente de la réponse du client.")
+    : t(0, "en_attente", "Examiner la candidature", "Nouvelle candidature : à examiner.", true);
 }
 
 export type ProposalTrackingSummary = {

@@ -8,8 +8,9 @@ import { kycBlockFor } from "@/lib/kyc-policy";
 
 // Phase 4 : le client RETIENT un prestataire sur son annonce (2026-11-10) — un engagement est
 // créé pour lui (src/lib/accept-proposal.ts), dans la limite des places recherchées. L'annonce
-// reste ouverte jusqu'à sa date limite ; les autres candidatures ne sont pas refusées. Ne génère
-// pas encore le contrat (voir /contract, US-402, appelé sur l'ENGAGEMENT renvoyé).
+// reste ouverte jusqu'à sa date limite ; les autres candidatures ne sont pas refusées. Le contrat
+// de l'ENGAGEMENT est généré dans la foulée (2026-11-25, `contractGenerated`) et attend la
+// signature du prestataire ; à défaut, la page contrat garde la génération manuelle (US-402).
 //
 // Ordre des contrôles (2026-11-10), du plus général au plus spécifique :
 //   401 non connecté → 404 mission/candidature introuvable ou pas à lui (indistinguables) →
@@ -22,6 +23,7 @@ const STATE_MESSAGES: Record<string, string> = {
   mission_not_open: "La période de candidature de cette mission est terminée.",
   proposal_not_acceptable: "Cette candidature n'est plus ouverte : elle a déjà été retenue ou refusée.",
   places_full: "Vous avez déjà retenu le nombre de prestataires recherchés pour cette mission.",
+  over_budget: "Le montant de cette candidature dépasse le budget de la mission : demandez au prestataire de réviser son prix.",
 };
 
 export async function POST(
@@ -83,5 +85,5 @@ export async function POST(
   }
 
   // `engagementId` : la mission où se poursuit le parcours (contrat, signature, séquestre).
-  return NextResponse.json({ ok: true, engagementId: result.engagementId });
+  return NextResponse.json({ ok: true, engagementId: result.engagementId, contractGenerated: result.contractGenerated });
 }

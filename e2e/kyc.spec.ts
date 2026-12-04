@@ -126,13 +126,24 @@ test.describe("D — KYC", () => {
     await login(page, user);
     await page.goto("/kyc/financier");
     await expect(page.getByText("Chargement...")).toBeHidden();
+    // Validation champ par champ : un envoi incomplet signale chaque champ, rien ne part.
+    await page.getByRole("button", { name: "Vérifier mon compte" }).click();
+    await expect(page.getByText("4 champs à corriger.")).toBeVisible();
+    await expect(page.locator("#operator")).toBeFocused();
     await page.locator("#operator").selectOption("mtn");
     await page.locator("#number").fill("+22996123456");
     await page.locator("#holder").fill("Test PAYOUT");
     await page.locator("input[type=file]").setInputFiles(png("domicile.png"));
     await expect(page.getByText("Justificatif téléversé.")).toBeVisible();
     await page.getByRole("button", { name: "Vérifier mon compte" }).click();
+    // Récapitulatif : l'envoi n'est possible qu'après certification.
+    await expect(page.getByText("Vérifiez vos informations avant l'envoi")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirmer l'envoi" })).toBeDisabled();
+    await page.locator("#payout-certify").check();
+    await page.getByRole("button", { name: "Confirmer l'envoi" }).click();
     await expect(page.getByText(/Dossier envoyé/)).toBeVisible();
+    // Dossier en instruction : lecture seule, modification explicite.
+    await expect(page.getByRole("button", { name: "Modifier ma demande" })).toBeVisible();
     expect(await prisma.payoutAccount.findUniqueOrThrow({ where: { userId: user.id } })).toMatchObject({ status: "en_attente" });
 
     await logout(page);

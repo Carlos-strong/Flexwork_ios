@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { FileText, Search, MessageCircle } from "lucide-react";
 import { missionsHrefForRole } from "@/lib/role-dashboard";
 import { providerUrl } from "@/lib/provider-urls";
-import { PROPOSAL_BADGE_STYLE, proposalBadge, proposalBaseStatus, type ProposalBadge } from "@/lib/proposal-tracking";
+import { finishedMissionHref, PROPOSAL_BADGE_STYLE, proposalBadge, proposalBaseStatus, type ProposalBadge } from "@/lib/proposal-tracking";
 import { Avatar } from "@/components/avatar";
 import { timeAgo } from "@/lib/time-ago";
 import { countryFlag } from "@/lib/country-flag";
@@ -39,6 +39,8 @@ type Proposal = {
     currency: string;
     budgetType: string | null;
     status: string;
+    /** Travail validé à 100 % (src/lib/mission-completion.ts) : badge « Terminé ». */
+    workValidated?: boolean;
     // avatarPath est bien renvoye par GET /api/dashboard/my-proposals (select ligne 28) :
     // seul le type local ne le declarait pas, ce qui faisait echouer next build ligne 127.
     client?: { id: string; firstname: string | null; lastname: string | null; country: string | null; avatarPath: string | null } | null;
@@ -112,8 +114,9 @@ export default function CandidaturesSection() {
         flag: countryFlag(p.mission.client?.country),
         time: timeAgo(p.createdAt),
         // « Voir » ouvre la page /missions/[id]/proposals, rôle-aware : côté prestataire elle
-        // affiche SA candidature dans le même modèle que la vue client (2026-09-03).
-        href: `/missions/${p.mission.id}/proposals`,
+        // affiche SA candidature dans le même modèle que la vue client (2026-09-03). Mission
+        // terminée : la page livrables (2026-11-29, finishedMissionHref).
+        href: finishedMissionHref(p, "provider") ?? `/missions/${p.mission.id}/proposals`,
         missionId: p.mission.id,
       })),
     [proposals]

@@ -50,13 +50,15 @@ test.describe("R — réserve et désistement", () => {
   await kp.goto(`/missions/${eng1.id}/proposals`);
   await kp.getByRole("button", { name: "Me désister de cette mission" }).click();
   await kp.getByLabel(/Motif de votre désistement/).fill("Indisponible pour raisons familiales");
-  await kp.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await kp.getByRole("dialog").getByRole("button", { name: "Confirmer le désistement" }).click();
   await expect.poll(async () => (await prisma.mission.findUniqueOrThrow({ where: { id: eng1.id } })).status, { timeout: 30_000 }).toBe("annulee");
   expect((await prisma.mission.findUniqueOrThrow({ where: { id: eng1.id } })).annuleePar).toBe("prestataire");
   expect(await st("Kofi")).toBe("annulee_definitive");
 
   // Client : Ama en réserve, la retenir
   await cp.goto(`/missions/${annonceId}/proposals`);
+  // Vue « Cartes » (le tableau est la vue par défaut depuis 2026-11-24) — mémorisée ensuite.
+  await cp.getByRole("button", { name: "Cartes" }).click();
   const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
   await expect(carte("Ama Dossa").getByText("En réserve", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(cp.getByText(/Votre réserve \(candidats shortlistés\) reste mobilisable/)).toBeVisible();
@@ -103,8 +105,9 @@ test.describe("R — réserve et désistement", () => {
     const eng = await prisma.mission.findFirstOrThrow({ where: { parentMissionId: annonceId } });
 
     await cp.goto(`/missions/${annonceId}/proposals`);
+    await cp.getByRole("button", { name: "Cartes" }).click();
     const carte = cp.locator("article", { has: cp.getByRole("heading", { name: "Kofi Mensah" }) });
-    await expect(carte.getByRole("link", { name: "Signature du contrat" })).toBeVisible({ timeout: 30_000 });
+    await expect(carte.getByRole("link", { name: /Générer le contrat|En attente de signature/ })).toBeVisible({ timeout: 30_000 });
     await expect(carte.getByRole("button", { name: "Changer ce prestataire" })).toHaveCount(0);
     await expect(carte.getByText("Shortlistez un favori pour pouvoir changer de prestataire.")).toBeVisible();
 

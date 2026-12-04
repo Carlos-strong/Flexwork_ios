@@ -197,6 +197,14 @@ describe("Article 4 — retenue de garantie (mode J4)", () => {
     expect(normalise).toContain("12 500 XOF");
   });
 
+  it("énonce le délai de versement figé au contrat, et garde l'ancienne formulation sans délai", () => {
+    const avecDelai = article4({ ...avecJalons, retentionRate: 0.05, retentionDelayDays: 7 }).paragraphs.find((p) => p.includes("Retenue de garantie"));
+    expect(avecDelai).toContain("7 jours après la validation du dernier jalon");
+    // Contrats signés avant le délai (snapshot sans retentionDelayDays) : leur texte ne change pas.
+    const sansDelai = article4({ ...avecJalons, retentionRate: 0.05 }).paragraphs.find((p) => p.includes("Retenue de garantie"));
+    expect(sansDelai).toContain("en une seule fois après validation du dernier jalon");
+  });
+
   it("reste muet sur un contrat sans jalon, où la retenue n'a aucune échéance de versement", () => {
     const paragraphs = article4({ ...base, jalons: null, retentionRate: 0.05 }).paragraphs;
     expect(paragraphs.some((p) => p.includes("Retenue de garantie"))).toBe(false);

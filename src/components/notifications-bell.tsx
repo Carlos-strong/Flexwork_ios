@@ -7,6 +7,8 @@ import { Bell } from "lucide-react";
 // Libellés partagés — la cloche porte désormais TOUS les types d'événements (compte,
 // mission, messagerie), plus seulement les deux valeurs KYC d'origine (2026-09-09).
 import { notificationLabel } from "@/lib/notification-labels";
+import { notificationHref } from "@/lib/notification-links";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { realtimeConnected, useRealtime } from "@/lib/realtime/client";
 
@@ -107,13 +109,28 @@ export function NotificationsBell() {
             <div className="px-4 py-8 text-center text-[12px] text-zinc-400">Aucune notification.</div>
           ) : (
             <ul className="divide-y divide-zinc-100">
-              {items.map(n => (
-                <li key={n.id} className={`px-4 py-3 ${!n.readAt ? "bg-[#E7F7EF]" : ""}`}>
-                  <div className="text-[11px] font-bold text-[#047857] mb-0.5">{notificationLabel(n.type)}</div>
-                  <div className="text-[12px] text-zinc-700 leading-snug">{n.message}</div>
-                  <div className="text-[10px] text-zinc-400 mt-1">{new Date(n.createdAt).toLocaleString("fr-FR")}</div>
-                </li>
-              ))}
+              {items.map(n => {
+                const body = (
+                  <>
+                    <div className="text-[11px] font-bold text-[#047857] mb-0.5">{notificationLabel(n.type)}</div>
+                    <div className="text-[12px] text-zinc-700 leading-snug">{n.message}</div>
+                    <div className="text-[10px] text-zinc-400 mt-1">{new Date(n.createdAt).toLocaleString("fr-FR")}</div>
+                  </>
+                );
+                // Chaque notification mène à la page du geste attendu (src/lib/notification-links.ts).
+                const href = notificationHref(n.type, n.missionId);
+                return (
+                  <li key={n.id} className={!n.readAt ? "bg-[#E7F7EF]" : ""}>
+                    {href ? (
+                      <Link href={href} onClick={() => setOpen(false)} className="block px-4 py-3 hover:bg-zinc-50" style={{ textDecoration: "none" }}>
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="px-4 py-3">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

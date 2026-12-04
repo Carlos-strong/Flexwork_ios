@@ -38,6 +38,17 @@ export function missionsHrefForRole(role: Role | undefined): string {
   return "/signin";
 }
 
+// Archives (2026-11-29, src/lib/mission-archive.ts) : seul endroit où vit une mission
+// définitivement clôturée — /client/archives côté client, /dashboard/{rôle}/archives côté
+// prestataire.
+export function archivesHrefForRole(role: Role | undefined): string {
+  if (!role) return "/signin";
+  if (role === "client") return "/client/archives";
+  const dash = ROLE_DASHBOARD[role];
+  if (dash?.startsWith("/dashboard/")) return `${dash}/archives`;
+  return "/signin";
+}
+
 // Lien vers "Mes candidatures" (uniquement les rôles prestataire — un client ne candidate
 // jamais, il n'y a donc pas d'équivalent "candidatures" pour ce rôle : /dashboard/client
 // n'a pas cette section, contrairement aux dashboards prestataire) — utilisé pour rediriger

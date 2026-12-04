@@ -125,23 +125,23 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  otpCodes        OtpCode[]
-  attendances     Attendance[]     @relation("AttendanceWorker")
+  otpCodes                OtpCode[]
+  attendances             Attendance[]             @relation("AttendanceWorker")
   // Contrats et missions sur lesquels un client a désigné ce compte responsable de chantier
   // (mode de vérification OPR, 2026-10-01). La désignation vit sur le contrat (et, avant lui, sur
   // la mission) — jamais sur le rôle : elle doit rester révocable.
-  managedContracts PrestationContract[] @relation("SiteManagedContracts")
-  managedMissions  Mission[]            @relation("MissionSiteManager")
-  kycDocuments    KycDocument[]
-  kycReviewsDone  KycDocument[]    @relation("KycReviewer")
-  livenessChecks  LivenessCheck[]
-  selfieMatchLogs SelfieMatchLog[]
+  managedContracts        PrestationContract[]     @relation("SiteManagedContracts")
+  managedMissions         Mission[]                @relation("MissionSiteManager")
+  kycDocuments            KycDocument[]
+  kycReviewsDone          KycDocument[]            @relation("KycReviewer")
+  livenessChecks          LivenessCheck[]
+  selfieMatchLogs         SelfieMatchLog[]
   // KYC financier Mobile Money (2026-09-23) — un seul compte de versement par personne,
   // d'où l'unicité plutôt qu'une collection.
-  payoutAccount   PayoutAccount?
-  payoutReviewsDone PayoutAccount[] @relation("PayoutReviewer")
-  profiles        Profile[] // Multi-profils 2026-08-06 : remplace l'ancien profile Profile?
-  clientProfile   ClientProfile? // Côté client — indépendant de `profiles` (côté prestataire)
+  payoutAccount           PayoutAccount?
+  payoutReviewsDone       PayoutAccount[]          @relation("PayoutReviewer")
+  profiles                Profile[] // Multi-profils 2026-08-06 : remplace l'ancien profile Profile?
+  clientProfile           ClientProfile? // Côté client — indépendant de `profiles` (côté prestataire)
   missionDraftAttachments MissionDraftAttachment[] // Pièces jointes déposées avant création
 
   missionsClient       Mission[]             @relation("MissionClient")
@@ -206,20 +206,20 @@ model User {
 //
 // Table append-only : aucune route ne met à jour ni ne supprime une ligne ici.
 model TermsAcceptance {
-  id            String   @id @default(cuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Version du texte accepté, ex. "3.2" — jamais un booléen.
-  termsVersion  String
+  termsVersion String
   // Date d'entrée en vigueur de CETTE version, telle qu'annoncée à l'utilisateur.
-  effectiveAt   DateTime
+  effectiveAt  DateTime
   // SHA-256 du contenu accepté (version + date + URLs), pour comparaison ultérieure.
-  digest        String
+  digest       String
   // Instantané complet : tout ce qui a été montré et accepté, en clair, sans jointure.
-  snapshot      Json
-  previousHash  String?
-  chainedHash   String
-  acceptedAt    DateTime @default(now())
+  snapshot     Json
+  previousHash String?
+  chainedHash  String
+  acceptedAt   DateTime @default(now())
 
   @@index([userId, acceptedAt])
   @@index([termsVersion])
@@ -405,14 +405,14 @@ model PayoutAccount {
   // comme les autres pièces, et l'Admin le valide dans le même écran.
   addressProofDocId String?
 
-  status          PayoutStatus @default(en_attente)
-  submittedAt     DateTime     @default(now())
-  reviewedById    String?
-  reviewedBy      User?        @relation("PayoutReviewer", fields: [reviewedById], references: [id])
-  reviewedAt      DateTime?
-  refusalReason   String?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  status        PayoutStatus @default(en_attente)
+  submittedAt   DateTime     @default(now())
+  reviewedById  String?
+  reviewedBy    User?        @relation("PayoutReviewer", fields: [reviewedById], references: [id])
+  reviewedAt    DateTime?
+  refusalReason String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   @@index([status, submittedAt])
 }
@@ -564,23 +564,23 @@ model Profile {
   // Onglet 4 — Localisation. Modes de travail et zones couvertes s'ajoutent au trio
   // zonePays/zoneVille/zoneRayonKm déjà présent ; `availability` est la disponibilité
   // déclarée, jamais un engagement (le profil ne bloque rien, §9).
-  workModes      WorkMode[]
-  coverageZones  String[]
-  availability   Availability?
+  workModes     WorkMode[]
+  coverageZones String[]
+  availability  Availability?
   // ── Champs alignés sur le formulaire prestataire du modèle (2026-09-23) ───────────────
   // `overview` est le SECOND texte long, distinct de `description` : le modèle demande une
   // bio courte (≥ 100 caractères) pour les cartes ET un développement (≥ 500) pour le profil
   // abouti. Un seul champ ne peut pas servir les deux — court partout, il ne dit rien sur la
   // page ; long partout, il noie les cartes où on le tronque.
-  overview       String?
+  overview      String?
   // Complément de `zoneVille` : le quartier précise la zone à l'échelle où les interventions
   // se situent réellement — on ne traverse pas une ville pour un dépannage.
-  quartier       String?
+  quartier      String?
   // Moyens de déplacement déclarés (moto / voiture / à pied). Même convention que
   // `workModes` et `coverageZones` : une liste de valeurs DÉCLARATIVES, jamais un droit.
-  deplacement    String[]
+  deplacement   String[]
   // Canal de contact préféré. Valeurs dans src/lib/provider-options.ts, comme `tarifUnite`.
-  modeContact    String?
+  modeContact   String?
 
   // Onglet 5 — Configuration. Devise de facturation, pendant prestataire de
   // `ClientProfile.currency`. Défaut XOF : la zone couverte par la plateforme.
@@ -593,9 +593,9 @@ model Profile {
   // Badge « Vérifié » (2026-09-23) : demandé par le prestataire, instruit par l'Admin KYC.
   // Porté par le PROFIL et non par le compte : un prestataire multi-profils peut être vérifié
   // sur son métier principal sans l'être sur un second qu'il vient d'ouvrir.
-  badgeStatus       BadgeStatus @default(non_demande)
-  badgeRequestedAt  DateTime?
-  badgeDecidedAt    DateTime?
+  badgeStatus        BadgeStatus @default(non_demande)
+  badgeRequestedAt   DateTime?
+  badgeDecidedAt     DateTime?
   badgeRefusalReason String?
 
   garants      Garant[]
@@ -769,23 +769,23 @@ model DeclaredReference {
 // UPDATE/DELETE exposé. Une correction crée une nouvelle déclaration ; l'ancienne reste
 // consultable. Voir src/lib/declaration-chain.ts pour le calcul du hash.
 model ProfessionalDeclaration {
-  id                      String          @id @default(cuid())
+  id                      String               @id @default(cuid())
   profileId               String
-  profile                 Profile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profile                 Profile              @relation(fields: [profileId], references: [id], onDelete: Cascade)
   declarationType         DeclarationType
   label                   String? // ex. "CQP Plomberie" pour une qualification
   insurerName             String?
   policyNumber            String?
   coverageCeiling         Float?
   validUntil              DateTime?
-  declaredAt              DateTime        @default(now())
+  declaredAt              DateTime             @default(now())
   diplomas                DeclaredDiploma[]
   experiences             DeclaredExperience[]
   declarationTextSnapshot String
   ipAddress               String?
   userAgent               String?
   previousHash            String?
-  currentHash             String          @unique
+  currentHash             String               @unique
   // Retrait par modération (US-306) — métadonnée de visibilité, jamais un UPDATE/DELETE
   // du contenu chaîné : la déclaration reste dans la chaîne de hash pour l'intégrité de
   // l'historique, mais n'apparaît plus dans les listes publiques une fois retirée.
@@ -899,61 +899,65 @@ enum MissionStatus {
   // prestataire retenu, ou retrait par le client. Sa place se libère sur l'annonce, où le client
   // peut retenir un candidat de sa réserve (src/lib/engagement-withdrawal.ts).
   annulee
+  // Annonce échue dont le dernier engagement a été annulé pour défaut de signature ou de
+  // financement (2026-11-27, src/lib/engagement-deadlines.ts) : plus aucun prestataire retenu.
+  // Le client peut encore choisir dans sa réserve pendant `reserveOpenUntil`.
+  expiree_sans_attribution
 }
 
 model Mission {
-  id                String        @id @default(cuid())
-  clientId          String
-  client            User          @relation("MissionClient", fields: [clientId], references: [id], onDelete: Cascade)
-  titre             String
-  description       String
+  id                     String                @id @default(cuid())
+  clientId               String
+  client                 User                  @relation("MissionClient", fields: [clientId], references: [id], onDelete: Cascade)
+  titre                  String
+  description            String
   // Libellé du domaine, conservé (2026-09-23) alors même que `metier` le porte désormais en
   // clé étrangère. Ce n'est PAS une redondance oubliée : `src/lib/domain-match.ts` rapproche
   // les missions des prestataires en comparant ce texte à `Profile.mainDomain`, lui aussi
   // libre. Tant que le profil prestataire n'est pas lui-même rattaché à la taxonomie, couper
   // ce champ couperait le rapprochement. Il est donc SYNCHRONISÉ depuis le métier choisi
   // (voir POST /api/missions) : la FK fait foi, le texte suit.
-  domaine           String
+  domaine                String
   // ── Taxonomie (2026-09-23) : Catégorie → Métier → Compétences ─────────────────────────
   // Nullable : les missions publiées avant cette date n'ont que `domaine`. Les compétences
   // ne sont pas une troisième FK mais les `tags` ci-dessous, remplis depuis les libellés de
   // `Service` — `Profile.tags` les compare déjà par `hasSome`, ce qui rend le rapprochement
   // par compétence opérant dès que les deux côtés puisent dans le même catalogue.
-  categorieId       String?
-  categorie         Categorie?    @relation(fields: [categorieId], references: [id])
-  metierId          String?
-  metier            Metier?       @relation(fields: [metierId], references: [id])
-  mode              MissionMode   @default(presentiel)
+  categorieId            String?
+  categorie              Categorie?            @relation(fields: [categorieId], references: [id])
+  metierId               String?
+  metier                 Metier?               @relation(fields: [metierId], references: [id])
+  mode                   MissionMode           @default(presentiel)
   // ── Cadrage (2026-09-23) ──────────────────────────────────────────────────────────────
   // Le formulaire saisissait déjà une date de début, mais ne gardait que `delaiJours` qui en
   // dérive : la date elle-même était jetée après le calcul.
-  dateDebut         DateTime?
-  pays              String? // Code ISO 2 lettres, comme User.country
-  ville             String?
-  quartier          String?
-  urgent            Boolean       @default(false)
-  materiel          MaterielFourniture?
+  dateDebut              DateTime?
+  pays                   String? // Code ISO 2 lettres, comme User.country
+  ville                  String?
+  quartier               String?
+  urgent                 Boolean               @default(false)
+  materiel               MaterielFourniture?
   // Complément libre à la description : plans, contraintes, attendus détaillés. Les FICHIERS
   // du cahier des charges attendent leur propre endpoint (celui des pièces jointes existantes
   // exige une mission acceptée — règle anti-travail-test gratuit US-1302).
-  cahierDesCharges  String?
+  cahierDesCharges       String?
   // Fourchette indicative, réservée au mode devis (budgetType = "QUOTE") où aucun montant
   // ferme n'est fixé. Distincte de `budget`, qui reste le prix du contrat quand aucun devis
   // ne le remplace — une fourchette ne peut pas jouer ce rôle.
-  budgetMin         Int?
-  budgetMax         Int?
+  budgetMin              Int?
+  budgetMax              Int?
   // Plafond de candidatures. `null` = illimité.
-  maxCandidatures   Int?
-  budget            Float
-  currency          String        @default("XOF")
-  delaiJours        Int
-  riskLevel         RiskLevel     @default(low)
-  insuranceRequired Boolean       @default(false)
+  maxCandidatures        Int?
+  budget                 Float
+  currency               String                @default("XOF")
+  delaiJours             Int
+  riskLevel              RiskLevel             @default(low)
+  insuranceRequired      Boolean               @default(false)
   // Quick win 2026-08-06 : champs saisis dans /missions/new mais jusqu'ici silencieusement
   // jetés par Zod (missionSchema ne les déclarait pas, Mission n'avait pas ces colonnes).
-  professionalType  String? // EXPERT_DIGITAL | EXPERT_BTP | ARTISAN | MANOEUVRE
-  requiredLevel     String? // Débutant | Junior | Intermédiaire | Senior | Expert
-  budgetType        String? // FIXED | RATE | QUOTE — "QUOTE" EST le mode devis (pas de booléen redondant)
+  professionalType       String? // EXPERT_DIGITAL | EXPERT_BTP | ARTISAN | MANOEUVRE
+  requiredLevel          String? // Débutant | Junior | Intermédiaire | Senior | Expert
+  budgetType             String? // FIXED | RATE | QUOTE — "QUOTE" EST le mode devis (pas de booléen redondant)
   // Mode de financement choisi par le CLIENT à la PUBLICATION (2026-09-10) : F2, F3, J1, J2, J3
   // — clé du catalogue src/lib/financing-modes.ts, jamais un enum Prisma (même convention que
   // budgetType/professionalType ci-dessus : le catalogue porte le libellé, le badge, la
@@ -972,22 +976,22 @@ model Mission {
   // (MissionProposal.devisData.financingModeKey, choisi par le prestataire, accepté par le
   // client). Cette colonne ne porte plus qu'un mode au TEMPS (S2*) ; une valeur fixe/jalons n'y
   // subsiste que sur les missions antérieures, comme repli (effectiveFinancingModeKey).
-  financingModeKey  String?
+  financingModeKey       String?
   // Conditions d'un contrat au TEMPS (modes S2, 2026-09-15), posées par le client à la
   // publication : un tarif indicatif par unité et une quantité maximale (20 jours, 200 heures…).
   // L'unité elle-même vient du mode (S2H/S2J/S2M), jamais d'une colonne. Le budget publié en
   // découle (`timeRate × timeMaxQuantity`) : c'est le plafond que le client séquestrera.
   // Nulles hors S2. Sans elles, aucun contrat au temps ne pouvait naître : les relevés de présence
   // exigent des conditions tarifaires que rien, avant ce correctif, ne savait produire.
-  timeRate          Float?
-  timeMaxQuantity   Float?
+  timeRate               Float?
+  timeMaxQuantity        Float?
   // Mode de pointage (2026-10-01) : règle de validation des relevés de présence, posée par le
   // CLIENT à la publication d'une mission au temps, comme le tarif et le plafond. « totale » :
   // un relevé se valide en entier ou se refuse/conteste ; « partielle » : le validateur peut
   // n'en reconnaître qu'une partie. Null hors S2. Recopié et FIGÉ dans SpotTimeTerms au contrat.
   // Ne touche pas l'outil de pointage horodaté (CheckInEvent, règle A12) : il reste facultatif
   // et soumis au consentement des deux parties.
-  attendanceValidation AttendanceValidation?
+  attendanceValidation   AttendanceValidation?
   // Vérification / validation (2026-10-01), choisie par le CLIENT à la publication, pour tout
   // type de mission :
   //   - "client" (« Moi-même ») : le client constate les relevés et valide jalons/tâches seul.
@@ -995,13 +999,13 @@ model Mission {
   //     relevés et vérifie jalons/tâches (preuves, avancement), puis TRANSMET au client, qui seul
   //     prononce la validation définitive — et donc la libération des fonds.
   // Figé au contrat (PrestationContract.validationMode).
-  validationMode       ValidationMode @default(client)
+  validationMode         ValidationMode        @default(client)
   // Responsable désigné dès la publication (facultatif — il peut l'être plus tard, sur le
   // contrat). Recopié au contrat à sa génération.
-  siteManagerId        String?
-  siteManager          User?          @relation("MissionSiteManager", fields: [siteManagerId], references: [id], onDelete: SetNull)
-  tags              String[] // Compétences requises (ex: "Soudure", "Placo", "Électricité BT")
-  status            MissionStatus @default(brouillon)
+  siteManagerId          String?
+  siteManager            User?                 @relation("MissionSiteManager", fields: [siteManagerId], references: [id], onDelete: SetNull)
+  tags                   String[] // Compétences requises (ex: "Soudure", "Placo", "Électricité BT")
+  status                 MissionStatus         @default(brouillon)
   // ── Publication demandée avant vérification d'identité (2026-10-06) ───────────────────
   // Le client a cliqué « Publier » alors que son KYC n'était pas vérifié : la mission est
   // enregistrée en BROUILLON (rien n'est perdu) et marquée ici. Dès la vérification, il est
@@ -1015,30 +1019,32 @@ model Mission {
   // (canSubmitDeliverable reste le garde de statut réel). Bornage 0-100 appliqué côté route,
   // pas en contrainte DB. Remis à 0 au rejet (POST .../escrow/reject) — nouveau cycle, comme
   // pour un jalon.
-  declaredProgress Int       @default(0) // renseigné par le prestataire
-  observedProgress Int       @default(0) // renseigné par le client — gate la validation (release)
+  declaredProgress    Int       @default(0) // renseigné par le prestataire
+  observedProgress    Int       @default(0) // renseigné par le client — gate la validation (release)
   // Pendant, au niveau MISSION ENTIÈRE (contrat sans jalon), de Jalon.reviewOpenedAt — voir ce
   // champ pour le rationale complet. Posé par POST .../deliverable/review-open, remis à null à
   // chaque nouvelle bascule vers `livrable_soumis` (voir .../deliverable/submit).
-  reviewOpenedAt   DateTime?
+  reviewOpenedAt      DateTime?
   // Pendant, au niveau MISSION ENTIÈRE (contrat sans jalon), de Jalon.submittedAt — voir ce
   // champ pour le rationale complet. Point de départ du délai d'acceptation tacite.
-  submittedAt      DateTime?
+  submittedAt         DateTime?
+  // Pendant, au niveau MISSION ENTIÈRE, de Jalon.completeSubmittedAt — voir ce champ.
+  completeSubmittedAt DateTime?
   // Pendant, au niveau MISSION ENTIÈRE (contrat sans jalon), de Jalon.verifiedAt : transmission
   // du responsable de chantier au client en mode OPR. Remis à null à chaque nouvelle soumission.
-  verifiedAt       DateTime?
-  verifiedById     String?
-  verificationNote String?
+  verifiedAt          DateTime?
+  verifiedById        String?
+  verificationNote    String?
   // Pendant de Jalon.clientValidatedById/At pour un contrat sans jalon.
   clientValidatedById String?
   clientValidatedAt   DateTime?
 
   // ── Mode devis BTP (négociation multi-round) ──────────────────────────
-  maxRevisionRounds Int       @default(3) // rounds de négociation autorisés
+  maxRevisionRounds     Int       @default(3) // rounds de négociation autorisés
   // Fin de la période de candidature (2026-11-10) : calculée à la PUBLICATION effective à partir
   // de `dureePublicationJours`. Seule cette date ferme une annonce aux candidatures — retenir des
   // prestataires ne la ferme pas (src/lib/mission-expiry.ts). Null pour une mission antérieure.
-  dateExpiration    DateTime?
+  dateExpiration        DateTime?
   // Durée de publication choisie par le client (7, 14, 21 ou 30 jours, src/lib/mission-expiry.ts).
   dureePublicationJours Int?
 
@@ -1047,16 +1053,48 @@ model Mission {
   // prestataires (le nombre recherché, 1 par défaut). Chaque prestataire retenu obtient un
   // ENGAGEMENT : une mission enfant (`parentMissionId` = l'annonce) qui suit le parcours de
   // toujours — contrat, signature, séquestre, livrable, avis — avec un seul prestataire.
-  parentMissionId   String?
+  parentMissionId       String?
   // Cascade : aucune route ne supprime une mission ; seuls les nettoyages (tests, maintenance) le
   // font, et un engagement n'a pas de sens sans son annonce.
-  parentMission     Mission?  @relation("MissionEngagements", fields: [parentMissionId], references: [id], onDelete: Cascade)
+  parentMission         Mission?  @relation("MissionEngagements", fields: [parentMissionId], references: [id], onDelete: Cascade)
   // Annulation d'un engagement (statut `annulee`, 2026-11-11) : quand, pourquoi, par qui
   // ("client" | "prestataire").
-  annuleeAt         DateTime?
-  annulationMotif   String?
-  annuleePar        String?   @db.VarChar(20)
-  engagements       Mission[] @relation("MissionEngagements")
+  annuleeAt             DateTime?
+  annulationMotif       String?
+  annuleePar            String?   @db.VarChar(20)
+  // Échéances de l'engagement (2026-11-27, src/lib/engagement-deadlines.ts) — posées quand
+  // l'état d'attente commence, jamais recalculées : changer une durée de configuration ne
+  // touche pas les missions en cours.
+  //   - firstSignatureDueAt   : signature du prestataire, à partir de `contrat_genere` ;
+  //   - counterSignatureDueAt : contre-signature du client, à partir de la signature du prestataire ;
+  //   - fundingDueAt          : dépôt confirmé au séquestre, à partir de `contrat_signe`.
+  firstSignatureDueAt   DateTime?
+  counterSignatureDueAt DateTime?
+  fundingDueAt          DateTime?
+  // Annulation AUTOMATIQUE pour défaut : partie défaillante ("client" | "prestataire") et
+  // échéance manquée ("premiere_signature" | "contre_signature" | "financement"). Null pour un
+  // désistement manuel. Base du compteur d'abandons du client.
+  defaultParty          String?   @db.VarChar(20)
+  defaultKind           String?   @db.VarChar(30)
+  // Défaut de financement dû à une indisponibilité AVÉRÉE du PSP (dépôt dont la transmission a
+  // échoué côté plateforme/PSP) : l'annulation a lieu, mais aucun abandon n'est compté au client.
+  defaultPspIncident    Boolean   @default(false)
+  // Contestation traitée par le support (2026-11-27, étape 4) : l'abandon ne compte plus.
+  abandonVoidedAt       DateTime?
+  abandonVoidReason     String?
+  abandonVoidedById     String?
+  // Annonce : fin de la fenêtre de réserve rouverte après l'annulation pour défaut d'un
+  // engagement (7 jours). S'ajoute à la réserve calculée depuis la date limite.
+  reserveOpenUntil      DateTime?
+  // Relance après une confirmation de dépôt tardive (étape 2.5) : proposée par le client,
+  // acceptable par le prestataire jusqu'à `relaunchExpiresAt`.
+  relaunchProposedAt    DateTime?
+  relaunchExpiresAt     DateTime?
+  // Rappels d'échéance déjà envoyés (2026-11-27, étape 3) : une clé par rappel,
+  // « <échéance>:<heures avant>:<date d'échéance ISO> ». La date dans la clé fait qu'une nouvelle
+  // échéance (relance) a ses propres rappels.
+  deadlineReminders     String[]  @default([])
+  engagements           Mission[] @relation("MissionEngagements")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1078,6 +1116,7 @@ model Mission {
   @@index([status])
   @@index([domaine])
   @@index([parentMissionId])
+  @@index([clientId, defaultParty, annuleeAt])
 }
 
 enum ProposalStatus {
@@ -1128,6 +1167,11 @@ model MissionProposal {
   // AUTRE proposition (là, aucun motif n'est saisi par le client, ce n'est pas son geste).
   devisRejectedAt        DateTime?
   devisRejectionReason   String?
+
+  // Archivage MANUEL par le client (2026-11-30) : le prestataire retenu sur une mission
+  // clôturée reste dans « Propositions reçues » jusqu'à ce que le client l'archive lui-même
+  // (POST /api/dashboard/client-proposals/[id]/archive). Nul = encore affiché.
+  clientArchivedAt       DateTime?
 
   // Pas de `updatedAt` : l'historique des changements de devis est déjà porté par
   // DevisRevision (append-only) — inutile de le dupliquer ici.
@@ -1260,10 +1304,16 @@ model MissionAttachment {
   requestNewProof Boolean   @default(false) // "Demander une nouvelle preuve" au rejet
   appreciatedById String? // id du client ayant apprécié (trace)
   appreciatedAt   DateTime?
+  // Révision (2026-11-25) : id de la preuve REJETÉE que celle-ci corrige, selon les
+  // observations du client sur la dernière soumission. Null = preuve d'une soumission
+  // ordinaire. Un lot dont toutes les preuves portent ce lien s'affiche comme une révision de
+  // la version rejetée (« 01-V1-R1 »), pas comme une nouvelle soumission (« 01-V2 »).
+  replacesId      String?
   createdAt       DateTime  @default(now())
 
   @@index([missionId])
   @@index([jalonId])
+  @@index([replacesId])
 }
 
 model Message {
@@ -1287,22 +1337,22 @@ model Message {
 // US-406 (héritée) : avis 1 à 5. `suspendu` reflète désormais une médiation ouverte au
 // moment de la publication (voir Mediation), plus un ancien champ litigeActif supprimé.
 model Review {
-  id          String   @id @default(cuid())
-  missionId   String
-  mission     Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
-  authorId    String
-  author      User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  targetId    String
-  target      User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
-  note        Int
+  id                String   @id @default(cuid())
+  missionId         String
+  mission           Mission  @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  authorId          String
+  author            User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetId          String
+  target            User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  note              Int
   // Sous-notes (2026-11-10), saisies par le CLIENT sur le prestataire uniquement — optionnelles,
   // 1 à 5, null pour un avis du prestataire sur le client et pour les avis antérieurs.
   noteCommunication Int?
   noteQualite       Int?
   noteValeur        Int?
-  commentaire String?
-  suspendu    Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  commentaire       String?
+  suspendu          Boolean  @default(false)
+  createdAt         DateTime @default(now())
 
   votes ReviewVote[]
 
@@ -1343,6 +1393,10 @@ model PrestationContract {
   acceptanceDeadlineDays Int       @default(7)
   clientSignedAt         DateTime?
   providerSignedAt       DateTime?
+  // Annulation pour défaut (2026-11-27) : la piste d'audit et les signatures sont CONSERVÉES.
+  // cancellationReason : "defaut_signature" | "defaut_financement".
+  cancelledAt            DateTime?
+  cancellationReason     String?   @db.VarChar(40)
   previousHash           String?
   currentHash            String    @unique
   createdAt              DateTime  @default(now())
@@ -1413,6 +1467,13 @@ model PrestationContract {
   financingMode      FinancingMode      @default(lump_sum)
   jalonsSequential   Boolean            @default(false)
   retentionRate      Float              @default(0)
+  // Délai de versement de la retenue de garantie (2026-11-29) — en jours après la libération du
+  // DERNIER jalon. Figé à la génération comme `retentionRate` : 7 pour les contrats générés
+  // depuis, 0 (versement immédiat, ce que leur Article 4 promet) pour les contrats antérieurs.
+  retentionDelayDays Int                @default(0)
+  // Échéance du versement de la retenue, posée quand le dernier jalon est libéré avec un délai
+  // > 0. La passe planifiée (GET /api/cron/retention-releases) l'instruit une fois atteinte.
+  retentionDueAt     DateTime?
   fundingGranularity FundingGranularity @default(per_jalon)
 
   escrowOperations PspEscrowOperation[]
@@ -1427,6 +1488,8 @@ model PrestationContract {
 
   @@index([missionId])
   @@index([siteManagerId])
+
+  @@index([retentionDueAt])
 }
 
 // Vérification / validation d'une mission (2026-10-01) — voir Mission.validationMode.
@@ -1463,27 +1526,27 @@ enum JalonStatus {
 }
 
 model Jalon {
-  id               String             @id @default(cuid())
-  contractId       String
-  contract         PrestationContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  ordre            Int
-  titre            String
-  montant          Float
-  status           JalonStatus        @default(en_attente)
-  rejectionReason  String?
-  revisionCount    Int                @default(0)
+  id                  String             @id @default(cuid())
+  contractId          String
+  contract            PrestationContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  ordre               Int
+  titre               String
+  montant             Float
+  status              JalonStatus        @default(en_attente)
+  rejectionReason     String?
+  revisionCount       Int                @default(0)
   // Progression 0-100, déclarative — jamais de libération basée dessus seule (canDecideJalon/
   // canHoldJalon restent les gardes de statut réelles). Bornage 0-100 appliqué côté route, pas
   // en contrainte DB. Remis à 0 par le client (reject) au moment du rejet — nouveau cycle.
-  declaredProgress Int                @default(0) // renseigné par le prestataire
-  observedProgress Int                @default(0) // renseigné par le client — gate la validation
+  declaredProgress    Int                @default(0) // renseigné par le prestataire
+  observedProgress    Int                @default(0) // renseigné par le client — gate la validation
   // Horodatage de la première ouverture, par le CLIENT, du livrable COURANT (status
   // `livrable_soumis`) — distinct du simple "en attente" (rien constaté depuis la soumission).
   // Posé par POST .../jalons/[jalonId]/review-open, remis à null à chaque nouvelle bascule vers
   // `livrable_soumis` (voir .../jalons/[jalonId]/submit) — un nouveau tour de soumission repart
   // "non consulté". Alimente le Statut ("En attente" vs "En cours") du tableau "Validation"
   // côté client (règle de synchronisation prestataire/client, mission-history-table.tsx).
-  reviewOpenedAt   DateTime?
+  reviewOpenedAt      DateTime?
   // Horodatage de la soumission du livrable COURANT — posé à chaque bascule vers
   // `livrable_soumis`, remis à null par toute décision qui ouvre un nouveau cycle (rejet).
   // Distinct de `updatedAt`, qui bouge au moindre geste (consultation du client, constat de
@@ -1494,22 +1557,28 @@ model Jalon {
   // seule donnée qui dit depuis quand le client est en mesure de se prononcer. Sans elle, la
   // clause « à défaut de contestation dans ce délai » que le contrat fait signer aux deux
   // parties n'avait aucune date à laquelle s'accrocher, et n'était appliquée nulle part.
-  submittedAt      DateTime?
+  submittedAt         DateTime?
+  // Soumission À 100 % (2026-12-02) : le livrable est soumis alors que le prestataire déclare
+  // 100 % d'avancement. C'est désormais LE point de départ du délai d'acceptation tacite — une
+  // soumission partielle (50 %…) ne fait plus courir de libération automatique. Posé par
+  // POST .../submit (déclaré ≥ 100) ou par POST .../declare-progress (passage à 100 % pendant la
+  // revue) ; remis à null à toute soumission ou déclaration sous 100 %.
+  completeSubmittedAt DateTime?
   // Mode OPR (2026-10-01) : le responsable de chantier a vérifié ce jalon (preuves appréciées,
   // avancement constaté à 100 %) et l'a TRANSMIS au client pour validation définitive. Sans
   // cette transmission, le client ne peut pas valider. Remis à null à chaque nouvelle soumission
   // du prestataire et à chaque rejet — une vérification vaut pour UN livrable.
-  verifiedAt       DateTime?
-  verifiedById     String?
-  verificationNote String?
+  verifiedAt          DateTime?
+  verifiedById        String?
+  verificationNote    String?
   // Validation DÉFINITIVE du client (2026-10-01) — qui a validé, et quand. Distincte de la
   // vérification ci-dessus (responsable, en OPR) et de la libération confirmée par le PSP : les
   // trois gestes se tracent séparément. Nulle sur une libération par acceptation tacite, qui
   // n'est le geste de personne.
   clientValidatedById String?
   clientValidatedAt   DateTime?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   escrowOperations    PspEscrowOperation[]
   attachments         MissionAttachment[]
@@ -1533,6 +1602,9 @@ model ProgressCheckpoint {
   jalonId       String?
   jalon         Jalon?   @relation(fields: [jalonId], references: [id], onDelete: Cascade)
   progress      Int // progression constatée au moment de la confirmation (0-100)
+  // Constat sur site saisi par le client avec ce point d'étape (2026-11-25) — jusqu'ici
+  // transmis seulement dans la notification ; conservé pour la vue « Voir » (lecture seule).
+  note          String?
   validatedById String
   validatedBy   User     @relation(fields: [validatedById], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
@@ -1904,13 +1976,13 @@ model PspEscrowOperation {
   // L'instruction est ÉCRITE dans la transaction métier, puis TRANSMISE au PSP hors de toute
   // transaction (src/lib/psp/dispatch.ts). Ces champs disent où en est la transmission — distincte
   // du dénouement (`status`), que seul le webhook signé fait avancer.
-  dispatchStatus    PspDispatchStatus     @default(a_envoyer)
-  dispatchAttempts  Int                   @default(0)
-  nextDispatchAt    DateTime              @default(now())
+  dispatchStatus     PspDispatchStatus @default(a_envoyer)
+  dispatchAttempts   Int               @default(0)
+  nextDispatchAt     DateTime          @default(now())
   /// Bail du transmetteur qui a réclamé la ligne : passé ce délai, un autre peut la reprendre.
   dispatchLeaseUntil DateTime?
-  dispatchedAt      DateTime?
-  lastDispatchError String?
+  dispatchedAt       DateTime?
+  lastDispatchError  String?
 
   payable Payable?
 
@@ -1933,18 +2005,18 @@ enum PspDispatchStatus {
 // aussitôt ; le traitement (applyPspWebhookEvent) est fait par le worker. Un PSP qui renvoie le
 // même évènement retombe sur la même ligne (contrainte unique), jamais sur un second traitement.
 model PspInboundEvent {
-  id            String              @id @default(cuid())
+  id            String           @id @default(cuid())
   pspReference  String
   event         String
   /// Corps tel que reçu : la signature HMAC porte sur lui, il doit pouvoir être revérifié.
   rawBody       String
   signature     String
-  status        PspInboundStatus    @default(recu)
-  attempts      Int                 @default(0)
-  nextAttemptAt DateTime            @default(now())
+  status        PspInboundStatus @default(recu)
+  attempts      Int              @default(0)
+  nextAttemptAt DateTime         @default(now())
   leaseUntil    DateTime?
   lastError     String?
-  receivedAt    DateTime            @default(now())
+  receivedAt    DateTime         @default(now())
   processedAt   DateTime?
 
   @@unique([pspReference, event])
@@ -1972,22 +2044,22 @@ enum MediationOutcome {
 }
 
 model Mediation {
-  id                 String             @id @default(cuid())
-  contractId         String
-  contract           PrestationContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  openedById         String
-  openedBy           User               @relation("MediationOpenedBy", fields: [openedById], references: [id], onDelete: Cascade)
-  reason             String
-  clientElements     Json?
-  providerElements   Json?
-  proposedResolution String?
+  id                  String             @id @default(cuid())
+  contractId          String
+  contract            PrestationContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  openedById          String
+  openedBy            User               @relation("MediationOpenedBy", fields: [openedById], references: [id], onDelete: Cascade)
+  reason              String
+  clientElements      Json?
+  providerElements    Json?
+  proposedResolution  String?
   // Montant à libérer au prestataire si les deux parties acceptent (règle 18.11, 2026-09-11).
   // Renseigné par l'Admin Médiation avec sa proposition. Avant ce champ, la route d'acceptation
   // libérait `mission.budget` — le BUDGET PUBLIÉ, ni le prix réellement contracté
   // (termsSnapshot.prix, voir contractPrice) ni ce qui restait effectivement séquestré : sur un
   // contrat à jalons dont trois sur quatre étaient déjà payés, un accord repayait le budget
   // entier. Une résolution de médiation doit dire COMBIEN ; elle ne peut pas le deviner.
-  resolutionAmount   Float?
+  resolutionAmount    Float?
   // Part RENDUE AU CLIENT par la résolution (§24 du cahier des charges, 2026-09-14).
   //
   // Une résolution dispose de trois destinations, et non d'une seule :
@@ -1997,19 +2069,24 @@ model Mediation {
   //
   // L'asymétrie d'avant était lourde : une médiation qui donnait raison au client ne pouvait pas
   // lui rendre son argent. Elle savait payer le prestataire, ou ne rien faire.
-  refundAmount       Float?
+  refundAmount        Float?
   // Statut de la mission avant l'ouverture de la médiation, pour le restaurer à la clôture.
   // `mediation_ouverte` écrasait le cycle de vie sans aucun écrivain de retour : une médiation
   // refusée ou ouverte par erreur gelait la mission DÉFINITIVEMENT (plus aucun point d'étape,
   // validation ni libération possible — canDecideDeliverable n'accepte que `livrable_soumis`).
-  previousStatus     MissionStatus?
-  clientAccepted     Boolean?
-  providerAccepted   Boolean?
-  outcome            MediationOutcome   @default(en_cours)
-  mediatorAdminId    String?
-  mediatorAdmin      User?              @relation("MediationAdmin", fields: [mediatorAdminId], references: [id])
-  createdAt          DateTime           @default(now())
-  closedAt           DateTime?
+  previousStatus      MissionStatus?
+  clientAccepted      Boolean?
+  providerAccepted    Boolean?
+  outcome             MediationOutcome   @default(en_cours)
+  // Fin de la négociation directe entre les parties (2026-11-27). FIGÉE à l'ouverture d'après
+  // le réglage `mediation.negotiation_hours` (PlatformSetting, 14 h par défaut) : modifier le
+  // réglage ne déplace pas l'échéance d'un litige déjà ouvert. Null pour les médiations
+  // ouvertes avant ce champ.
+  negotiationDeadline DateTime?
+  mediatorAdminId     String?
+  mediatorAdmin       User?              @relation("MediationAdmin", fields: [mediatorAdminId], references: [id])
+  createdAt           DateTime           @default(now())
+  closedAt            DateTime?
 
   @@index([contractId, outcome])
 }
@@ -2101,6 +2178,17 @@ model VerificationHistoryEntry {
 // Feature flags — prérequis bloquants (etat-consolide-Flexwork.md §5), pas des filières.
 // Création manuelle uniquement, jamais d'auto-activation par le code applicatif.
 // ---------------------------------------------------------------------------
+
+// Réglages métier ajustables par l'admin (2026-11-27). Distinct de FrontendSetting, qui porte le
+// contenu PUBLIC du site et n'est servi qu'au travers d'une publication : une règle métier doit
+// s'appliquer dès son enregistrement. Valeur sérialisée en texte, typée et bornée par
+// src/lib/platform-settings.ts. Chaque modification est journalisée (AdminAuditLog).
+model PlatformSetting {
+  key         String   @id
+  value       String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
 
 model FeatureFlag {
   id        String   @id @default(cuid())
@@ -2243,8 +2331,8 @@ model Gig {
   // Visuels (2026-11-08) : jusqu'à 3 photos (bucket « gigs »), la première servant de
   // couverture et toutes défilant en carrousel sur les cartes ; lien vidéo YouTube / Vimeo
   // facultatif, rendu en lecteur intégré.
-  imagePaths     String[] @default([])
-  videoUrl       String?
+  imagePaths  String[]  @default([])
+  videoUrl    String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -2418,11 +2506,11 @@ enum FrontendStatus {
 // Seules manquent les relations vers les modèles que ce dépôt n'a pas (Demande,
 // PrestataireMetier, PrestataireService).
 model Categorie {
-  id          String    @id @default(cuid())
-  libelle     String    @unique
-  description String?
-  icon        String? // Icône ou emoji
-  ordre       Int       @default(0) // Ordre d'affichage
+  id                       String                   @id @default(cuid())
+  libelle                  String                   @unique
+  description              String?
+  icon                     String? // Icône ou emoji
+  ordre                    Int                      @default(0) // Ordre d'affichage
   // ── Barrière d'âge portée par la CATÉGORIE (2026-09-24) ───────────────────────────────
   // Le contrôle d'âge (A13) s'évaluait sur la FILIÈRE du compte (artisan, manœuvre,
   // expert_btp_autres). Or la filière dit COMMENT on exerce, pas QUEL travail on fait — et
@@ -2436,7 +2524,7 @@ model Categorie {
   // Conséquence voulue : plus aucune catégorie n'est marquée à l'installation, donc la
   // barrière ne se déclenche nulle part tant qu'un administrateur ne l'a pas posée. C'est un
   // choix de classification, pas un oubli — ne pas pré-remplir à sa place.
-  requiresAgeCheck Boolean @default(false)
+  requiresAgeCheck         Boolean                  @default(false)
   // ── Secteur de la marketplace (2026-09-28) ─────────────────────────────────────────────
   // Regroupe les catégories en trois grands pôles — DIGITAL, BTP, SERVICES — pour l'entrée de
   // la marketplace. Classement posé par l'administrateur dans la taxonomie, jamais déduit du
@@ -2444,7 +2532,7 @@ model Categorie {
   //
   // Le secteur décrit le TRAVAIL (comme la catégorie qu'il regroupe), pas la façon d'exercer :
   // il ne se confond pas avec la filière du compte (`User.role`).
-  secteur     Secteur?
+  secteur                  Secteur?
   // ── Vérification tierce autorisée (2026-10-01) ─────────────────────────────────────────
   // Le mode de vérification « OPR / responsable chantier » n'est PROPOSÉ à la publication que
   // pour les catégories où un contrôle sur site par un tiers a un sens (maçonnerie, électricité,
@@ -2453,9 +2541,9 @@ model Categorie {
   //
   // Même règle que `requiresAgeCheck` : aucune catégorie n'est marquée à l'installation, c'est
   // l'administrateur qui classe — ne pas pré-remplir à sa place, ni le déduire du secteur.
-  allowsOprVerification Boolean @default(false)
-  metiers     Metier[]
-  missions    Mission[]
+  allowsOprVerification    Boolean                  @default(false)
+  metiers                  Metier[]
+  missions                 Mission[]
   qualificationSpecialties QualificationSpecialty[]
 
   @@map("categories")

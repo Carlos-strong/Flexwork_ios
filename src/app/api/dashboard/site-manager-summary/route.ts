@@ -1,9 +1,11 @@
+import { ARCHIVED_STATUS } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { escrowBalancesFor } from "@/lib/escrow";
 import { attendanceAmount, fundingAlert } from "@/lib/spot-time";
 import { RECOGNIZED_ATTENDANCE_STATUSES } from "@/lib/spot-time-actions";
+import { paymentAwaiting } from "@/lib/payment-gate";
 
 // Tableau de bord du RESPONSABLE DE CHANTIER (2026-09-14).
 //
@@ -21,7 +23,8 @@ export async function GET() {
   const userId = (session.user as typeof session.user & { id: string }).id;
 
   const contrats = await prisma.prestationContract.findMany({
-    where: { siteManagerId: userId, validationMode: "opr" },
+    // Mission définitivement clôturée : elle ne vit plus que dans les Archives (2026-11-29).
+    where: { siteManagerId: userId, validationMode: "opr", mission: { status: { not: ARCHIVED_STATUS } } },
     select: {
       id: true,
       missionId: true,
@@ -133,6 +136,12 @@ export async function GET() {
       ? [{ ...base, jalonId: null, titre: "Livrable de la mission", montant: null }]
       : [];
   });
+  // Transmis, en attente du client (2026-11-29, src/lib/payment-gate.ts) : le responsable a vérifié
+  // et transmis tous les livrables soumis — c'est au client d'autoriser le paiement. L'autre sens
+  // du même état : le client voit « En attente du responsable de chantier » tant que ce n'est pas fait.
+  const attenteClient = contrats
+    .filter((c) => !c.spotTimeTerms && paymentAwaiting({ validationMode: "opr", mission: c.mission, jalons: c.jalons }) === "client")
+    .map((c) => ({ missionId: c.missionId, missionTitre: c.mission.titre }));
   // Missions suivies sans relevés (jalons/tâches) : listées pour que le responsable y accède.
   const missionsSansReleves = contrats
     .filter((c) => !c.spotTimeTerms)
@@ -143,6 +152,7 @@ export async function GET() {
     missions: missionsSansReleves,
     toVerify: aVerifier,
     toVerifyCount: aVerifier.length,
+    awaitingClient: attenteClient,
     pendingCount: chantiers.reduce((s, c) => s + c.pending.length, 0),
     // Chantiers dont le séquestre ne couvre plus grand-chose : ce qu'il faut remonter au client
     // avant l'arrêt, pas après.

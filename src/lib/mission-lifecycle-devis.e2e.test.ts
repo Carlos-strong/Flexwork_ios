@@ -187,7 +187,7 @@ describe("Cycle de vie complet d'une mission EN MODE DEVIS (QUOTE → clôture)"
     expect((proposal.devisData as { totalTTC: number }).totalTTC).toBe(TOTAL_TTC);
   });
 
-  it("D3 — le client valide le devis → devis_valide, mission proposition_acceptee", async () => {
+  it("D3 — le client valide le devis → devis_valide, contrat généré automatiquement", async () => {
     authAs(clientId);
     const res = await devisValidatePost(postReq({}), {
       params: Promise.resolve({ id: missionId, proposalId }),
@@ -198,23 +198,25 @@ describe("Cycle de vie complet d'une mission EN MODE DEVIS (QUOTE → clôture)"
 
     const proposal = await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } });
     expect(proposal.status).toBe("devis_valide");
+    // Génération automatique du contrat à la sélection (2026-11-25).
     const mission = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
-    expect(mission.status).toBe("proposition_acceptee");
+    expect(mission.status).toBe("contrat_genere");
   });
 
-  it("D4 — le client génère le contrat fractionné en 2 jalons (somme = totalTTC du devis)", async () => {
+  it("D4 — le contrat généré à la validation est fractionné en 2 jalons (somme = totalTTC du devis)", async () => {
+    // Déjà généré à la validation du devis (2026-11-25) : une génération manuelle est refusée.
     authAs(clientId);
     const res = await contractPost(postReq({ jalons: JALONS }), {
       params: Promise.resolve({ id: missionId }),
     });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    contractId = body.id;
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("contract_already_generated");
 
     const contract = await prisma.prestationContract.findUniqueOrThrow({
-      where: { id: contractId },
+      where: { missionId },
       include: { jalons: { orderBy: { ordre: "asc" } } },
     });
+    contractId = contract.id;
     expect(contract.jalons.length).toBe(2);
     jalonIds = contract.jalons.map((j) => j.id);
     const total = contract.jalons.reduce((s, j) => s + j.montant, 0);

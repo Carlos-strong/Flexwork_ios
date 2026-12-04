@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { checkReplacement, readReplacesId } from "@/lib/proof-revision";
 import { saveMissionAttachment, signPrivateFileToken, getStoredFileSize } from "@/lib/storage";
 import { canSubmitDeliverable } from "@/lib/attachments";
 import { CONSTAT_CATEGORIES } from "@/lib/constat";
@@ -56,8 +57,24 @@ export async function POST(
   }
 
   const formData = await req.formData();
+  // Révision (2026-11-25) : correction d'une preuve rejetée par le client — même catégorie
+  // que la preuve corrigée, sauf catégorie explicite (voir src/lib/proof-revision.ts).
+  const replacesId = readReplacesId(formData);
+  let replacedCategory: string | null = null;
+  if (replacesId) {
+    const check = await checkReplacement({ missionId, jalonId: null, providerId: userId, replacesId });
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error }, { status: check.status });
+    }
+    replacedCategory = check.category;
+  }
   const rawCategory = formData.get("category");
-  const category = typeof rawCategory === "string" && VALID_CATEGORIES.includes(rawCategory) ? rawCategory : "document";
+  const category =
+    typeof rawCategory === "string" && VALID_CATEGORIES.includes(rawCategory)
+      ? rawCategory
+      : replacedCategory && VALID_CATEGORIES.includes(replacedCategory)
+        ? replacedCategory
+        : "document";
   const rawNote = formData.get("note");
   const note = typeof rawNote === "string" && rawNote.trim() ? rawNote.trim() : null;
   const file = formData.get("file");
@@ -86,7 +103,10 @@ export async function POST(
   }
 
   const attachment = await prisma.missionAttachment.create({
-    data: { missionId, jalonId: null, uploaderId: userId, filePath, category, note, mimeType: file instanceof File ? file.type || null : null },
+    data: { missionId, jalonId: null, uploaderId: userId, filePath, category, note, mimeType: file instanceof File ? file.type || null : null,
+      // Écrit SEULEMENT pour une correction (2026-11-25) : un envoi ordinaire ne dépend pas de
+      // la colonne `replacesId` (un serveur lancé avant sa migration n'échoue que sur les révisions).
+      ...(replacesId ? { replacesId } : {}) },
   });
 
   return NextResponse.json({ id: attachment.id, category: attachment.category });
@@ -156,6 +176,8 @@ export async function GET(
         rejectionMotif: a.rejectionMotif,
         requestNewProof: a.requestNewProof,
         appreciatedAt: a.appreciatedAt,
+        // Révision : preuve rejetée que celle-ci corrige (2026-11-25).
+        replacesId: a.replacesId,
       };
     })),
   });

@@ -17,6 +17,7 @@ import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
 import { ProposalCards, WithdrawButton } from "@/components/devis/ProposalCards";
 import { canWithdrawEngagement } from "@/lib/engagement-withdrawal-rules";
+import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
 
 type MissionMeta = {
   budgetType: string | null;
@@ -221,14 +222,15 @@ export default function ProposalsPage() {
               </div>
             </div>
 
-            {(mine.status === "acceptee" || mine.status === "devis_valide") && (
-              <ProviderContractPanel missionId={missionId} meta={missionMeta} onChanged={load} />
+            {isQuote ? (
+              <DevisPanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
+            ) : (
+              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
             )}
 
-            {isQuote ? (
-              <DevisPanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} />
-            ) : (
-              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} />
+            {/* Bandeau contrat — en bas de page, juste après l'historique des révisions (2026-11-24). */}
+            {(mine.status === "acceptee" || mine.status === "devis_valide") && (
+              <ProviderContractPanel missionId={missionId} meta={missionMeta} onChanged={load} />
             )}
 
             <div>
@@ -491,12 +493,12 @@ export default function ProposalsPage() {
         )}
         {missionMeta && <MissionHeaderPanel missionId={missionId} meta={missionMeta} />}
         {/* Maquette « Candidatures reçues » (2026-11-11) : cartes + comparatif. */}
-        {(totalOffresEnvoyees > 0 || (missionMeta && missionMeta.status !== "publiee" && missionMeta.status !== "annonce_close")) && (
+        {(totalOffresEnvoyees > 0 || (missionMeta && missionMeta.status !== "publiee" && !isClosedAnnonceStatus(missionMeta.status))) && (
           <p className="text-sm text-[#6B6478]">
             {totalOffresEnvoyees > 0 && <>{totalOffresEnvoyees} offre{totalOffresEnvoyees > 1 ? "s" : ""} formelle{totalOffresEnvoyees > 1 ? "s" : ""} envoyée{totalOffresEnvoyees > 1 ? "s" : ""}. </>}
             {/* Une annonce n'a pas de contrat : chaque prestataire retenu a le sien, sur son
                 engagement (2026-11-10). */}
-            {missionMeta && missionMeta.status !== "publiee" && missionMeta.status !== "annonce_close" && <>Contrat : {contractLabel}.</>}
+            {missionMeta && missionMeta.status !== "publiee" && !isClosedAnnonceStatus(missionMeta.status) && <>Contrat : {contractLabel}.</>}
           </p>
         )}
         <ProposalCards
@@ -665,7 +667,7 @@ export default function ProposalsPage() {
 // parcours contrat (un engagement, ou une mission acceptée avant les annonces) : bouton direct
 // vers sa page de signature.
 function MissionHeaderPanel({ missionId, meta }: { missionId: string; meta: MissionMeta }) {
-  if (meta.status === "publiee" || meta.status === "annonce_close") return <RetainedPanel meta={meta} />;
+  if (meta.status === "publiee" || isClosedAnnonceStatus(meta.status)) return <RetainedPanel missionId={missionId} meta={meta} />;
   if (meta.status !== "proposition_acceptee" && !CONTRACT_EXISTS_STATUSES.has(meta.status)) return null;
   const cta = contractCta(meta.contract ?? null);
   const signed = !!meta.contract?.clientSignedAt && !!meta.contract?.providerSignedAt;
@@ -702,6 +704,21 @@ function MissionHeaderPanel({ missionId, meta }: { missionId: string; meta: Miss
 function ProviderContractPanel({ missionId, meta, onChanged }: { missionId: string; meta: MissionMeta; onChanged: () => void }) {
   const c = meta.contract ?? null;
   const signed = !!c?.clientSignedAt && !!c?.providerSignedAt;
+  // Contrat signé des deux parties : la candidature est terminée, la suite se gère depuis la
+  // page de gestion de la mission (livrables) — le bandeau cède la place à ce seul bouton.
+  if (signed) {
+    return (
+      <div className="flex justify-end">
+        <Link
+          href={`/missions/${missionId}/deliverable`}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#4C1D95] px-4 text-[13px] font-semibold text-white hover:bg-[#00743f]"
+          style={{ textDecoration: "none" }}
+        >
+          Gérer la mission →
+        </Link>
+      </div>
+    );
+  }
   const toSign = !!c && !c.providerSignedAt;
   const title = !c
     ? "Vous êtes retenu — le client prépare le contrat"
@@ -744,7 +761,7 @@ function ProviderContractPanel({ missionId, meta, onChanged }: { missionId: stri
             engagementId={missionId}
             providerName="vous"
             label="Me désister de cette mission"
-            variant="link"
+            variant="danger"
             reasonLabel="Motif de votre désistement"
             hint="Votre engagement sera annulé et le client prévenu : il pourra retenir un autre candidat. Aucun contrat n'est encore signé par les deux parties."
             onDone={onChanged}
@@ -765,10 +782,10 @@ function contractCta(c: { clientSignedAt: string | null; providerSignedAt: strin
 
 // Annonce (2026-11-10) : période de candidature, places, et prestataires déjà retenus — chacun
 // avec un lien vers son engagement, où se poursuit son parcours (contrat, séquestre…).
-function RetainedPanel({ meta }: { meta: MissionMeta }) {
+function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMeta }) {
   const places = meta.maxCandidatures && meta.maxCandidatures > 0 ? meta.maxCandidatures : 1;
   const engagements = meta.engagements ?? [];
-  const deadline = meta.status === "annonce_close" ? "Candidatures closes" : applicationDeadlineLabel(meta.dateExpiration ?? null);
+  const deadline = isClosedAnnonceStatus(meta.status) ? "Candidatures closes" : applicationDeadlineLabel(meta.dateExpiration ?? null);
   const full = engagements.length >= places;
   const left = places - engagements.length;
   return (
@@ -782,7 +799,11 @@ function RetainedPanel({ meta }: { meta: MissionMeta }) {
         </span>
       </div>
       <p className="mt-2 text-[12px] text-[#6B6478]">
-        {meta.status === "annonce_close"
+        {meta.status === "expiree_sans_attribution"
+          ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
+            ? `Expirée sans attribution : la sélection a été annulée faute de signature ou de financement dans le délai. Jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, retenez un candidat de votre réserve, ou republiez l'annonce.`
+            : "Expirée sans attribution : la réserve est close, vous pouvez republier l'annonce."
+          : meta.status === "annonce_close"
           ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
             ? `Candidatures closes. Votre réserve (candidats shortlistés) reste mobilisable jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : en cas de désistement, retenez l'un d'eux sans republier.`
             : "Candidatures closes."
@@ -790,6 +811,16 @@ function RetainedPanel({ meta }: { meta: MissionMeta }) {
             ? "Vous avez retenu le nombre de prestataires recherchés. Les autres candidatures seront refusées à la clôture de l'annonce."
             : `Vous pouvez retenir encore ${left} prestataire${left > 1 ? "s" : ""}. Les candidatures non retenues seront refusées à la clôture de l'annonce.`}
       </p>
+      {/* Republication pré-remplie (2026-11-27, src/lib/mission-republish.ts). */}
+      {isClosedAnnonceStatus(meta.status) && full === false && (
+        <Link
+          href={`/missions/new?republier=${missionId}`}
+          className="mt-2 inline-flex items-center rounded-full border border-[#4C1D95] px-3.5 py-1.5 text-[12px] font-semibold text-[#4C1D95] hover:bg-[#F0EAFF]"
+          style={{ textDecoration: "none" }}
+        >
+          Republier l&apos;annonce
+        </Link>
+      )}
       {meta.status === "publiee" && (
         <p className="mt-1 text-[12px] text-[#4C1D95]">
           ⭐ Shortlistez vos favoris : à la clôture, ils formeront votre liste de réserve pour remplacer un prestataire qui se désisterait.

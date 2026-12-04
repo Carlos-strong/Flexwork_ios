@@ -24,6 +24,7 @@ import { uuid } from "@/lib/uuid";
 import { personFullName } from "@/lib/person-name";
 import { devisDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
+import { PAYMENT_RELIABILITY_LABEL, type PaymentReliability } from "@/lib/client-abandons-rules";
 
 // Rapatrié depuis src/components/dashboard/types.ts, supprimé le 16/09/2026 : cette page en
 // était le seul consommateur restant, le fichier ne portait plus que cette constante, et son
@@ -61,7 +62,13 @@ type MissionDetail = {
   createdAt: string;
   isOwner: boolean;
   client: { id: string; firstname: string | null; lastname: string | null; avatarPath: string | null; country: string | null } | null;
-  clientStats: { averageRating: number | null; missionsCompleted: number; memberSince: string | null; kycVerified: boolean };
+  clientStats: {
+    averageRating: number | null;
+    missionsCompleted: number;
+    memberSince: string | null;
+    kycVerified: boolean;
+    paymentReliability?: PaymentReliability | null;
+  };
   _count: { proposals: number };
 };
 
@@ -775,6 +782,14 @@ export default function OffreCandidaturePage() {
                   {mission.clientStats.averageRating != null && <span><span className="text-[#F7C948]">★</span> {mission.clientStats.averageRating.toFixed(1)}</span>}
                   {mission.clientStats.memberSince && <span>Membre {new Date(mission.clientStats.memberSince).getFullYear()}</span>}
                 </div>
+                {mission.clientStats.paymentReliability && (
+                  <div
+                    className={`mt-1 text-[11.5px] ${mission.clientStats.paymentReliability === "honores" ? "text-[#047857]" : "text-[#92400E]"}`}
+                    title="Sur les 12 derniers mois : sélections annulées faute de contre-signature ou de financement par le client"
+                  >
+                    {PAYMENT_RELIABILITY_LABEL[mission.clientStats.paymentReliability]}
+                  </div>
+                )}
               </div>
             </Link>
             <div className="mt-3 p-2.5 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] text-[12px] text-[#4A4258]">

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { instructOwedPayables } from "@/lib/escrow";
 import { emitRetentionRelease } from "@/lib/psp-webhook";
 import { totalRetentionAmount } from "@/lib/jalons";
+import { retentionReleasableWhere } from "@/lib/retention-release";
 import { completeGigOrder } from "@/lib/gig-completion";
 import { executeMediationAgreement } from "@/lib/mediation-execution";
 import { notifyBoth } from "@/lib/notify";
@@ -52,6 +53,9 @@ export async function releaseAwaitingPayouts(providerId: string): Promise<Awaiti
       retentionRate: { gt: 0 },
       jalons: { some: {}, every: { status: "libere" } },
       mission: { status: { notIn: ["cloturee", "mediation_ouverte"] } },
+      // Retenue différée (2026-11-29) : pas avant son échéance contractuelle — sinon vérifier le
+      // compte de versement l'aurait fait partir avant les 7 jours énoncés à l'Article 4.
+      ...retentionReleasableWhere(new Date()),
     },
     select: {
       id: true,

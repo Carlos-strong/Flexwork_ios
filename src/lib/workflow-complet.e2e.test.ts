@@ -21,6 +21,8 @@
  * dénouée explicitement — c'est la temporalité de la production.
  */
 
+import { GET as archivesGet } from "@/app/api/missions/archives/route";
+import { runRetentionReleaseSweep } from "@/lib/retention-release";
 import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
 
 const mockAuth = vi.fn();
@@ -53,6 +55,7 @@ import { POST as respondResolutionPost } from "@/app/api/admin/mediations/[id]/r
 import { GET as financeGet } from "@/app/api/admin/finance/route";
 import { GET as journalGet } from "@/app/api/admin/finance/psp-journal/route";
 import { GET as clientPaymentsGet } from "@/app/api/dashboard/client-payments/route";
+import { GET as paymentHistoryGet } from "@/app/api/dashboard/client-payments/history/route";
 import { GET as providerSummaryGet } from "@/app/api/dashboard/provider-summary/route";
 import { prisma } from "@/lib/db";
 import { escrowBalance, type EscrowBalance } from "@/lib/escrow";
@@ -206,9 +209,10 @@ async function applyAndAccept(mission: { id: string }, proposal: Record<string, 
 }
 
 async function contractAndSignatures(missionId: string, body: Record<string, unknown> = {}) {
+  // Généré automatiquement à l'acceptation (2026-11-25), sauf découpage en jalons à saisir.
   authAs(ids.client);
-  const c = await expectOk(await contractPost(postReq(body), at(missionId)), "génération du contrat");
-  const contractId = (await c.json()).id as string;
+  const auto = await prisma.prestationContract.findUnique({ where: { missionId }, select: { id: true } });
+  const contractId = auto?.id ?? ((await (await expectOk(await contractPost(postReq(body), at(missionId)), "génération du contrat")).json()).id as string);
 
   authAs(ids.provider);
   await expectOk(await signPost(postReq({ contractId, certificateId: ids.providerCert, passphrase: PASSPHRASE })), "signature prestataire");
@@ -406,8 +410,13 @@ describe("P2 — J4 : jalons + retenue de garantie", () => {
         where: { jalonId: jalon.id, instructionType: "release", status: "confirmed" },
       });
       expect(verse.amount).toBe(jalon.montant * 0.95);
-      // Le versement du dernier jalon déclenche le solde de la retenue : il est dénoué au tour suivant.
+      // Le versement du dernier jalon pose l'échéance de la retenue (7 jours, Article 4) : la passe
+      // planifiée l'instruit à l'échéance, puis elle est dénouée au tour suivant.
       if (confirmed.includes("release") && jalon.ordre === contract.jalons.length) {
+        expect((await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } })).status).toBe("validee");
+        const { retentionDueAt } = await prisma.prestationContract.findUniqueOrThrow({ where: { id: contractId } });
+        expect(retentionDueAt).not.toBeNull();
+        expect(await runRetentionReleaseSweep(retentionDueAt!)).toMatchObject({ emitted: 1 });
         expect(await pspConfirmsPending(contractId, ["retention_release"])).toEqual(["retention_release"]);
       }
     }
@@ -729,12 +738,52 @@ describe("P6 — ce que voient l'administration, le client et le prestataire", (
     const paiements = await (await expectOk(await clientPaymentsGet(), "paiements client")).json();
     const nosMissions = Object.values(contracts).map((c) => c.missionId);
     const lignes = paiements.items.filter((i: { missionId: string }) => nosMissions.includes(i.missionId));
-    expect(lignes).toHaveLength(5);
-    expect(lignes.find((l: { missionId: string }) => l.missionId === contracts.S2J.missionId)).toMatchObject({
-      isTimeContract: true,
-      funded: 140_000,
-      released: 35_000,
-      refunded: 105_000,
+    // Missions clôturées (2026-11-29) : elles restent au tableau des Paiements — prestataire payé,
+    // étape « Mission clôturée » —, et figurent aussi aux Archives.
+    const statuts = await prisma.mission.findMany({ where: { id: { in: nosMissions } }, select: { id: true, status: true } });
+    const cloturees = statuts.filter((m) => m.status === "cloturee").map((m) => m.id);
+    expect(cloturees.length).toBeGreaterThan(0);
+    expect(lignes).toHaveLength(nosMissions.length);
+    for (const id of cloturees) {
+      expect(lignes.find((l: { missionId: string }) => l.missionId === id)).toMatchObject({ archived: true, step: { kind: "cloturee" } });
+    }
+    const archives = await (await expectOk(await archivesGet(), "archives client")).json();
+    for (const id of cloturees) expect(archives.items.map((i: { id: string }) => i.id)).toContain(id);
+    // Bilan des Archives sur la page Paiements, et une étape suivante sur chaque ligne (2026-11-29).
+    expect(paiements.archived.count).toBeGreaterThanOrEqual(cloturees.length);
+    expect(paiements.archived.released).toBeGreaterThan(0);
+    for (const l of lignes) expect(typeof l.step?.kind).toBe("string");
+
+    // Historique des paiements (2026-11-29) : chaque mouvement du séquestre, missions archivées
+    // comprises, du plus récent au plus ancien ; filtre par type ; pagination par curseur.
+    const histoire = async (qs = "") => (await (await paymentHistoryGet(new Request(`http://localhost/api/dashboard/client-payments/history${qs}`))).json()) as {
+      items: { id: string; type: string; date: string; subject: { href: string; archived: boolean } | null }[];
+      nextCursor: string | null;
+    };
+    const tout: Awaited<ReturnType<typeof histoire>>["items"] = [];
+    let page = await histoire();
+    tout.push(...page.items);
+    while (page.nextCursor) {
+      page = await histoire(`?cursor=${page.nextCursor}`);
+      tout.push(...page.items);
+    }
+    const contractIds = Object.values(contracts).map((c) => c.contractId);
+    const attendues = await prisma.pspEscrowOperation.count({ where: { contractId: { in: contractIds } } });
+    const nosOps = tout.filter((o) => nosMissions.some((id) => o.subject?.href === `/missions/${id}`));
+    expect(nosOps).toHaveLength(attendues);
+    expect(new Set(tout.map((o) => o.id)).size).toBe(tout.length); // aucun doublon entre pages
+    for (const id of cloturees) expect(nosOps.some((o) => o.subject?.href === `/missions/${id}` && o.subject.archived)).toBe(true);
+    const depots = (await histoire("?kind=depot")).items;
+    expect(depots.length).toBeGreaterThan(0);
+    expect(depots.every((o) => o.type === "hold")).toBe(true);
+    expect((await paymentHistoryGet(new Request("http://localhost/x?kind=nimporte"))).status).toBe(400);
+    // Le contrat au temps (S2J, clôturé) figure aux Paiements comme payé, et aux Archives.
+    expect(lignes.find((l: { missionId: string }) => l.missionId === contracts.S2J.missionId)).toMatchObject({ archived: true, step: { kind: "cloturee" } });
+    // La médiation (remboursée, pas clôturée) reste aux Paiements, avec ses montants réels.
+    expect(lignes.find((l: { missionId: string }) => l.missionId === contracts.MED.missionId)).toMatchObject({
+      funded: 100_000,
+      released: 60_000,
+      refunded: 30_000,
     });
 
     authAs(ids.provider);

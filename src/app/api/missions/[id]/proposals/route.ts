@@ -7,6 +7,10 @@ import { proposalSchema } from "@/lib/validation";
 import { submitProposalAs } from "@/lib/candidature-submit";
 import { holdCandidatureForKyc } from "@/lib/proposal-drafts";
 import { requireMissionParty } from "@/lib/resource-guard";
+import { displayPhase } from "@/lib/engagement-rows";
+import { ARCHIVED_STATUS } from "@/lib/mission-archive";
+import { paymentAwaiting } from "@/lib/payment-gate";
+import { providerReliability, type ReliabilityLevel } from "@/lib/engagement-reliability";
 
 // Phase 4 : un prestataire propose un prix sur une mission à prix fixe/taux (budgetType !==
 // "QUOTE" — le mode devis a sa propre route, POST /api/missions/[id]/devis).
@@ -98,6 +102,8 @@ export async function GET(
         budget: true,
         // Annonce (2026-11-10) : période de candidature, places, et prestataires déjà retenus.
         dateExpiration: true,
+        // Réserve rouverte après une annulation pour défaut (2026-11-27).
+        reserveOpenUntil: true,
         maxCandidatures: true,
         parentMissionId: true,
         // Mission déjà dans le parcours contrat (engagement, ou mission antérieure aux annonces).
@@ -131,11 +137,33 @@ export async function GET(
   // l'état de signature de son contrat (bouton « Signature du contrat »).
   const retainedRaw = clientView
     ? await prisma.missionProposal.findMany({
-        where: { mission: { parentMissionId: missionId }, status: { in: ["acceptee", "devis_valide"] } },
+        // Archivage (2026-11-29) : un engagement CLÔTURÉ (paiement confirmé, mission définitivement
+        // close) quitte la liste des candidatures — il vit dans les Archives (GET
+        // /api/missions/archives). Sa place reste prise : `placesLeft` se calcule sur
+        // `mission.engagements`, pas sur cette liste.
+        where: { mission: { parentMissionId: missionId, status: { not: ARCHIVED_STATUS } }, status: { in: ["acceptee", "devis_valide"] } },
         include: {
           provider: { select: { id: true, email: true, firstname: true, lastname: true, avatarPath: true, country: true } },
           revisions: { include: { author: { select: { firstname: true, lastname: true } } }, orderBy: { roundNumber: "asc" } },
-          mission: { select: { id: true, status: true, contract: { select: { clientSignedAt: true, providerSignedAt: true } } } },
+          // Statut, avancement et jalons : phase de l'engagement (src/lib/engagement-rows.ts) et
+          // action attendue du client dans la colonne « Actions » (2026-11-29).
+          mission: {
+            select: {
+              id: true,
+              status: true,
+              observedProgress: true,
+              verifiedAt: true,
+              contract: {
+                select: {
+                  clientSignedAt: true,
+                  providerSignedAt: true,
+                  validationMode: true,
+                  retentionDueAt: true,
+                  jalons: { select: { status: true, montant: true, observedProgress: true, verifiedAt: true } },
+                },
+              },
+            },
+          },
         },
         orderBy: { createdAt: "asc" },
       })
@@ -145,7 +173,7 @@ export async function GET(
   // Cartes « Candidatures reçues » (2026-11-11) : missions menées à terme — même définition que
   // le profil public (GET /api/users/[id]/public-profile : mission clôturée, candidature
   // acceptée) — et compétences déclarées du profil par défaut.
-  const [reviews, offers, completed, profiles] = await Promise.all([
+  const [reviews, offers, completed, profiles, reliability] = await Promise.all([
     prisma.review.findMany({ where: { targetId: { in: providerIds }, suspendu: false }, select: { targetId: true, note: true } }),
     prisma.offer.findMany({ where: { missionId, providerId: { in: providerIds } }, select: { providerId: true } }),
     prisma.missionProposal.groupBy({
@@ -154,6 +182,8 @@ export async function GET(
       _count: { _all: true },
     }),
     prisma.profile.findMany({ where: { userId: { in: providerIds } }, select: { userId: true, isDefault: true, tags: true } }),
+    // Fiabilité d'engagement (2026-11-27, src/lib/engagement-reliability.ts) — vue client seulement.
+    clientView ? providerReliability(providerIds) : Promise.resolve(new Map<string, ReliabilityLevel | null>()),
   ]);
   const completedByProvider = new Map(completed.map((c) => [c.providerId, c._count._all]));
   const skillsByProvider = new Map<string, string[]>();
@@ -177,12 +207,27 @@ export async function GET(
       offersSent: offersByProvider.get(p.providerId) ?? 0,
       missionsCompleted: completedByProvider.get(p.providerId) ?? 0,
       skills: (skillsByProvider.get(p.providerId) ?? []).slice(0, 4),
+      engagementReliability: reliability.get(p.providerId) ?? null,
     };
   };
   const items = proposals.map(enrich);
   const retained = retainedRaw.map(({ mission: engagement, ...p }) => ({
     ...enrich(p),
-    engagement: { id: engagement.id, status: engagement.status, contract: engagement.contract },
+    engagement: {
+      id: engagement.id,
+      status: engagement.status,
+      phase: displayPhase(engagement),
+      // Qui doit agir pour le paiement (src/lib/payment-gate.ts) : le responsable de chantier
+      // (OPR, pas encore transmis) ou le client (« Autoriser le paiement »).
+      paymentAwaiting: engagement.contract
+        ? paymentAwaiting({ validationMode: engagement.contract.validationMode, mission: engagement, jalons: engagement.contract.jalons })
+        : null,
+      // Échéance du versement de la retenue de garantie (7 j après le dernier jalon), le cas échéant.
+      retentionDueAt: engagement.contract?.retentionDueAt?.toISOString() ?? null,
+      contract: engagement.contract
+        ? { clientSignedAt: engagement.contract.clientSignedAt, providerSignedAt: engagement.contract.providerSignedAt }
+        : null,
+    },
   }));
 
   // Le contrat n'est exposé qu'à ses parties (le client, ou le prestataire retenu).

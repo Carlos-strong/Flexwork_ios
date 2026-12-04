@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { kycBlockFor } from "@/lib/kyc-policy";
-import { notifyRetained, retainProposal } from "@/lib/accept-proposal";
+import { autoGenerateContract, notifyRetained, retainProposal } from "@/lib/accept-proposal";
 
 // Le client valide le devis d'une proposition en négociation → "devis_valide".
-// Les autres propositions encore ouvertes sont refusées (même règle que l'acceptation
-// classique) ; la génération de contrat (POST /api/missions/[id]/contract) accepte
-// ensuite ce statut.
+// Le contrat est ensuite généré automatiquement (2026-11-25, autoGenerateContract) et part en
+// attente de la signature du prestataire ; en cas d'échec, POST /api/missions/[id]/contract
+// reste disponible depuis la page contrat.
 export async function POST(
   _req: Request,
   { params }: { params: Promise<{ id: string; proposalId: string }> }
@@ -55,10 +55,13 @@ export async function POST(
   if (!result.ok) {
     return NextResponse.json({ error: result.error === "proposal_not_acceptable" ? "not_in_negotiation" : result.error }, { status: 409 });
   }
-  await notifyRetained(result.engagementId, proposalId, "devis_valide", {
-    provider: (t) => `Votre devis pour « ${t} » a été validé — le contrat va être généré pour signature.`,
-    client: (t) => `Vous avez validé le devis retenu pour « ${t} ». Prochaine étape : la génération du contrat.`,
-  });
+  const contractGenerated = await autoGenerateContract(result.engagementId);
+  if (!contractGenerated) {
+    await notifyRetained(result.engagementId, proposalId, "devis_valide", {
+      provider: (t) => `Votre devis pour « ${t} » a été validé — le contrat va être généré pour signature.`,
+      client: (t) => `Vous avez validé le devis retenu pour « ${t} ». Prochaine étape : la génération du contrat.`,
+    });
+  }
 
-  return NextResponse.json({ ok: true, engagementId: result.engagementId });
+  return NextResponse.json({ ok: true, engagementId: result.engagementId, contractGenerated });
 }

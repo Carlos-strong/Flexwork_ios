@@ -134,7 +134,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
           {failure && <div className="text-left"><ActionFailureNotice failure={failure} /></div>}
           {done && (
             <p role="status" className="mt-3 rounded-2xl bg-[#E7F7EF] px-4 py-3 text-[14px] font-semibold text-[#047857]">
-              {name} est retenu(e) — ouverture de l&apos;étape contrat…
+              {name} est retenu(e) — contrat généré, en attente de sa signature…
             </p>
           )}
 

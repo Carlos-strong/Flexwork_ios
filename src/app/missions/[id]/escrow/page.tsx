@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
-import { ValidationClientView } from "@/components/validation-client/ValidationClientView";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
+import { FundingCheckout } from "@/components/escrow/FundingCheckout";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { SiteManagerCard } from "@/components/validation-client/SiteManagerCard";
-import { releasableBeforeRetention, retentionAmount, totalRetentionAmount } from "@/lib/jalons";
+import { totalRetentionAmount } from "@/lib/jalons";
+import { isMissionFundingClosed } from "@/lib/mission-status";
+import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
 
 type Mission = { id: string; titre: string; budget: number; currency: string; status: string; isOwner: boolean; contractPrice: number | null; escrowHoldStatus: string | null; escrowHoldReference: string | null };
 type Jalon = { id: string; ordre: number; titre: string; montant: number; status: string };
@@ -20,18 +21,12 @@ type SplitRow = { titre: string; montant: string };
 // c'est une instruction transmise, jamais un mouvement de solde interne.
 // Paiement fractionné (2026-08-06) : si le contrat a des jalons, cette page pilote chaque
 // jalon indépendamment (financer / scinder). La décision sur un livrable déjà soumis
-// (vérifier/valider/rejeter les preuves) est déléguée à ValidationClientView
-// (src/components/validation-client/ValidationClientView.tsx, 2026-09-03) — composant
-// factorisé (règle R03). La vue plein écran « Validation Client » est désormais /missions/[id]
+// (vérifier/valider/rejeter les preuves) ne se prend PAS ici : elle vit dans l'espace de
+// validation de la mission (ValidationClientView, via /missions/[id]). La vue plein écran « Validation Client » est désormais /missions/[id]
 // pour le client propriétaire (missions/[id]/validation-client redirige vers elle).
-const NETWORK_ERROR =
-  "Connexion interrompue : vérifiez votre réseau, puis réessayez. Si la demande était déjà partie, elle ne sera pas débitée une seconde fois.";
-const HOLD_PENDING =
-  "Un paiement est déjà en cours d'autorisation : il ne sera pas débité une seconde fois. Terminez-le sur l'écran Mobile Money ou attendez sa confirmation.";
 
 export default function EscrowPage({ params }: { params: { id: string } }) {
   const { id: missionId } = params;
-  const router = useRouter();
   const [mission, setMission] = useState<Mission | null>(null);
   const [jalons, setJalons] = useState<Jalon[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +38,8 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
   // montant nominal de chaque jalon sans jamais dire qu'une part en resterait au séquestre :
   // le client finançait 600 000 en croyant que 600 000 seraient libérés à la validation.
   const [retentionRate, setRetentionRate] = useState(0);
+  // Résultat du paiement sur cette page (écran de paiement) — reste affiché après le rechargement.
+  const [funded, setFunded] = useState<{ amount: number; confirmed: boolean } | null>(null);
 
   function reload() {
     fetchDedupe(`/api/missions/${missionId}`).then((r) => (r.ok ? r.json() : null)).then(setMission);
@@ -54,92 +51,6 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
   }
 
   useEffect(reload, [missionId]);
-
-  // Coupure réseau (V-03, 2026-11-02) : `fetch` rejette au lieu de répondre. Sans ce filet, le
-  // bouton restait figé sur « Envoi... » sans un mot. La demande a pu partir avant la coupure :
-  // le serveur refuse un second séquestre (`hold_already_requested`), d'où le message.
-  async function postHold(url: string): Promise<Response | null> {
-    try {
-      return await fetch(url, { method: "POST" });
-    } catch {
-      setError(NETWORK_ERROR);
-      return null;
-    }
-  }
-
-  async function handleHold(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting("whole");
-    const res = await postHold(`/api/missions/${missionId}/escrow/hold`);
-    setSubmitting(null);
-    if (!res) return;
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(
-        data.error === "hold_already_requested"
-          ? HOLD_PENDING
-          : data.error === "psp_not_enabled"
-          ? "Le montage PSP n'est pas encore activé pour cette zone (prérequis juridique en cours de validation)."
-          : data.error === "effective_insurance_required"
-            ? "Une assurance effective est requise avant de démarrer cette mission à risque élevé."
-            : data.error === "site_manager_required"
-              ? "Désignez d'abord le responsable chantier (vérification OPR) : le séquestre ne peut pas être financé sans lui."
-              : "Échec de la mise sous séquestre."
-      );
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
-    // PSP virtuelle en mode console : l'instruction est `pending` — le client autorise le
-    // paiement sur l'écran Mobile Money simulé (puis webhook signé → fonds sous séquestre).
-    if (data.pspRedirect?.reference) {
-      const q = new URLSearchParams({
-        ref: data.pspRedirect.reference,
-        amount: String(data.pspRedirect.amount),
-        currency: data.pspRedirect.currency ?? "XOF",
-        missionId,
-      });
-      router.push(`/psp-sandbox/payer?${q.toString()}`);
-      return;
-    }
-    router.push("/client/dashboard");
-  }
-
-  async function holdJalon(jalonId: string) {
-    setError(null);
-    setSubmitting(jalonId);
-    const res = await postHold(`/api/missions/${missionId}/jalons/${jalonId}/hold`);
-    setSubmitting(null);
-    if (!res) return;
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(
-        data.error === "hold_already_requested"
-          ? HOLD_PENDING
-          : data.error === "psp_not_enabled"
-          ? "Le montage PSP n'est pas encore activé pour cette zone."
-          : data.error === "effective_insurance_required"
-            ? "Une assurance effective est requise avant de démarrer cette mission à risque élevé."
-            : data.error === "site_manager_required"
-              ? "Désignez d'abord le responsable chantier (vérification OPR) : le séquestre ne peut pas être financé sans lui."
-              : "Échec de la mise sous séquestre de ce jalon."
-      );
-      return;
-    }
-    const data = await res.json().catch(() => ({}));
-    // PSP virtuelle en mode console : redirection vers l'écran d'autorisation Mobile Money.
-    if (data.pspRedirect?.reference) {
-      const q = new URLSearchParams({
-        ref: data.pspRedirect.reference,
-        amount: String(data.pspRedirect.amount),
-        currency: data.pspRedirect.currency ?? "XOF",
-        missionId,
-      });
-      router.push(`/psp-sandbox/payer?${q.toString()}`);
-      return;
-    }
-    reload();
-  }
 
   function openSplit(jalonId: string) {
     setSplittingId(jalonId);
@@ -213,36 +124,6 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
 
           {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
 
-          {/* Instruction HOLD auto-déclenchée à la contre-signature du client (workflow étape 5) :
-              en attente de confirmation PSP — ne pas proposer un second paiement. */}
-          {!usesJalons && mission.escrowHoldStatus === "pending" && mission.isOwner && (
-            <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
-              <strong>Instruction de séquestre envoyée.</strong> Le montant ({(mission.contractPrice ?? mission.budget).toLocaleString("fr-FR")} {mission.currency})
-              a été déclenché automatiquement à la signature du contrat — en attente de confirmation du prestataire de paiement.
-              {mission.escrowHoldReference && (
-                <Link
-                  href={`/psp-sandbox/payer?ref=${encodeURIComponent(mission.escrowHoldReference)}&missionId=${mission.id}`}
-                  className="block mt-1.5 text-[12.5px] text-[#4C1D95] font-semibold"
-                  style={{ textDecoration: "none" }}
-                >
-                  Autoriser le paiement (sandbox PSP virtuelle) →
-                </Link>
-              )}
-            </div>
-          )}
-
-          {!usesJalons && mission.status === "contrat_signe" && mission.isOwner && !mission.escrowHoldStatus && (
-            <form onSubmit={handleHold} className="space-y-3">
-              <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
-                En validant, vous autorisez le PSP agréé à mettre sous séquestre le montant indiqué. Flexwork
-                n&apos;apparaît pas comme bénéficiaire de ce paiement.
-              </div>
-              <button type="submit" disabled={submitting === "whole"} className="w-full h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-                {submitting === "whole" ? "Envoi..." : "Payer et séquestrer les fonds"}
-              </button>
-            </form>
-          )}
-
           {!mission.isOwner && <p className="text-[13px] text-[#6B6478]">Seul le client peut déclencher les mouvements d&apos;escrow.</p>}
         </div>
 
@@ -258,35 +139,54 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
           </div>
         )}
 
-        {usesJalons && mission.isOwner && jalons.some((j) => j.status === "en_attente") && (
-          <div className="space-y-3">
-            {jalons.filter((j) => j.status === "en_attente").map((j) => (
-              <div key={j.id} className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <strong className="text-[13px]">#{j.ordre} — {j.titre}</strong>
-                    <div className="text-[12.5px] mt-0.5 text-[#6B6478]">En attente de financement</div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <strong className="text-[#047857] text-[13px]">{j.montant.toLocaleString("fr-FR")} {mission.currency}</strong>
-                    {retentionAmount(j.montant, retentionRate) > 0 && (
-                      <div className="text-[11px] text-[#92400E] mt-0.5 leading-tight max-w-[190px]">
-                        {releasableBeforeRetention(j.montant, retentionRate).toLocaleString("fr-FR")} libérés à la validation,{" "}
-                        {retentionAmount(j.montant, retentionRate).toLocaleString("fr-FR")} retenus en garantie
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="flex gap-2 mt-2.5">
-                  <button disabled={submitting === j.id} onClick={() => holdJalon(j.id)} className="flex-1 h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-                    {submitting === j.id ? "Envoi..." : "Financer ce jalon"}
-                  </button>
-                  <button onClick={() => openSplit(j.id)} className="h-10 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
-                    Scinder
-                  </button>
-                </div>
-              </div>
-            ))}
+        {/* Écran de paiement (2026-11-24) : montant dû prérempli et verrouillé (contrat ou jalon),
+            choix carte bancaire / Mobile Money, puis « Payer » → fonds sous séquestre. Remplace
+            « Payer et séquestrer les fonds » et les boutons « Financer ce jalon ». */}
+        {/* Échéance de financement, ou annulation pour défaut et relance (2026-11-27). */}
+        {!funded && <EngagementDeadlinePanel missionId={missionId} isClient={mission.isOwner} isProvider={!mission.isOwner} />}
+
+        {funded && (
+          <div role="status" className={`rounded-2xl border p-4 ${funded.confirmed ? "border-[#BBF7D0] bg-[#E7F7EF]" : "border-[#FDE68A] bg-[#FFF6E3]"}`}>
+            <p className={`text-[14px] font-bold ${funded.confirmed ? "text-[#065F46]" : "text-[#92400E]"}`}>
+              {funded.confirmed
+                ? `✓ Financement effectif — ${funded.amount.toLocaleString("fr-FR")} ${mission.currency} sous séquestre`
+                : "Paiement transmis — en attente de confirmation du prestataire de paiement"}
+            </p>
+            <p className={`mt-0.5 text-[12.5px] ${funded.confirmed ? "text-[#065F46]" : "text-[#92400E]"}`}>
+              {funded.confirmed
+                ? "Le prestataire est prévenu et peut démarrer la mission. Les fonds lui seront libérés à votre validation."
+                : "Vous serez prévenu dès la confirmation. Il ne sera pas débité une seconde fois."}
+            </p>
+            {funded.confirmed && (
+              <Link href={`/missions/${missionId}`} className="mt-3 inline-flex px-5 py-2.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+                Suivre la mission →
+              </Link>
+            )}
+          </div>
+        )}
+
+        {/* Engagement annulé ou mission close : plus de formulaire de paiement, même avec des jalons
+            encore « en attente » (le serveur refuserait le dépôt, mission_closed). */}
+        {mission.isOwner && !funded && !isMissionFundingClosed(mission.status) && (usesJalons
+          ? jalons.some((j) => j.status === "en_attente")
+          : mission.status === "contrat_signe" && mission.escrowHoldStatus !== "confirmed" && (mission.escrowHoldStatus !== "pending" || !!mission.escrowHoldReference)) && (
+          <FundingCheckout
+            missionId={missionId}
+            titre={mission.titre}
+            currency={mission.currency}
+            contractTotal={mission.contractPrice ?? mission.budget}
+            jalons={usesJalons ? jalons.filter((j) => j.status === "en_attente") : []}
+            pendingHoldReference={mission.escrowHoldStatus === "pending" ? mission.escrowHoldReference : null}
+            retentionRate={retentionRate}
+            onSplit={usesJalons ? openSplit : undefined}
+            onFunded={(r) => { setFunded(r); reload(); }}
+          />
+        )}
+
+        {/* Production : HOLD créé à la contre-signature, confirmé par le PSP agréé (webhook). */}
+        {!usesJalons && mission.isOwner && !funded && mission.escrowHoldStatus === "pending" && !mission.escrowHoldReference && (
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
+            <strong>Paiement en cours d&apos;autorisation.</strong> Confirmez-le auprès de votre moyen de paiement ; il ne sera pas débité une seconde fois.
           </div>
         )}
 
@@ -300,7 +200,9 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
             le faire : chaque validation y prélève directement. */}
         <AttendancePanel missionId={missionId} />
 
-        <ValidationClientView missionId={missionId} onMissionChange={(m) => setMission((prev) => (prev ? { ...prev, status: m.status } : prev))} />
+        {/* Étapes de la mission (preuves, versions, appréciation) retirées de la page Séquestre
+            (2026-11-29) : elle suit les FONDS. Le suivi du travail et la décision de payer vivent
+            dans l'espace de validation de la mission (/missions/[id]). */}
 
         <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission

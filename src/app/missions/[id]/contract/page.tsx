@@ -3,19 +3,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { FileText, Lock } from "lucide-react";
+import { ClipboardCheck, ClipboardList, Lock, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SignContractModal } from "@/components/sign-contract-modal";
 import { SignatureQRCode } from "@/components/signature-qrcode";
 import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL } from "@/lib/spot-time";
 import { Avatar } from "@/components/avatar";
 import { CONTRACT_STEPS, stepIndexFor } from "@/lib/contract-stepper";
-import { isMissionFundingClosed } from "@/lib/mission-status";
-import { buildContractSections, buildContractParties, contractReference } from "@/lib/contract-clauses";
+import { isDeliverableManagementOpen, isMissionFundingClosed } from "@/lib/mission-status";
+import type { ContractSnapshot } from "@/lib/contract-clauses";
+import { buildContractDocument } from "@/lib/contract-model";
+import { ContractDocumentView } from "@/components/contract/ContractDocumentView";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { initials } from "@/lib/initials";
 import { personFullName } from "@/lib/person-name";
 import { ROLE_DASHBOARD } from "@/lib/role-dashboard";
+import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
 
 type TermsSnapshot = {
   // name/city/country/role : ajoutés avec le bloc Parties du modèle de référence
@@ -596,18 +599,27 @@ export default function ContractPage({ params }: { params: { id: string } }) {
   }
 
   const t = contract.termsSnapshot;
-  const sections = buildContractSections(t);
-  // En-tête du modèle de référence : bloc Parties + préambule rappelant la référence. Les
-  // données viennent du termsSnapshot figé (et non du compte, qui peut avoir changé depuis).
-  const parties = buildContractParties({
-    reference: contractReference(contract.id),
-    client: { ...(t.client ?? {}), name: t.client?.name ?? fullNameOf(contract.client) },
-    provider: { ...(t.provider ?? {}), name: t.provider?.name ?? fullNameOf(contract.provider) },
-  });
   const noInsurance = typeof t.declarationAssurance === "string";
   const isClient = userId === contract.clientId;
   const isProvider = userId === contract.providerId;
   const bothSigned = !!contract.clientSignedAt && !!contract.providerSignedAt;
+  // Engagement annulé (désistement ou défaut à l'échéance, 2026-11-27) : le contrat reste
+  // consultable avec ses signatures, mais plus aucune signature ni aucun financement n'est proposé.
+  const cancelled = missionStatus === "annulee";
+  // Même modèle que les exports HTML/PDF (src/lib/contract-model.ts) : l'écran et le document
+  // téléchargé ne peuvent pas diverger.
+  const docModel = buildContractDocument({
+    contractId: contract.id,
+    snapshot: t as ContractSnapshot,
+    clientName: fullNameOf(contract.client) ?? "Client",
+    providerName: fullNameOf(contract.provider) ?? "Prestataire",
+    signatures: {
+      client: contract.clientSignedAt ? { signedAt: new Date(contract.clientSignedAt) } : null,
+      provider: contract.providerSignedAt ? { signedAt: new Date(contract.providerSignedAt) } : null,
+    },
+    cancelled,
+  });
+  const CANCELLED_REASON = "Sélection annulée — ce contrat ne peut plus être signé.";
   // Bloc « Avant de signer » : la partie connectée n'a pas encore signé.
   const mySignPending = (isClient && !contract.clientSignedAt) || (isProvider && !contract.providerSignedAt);
   const readyToSign = termsAccepted && (!isClient || consent);
@@ -642,6 +654,14 @@ export default function ContractPage({ params }: { params: { id: string } }) {
         </div>
 
         <Stepper stepIndex={stepIndex} />
+
+        {/* Échéance en cours, ou annulation pour défaut et relance (2026-11-27). */}
+        <EngagementDeadlinePanel
+          missionId={missionId}
+          isClient={isClient}
+          isProvider={isProvider}
+          signedByProvider={!!contract.providerSignedAt}
+        />
 
         {noInsurance && (
           <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3.5 text-[13px] text-[#B42318] leading-relaxed">
@@ -683,85 +703,11 @@ export default function ContractPage({ params }: { params: { id: string } }) {
             colonne « Signatures » à droite. Contenu du contrat (parties, articles, tableau des
             jalons) et logique de signature inchangés. */}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px] items-start">
-          <article className="min-w-0 rounded-3xl border border-[#E7E2F0] bg-white overflow-hidden">
-            <header className="flex items-start justify-between gap-3 border-b border-[#E7E2F0] px-5 py-5 lg:px-7">
-              <div className="min-w-0">
-                <p className="kicker">Contrat de prestation — Flexwork</p>
-                <h1 className="font-display font-extrabold text-[#191224] leading-tight mt-1" style={{ fontSize: "clamp(22px, 2.6vw, 28px)" }}>
-                  Contrat client &amp; prestataire
-                </h1>
-                <p className="mt-1 text-[12px] text-[#9A93A8] font-mono">Référence {contractReference(contract.id)}</p>
-              </div>
-              <a
-                href={`/api/missions/${missionId}/contract/document?format=pdf`}
-                target="_blank"
-                rel="noreferrer"
-                title="Télécharger le contrat (PDF)"
-                aria-label="Télécharger le contrat (PDF)"
-                className="shrink-0 grid place-items-center w-10 h-10 rounded-xl text-[#4C1D95] hover:bg-[#F0EAFF] transition"
-              >
-                <FileText className="w-6 h-6" aria-hidden />
-              </a>
-            </header>
-
-            <div className="px-5 py-6 lg:px-7 space-y-6 text-[14px] leading-relaxed text-[#191224]">
-              {/* Parties — en-tête du modèle de référence. */}
-              <section>
-                <h2 className="font-bold text-[15px] mb-2">Parties</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {[parties.client, parties.provider].map((party) => (
-                    <div key={party.heading} className="rounded-2xl bg-[#F6F5FA] p-4">
-                      <div className="text-[11px] font-bold tracking-widest text-[#6B6478] uppercase">{party.heading}</div>
-                      <div className="font-bold mt-1">{party.name}</div>
-                      <dl className="mt-1.5 space-y-0.5">
-                        {party.lines.map((l) => (
-                          <div key={l.label} className="flex gap-2 text-[12.5px]">
-                            <dt className="text-[#6B6478] shrink-0 w-[72px]">{l.label}</dt>
-                            <dd className="min-w-0 break-words">{l.value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-3 text-[13px] text-[#4A4258] italic">{parties.preamble}</p>
-              </section>
-
-              {sections.filter((s) => s.table || s.paragraphs.some((p) => p.trim())).map((s) => (
-                <section key={s.title}>
-                  <h2 className="font-bold text-[15px] mb-1">{s.title}</h2>
-                  {s.paragraphs.filter((p) => p.trim()).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                  {s.table && (
-                    <div className="overflow-x-auto mt-3 rounded-2xl border border-[#E7E2F0]">
-                      <table className="w-full text-[13px]">
-                        <thead>
-                          <tr className="bg-[#EFEAF8] text-[11px] tracking-widest text-[#6B6478] uppercase">
-                            {s.table.columns.map((c) => (
-                              <th key={c} className="text-left font-semibold py-2.5 px-3 whitespace-nowrap bg-transparent">{c}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {s.table.rows.map((row, ri) => (
-                            <tr key={ri} className="border-t border-[#EFEAF8] hover:bg-transparent">
-                              {row.map((cell, ci) => (
-                                <td key={ci} className={`py-2.5 px-3 ${ci === 3 ? "font-bold whitespace-nowrap" : ""}`}>{cell}</td>
-                              ))}
-                            </tr>
-                          ))}
-                          <tr className="border-t border-[#E7E2F0] bg-[#F6F5FA] hover:bg-[#F6F5FA]">
-                            <td colSpan={s.table.columns.length - 1} className="py-2.5 px-3 font-bold">{s.table.totalLabel}</td>
-                            <td className="py-2.5 px-3 font-extrabold text-[#047857] whitespace-nowrap">{s.table.totalValue}</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-              ))}
-
+          <ContractDocumentView
+            model={docModel}
+            missionId={missionId}
+            footer={
+              <div className="mt-6 space-y-4 text-[14px]">
               {error && <div className="rounded-2xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
 
               {/* Acceptation — encadré du modèle. */}
@@ -808,8 +754,9 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   </p>
                 </div>
               )}
-            </div>
-          </article>
+              </div>
+            }
+          />
 
           {/* Colonne « Signatures » */}
           <aside className="space-y-4 lg:sticky lg:top-20">
@@ -822,11 +769,13 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                 signedAt={contract.clientSignedAt}
                 signatureRecord={clientSignature}
                 isSelf={isClient}
-                canSignNow={!!contract.providerSignedAt && termsAccepted && consent}
+                canSignNow={!cancelled && !!contract.providerSignedAt && termsAccepted && consent}
                 // Ordre imposé aussi côté serveur (POST /api/signature/sign) : le prestataire
                 // signe en premier, le client contre-signe en dernier.
                 blockedReason={
-                  !contract.providerSignedAt
+                  cancelled
+                    ? CANCELLED_REASON
+                    : !contract.providerSignedAt
                     ? "Le prestataire signe en premier ; le client contre-signe ensuite."
                     : !termsAccepted || !consent
                       ? "Acceptez d'abord les termes du contrat (ci-dessus)."
@@ -842,19 +791,42 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                 signedAt={contract.providerSignedAt}
                 signatureRecord={providerSignature}
                 isSelf={isProvider}
-                canSignNow={termsAccepted}
-                blockedReason={termsAccepted ? null : "Acceptez d'abord les termes du contrat (ci-dessus)."}
+                canSignNow={!cancelled && termsAccepted}
+                blockedReason={cancelled ? CANCELLED_REASON : termsAccepted ? null : "Acceptez d'abord les termes du contrat (ci-dessus)."}
                 contractId={contract.id}
                 onOpenSigning={() => openSigning("freelancer")}
               />
               <p className="text-[12px] text-[#6B6478]">
-                Le prestataire signe en premier, puis le client contre-signe sous 48&nbsp;h.
+                Le prestataire signe en premier, puis le client contre-signe. Chaque étape a sa date limite (encadré en haut de
+                page) : passé ce délai, la sélection est annulée.
               </p>
 
               {/* Financement : client seulement, après la double signature. Mission close ou
                   remboursée : plus rien à financer (règle partagée avec le serveur,
                   isMissionFundingClosed). */}
-              {isClient && !isMissionFundingClosed(missionStatus) &&
+              {/* Pendant client de « Gestion des livrables » (2026-11-24) : une fois les fonds sous
+                  séquestre, le financement est fait — le bouton mène à l'espace « Validation
+                  Client » (/missions/[id] : appréciation des preuves, validation, libération). */}
+              {/* Le séquestre reste joignable en lien secondaire : une recharge peut encore être
+                  nécessaire (jalons financés un à un, arbitrage en médiation). */}
+              {isClient && isDeliverableManagementOpen(missionStatus) ? (
+                <div className="space-y-2">
+                  <Link
+                    href={`/missions/${missionId}`}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#4C1D95] py-3 text-[15px] font-bold text-white hover:bg-[#3B1578] transition-colors"
+                    style={{ textDecoration: "none" }}
+                  >
+                    <ClipboardCheck className="h-4 w-4" aria-hidden /> Suivi et validation des livrables
+                  </Link>
+                  <Link
+                    href={`/missions/${missionId}/escrow`}
+                    className="block text-center text-[12.5px] font-semibold text-[#047857] hover:underline"
+                    style={{ textDecoration: "none" }}
+                  >
+                    Gérer le paiement sous séquestre
+                  </Link>
+                </div>
+              ) : isClient && !isMissionFundingClosed(missionStatus) &&
                 (bothSigned ? (
                   <Link
                     href={`/missions/${missionId}/escrow`}
@@ -871,7 +843,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
 
               {/* Prestataire ayant signé (1/2), en attente du client : « Terminer » le ramène à
                   son tableau de bord (la fenêtre de signature se referme). */}
-              {isProvider && !!contract.providerSignedAt && !contract.clientSignedAt && (
+              {isProvider && !cancelled && !!contract.providerSignedAt && !contract.clientSignedAt && (
                 <div className="rounded-2xl bg-[#E7F7EF] p-3">
                   <p className="text-[13px] font-bold text-[#065F46]">✓ Vous avez signé le contrat</p>
                   <p className="mt-0.5 text-[12px] text-[#065F46]">En attente de la contre-signature du client : vous serez prévenu.</p>
@@ -892,9 +864,41 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                 <p className="text-[12.5px] text-[#6B6478]">
                   {missionStatus === "remboursee"
                     ? "Mission remboursée — le séquestre a été rendu au client, aucun financement n'est attendu."
-                    : "Mission close — aucun financement n'est attendu."}
+                    : cancelled
+                      ? "Sélection annulée — aucun financement n'est attendu."
+                      : "Mission close — aucun financement n'est attendu."}
                 </p>
               )}
+
+              {/* « Exécuter la mission » (2026-11-24) — prestataire : grisé, avec la raison, tant que
+                  la mission n'est pas exécutable (double signature + fonds sous séquestre). Une fois
+                  actif, il devient « Gestion des livrables » et mène à l'espace d'exécution
+                  (preuves, avancement, livrable). Masqué une fois la mission terminée. */}
+              {isProvider && (isDeliverableManagementOpen(missionStatus) ? (
+                <Link
+                  href={`/missions/${missionId}/deliverable`}
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#4C1D95] py-3 text-[15px] font-bold text-white hover:bg-[#3B1578] transition-colors"
+                  style={{ textDecoration: "none" }}
+                >
+                  <ClipboardList className="h-4 w-4" aria-hidden /> Gestion des livrables
+                </Link>
+              ) : !isMissionFundingClosed(missionStatus) && !["validee", "cloturee"].includes(missionStatus ?? "") ? (
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="execute-mission-hint"
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#6B6478] py-3 text-[15px] font-bold text-white opacity-80 cursor-not-allowed"
+                  >
+                    <Play className="h-4 w-4" aria-hidden /> Exécuter la mission
+                  </button>
+                  <p id="execute-mission-hint" className="text-center text-[11.5px] text-[#9A93A8]">
+                    {bothSigned
+                      ? "Disponible dès que le client a placé les fonds sous séquestre."
+                      : "Disponible après la double signature et la mise sous séquestre des fonds."}
+                  </p>
+                </div>
+              ) : null)}
             </div>
 
             {!bothSigned && (

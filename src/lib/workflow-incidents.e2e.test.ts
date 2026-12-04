@@ -178,9 +178,10 @@ async function applyAndAccept(mission: { id: string }, proposal: Record<string, 
 }
 
 async function contractAndSignatures(missionId: string, body: Record<string, unknown> = {}) {
+  // Généré automatiquement à l'acceptation (2026-11-25), sauf découpage en jalons à saisir.
   authAs(ids.client);
-  const c = await expectOk(await contractPost(postReq(body), at(missionId)), "génération du contrat");
-  const contractId = (await c.json()).id as string;
+  const auto = await prisma.prestationContract.findUnique({ where: { missionId }, select: { id: true } });
+  const contractId = auto?.id ?? ((await (await expectOk(await contractPost(postReq(body), at(missionId)), "génération du contrat")).json()).id as string);
   contractIds.push(contractId);
   authAs(ids.provider);
   await expectOk(await signPost(postReq({ contractId, certificateId: ids.providerCert, passphrase: PASSPHRASE })), "signature prestataire");
@@ -559,7 +560,8 @@ describe("W6 — acceptation tacite : le silence du client, passé le délai, pa
     expect(await prisma.pspEscrowOperation.count({ where: { jalonId: jalon.id, instructionType: "release" } })).toBe(0);
 
     // Le délai contractuel (7 jours) est dépassé.
-    await prisma.jalon.update({ where: { id: jalon.id }, data: { submittedAt: new Date(Date.now() - 8 * DAY) } });
+    // Soumission à 100 % : seule à faire courir le délai (2026-12-02).
+    await prisma.jalon.update({ where: { id: jalon.id }, data: { submittedAt: new Date(Date.now() - 8 * DAY), completeSubmittedAt: new Date(Date.now() - 8 * DAY) } });
     const sweep = await runTacitAcceptanceSweep();
     expect(sweep.applied).toBeGreaterThanOrEqual(1);
     expect(await pspConfirmsPending(contractId)).toEqual(["release"]);

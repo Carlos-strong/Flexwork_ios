@@ -20,7 +20,6 @@ import { POST as proposalPost } from "@/app/api/missions/[id]/proposals/route";
 import { POST as acceptPost } from "@/app/api/missions/[id]/proposals/[proposalId]/accept/route";
 import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
 import { POST as requestRevisionPost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/request-revision/route";
-import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
 import { POST as attendancePost } from "@/app/api/missions/[id]/attendance/route";
 import { prisma } from "@/lib/db";
 
@@ -211,9 +210,9 @@ describe("candidature à prix fixe et au temps", () => {
 
       authAs(clientId);
       const acc = await expectOk(await acceptPost(postReq(), atProposal(missionId, proposalId)), "acceptation");
-      // Le contrat se génère sur l'ENGAGEMENT du prestataire retenu (2026-11-10).
+      // Le contrat est généré AUTOMATIQUEMENT (2026-11-25) sur l'ENGAGEMENT du prestataire retenu.
       const engagementId = (await acc.json()).engagementId as string;
-      const contrat = await (await expectOk(await contractPost(postReq(), at(engagementId)), "contrat")).json();
+      const contrat = await prisma.prestationContract.findUniqueOrThrow({ where: { missionId: engagementId } });
       const termes = await prisma.spotTimeTerms.findUniqueOrThrow({ where: { contractId: contrat.id } });
       expect(termes).toMatchObject({ rateUnit: "day", rate: 8_000, maxAmount: 160_000 });
       expect(await prisma.jalon.count({ where: { contractId: contrat.id } })).toBe(0);
