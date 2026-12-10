@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Pencil, Send, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { refreshBadges } from "@/lib/badge-sync";
+import { candidatureEditHref } from "@/components/dashboard/nav";
 
 // Candidatures en attente de la vérification d'identité (2026-11-09) — pendant prestataire
 // de PendingPublicationsCard (missions du client).
@@ -37,7 +38,7 @@ const SEND_ERRORS: Record<string, string> = {
 
 /** Le formulaire de la candidature, pré-rempli avec le brouillon. */
 function editHref(d: Draft): string {
-  return d.kind === "devis" ? `/missions/${d.mission.id}/devis` : `/missions/${d.mission.id}?candidater=1`;
+  return d.kind === "devis" ? `/missions/${d.mission.id}/devis` : candidatureEditHref(d.mission.id);
 }
 
 function summary(d: Draft): string {

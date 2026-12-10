@@ -14,27 +14,24 @@ import { DevisPanel, FixedPricePanel } from "@/components/devis/devis-panel";
 import type { DevisProposalPayload } from "@/components/devis/types";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { isProposalEngaged } from "@/lib/messaging-visibility";
-import { saveProposalDraft, loadProposalDraft, clearProposalDraft } from "@/lib/proposal-draft";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import ClientValidationWorkspace from "@/components/validation-client/ClientValidationWorkspace";
 import { canOpenMediation } from "@/lib/mediation-rules";
-import { FinancingModeNotice } from "@/components/financing/financing-mode-notice";
-import { PaymentModelPicker } from "@/components/financing/payment-model-picker";
 import { VALIDATION_MODE_LABEL } from "@/lib/validation-mode";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { riskLevelLabel } from "@/lib/metier-risk";
-import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL } from "@/lib/spot-time";
+import { ATTENDANCE_VALIDATION_LABEL } from "@/lib/spot-time";
 import { PublicMissionView } from "@/components/mission/PublicMissionView";
+import { ProposalApplyForm, timeTermsOf } from "@/components/mission/ProposalApplyForm";
+import { HeldProposalSummary, type HeldProposalDraft } from "@/components/mission/HeldProposalSummary";
 import type { PublicMission } from "@/lib/public-mission";
 import { personFullName } from "@/lib/person-name";
 import { ArrowRight, Calendar, Clock, FileText, MapPin, Scale, ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { categoryColor } from "@/components/dashboard/proto-ui";
-import { proposalDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
-import { exceedsFixedBudget, fixedBudgetCap, overBudgetMessage } from "@/lib/fixed-budget";
 import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
 import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
 import { PAYMENT_RELIABILITY_LABEL, type PaymentReliability } from "@/lib/client-abandons-rules";
@@ -130,14 +127,6 @@ const BUDGET_TYPE_LABEL: Record<string, string> = {
   QUOTE: "Devis",
 };
 
-// Conditions au temps d'une mission S2 : le prestataire y chiffre un TARIF, et le plafond en
-// découle. Null hors S2 (ou sur une mission S2 publiée avant que ses conditions existent).
-function timeTermsOf(m: MissionDetail | null) {
-  const mode = m ? getFinancingMode(m.financingModeKey ?? "") : null;
-  if (!m || mode?.family !== "temps" || !mode.rateUnit || !m.timeMaxQuantity) return null;
-  return { unit: RATE_UNIT_LABEL[mode.rateUnit], maxQuantity: m.timeMaxQuantity, rate: m.timeRate };
-}
-
 // Statuts où le séquestre est l'étape active côté client (contrat signé → paiement en
 // cours/terminé) : la page mission expose l'accès au séquestre au même rythme que le statut
 // réel de la mission.
@@ -193,221 +182,27 @@ export default function MissionDetailPage() {
   const [offerRespondError, setOfferRespondError] = useState<string | null>(null);
   const [respondingOffer, setRespondingOffer] = useState(false);
 
-  // Candidature à prix fixe/taux (budgetType !== "QUOTE") — jusqu'ici le bouton
-  // "Candidater" de cette page était un simple lien vers /dashboard/<role> : il ne
-  // soumettait jamais rien, aucun formulaire n'existait pour ce mode (seul le mode QUOTE
-  // avait DevisPanel). Un prestataire cliquant "Candidater" atterrissait juste sur son
-  // dashboard sans que POST /api/missions/[id]/proposals ne soit jamais appelé.
-  const [applying, setApplying] = useState(false);
-  const [applyAmount, setApplyAmount] = useState("");
-  const [applyDelay, setApplyDelay] = useState("");
-  const [applyMessage, setApplyMessage] = useState("");
-  // Modèle de paiement proposé avec le prix (fixe ou par jalons, 2026-10-01) — hors mission au
-  // temps, où l'unité tarifaire publiée fixe déjà le régime.
-  const [applyModeKey, setApplyModeKey] = useState<string | null>(null);
-  const [applySubmitting, setApplySubmitting] = useState(false);
-  const [applyError, setApplyError] = useState<string | null>(null);
-  // Refus `kyc_not_verified` : la seule issue est la vérification d'identité — un lien y mène.
-  const [applyNeedsKyc, setApplyNeedsKyc] = useState(false);
-  // Candidature retenue faute de KYC vérifié, mais ENREGISTRÉE en brouillon côté serveur
-  // (src/lib/proposal-drafts.ts) : on le dit au lieu d'afficher un refus (2026-11-09).
-  const [kycDraftSaved, setKycDraftSaved] = useState(false);
-  const [applySuccessMsg, setApplySuccessMsg] = useState<string | null>(null);
-  // Blocage par profil incomplet (garant/assurance manquant) — même mécanisme que
-  // la page devis (src/app/missions/[id]/devis/page.tsx, mode QUOTE) : distinct de `applyError`, il
-  // n'affiche pas qu'une erreur, il enregistre un brouillon local et oriente vers l'action
-  // à faire (compléter le profil sur /profile, avec retour automatique une fois fait).
-  const [blockedByProfile, setBlockedByProfile] = useState<string | null>(null);
-  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
-  // Confirmation de l'enregistrement manuel — état distinct d'`applySuccessMsg`, qui signifie
-  // « candidature envoyée » et verrouille les boutons avant la redirection : un brouillon
-  // enregistré, lui, laisse le formulaire pleinement utilisable.
-  const [draftSavedMsg, setDraftSavedMsg] = useState<string | null>(null);
-
-  // Restaure un brouillon local sauvegardé lors d'un précédent blocage — dès que l'écran de
-  // candidature est pertinent (myProposal === null confirmé, donc pas encore candidaté).
-  useEffect(() => {
-    if (myProposal !== null) return;
-    const draft = loadProposalDraft(missionId);
-    if (!draft) {
-      // Pas de brouillon sur cet appareil : peut-être une candidature retenue faute de KYC,
-      // enregistrée côté serveur depuis un autre appareil.
-      let stale = false;
-      fetch(`/api/proposal-drafts?missionId=${encodeURIComponent(missionId)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { kycVerified: boolean; items: { kind: string; payload: Record<string, unknown> }[] } | null) => {
-          const item = d?.items.find((i) => i.kind === "proposal");
-          if (stale || !item) return;
-          const restored = proposalDraftFromPayload(item.payload);
-          saveProposalDraft(missionId, restored);
-          setApplyAmount(restored.montant > 0 ? String(restored.montant) : "");
-          setApplyDelay(restored.delaiPropose ? String(restored.delaiPropose) : "");
-          setApplyMessage(restored.message);
-          if (restored.financingModeKey) setApplyModeKey(restored.financingModeKey);
-          setKycDraftSaved(!d!.kycVerified);
-          setRestoredFromDraft(true);
-          setApplying(true);
-        })
-        .catch(() => {});
-      return () => {
-        stale = true;
-      };
-    }
-    // Un brouillon enregistré à la main peut n'avoir aucun montant (montant: 0) : le champ
-    // reste alors vide, plutôt que d'afficher un « 0 » que le candidat devrait effacer.
-    setApplyAmount(draft.montant > 0 ? String(draft.montant) : "");
-    setApplyDelay(draft.delaiPropose ? String(draft.delaiPropose) : "");
-    setApplyMessage(draft.message);
-    if (draft.financingModeKey) setApplyModeKey(draft.financingModeKey);
-    setRestoredFromDraft(true);
-    setApplying(true);
-  }, [myProposal, missionId]);
-
-  // Candidature en attente de la vérification d'identité (brouillon serveur) : quel que soit
-  // l'appareil d'où le formulaire a été restauré, on le dit, et l'envoi devient une mise à jour.
+  // Candidature à prix fixe/taux retenue faute de KYC vérifié (brouillon serveur,
+  // src/lib/proposal-drafts.ts) : `undefined` tant qu'on ne sait pas, `null` s'il n'y en a pas.
+  // Le formulaire lui-même vit dans ProposalApplyForm (fiche mission et page de mise à jour).
+  const [heldDraft, setHeldDraft] = useState<HeldProposalDraft | null | undefined>(undefined);
   useEffect(() => {
     if (myProposal !== null) return;
     let stale = false;
     fetch(`/api/proposal-drafts?missionId=${encodeURIComponent(missionId)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { kycVerified: boolean; items: { kind: string }[] } | null) => {
-        if (!stale && d && !d.kycVerified && d.items.some((i) => i.kind === "proposal")) setKycDraftSaved(true);
+      .then((d: { kycVerified: boolean; items: { kind: string; payload: Record<string, unknown>; updatedAt: string }[] } | null) => {
+        if (stale) return;
+        const item = d && !d.kycVerified ? d.items.find((i) => i.kind === "proposal") : undefined;
+        setHeldDraft(item ? { payload: item.payload, updatedAt: item.updatedAt } : null);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!stale) setHeldDraft(null);
+      });
     return () => {
       stale = true;
     };
   }, [myProposal, missionId]);
-
-  // Mission publiée avant 2026-10-01 avec un mode fixe/jalons : point de départ du choix, que
-  // le prestataire reste libre de changer.
-  useEffect(() => {
-    if (applyModeKey || !mission?.financingModeKey) return;
-    const legacy = getFinancingMode(mission.financingModeKey);
-    if (legacy && legacy.available && legacy.family !== "temps") setApplyModeKey(legacy.key);
-  }, [mission, applyModeKey]);
-
-  // Enregistrement manuel du brouillon (2026-09-10) — jusqu'ici la candidature à prix fixe
-  // n'était sauvegardée QUE lorsque l'API la refusait pour profil incomplet : une saisie
-  // interrompue autrement (fermeture d'onglet, aller-retour vers une autre mission) était
-  // perdue, alors que le mode devis, lui, avait son bouton depuis l'origine.
-  function saveProposalDraftNow() {
-    const montant = Number(applyAmount) || 0;
-    const message = applyMessage.trim();
-    if (!montant && !message) {
-      setApplyError("Renseignez au moins un montant ou un message avant d'enregistrer un brouillon.");
-      return;
-    }
-    const delaiPropose = applyDelay.trim() ? Number(applyDelay) || undefined : undefined;
-    saveProposalDraft(missionId, { montant, delaiPropose, message, financingModeKey: applyModeKey ?? undefined });
-    setApplyError(null);
-    setDraftSavedMsg("Brouillon enregistré sur cet appareil.");
-  }
-
-  async function submitProposal() {
-    const montant = Number(applyAmount);
-    const timeTerms = timeTermsOf(mission);
-    if (!applyAmount || !(montant > 0)) {
-      setApplyError(timeTerms ? "Indiquez un tarif valide." : "Indiquez un montant valide.");
-      return;
-    }
-    if (timeTerms && !Number.isInteger(montant)) {
-      setApplyError("Le tarif doit être un nombre entier.");
-      return;
-    }
-    // Prix fixe : le budget publié est un plafond (src/lib/fixed-budget.ts, revérifié serveur).
-    if (mission && !timeTerms && exceedsFixedBudget(mission, montant)) {
-      setApplyError(overBudgetMessage(mission.budget, mission.currency));
-      return;
-    }
-    const delaiPropose = applyDelay.trim() ? Number(applyDelay) : undefined;
-    if (applyDelay.trim() && (!delaiPropose || delaiPropose <= 0)) {
-      setApplyError("Indiquez un délai valide (en jours).");
-      return;
-    }
-    if (!timeTerms && !applyModeKey) {
-      setApplyError("Choisissez le modèle de paiement : prix fixe ou par jalons.");
-      return;
-    }
-    setApplySubmitting(true);
-    setApplyError(null);
-    setApplyNeedsKyc(false);
-    setKycDraftSaved(false);
-    setBlockedByProfile(null);
-    const res = await fetch(`/api/missions/${missionId}/proposals`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      // Au temps, le prix du contrat est le plafond : le serveur le recalcule depuis le tarif, et
-      // `montant` n'est envoyé que pour satisfaire le schéma commun.
-      body: JSON.stringify(
-        timeTerms
-          ? { montant: Math.round(montant * timeTerms.maxQuantity), unitRate: montant, delaiPropose, message: applyMessage.trim() || undefined }
-          : { montant, delaiPropose, message: applyMessage.trim() || undefined, financingModeKey: applyModeKey ?? undefined }
-      ),
-    });
-    setApplySubmitting(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({} as { error?: string; message?: string }));
-      // Profil incomplet (garant obligatoire manquant pour une mission présentiel/hybride,
-      // ou assurance RC Pro manquante sur une mission à risque élevé —
-      // checkCandidatureEligibility dans src/lib/candidature-guard.ts) : la candidature
-      // n'est PAS perdue, on l'enregistre en brouillon local et on oriente vers l'action à
-      // faire plutôt que d'afficher une simple erreur que le candidat ne saurait pas résoudre.
-      if (data.error === "garant_required" || data.error === "insurance_required") {
-        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: applyModeKey ?? undefined });
-        setBlockedByProfile(data.message ?? "Votre profil doit être complété avant de candidater à cette mission.");
-        return;
-      }
-      // Gardes de sécurité (vagues 1-2) : auto-attribution et contrôle d'âge A13 (filière
-      // chantier) — messages explicites au lieu du fallback générique.
-      if (data.error === "self_dealing_forbidden") {
-        setApplyError("Vous ne pouvez pas candidater à votre propre mission.");
-        return;
-      }
-      if (data.error === "age_under_minimum") {
-        setApplyError("Vous devez avoir l'âge minimum requis (18 ans) pour candidater à cette mission de chantier.");
-        return;
-      }
-      if (data.error === "kyc_required_for_age") {
-        setApplyError("Votre identité doit être vérifiée avant de candidater à une mission de chantier.");
-        return;
-      }
-      const messages: Record<string, string> = {
-        already_applied: "Vous avez déjà candidaté à cette mission.",
-        mission_not_open: "Cette mission n'est plus ouverte aux candidatures.",
-        kyc_not_verified: "Votre identité doit être vérifiée avant de candidater.",
-        payment_mode_invalid: "Ce modèle de paiement n'est pas proposé — choisissez prix fixe ou par jalons.",
-        over_budget: data.message ?? "Le montant proposé dépasse le budget de la mission.",
-      };
-      // KYC non vérifié : la candidature est enregistrée en brouillon (serveur, et sur cet
-      // appareil) — elle partira telle quelle une fois l'identité vérifiée.
-      if (data.error === "kyc_not_verified" && (data as { draftSaved?: boolean }).draftSaved) {
-        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: applyModeKey ?? undefined });
-        setKycDraftSaved(true);
-        // Direction la page des brouillons, qui dit en tête que la candidature n'est PAS partie
-        // et permet de la modifier (2026-11-09).
-        router.push(heldCandidatureHref(role, missionId));
-        return;
-      }
-      setApplyError(messages[data.error ?? ""] ?? "Échec de l'envoi de la candidature.");
-      setApplyNeedsKyc(data.error === "kyc_not_verified");
-      return;
-    }
-    clearProposalDraft(missionId);
-    setApplyAmount("");
-    setApplyDelay("");
-    setApplyMessage("");
-    // Même comportement que la soumission d'un devis (src/app/missions/[id]/devis/page.tsx) :
-    // laisser voir la confirmation un court instant avant de partir vers "Mes candidatures"
-    // — avant ce correctif, les deux modes de candidature (devis vs prix fixe/taux) se
-    // comportaient différemment après envoi (l'un redirigeait, l'autre restait sur place
-    // sans jamais rediriger nulle part), sans raison fonctionnelle de diverger.
-    // Pas de loadMyProposal() ici : on quitte la page dans l'instant, et rafraîchir
-    // `myProposal` ferait disparaître ce bloc (gating sur myProposal === null) avant même
-    // que le message de confirmation ait eu le temps de s'afficher.
-    setApplySuccessMsg("Candidature envoyée — redirection vers vos candidatures...");
-    setTimeout(() => router.push(candidaturesHrefForRole(role as Role)), 1200);
-  }
 
   // Mémoïsées : elles sont passées en `onChanged` à deux panneaux enfants (lignes 572/741),
   // et une nouvelle identité à chaque rendu y relançait des effets. Elles ne dépendent que de
@@ -510,15 +305,15 @@ export default function MissionDetailPage() {
     };
   }, [wantsToApply, sessionStatus, loading, mission, missionId]);
 
-  // Prestataire de retour avec `?candidater=1` : formulaire ouvert et amené à l'écran, une seule
-  // fois — fermer le formulaire ensuite reste possible.
+  // Prestataire de retour avec `?candidater=1` : le formulaire s'ouvre de lui-même
+  // (ProposalApplyForm, openInitially) et le bloc est amené à l'écran, une seule fois.
   const [applyIntentHandled, setApplyIntentHandled] = useState(false);
   useEffect(() => {
     if (!wantsToApply || applyIntentHandled || !mission || myProposal === undefined) return;
+    if (mission.budgetType !== "QUOTE" && myProposal === null && heldDraft === undefined) return;
     setApplyIntentHandled(true);
-    if (mission.budgetType !== "QUOTE" && !mission.isOwner && !isClient && myProposal === null && isOpenForApplications(mission)) setApplying(true);
     requestAnimationFrame(() => document.getElementById("candidater")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }, [wantsToApply, applyIntentHandled, mission, myProposal, isClient]);
+  }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft]);
 
   if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
   // Visiteur non connecté : l'API répond 401, la mission reste donc nulle — annoncer
@@ -837,160 +632,25 @@ export default function MissionDetailPage() {
         )}
 
         {/* Candidater à prix fixe/taux (hors mode QUOTE) — pendant du bloc DevisPanel
-            ci-dessus pour le mode devis. N'apparaît que si aucune candidature n'existe
-            encore (myProposal === null) et que la mission accepte des candidatures. */}
-        {mission.budgetType !== "QUOTE" && !mission.isOwner && !isClient && myProposal === null && isOpenForApplications(mission) && (
+            ci-dessus pour le mode devis. N'apparaît que si aucune candidature n'est encore
+            partie (myProposal === null) et que la mission accepte des candidatures.
+            Candidature déjà enregistrée mais retenue faute de KYC vérifié (2026-12-10) : la
+            fiche n'en montre que le résumé, avec un lien vers la page de mise à jour — une
+            seule candidature par mission, le formulaire complet n'est plus redéployé ici. */}
+        {mission.budgetType !== "QUOTE" && !mission.isOwner && !isClient && myProposal === null && heldDraft !== undefined && isOpenForApplications(mission) && (
           <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h3 className="text-[13px] font-semibold mb-2">Candidater à cette mission</h3>
-
-            {/* quoteMode={false} : hors mode devis il n'y a aucune ligne à dériver en jalons —
-                la consigne le dit explicitement au lieu de promettre un découpage que le
-                montant unique saisi ici ne décidera pas (voir providerBrief). */}
-            {timeTermsOf(mission) ? (
-              <>
-                <FinancingModeNotice modeKey={mission.financingModeKey} quoteMode={false} className="mb-3" />
-                <p className="mb-3 -mt-1 text-[12px] text-[#4A4258] rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] px-3 py-2">
-                  <strong className="text-[#191224]">Mode de pointage : {ATTENDANCE_VALIDATION_LABEL[mission.attendanceValidation ?? "partielle"].label}.</strong>{" "}
-                  {ATTENDANCE_VALIDATION_LABEL[mission.attendanceValidation ?? "partielle"].definition}
-                </p>
-              </>
+            {heldDraft ? (
+              <HeldProposalSummary mission={mission} draft={heldDraft} />
             ) : (
-              // Fixe ou par jalons : c'est la candidature qui le propose (2026-10-01), le client
-              // l'accepte avec le prix. Affiché une fois le formulaire ouvert, avec le montant.
-              applying && <PaymentModelPicker value={applyModeKey} onChange={setApplyModeKey} quoteMode={false} className="mb-3" />
-            )}
-
-            {kycDraftSaved && (
-              <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2 mb-3">
-                <p className="font-semibold">Candidature enregistrée — en attente de la vérification de votre identité.</p>
-                <p>
-                  Elle sera envoyée automatiquement au client dès que votre identité sera vérifiée : vous n&apos;aurez rien
-                  à refaire. D&apos;ici là, vous pouvez la modifier ci-dessous puis cliquer « Mettre à jour ma candidature ».
-                </p>
-                <Link href="/kyc" className="inline-block font-semibold underline">Vérifier mon identité</Link>
-              </div>
-            )}
-
-            {restoredFromDraft && !blockedByProfile && !kycDraftSaved && (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 mb-3">
-                {/* Formulation neutre depuis l'ajout du bouton d'enregistrement manuel : le
-                    brouillon ne vient plus forcément d'un blocage pour profil incomplet, il
-                    peut avoir été enregistré délibérément. Mentionner le profil serait faux
-                    dans ce cas — et le vrai blocage, lui, a déjà son propre encadré. */}
-                Brouillon restauré — reprenez votre candidature là où vous l&apos;aviez laissée.
-              </div>
-            )}
-
-            {blockedByProfile && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-2 mb-3">
-                <p className="font-semibold">{blockedByProfile}</p>
-                <p>
-                  Votre candidature a été enregistrée comme brouillon sur cet appareil — complétez votre profil, puis
-                  revenez sur cette page pour la retrouver telle quelle et la valider.
-                </p>
-                <Link
-                  href={`/profile?returnTo=${encodeURIComponent(`/missions/${missionId}`)}`}
-                  className="inline-block rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
-                  style={{ textDecoration: "none" }}
-                >
-                  Compléter mon profil
-                </Link>
-              </div>
-            )}
-
-            {!applying ? (
               <>
-                <p className="text-[13px] text-[#6B6478] mb-3">Proposez votre prix pour cette mission.</p>
-                <button onClick={() => setApplying(true)} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578]">
-                  Candidater
-                </button>
+                <h3 className="text-[13px] font-semibold mb-2">Candidater à cette mission</h3>
+                <ProposalApplyForm
+                  mission={mission}
+                  role={role}
+                  openInitially={wantsToApply}
+                  heldRedirectHref={heldCandidatureHref(role, missionId)}
+                />
               </>
-            ) : (
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-[12px] font-medium text-[#4A4258] mb-1">
-                    {timeTermsOf(mission) ? `Votre tarif par ${timeTermsOf(mission)!.unit.one} (${mission.currency}) *` : `Votre prix (${mission.currency}) *`}
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={timeTermsOf(mission) ? undefined : fixedBudgetCap(mission) ?? undefined}
-                    step={500}
-                    value={applyAmount}
-                    onChange={(e) => { setApplyAmount(e.target.value); setDraftSavedMsg(null); }}
-                    placeholder={
-                      timeTermsOf(mission)
-                        ? String(mission.timeRate ?? "Ex: 7500")
-                        : mission.budget ? String(mission.budget) : "Ex: 85000"
-                    }
-                    className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                  />
-                  {!timeTermsOf(mission) && fixedBudgetCap(mission) !== null && (
-                    <p
-                      className={`text-[11px] mt-1 tabular-nums ${
-                        exceedsFixedBudget(mission, Number(applyAmount)) ? "text-[#B42318]" : "text-[#6B6478]"
-                      }`}
-                    >
-                      Prix fixe : {fixedBudgetCap(mission)!.toLocaleString("fr-FR")} {mission.currency} maximum (budget de la mission).
-                    </p>
-                  )}
-                  {timeTermsOf(mission) && (
-                    <p className="text-[11px] text-[#6B6478] mt-1 tabular-nums">
-                      {Number(applyAmount) > 0
-                        ? `Plafond du contrat : ${Math.round(Number(applyAmount) * timeTermsOf(mission)!.maxQuantity).toLocaleString("fr-FR")} ${mission.currency} (${timeTermsOf(mission)!.maxQuantity} ${timeTermsOf(mission)!.unit.many} maximum). Seul le temps constaté vous sera versé.`
-                        : `Mission au temps : ${timeTermsOf(mission)!.maxQuantity} ${timeTermsOf(mission)!.unit.many} maximum. Le client séquestre le plafond avant le démarrage.`}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Votre délai (en jours) — optionnel</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={applyDelay}
-                    onChange={(e) => { setApplyDelay(e.target.value); setDraftSavedMsg(null); }}
-                    placeholder={mission.delaiJours ? String(mission.delaiJours) : "Ex: 30"}
-                    className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                  />
-                  <p className="text-[11px] text-[#9A93A8] mt-1">
-                    Sans indication, le délai de la mission ({mission.delaiJours} jours) s&apos;appliquera au contrat.
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
-                  <textarea
-                    value={applyMessage}
-                    onChange={(e) => { setApplyMessage(e.target.value.slice(0, 2000)); setDraftSavedMsg(null); }}
-                    rows={3}
-                    placeholder="Présentez-vous, votre expérience, votre disponibilité..."
-                    className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                  />
-                </div>
-                {applySuccessMsg && <p className="text-[12px] text-emerald-700">{applySuccessMsg}</p>}
-                {draftSavedMsg && !applySuccessMsg && <p className="text-[12px] text-emerald-700">{draftSavedMsg}</p>}
-                {applyError && (
-                  <p className="text-[12px] text-red-600">
-                    {applyError}
-                    {applyNeedsKyc && (
-                      <>
-                        {" "}
-                        <Link href="/kyc" className="font-semibold underline">Vérifier mon identité</Link>
-                      </>
-                    )}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <button disabled={applySubmitting || !!applySuccessMsg} onClick={submitProposal} className="h-10 px-5 rounded-full bg-[#047857] text-white text-[13px] font-semibold hover:bg-[#065F46] disabled:opacity-50">
-                    {applySubmitting ? "Envoi..." : kycDraftSaved ? "Mettre à jour ma candidature" : "Envoyer ma candidature"}
-                  </button>
-                  <button disabled={applySubmitting || !!applySuccessMsg} onClick={saveProposalDraftNow} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
-                    Enregistrer brouillon
-                  </button>
-                  <button disabled={applySubmitting || !!applySuccessMsg} onClick={() => { setApplying(false); setApplyError(null); setApplyNeedsKyc(false); }} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
-                    Annuler
-                  </button>
-                </div>
-              </div>
             )}
           </div>
         )}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Archive, Download, FileText, Pencil, ScrollText } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
+import { candidatureEditHref } from "@/components/dashboard/nav";
 import { REVISION_REQUESTED_BADGE, REVISION_REQUESTED_LABEL } from "@/lib/proposal-status";
 import {
   DEVIS_BUCKET_LABEL as DEVIS_BUCKET_LABEL_SHARED,
@@ -158,7 +159,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
   // formulaire de chiffrage pour un prix déjà arrêté proposait une action qui n'existe plus.
   const devisHref = (d: DevisItem) => {
     // Non envoyée : on rouvre son formulaire, pré-rempli, pour la modifier.
-    if (d.pending) return d.kind === "devis" ? `/missions/${d.missionId}/devis` : `/missions/${d.missionId}?candidater=1`;
+    if (d.pending) return d.kind === "devis" ? `/missions/${d.missionId}/devis` : candidatureEditHref(d.missionId);
     if (d.bucket === "valide" || d.bucket === "cloture") return `/missions/${d.missionId}/devis/${d.id}`;
     return viewer === "provider" ? `/missions/${d.missionId}/devis` : `/missions/${d.missionId}`;
   };

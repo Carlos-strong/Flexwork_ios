@@ -112,6 +112,14 @@ export function accountNavFor(role: string | undefined | null): AccountNav {
  * Page des brouillons (Devis & Contrats › Brouillons) après une candidature retenue faute de
  * KYC vérifié : `?envoi=en-attente&mission=` y affiche l'avertissement de non-envoi.
  */
+/**
+ * Page de mise à jour d'une candidature à prix fixe / au temps pas encore partie au client
+ * (retenue faute de KYC vérifié, ou brouillon) — la fiche mission n'en montre que le résumé.
+ */
+export function candidatureEditHref(missionId: string): string {
+  return `/missions/${encodeURIComponent(missionId)}/candidature`;
+}
+
 export function heldCandidatureHref(role: string | undefined | null, missionId: string): string {
   const base = accountNavFor(role).documentsBase ?? "/client/devis-contrats";
   return `${base}?tab=devis&f=brouillons&envoi=en-attente&mission=${encodeURIComponent(missionId)}`;
