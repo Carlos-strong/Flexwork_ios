@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { PROVIDER_COUNTRY_SELECT, providerCountry } from "@/lib/provider-country";
 import { PROVIDER_ROLE_LABEL, providerDisplayName, providerInitials } from "@/lib/provider-display";
 
 // Derniers services (Gigs) publiés, pour la page d'accueil (2026-11-03) — pendant de
@@ -47,7 +48,7 @@ export async function getLatestGigs(limit = 6): Promise<LatestGig[]> {
           delaiJours: true,
           createdAt: true,
           _count: { select: { orders: true, packages: true } },
-          provider: { select: { id: true, firstname: true, lastname: true, avatarPath: true, country: true } },
+          provider: { select: { id: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },
         },
       });
 
@@ -72,7 +73,8 @@ export async function getLatestGigs(limit = 6): Promise<LatestGig[]> {
         // Même route que les talents : l'avatar n'est servi que pour un compte listable.
         avatarSrc: g.provider.avatarPath ? `/api/users/${g.provider.id}/avatar` : null,
         badgeVerified,
-        country: g.provider.country ?? null,
+        // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
+        country: providerCountry(g.provider),
       },
     }));
   } catch {
