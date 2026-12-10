@@ -15,6 +15,7 @@ import {
   WORK_MODES,
 } from "@/lib/provider-options";
 import { countryName } from "@/lib/world-countries";
+import { internationalLabels } from "@/lib/countries";
 import { safeCallbackUrl } from "@/lib/safe-callback";
 import { BackLink } from "@/components/BackLink";
 import { isExternalLink } from "@/components/profile/PortfolioEditor";
@@ -245,7 +246,7 @@ export default function TalentProfilePage() {
   const experiences = declare.experiences ?? [];
   const workModes = (declare.workModes ?? []).map((m) => WORK_MODE_LABELS[m] ?? m);
   const coverage = declare.coverageZones ?? [];
-  const international = (declare.internationalCountries ?? []).map((c) => countryName(c) ?? c);
+  const international = internationalLabels(declare.internationalCountries);
   const deplacement = (declare.deplacement ?? []).map((d) => DEPLACEMENT_LABELS[d] ?? d);
   const stateDiploma = diplomas.find((d) => d.isStateIssued);
   const currency = CURRENCY_SHORT[declare.currency ?? "XOF"] ?? declare.currency ?? "FCFA";

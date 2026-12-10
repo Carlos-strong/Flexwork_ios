@@ -3,6 +3,7 @@ import type { UserRole } from "@prisma/client";
 // Filières prestataire : source partagée (src/lib/provider-options.ts) — la liste était
 // recopiée à l'identique dans six fichiers.
 import { PROVIDER_ROLES } from "@/lib/provider-options";
+import { ANYWHERE_INTERNATIONAL } from "@/lib/countries";
 
 // Recherche de prestataires par domaine, rôle, tags, zone et rubrique de la taxonomie.
 // Extraite de la route /api/search/prestataires (2026-10-06) pour que la page /recherche, devenue
@@ -48,7 +49,15 @@ export async function searchProviders(searchParams: URLSearchParams) {
   if (domaine) profileWhere.mainDomain = { contains: domaine, mode: "insensitive" };
   if (tagsFilter && tagsFilter.length > 0) profileWhere.tags = { hasSome: tagsFilter };
   // Un prestataire qui intervient aussi à l'international dans ce pays est éligible (2026-12-10).
-  if (pays) and.push({ OR: [{ zonePays: pays }, { zonePays: null }, { internationalCountries: { has: pays } }] });
+  // « Partout à l'international » (ANYWHERE_INTERNATIONAL) le rend éligible dans tous les pays.
+  if (pays)
+    and.push({
+      OR: [
+        { zonePays: pays },
+        { zonePays: null },
+        { internationalCountries: { hasSome: [pays, ANYWHERE_INTERNATIONAL] } },
+      ],
+    });
 
   // Rubrique de la taxonomie (2026-10-06) — pages Catégorie / Métier de /recherche. Le profil
   // relève de la rubrique par son `metierId`, OU par son `mainDomain` quand celui-ci porte le

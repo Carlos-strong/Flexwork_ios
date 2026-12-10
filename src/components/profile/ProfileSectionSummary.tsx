@@ -18,6 +18,7 @@ import {
   WORK_MODES,
 } from "@/lib/provider-options";
 import { countryName } from "@/lib/world-countries";
+import { internationalLabels } from "@/lib/countries";
 import { languageLabel, levelLabel, readLanguages } from "@/lib/languages";
 import { isExternalLink, portfolioFileName, portfolioFileUrl } from "@/components/profile/PortfolioEditor";
 
@@ -218,7 +219,7 @@ export function ProfileSectionSummary({
           <Row label="Zones couvertes">{(p.coverageZones ?? []).length ? <Chips items={p.coverageZones ?? []} /> : null}</Row>
           <Row label="International">
             {(p.internationalCountries ?? []).length ? (
-              <Chips items={(p.internationalCountries ?? []).map((c) => countryName(c) ?? c)} />
+              <Chips items={internationalLabels(p.internationalCountries)} />
             ) : null}
           </Row>
           <Row label="Modes d'intervention">{(p.workModes ?? []).map((m) => labelOf(WORK_MODES, m)!).join(" · ") || null}</Row>

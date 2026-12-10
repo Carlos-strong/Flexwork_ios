@@ -27,7 +27,7 @@ import {
   WORK_MODE_VALUES,
 } from "@/lib/provider-options";
 import { LANGUAGE_CODES, LANGUAGE_LEVEL_VALUES, MAX_LANGUAGES } from "@/lib/languages";
-import { COUNTRY_CODES } from "@/lib/countries";
+import { ANYWHERE_INTERNATIONAL, COUNTRY_CODES } from "@/lib/countries";
 
 // Phase 1 (US-101/US-102) : inscription, téléphone unique vérifié par SMS, rôle choisi à
 // l'inscription. `role` ne conditionne aucune vérification de la plateforme — uniquement
@@ -153,9 +153,13 @@ export const profileSchema = z.object({
   coverageZones: z.array(z.string().min(1).max(100)).max(MAX_COVERAGE_ZONES).optional(),
   // Intervention à l'international (2026-12-10) : pays de la liste fermée, chacun une fois.
   internationalCountries: z
-    .array(z.enum(COUNTRY_CODES))
+    .array(z.enum([ANYWHERE_INTERNATIONAL, ...COUNTRY_CODES]))
     .max(COUNTRY_CODES.length)
     .refine((l) => new Set(l).size === l.length, { message: "Un pays ne figure qu'une fois." })
+    // « Partout à l'international » couvre déjà tous les pays : il ne se combine pas.
+    .refine((l) => !l.includes(ANYWHERE_INTERNATIONAL) || l.length === 1, {
+      message: "« Partout à l'international » ne se combine pas avec des pays précis.",
+    })
     .optional(),
   availability: z.enum(AVAILABILITY_VALUES).optional(),
   // ── Onglet 5 — Configuration ────────────────────────────────────────────────────────

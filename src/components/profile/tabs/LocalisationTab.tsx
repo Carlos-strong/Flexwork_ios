@@ -11,7 +11,7 @@
 // choisir entre une ville fausse et pas de ville du tout.
 
 import { useState } from "react";
-import { COUNTRIES } from "@/lib/countries";
+import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
 import { AVAILABILITIES, DEPLACEMENTS, MAX_COVERAGE_ZONES, WORK_MODES } from "@/lib/provider-options";
 import {
   Field,
@@ -53,7 +53,12 @@ export function LocalisationTab({
   }
 
   function toggleCountry(code: string) {
-    setInternationalCountries((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+    setInternationalCountries((prev) => {
+      if (prev.includes(code)) return prev.filter((c) => c !== code);
+      // « Partout » et des pays précis s'excluent : choisir l'un retire l'autre.
+      if (code === ANYWHERE_INTERNATIONAL) return [code];
+      return [...prev.filter((c) => c !== ANYWHERE_INTERNATIONAL), code];
+    });
   }
   const [availability, setAvailability] = useState(profile?.availability ?? "");
   const [saving, setSaving] = useState(false);
@@ -188,10 +193,13 @@ export function LocalisationTab({
           {international && (
             <div className="mt-3">
               <p id="internationalCountriesLabel" className="text-[12.5px] font-medium text-zinc-700 mb-2">
-                Pays où vous intervenez aussi
+                Où intervenez-vous ? Partout, ou dans des pays précis
               </p>
               <div className="flex flex-wrap gap-2" role="group" aria-labelledby="internationalCountriesLabel">
-                {otherCountries.map((c) => {
+                {[
+                  { code: ANYWHERE_INTERNATIONAL, label: `🌍 ${ANYWHERE_INTERNATIONAL_LABEL}` },
+                  ...otherCountries.map((c) => ({ code: c.code, label: `${c.flag} ${c.name}` })),
+                ].map((c) => {
                   const on = internationalCountries.includes(c.code);
                   return (
                     <button
@@ -203,23 +211,16 @@ export function LocalisationTab({
                         on ? "bg-[#4C1D95] border-[#4C1D95] text-white" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                       }`}
                     >
-                      {c.flag} {c.name}
+                      {c.label}
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-2 flex items-center gap-3 text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => setInternationalCountries(otherCountries.map((c) => c.code))}
-                  className="font-semibold text-[#4C1D95] hover:underline"
-                >
-                  Tous les pays
-                </button>
-                {internationalCountries.length === 0 && (
-                  <span className="text-[#B45309]">Choisissez au moins un pays, sinon l&apos;option ne sera pas enregistrée.</span>
-                )}
-              </div>
+              {internationalCountries.length === 0 && (
+                <p className="mt-2 text-[12px] text-[#B45309]">
+                  Choisissez « Partout à l&apos;international » ou au moins un pays, sinon l&apos;option ne sera pas enregistrée.
+                </p>
+              )}
             </div>
           )}
         </div>
