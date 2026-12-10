@@ -102,8 +102,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        display: ["var(--font-display)", "system-ui", "sans-serif"],
-        body: ["var(--font-body)", "-apple-system", "Segoe UI", "sans-serif"],
+        display: ["Twemoji Country Flags", "var(--font-display)", "system-ui", "sans-serif"],
+        body: ["Twemoji Country Flags", "var(--font-body)", "-apple-system", "Segoe UI", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {

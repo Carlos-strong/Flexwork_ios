@@ -74,15 +74,15 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+  font-family: "Twemoji Country Flags", var(--font-body), system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, .font-display { font-family: var(--font-display), var(--font-body), system-ui, sans-serif; letter-spacing: -0.02em; }
+h1, h2, h3, .font-display { font-family: "Twemoji Country Flags", var(--font-display), var(--font-body), system-ui, sans-serif; letter-spacing: -0.02em; }
 /* Montants clés (contrat, offres, net versé) — Sora extra-gras, comme les montants du prototype. */
-.font-fraunces { font-family: var(--font-display), system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+.font-fraunces { font-family: "Twemoji Country Flags", var(--font-display), system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; }
 .kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--violet); }
 .container { max-width: 1280px; margin: 0 auto; padding: 24px 16px; }
 .card {
@@ -96,7 +96,7 @@ h1, h2, h3, .font-display { font-family: var(--font-display), var(--font-body), 
   display: flex; justify-content: space-between; align-items: center;
   margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
 }
-.card-title { font-family: var(--font-display), sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.card-title { font-family: "Twemoji Country Flags", var(--font-display), sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 10px 20px; border-radius: 999px; border: none;
@@ -155,7 +155,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
   position: sticky; top: 0; z-index: 100; height: 64px; display: flex; align-items: center;
 }
 .navbar-inner { max-width: 1280px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; width: 100%; }
-.logo { font-family: var(--font-display), sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+.logo { font-family: "Twemoji Country Flags", var(--font-display), sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
 .logo::before { content: "F"; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: var(--violet); color: #fff; font-size: 0.95rem; font-weight: 800; }
 .nav-links { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .nav-links a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.85rem; transition: color 0.15s; }
@@ -548,7 +548,7 @@ tr:hover { background: var(--bg); }
 .landing h2,
 .landing h3,
 .landing header a[href="/"] {
-  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+  font-family: "Twemoji Country Flags", var(--font-display), var(--font-body), system-ui, sans-serif;
   letter-spacing: -0.025em;
 }
 .landing h3 { letter-spacing: -0.01em; }

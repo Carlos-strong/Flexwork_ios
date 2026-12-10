@@ -6,6 +6,7 @@ import { UserIdentityProvider } from "@/components/user-identity";
 import { auth } from "@/auth";
 import { getPublishedFrontendConfig, resolveMenu, resolveSetting } from "@/lib/frontend-config";
 import SiteHeader from "@/components/SiteHeader";
+import { CountryFlagPolyfill } from "@/components/CountryFlagPolyfill";
 
 // Polices du modèle UI/UX « Marketplace Escrow » (2026-11-11) : IBM Plex Sans pour le texte,
 // Sora pour les titres et les montants clés (classes .font-display / .font-fraunces, globals.css).
@@ -65,6 +66,7 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body className={`overflow-x-hidden ${body.variable} ${display.variable}`}>
+        <CountryFlagPolyfill />
         <Providers session={session}>
           <UserIdentityProvider>
             {/* Barre de navigation globale, identique sur toutes les pages (sauf consoles
