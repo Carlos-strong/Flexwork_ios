@@ -6,7 +6,8 @@ import { useSession } from "next-auth/react";
 import { FileText, Search, MessageCircle } from "lucide-react";
 import { missionsHrefForRole } from "@/lib/role-dashboard";
 import { providerUrl } from "@/lib/provider-urls";
-import { finishedMissionHref, PROPOSAL_BADGE_STYLE, proposalBadge, proposalBaseStatus, type ProposalBadge } from "@/lib/proposal-tracking";
+import { PROPOSAL_BADGE_STYLE, proposalBaseStatus, type ProposalBadge } from "@/lib/proposal-tracking";
+import { isRevisionPending, REVISION_REQUESTED_LABEL } from "@/lib/proposal-status";
 import { Avatar } from "@/components/avatar";
 import { timeAgo } from "@/lib/time-ago";
 import { countryFlag } from "@/lib/country-flag";
@@ -47,10 +48,15 @@ type Proposal = {
   };
 };
 
-// Badge affiché sur la carte : pour une candidature retenue, il suit l'avancement RÉEL de la
-// mission (MissionStatus) au lieu de rester figé sur « Acceptée ». Catégories de base
-// (filtres/stats) distinctes : elles gardent le regroupement historique en 4 statuts.
+// Badge affiché sur la carte : l'état de la CANDIDATURE seulement (2026-12-10). Cette page traite
+// les candidatures, pas les missions : une candidature retenue reste « Acceptée » ici, son
+// contrat, son séquestre et ses livrables se suivent dans « Mes missions ».
 type CardStatus = ProposalBadge;
+
+function candidatureBadge(p: Proposal): CardStatus {
+  if (isRevisionPending(p)) return REVISION_REQUESTED_LABEL;
+  return proposalBaseStatus(p, "provider");
+}
 
 type Card = {
   id: string;
@@ -59,7 +65,7 @@ type Card = {
   budget: string;
   // Catégorie de filtre/stat (4 de base) — dérivée du seul statut de candidature.
   baseStatus: CardStatus;
-  // Badge affiché — synchronisé sur le statut de la mission pour une candidature retenue.
+  // Badge affiché — état de la candidature (dont « Révision demandée »).
   status: CardStatus;
   // Round de négociation en cours (0 = première soumission) — affiché sur la carte.
   round: number;
@@ -70,6 +76,8 @@ type Card = {
   time: string;
   href: string;
   missionId: string;
+  /** Candidature retenue : elle est devenue une mission, suivie dans « Mes missions ». */
+  accepted: boolean;
 };
 
 type Stats = { total: number; enNegociation: number; acceptees: number; refusees: number };
@@ -104,7 +112,7 @@ export default function CandidaturesSection() {
         category: p.mission.domaine ?? "Mission",
         budget: formatProposalAmount(p),
         baseStatus: proposalBaseStatus(p, "provider"),
-        status: proposalBadge(p, "provider"),
+        status: candidatureBadge(p),
         round: p.roundActuel ?? 0,
         client: p.mission.client
           ? personFullName(p.mission.client) || "Client"
@@ -114,10 +122,10 @@ export default function CandidaturesSection() {
         flag: countryFlag(p.mission.client?.country),
         time: timeAgo(p.createdAt),
         // « Voir » ouvre la page /missions/[id]/proposals, rôle-aware : côté prestataire elle
-        // affiche SA candidature dans le même modèle que la vue client (2026-09-03). Mission
-        // terminée : la page livrables (2026-11-29, finishedMissionHref).
-        href: finishedMissionHref(p, "provider") ?? `/missions/${p.mission.id}/proposals`,
+        // affiche SA candidature dans le même modèle que la vue client (2026-09-03).
+        href: `/missions/${p.mission.id}/proposals`,
         missionId: p.mission.id,
+        accepted: proposalBaseStatus(p, "provider") === "Acceptée",
       })),
     [proposals]
   );
@@ -150,7 +158,7 @@ export default function CandidaturesSection() {
   const statCards = [
     { label: "Total", value: stats.total, sub: "candidatures envoyées", color: "border-gray-800", text: "" },
     { label: "En négociation", value: stats.enNegociation, sub: "en attente de réponse", color: "border-[#6D28D9]", text: "text-[#6D28D9]" },
-    { label: "Acceptées", value: stats.acceptees, sub: "→ contrat sécurisé", color: "border-[#4C1D95]", text: "text-[#4C1D95]" },
+    { label: "Acceptées", value: stats.acceptees, sub: "→ suivies dans Mes missions", color: "border-[#4C1D95]", text: "text-[#4C1D95]" },
     { label: "Refusées", value: stats.refusees, sub: "ou annulées", color: "border-[#EF4444]", text: "text-[#EF4444]" },
   ];
 
@@ -160,7 +168,7 @@ export default function CandidaturesSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Mes candidatures</h1>
-          <p className="text-[13px] text-gray-500 mt-2">Suis l&apos;état de toutes les missions auxquelles tu as postulé.</p>
+          <p className="text-[13px] text-gray-500 mt-2">Suis l&apos;état de tes candidatures : envoi, négociation et réponse du client.</p>
         </div>
         <Link
           href={missionsHref}
@@ -268,10 +276,16 @@ export default function CandidaturesSection() {
                     </div>
                   </div>
                 </div>
-                <div className={`flex gap-2 ${view === "list" ? "sm:w-[150px] shrink-0 mt-2 sm:mt-0" : "mt-4"}`}>
+                <div className={`flex gap-2 ${view === "list" ? `${c.accepted ? "sm:w-[260px]" : "sm:w-[150px]"} shrink-0 mt-2 sm:mt-0` : "mt-4"}`}>
                   <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                     Voir
                   </Link>
+                  {/* Candidature retenue : la suite (contrat, séquestre, livrables) est une mission. */}
+                  {c.accepted && (
+                    <Link href={`/missions/${c.missionId}`} className="flex-1 bg-[#E7F7EF] hover:bg-[#D1F0E0] text-[#047857] rounded-full px-3 py-2 text-[12px] font-bold transition text-center whitespace-nowrap" style={{ textDecoration: "none" }}>
+                      Voir la mission
+                    </Link>
+                  )}
                   {/* Messagerie unifiée (Messagerie, deep-link ?missionId=) — plus vers
                       /missions/[id]/chat, page dédiée retirée (doublon). */}
                   <Link href={`${providerUrl(role ?? "", "messages")}?missionId=${c.missionId}`} className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full px-3 py-2 flex items-center justify-center" style={{ textDecoration: "none" }}>
@@ -293,7 +307,11 @@ export default function CandidaturesSection() {
       )}
 
       <div className="flex items-center gap-2 text-[12px] text-gray-400">
-        <FileText className="w-4 h-4" /> Une candidature acceptée lance automatiquement le contrat sécurisé.
+        <FileText className="w-4 h-4 shrink-0" />
+        <span>
+          Une candidature acceptée devient une mission : son contrat, son séquestre et ses livrables se suivent dans{" "}
+          <Link href={providerUrl(role ?? "", "missions")} className="font-semibold text-[#6D28D9] underline">Mes missions</Link>.
+        </span>
       </div>
     </div>
   );
