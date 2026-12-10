@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { LISTED_PROVIDER_WHERE } from "@/lib/profile-visibility";
 import { serializeGig } from "@/lib/gig-serialize";
 import { countryFlag } from "@/lib/country-flag";
+import { providerCountry } from "@/lib/provider-country";
 import { countryName } from "@/lib/world-countries";
 import { BackLink } from "@/components/BackLink";
 import { Avatar } from "@/components/avatar";
@@ -40,7 +41,11 @@ async function loadService(id: string) {
           lastname: true,
           avatarPath: true,
           country: true,
-          profiles: { where: { isDefault: true }, select: { title: true, mainDomain: true }, take: 1 },
+          profiles: {
+            orderBy: [{ isDefault: "desc" }, { id: "asc" }],
+            select: { title: true, mainDomain: true, zonePays: true },
+            take: 1,
+          },
         },
       },
     },
@@ -62,6 +67,8 @@ export default async function ServicePage({ params, searchParams }: Params) {
   const view = serializeGig(gig);
   const p = gig.provider;
   const name = personFullName(p) || "Prestataire";
+  // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
+  const flagCountry = providerCountry(p);
   const initials = `${p.firstname?.[0] ?? ""}${p.lastname?.[0] ?? ""}`.toUpperCase() || "?";
   const reviews = await prisma.review.aggregate({
     where: { targetId: p.id, suspendu: false },
@@ -92,9 +99,9 @@ export default async function ServicePage({ params, searchParams }: Params) {
               <span className="min-w-0">
                 <span className="block text-[14px] font-semibold text-[#191224]">
                   {name}{" "}
-                  {p.country && (
-                    <span role="img" aria-label={countryName(p.country) ?? p.country}>
-                      {countryFlag(p.country)}
+                  {flagCountry && (
+                    <span role="img" aria-label={countryName(flagCountry) ?? flagCountry}>
+                      {countryFlag(flagCountry)}
                     </span>
                   )}
                 </span>

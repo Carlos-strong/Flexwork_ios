@@ -8,6 +8,7 @@
 //   - Si l'utilisateur est le client → l'interlocuteur est le prestataire (via MissionProposal)
 //   - Si l'utilisateur est un prestataire → l'interlocuteur est le client de la mission
 
+import { PROVIDER_COUNTRY_SELECT, providerCountry } from "@/lib/provider-country";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -90,7 +91,7 @@ export async function GET(req: Request) {
         proposals: {
           include: {
             provider: {
-              select: { id: true, firstname: true, lastname: true, role: true, country: true },
+              select: { id: true, firstname: true, lastname: true, role: true, ...PROVIDER_COUNTRY_SELECT },
             },
           },
         },
@@ -120,7 +121,8 @@ export async function GET(req: Request) {
               id: provider.id,
               name: personFullName(provider) || "Prestataire",
               role: provider.role,
-              country: provider.country,
+              // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
+              country: providerCountry(provider) ?? "",
             }
           : null,
         lastMessage: lastMsg

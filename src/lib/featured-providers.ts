@@ -53,7 +53,8 @@ export async function getFeaturedProviders(limit = 4): Promise<FeaturedProvider[
         firstname: p.firstname,
         lastname: p.lastname,
         avatarPath: p.avatarPath,
-        country: p.country,
+        // Drapeau = pays d'intervention du profil, sinon pays du compte (src/lib/provider-country.ts).
+        country: profile?.zonePays || p.country,
         mainDomain: profile?.mainDomain ?? null,
         zoneVille: profile?.zoneVille ?? null,
         indicativeRate: profile?.indicativeRate ?? null,

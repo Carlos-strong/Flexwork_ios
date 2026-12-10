@@ -1,3 +1,4 @@
+import { PROVIDER_COUNTRY_SELECT, withProviderCountry } from "@/lib/provider-country";
 import { NextResponse } from "next/server";
 import { reserveUntil } from "@/lib/mission-expiry";
 import type { Prisma } from "@prisma/client";
@@ -80,7 +81,7 @@ export async function GET(
     prisma.missionProposal.findMany({
       where: { missionId, ...(clientView ? {} : { providerId: userId }) },
       include: {
-        provider: { select: { id: true, email: true, firstname: true, lastname: true, avatarPath: true, country: true } },
+        provider: { select: { id: true, email: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },
         revisions: {
           include: { author: { select: { firstname: true, lastname: true } } },
           orderBy: { roundNumber: "asc" },
@@ -143,7 +144,7 @@ export async function GET(
         // `mission.engagements`, pas sur cette liste.
         where: { mission: { parentMissionId: missionId, status: { not: ARCHIVED_STATUS } }, status: { in: ["acceptee", "devis_valide"] } },
         include: {
-          provider: { select: { id: true, email: true, firstname: true, lastname: true, avatarPath: true, country: true } },
+          provider: { select: { id: true, email: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },
           revisions: { include: { author: { select: { firstname: true, lastname: true } } }, orderBy: { roundNumber: "asc" } },
           // Statut, avancement et jalons : phase de l'engagement (src/lib/engagement-rows.ts) et
           // action attendue du client dans la colonne « Actions » (2026-11-29).
@@ -199,10 +200,12 @@ export async function GET(
     offersByProvider.set(o.providerId, (offersByProvider.get(o.providerId) ?? 0) + 1);
   }
 
-  const enrich = <P extends { providerId: string }>(p: P) => {
+  const enrich = <P extends { providerId: string; provider: Parameters<typeof withProviderCountry>[0] }>(p: P) => {
     const ratings = ratingsByProvider.get(p.providerId);
     return {
       ...p,
+      // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
+      provider: withProviderCountry(p.provider),
       averageRating: ratings?.length ? ratings.reduce((s, n) => s + n, 0) / ratings.length : null,
       offersSent: offersByProvider.get(p.providerId) ?? 0,
       missionsCompleted: completedByProvider.get(p.providerId) ?? 0,

@@ -1,4 +1,5 @@
 import { archivedMissionIds, ARCHIVED_STATUS, isArchived } from "@/lib/mission-archive";
+import { PROVIDER_COUNTRY_SELECT, withProviderCountry } from "@/lib/provider-country";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -32,7 +33,7 @@ export async function GET() {
       ],
     },
     include: {
-      provider: { select: { id: true, firstname: true, lastname: true, country: true, avatarPath: true } },
+      provider: { select: { id: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },
       mission: {
         select: {
           id: true,
@@ -65,6 +66,8 @@ export async function GET() {
     retainedCount,
     items: proposals.map((p) => ({
       ...p,
+      // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
+      provider: withProviderCountry(p.provider),
       // Prestataire d'une mission clôturée : le client peut l'archiver (Actions › Archiver).
       archivable: isArchived(p.mission.status) && (p.status === "acceptee" || p.status === "devis_valide"),
       mission: { ...p.mission, workValidated: done.has(p.missionId) },

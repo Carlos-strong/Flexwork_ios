@@ -294,7 +294,9 @@ export default function TalentProfilePage() {
   const featured = photos[Math.min(photoIndex, photos.length - 1)];
   const about = declare.overview?.trim() ?? "";
   const ABOUT_PREVIEW = 420;
-  const country = countryName(identite.pays) ?? identite.pays;
+  // Drapeau = pays d'intervention du prestataire, sinon pays du compte (src/lib/provider-country.ts).
+  const flagCountry = declare.zonePays || identite.pays;
+  const country = countryName(flagCountry) ?? flagCountry;
 
   return (
     <div className="min-h-screen bg-[#F6F5FA]">
@@ -315,9 +317,9 @@ export default function TalentProfilePage() {
                 <div className="min-w-0 flex-1">
                   <h1 className="text-[22px] lg:text-[26px] font-bold leading-tight text-[#191224]">
                     {fullName}{" "}
-                    {identite.pays && (
+                    {flagCountry && (
                       <span role="img" aria-label={country ?? undefined} title={country ?? undefined} className="text-[20px] align-middle">
-                        {countryFlag(identite.pays)}
+                        {countryFlag(flagCountry)}
                       </span>
                     )}
                   </h1>

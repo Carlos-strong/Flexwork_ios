@@ -121,7 +121,8 @@ export async function searchProviders(searchParams: URLSearchParams) {
       firstname: p.firstname,
       lastname: p.lastname,
       avatarPath: p.avatarPath,
-      country: p.country,
+      // Drapeau = pays d'intervention du profil, sinon pays du compte (src/lib/provider-country.ts).
+      country: profile?.zonePays || p.country,
       mainDomain: profile?.mainDomain,
       declaredLevel: profile?.declaredLevel,
       tags: profile?.tags ?? [],
