@@ -46,8 +46,8 @@ describe("barème", () => {
   it("porte les poids arbitrés, et leur somme fait exactement 100", () => {
     const { sections } = computeProviderProfileCompletion({});
     expect(sections.map((s) => [s.key, s.weight])).toEqual([
-      ["presentation", 20],
       ["domaines", 30],
+      ["presentation", 20],
       ["experience", 20],
       ["localisation", 15],
       ["configuration", 15],

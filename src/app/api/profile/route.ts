@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { profileSchema, declaredLevelSchema } from "@/lib/validation";
 import { isCategorieAgeOk } from "@/lib/age-categorie";
 import { findPrimaryProfile } from "@/lib/profile-query";
+import { providerCompletionOf } from "@/lib/provider-completion-query";
 
 // US-102 (Phase 1) : profil générique, quel que soit le rôle. Ne conditionne aucune
 // vérification de la plateforme — jamais bloqué par le statut KYC (modele-skillafrica-v3-
@@ -21,7 +22,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  // Compte et profil lus EN PARALLÈLE (2026-12-10), et du compte seulement ce que la route
+  // utilise : la barrière d'âge et la photo du calcul de complétion.
+  const [user, existing] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { role: true, country: true, dateNaissance: true, kycStatus: true, avatarPath: true },
+    }),
+    findPrimaryProfile(userId),
+  ]);
   if (!user) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
@@ -48,8 +57,7 @@ export async function POST(req: Request) {
   // `findPrimaryProfile` (2026-09-23) remplace le findFirst({ where: { userId } }) recopié
   // ici et dans les autres routes profil : sans `orderBy`, PostgreSQL ne garantissait pas
   // de rendre toujours le même profil, et l'écran pouvait afficher un autre métier que
-  // celui qu'on venait d'enregistrer.
-  const existing = await findPrimaryProfile(userId);
+  // celui qu'on venait d'enregistrer. (Lu plus haut, en parallèle du compte.)
 
   // ── Le métier du catalogue fait foi (2026-09-23) ────────────────────────────────────────
   //
@@ -122,7 +130,10 @@ export async function POST(req: Request) {
     ? await prisma.profile.update({ where: { id: existing.id }, data })
     : await prisma.profile.create({ data: { userId, label: "Principal", isDefault: true, ...data, mainDomain: data.mainDomain! } });
 
-  return NextResponse.json(profile);
+  // Pourcentage à jour joint à la réponse (2026-12-10) : l'écran passe à l'étape suivante sans
+  // refaire un GET /api/profile/completion. Les champs du profil restent à la racine, comme avant.
+  const completion = await providerCompletionOf(profile, user.avatarPath);
+  return NextResponse.json({ ...profile, completion });
 }
 
 // US-305 (Phase 3) : niveau et expérience purement auto-déclarés, aucun calcul serveur.

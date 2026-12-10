@@ -94,21 +94,9 @@ export function computeProviderProfileCompletion(
   const bio = typeof input.description === "string" ? input.description.trim() : "";
 
   const sections: ProviderCompletionSection[] = [
-    {
-      key: "presentation",
-      label: "Présentation",
-      weight: 20,
-      done: false,
-      items: [
-        { key: "type_prestataire", label: "Type de prestataire", done: filled(input.providerKind) },
-        { key: "photo", label: "Photo de profil", done: filled(input.avatarPath) },
-        { key: "titre", label: "Titre professionnel", done: filled(input.title) },
-        // La bio est comptée À PARTIR de 40 caractères : « Bonjour » n'est pas une
-        // présentation, et valider la section sur un mot vide ferait perdre au pourcentage
-        // ce qu'il a de crédible.
-        { key: "bio", label: "Bio courte", done: bio.length >= MIN_BIO_CHARS },
-      ],
-    },
+    // Ordre du parcours du profil (2026-12-10) : Domaines d'abord — c'est l'étape qui CRÉE le
+    // profil (ProviderProfileTabs) —, puis Présentation. Le tableau de bord et la liste « Il reste
+    // à renseigner » suivent ainsi la même chronologie que les cinq étapes.
     {
       key: "domaines",
       label: "Domaines",
@@ -125,6 +113,21 @@ export function computeProviderProfileCompletion(
           label: `Au moins ${MIN_COMPETENCES} compétences`,
           done: (input.tags?.filter((t) => filled(t)).length ?? 0) >= MIN_COMPETENCES,
         },
+      ],
+    },
+    {
+      key: "presentation",
+      label: "Présentation",
+      weight: 20,
+      done: false,
+      items: [
+        { key: "type_prestataire", label: "Type de prestataire", done: filled(input.providerKind) },
+        { key: "photo", label: "Photo de profil", done: filled(input.avatarPath) },
+        { key: "titre", label: "Titre professionnel", done: filled(input.title) },
+        // La bio est comptée À PARTIR de 40 caractères : « Bonjour » n'est pas une
+        // présentation, et valider la section sur un mot vide ferait perdre au pourcentage
+        // ce qu'il a de crédible.
+        { key: "bio", label: "Bio courte", done: bio.length >= MIN_BIO_CHARS },
       ],
     },
     {

@@ -104,6 +104,15 @@ function isStepKey(value: string | null | undefined): value is StepKey {
 
 const PROVIDER_DASHBOARD = "/dashboard/provider";
 
+/**
+ * Réponse de POST /api/profile : le profil, avec le pourcentage à jour joint (2026-12-10).
+ * On les sépare : le profil reste un profil, et la complétion évite un second aller-retour.
+ */
+function splitSaved(p: ProviderProfile): { profile: ProviderProfile; completion: Completion | null } {
+  const { completion, ...profile } = p as ProviderProfile & { completion?: Completion };
+  return { profile: profile as ProviderProfile, completion: completion ?? null };
+}
+
 function isComplete(c: Completion | null): boolean {
   return !!c && c.percent >= 100;
 }
@@ -278,9 +287,12 @@ export default function ProviderProfileTabs({
   // Enregistrement d'une rubrique en mode vue : retour à la page d'origine si elle attend
   // (`returnTo`), sinon la rubrique se referme sur son résumé à jour.
   const handleSectionSaved = useCallback(
-    async (from: StepKey, p: ProviderProfile) => {
+    async (from: StepKey, saved: ProviderProfile) => {
+      const { profile: p, completion: joined } = splitSaved(saved);
       setProfile(p);
-      await loadCompletion();
+      // Pourcentage joint à l'enregistrement ; rechargé seulement s'il manque (autre appelant).
+      if (joined) setCompletion(joined);
+      else await loadCompletion();
       if (returnTo) {
         router.push(returnTo);
         return;
@@ -302,9 +314,13 @@ export default function ProviderProfileTabs({
   //   3. profil complet : écran de fin.
   // Calculé sur le barème RAFRAÎCHI, jamais sur l'ancien.
   const handleStepSaved = useCallback(
-    async (from: StepKey, p: ProviderProfile) => {
+    async (from: StepKey, saved: ProviderProfile) => {
+      const { profile: p, completion: joined } = splitSaved(saved);
       setProfile(p);
-      const fresh = await loadCompletion();
+      // Pourcentage joint à l'enregistrement : pas de second aller-retour. L'étape Expérience
+      // (sous-formulaires à part) n'en reçoit pas, elle seule recharge.
+      const fresh = joined ?? (await loadCompletion());
+      if (joined) setCompletion(joined);
       if (returnTo) {
         router.push(returnTo);
         return;
@@ -375,7 +391,7 @@ export default function ProviderProfileTabs({
                     onIdentity={setIdentity}
                   />
                 )}
-                {key === "portfolio" && <PortfolioEditor profile={profile} onSaved={setProfile} />}
+                {key === "portfolio" && <PortfolioEditor profile={profile} onSaved={(p) => setProfile(splitSaved(p).profile)} />}
                 {key === "services" && (
                   <GigManager defaultDomaine={profile.mainDomain} publicProfileHref={userId ? `/profil/${userId}#services-titre` : undefined} />
                 )}
@@ -383,7 +399,7 @@ export default function ProviderProfileTabs({
                   <ExperienceTab
                     profile={profile}
                     showPortfolio={false}
-                    onSaved={setProfile}
+                    onSaved={(p) => setProfile(splitSaved(p).profile)}
                     onCompletionChanged={() => {
                       void loadCompletion();
                       void loadDeclared(profile.id);
@@ -525,7 +541,7 @@ export default function ProviderProfileTabs({
                   l'enregistrement des étapes à formulaire unique. */}
               <ExperienceTab
                 profile={profile}
-                onSaved={setProfile}
+                onSaved={(p) => setProfile(splitSaved(p).profile)}
                 onCompletionChanged={() => void loadCompletion()}
                 onFinished={() => {
                   if (profile) void handleStepSaved("experience", profile);

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { findPrimaryProfile, countProfileDeclarations } from "@/lib/profile-query";
-import { computeProviderProfileCompletion } from "@/lib/provider-profile-completion";
+import { findPrimaryProfile } from "@/lib/profile-query";
+import { providerCompletionOf } from "@/lib/provider-completion-query";
 
 export const dynamic = "force-dynamic";
 
@@ -38,28 +38,11 @@ export async function GET() {
   // Pas encore de profil : la réponse n'est pas une 404. Un compte fraîchement promu
   // prestataire n'a rien enregistré, et l'écran a besoin de savoir QUOI afficher (0 %, avec
   // tout ce qui manque) plutôt que de tomber sur une erreur et de n'afficher rien du tout.
-  const counts = profile ? await countProfileDeclarations(profile.id) : { experiencesCount: 0, diplomasCount: 0 };
-
-  const completion = computeProviderProfileCompletion({
-    providerKind: profile?.providerKind,
-    avatarPath: user?.avatarPath,
-    title: profile?.title,
-    description: profile?.description,
-    mainDomain: profile?.mainDomain,
-    tags: profile?.tags,
-    declaredExperienceYears: profile?.declaredExperienceYears,
-    experiencesCount: counts.experiencesCount,
-    diplomasCount: counts.diplomasCount,
-    zonePays: profile?.zonePays,
-    zoneVille: profile?.zoneVille,
-    zoneRayonKm: profile?.zoneRayonKm,
-    availability: profile?.availability,
-    tarifUnite: profile?.tarifUnite,
-  });
+  // Calcul partagé avec POST /api/profile (src/lib/provider-completion-query.ts).
+  const completion = await providerCompletionOf(profile, user?.avatarPath);
 
   return NextResponse.json({
     ...completion,
-    hasProfile: Boolean(profile),
     isProvider: user?.isProvider ?? false,
   });
 }
