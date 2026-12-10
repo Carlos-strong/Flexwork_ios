@@ -104,7 +104,7 @@ export const DEFAULT_SECTIONS: DefaultSection[] = [
     subtitle: "Missions ouvertes",
     title: "Dernières missions publiées",
     ctaText: "Candidater aux missions →",
-    ctaLink: "/devenir-prestataire",
+    ctaLink: "/missions",
     items: [],
   },
   {

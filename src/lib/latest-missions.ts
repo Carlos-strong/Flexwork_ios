@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { openAnnonceWhere, placesRecherchees } from "@/lib/mission-expiry";
 
@@ -31,6 +32,48 @@ export type LatestMission = {
   prestatairesRetenus: number;
 };
 
+// Colonnes et mise en forme d'une carte, partagées par l'accueil et la page /missions
+// (2026-12-10) : une seule définition de ce qu'un visiteur voit d'une mission.
+const CARD_SELECT = {
+  id: true,
+  titre: true,
+  domaine: true,
+  mode: true,
+  ville: true,
+  budget: true,
+  budgetType: true,
+  currency: true,
+  createdAt: true,
+  urgent: true,
+  dateExpiration: true,
+  maxCandidatures: true,
+  metier: { select: { libelle: true } },
+  categorie: { select: { icon: true } },
+  client: { select: { kycStatus: true, country: true } },
+  // Même décompte que la liste prestataire (GET /api/missions) : candidatures encore en jeu.
+  _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: true } },
+} satisfies Prisma.MissionSelect;
+
+function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): LatestMission {
+  return {
+    id: m.id,
+    titre: m.titre,
+    metier: m.metier?.libelle ?? m.domaine,
+    icon: m.categorie?.icon ?? null,
+    mode: m.mode,
+    ville: m.ville,
+    budgetLabel: m.budgetType === "QUOTE" ? "Sur devis" : `${m.budget.toLocaleString("fr-FR")} ${m.currency}`,
+    createdAt: m.createdAt,
+    urgent: m.urgent,
+    clientVerified: m.client.kycStatus === "verifie",
+    clientCountry: m.client.country ?? null,
+    candidatures: m._count.proposals,
+    dateExpiration: m.dateExpiration,
+    placesRecherchees: placesRecherchees(m),
+    prestatairesRetenus: m._count.engagements,
+  };
+}
+
 /** NE LÈVE JAMAIS : une base indisponible masque la section, pas la page d'accueil. */
 export async function getLatestMissions(limit = 6): Promise<LatestMission[]> {
   try {
@@ -38,43 +81,96 @@ export async function getLatestMissions(limit = 6): Promise<LatestMission[]> {
       where: openAnnonceWhere(),
       orderBy: { createdAt: "desc" },
       take: limit,
-      select: {
-        id: true,
-        titre: true,
-        domaine: true,
-        mode: true,
-        ville: true,
-        budget: true,
-        budgetType: true,
-        currency: true,
-        createdAt: true,
-        urgent: true,
-        dateExpiration: true,
-        maxCandidatures: true,
-        metier: { select: { libelle: true } },
-        categorie: { select: { icon: true } },
-        client: { select: { kycStatus: true, country: true } },
-        // Même décompte que la liste prestataire (GET /api/missions) : candidatures encore en jeu.
-        _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: true } },
-      },
+      select: CARD_SELECT,
     });
-    return missions.map((m) => ({
-      id: m.id,
-      titre: m.titre,
-      metier: m.metier?.libelle ?? m.domaine,
-      icon: m.categorie?.icon ?? null,
-      mode: m.mode,
-      ville: m.ville,
-      budgetLabel: m.budgetType === "QUOTE" ? "Sur devis" : `${m.budget.toLocaleString("fr-FR")} ${m.currency}`,
-      createdAt: m.createdAt,
-      urgent: m.urgent,
-      clientVerified: m.client.kycStatus === "verifie",
-      clientCountry: m.client.country ?? null,
-      candidatures: m._count.proposals,
-      dateExpiration: m.dateExpiration,
-      placesRecherchees: placesRecherchees(m),
-      prestatairesRetenus: m._count.engagements,
-    }));
+    return missions.map(toCard);
+  } catch {
+    return [];
+  }
+}
+
+// ── Page /missions : toutes les missions ouvertes, recherche + filtre catégorie (2026-12-10) ──
+
+/** Filtre texte : titre, description, métier (libellé et ancien domaine libre), ville. */
+function textWhere(q: string): Prisma.MissionWhereInput {
+  const contains = { contains: q, mode: "insensitive" as const };
+  return {
+    OR: [
+      { titre: contains },
+      { description: contains },
+      { domaine: contains },
+      { metier: { libelle: contains } },
+      { ville: contains },
+    ],
+  };
+}
+
+/**
+ * Catégorie de chaque mission OUVERTE : `categorieId` quand la mission en a une ; sinon, pour les
+ * missions publiées avant le catalogue (`domaine` en texte libre, ex. « Plomberie »), la catégorie
+ * dont un MÉTIER ou la catégorie elle-même porte exactement ce libellé (casse ignorée). Calculé à
+ * la lecture, rien n'est réécrit en base ; un domaine qui ne correspond à rien reste sans catégorie.
+ */
+async function openMissionCategoryIndex(): Promise<Map<string, string>> {
+  const [missions, metiers, categories] = await Promise.all([
+    prisma.mission.findMany({ where: openAnnonceWhere(), select: { id: true, categorieId: true, domaine: true } }),
+    prisma.metier.findMany({ select: { libelle: true, categorieId: true } }),
+    prisma.categorie.findMany({ select: { id: true, libelle: true } }),
+  ]);
+  const byLabel = new Map<string, string>();
+  for (const c of categories) byLabel.set(c.libelle.toLocaleLowerCase("fr"), c.id);
+  for (const m of metiers) byLabel.set(m.libelle.toLocaleLowerCase("fr"), m.categorieId);
+  const index = new Map<string, string>();
+  for (const m of missions) {
+    const id = m.categorieId ?? byLabel.get(m.domaine.trim().toLocaleLowerCase("fr"));
+    if (id) index.set(m.id, id);
+  }
+  return index;
+}
+
+export type OpenMissionsSearch = { q?: string; categorieId?: string; limit?: number };
+
+/** Missions ouvertes filtrées. NE LÈVE JAMAIS : une base indisponible donne une liste vide. */
+export async function searchOpenMissions({ q, categorieId, limit = 60 }: OpenMissionsSearch): Promise<{
+  items: LatestMission[];
+  total: number;
+}> {
+  try {
+    const and: Prisma.MissionWhereInput[] = [openAnnonceWhere()];
+    if (q) and.push(textWhere(q));
+    if (categorieId) {
+      const index = await openMissionCategoryIndex();
+      const ids = [...index].filter(([, c]) => c === categorieId).map(([id]) => id);
+      and.push({ id: { in: ids } });
+    }
+    const where: Prisma.MissionWhereInput = { AND: and };
+    const [missions, total] = await Promise.all([
+      prisma.mission.findMany({ where, orderBy: { createdAt: "desc" }, take: limit, select: CARD_SELECT }),
+      prisma.mission.count({ where }),
+    ]);
+    return { items: missions.map(toCard), total };
+  } catch {
+    return { items: [], total: 0 };
+  }
+}
+
+export type OpenMissionCategory = { id: string; libelle: string; icon: string | null; count: number };
+
+/**
+ * Catégories qui ont AU MOINS une mission ouverte, avec leur nombre — les filtres de /missions.
+ * Une catégorie vide n'est pas proposée : la choisir ne mènerait qu'à une liste vide.
+ */
+export async function openMissionCategories(): Promise<OpenMissionCategory[]> {
+  try {
+    const counts = new Map<string, number>();
+    for (const c of (await openMissionCategoryIndex()).values()) counts.set(c, (counts.get(c) ?? 0) + 1);
+    if (counts.size === 0) return [];
+    const categories = await prisma.categorie.findMany({
+      where: { id: { in: [...counts.keys()] } },
+      orderBy: { ordre: "asc" },
+      select: { id: true, libelle: true, icon: true },
+    });
+    return categories.map((c) => ({ ...c, count: counts.get(c.id) ?? 0 }));
   } catch {
     return [];
   }
