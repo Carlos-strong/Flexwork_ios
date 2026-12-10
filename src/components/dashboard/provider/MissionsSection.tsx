@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 import Link from "next/link";
-import { Briefcase, ClipboardList, Search, MessageCircle, Rocket } from "lucide-react";
+import { Briefcase, ClipboardList, Search, MessageCircle } from "lucide-react";
 import { isDeliverableManagementOpen } from "@/lib/mission-status";
 import { isArchived } from "@/lib/mission-archive";
 import { PayoutBlockersBanner } from "@/components/payout/PayoutBlockers";
@@ -12,33 +12,15 @@ import { Avatar } from "@/components/avatar";
 import { useUserIdentity } from "@/components/user-identity";
 import { countryFlag } from "@/lib/country-flag";
 import { formatBudget } from "@/lib/budget-format";
-import { personFullName } from "@/lib/person-name";
 
 // ---------------------------------------------------------------------------
 // UI/UX repris de Mes-Missions-Fixed.html (contenu uniquement — ni sidebar ni
 // navbar du HTML, le dashboard Next.js a déjà les siens) : titre, stats, recherche,
-// filtres, bascule grille/liste, cartes de missions, état vide. Alimenté par des
-// données réelles : missions ouvertes (/api/missions) + missions du prestataire en
-// cours (provider-summary).
+// filtres, bascule grille/liste, cartes de missions, état vide. Alimenté uniquement par
+// les missions DU prestataire (provider-summary : en cours + terminées). Les annonces
+// ouvertes du marché n'ont rien à faire ici (2026-12-10) : elles restent proposées dans
+// « Missions recommandées » sur l'accueil du tableau de bord.
 // ---------------------------------------------------------------------------
-
-type RawMission = {
-  id: string;
-  titre: string;
-  domaine?: string | null;
-  budget: number;
-  currency: string;
-  budgetType: string | null;
-  delaiJours?: number | null;
-  status: string;
-  dateExpiration?: string | null;
-  // Places de l'annonce (2026-11-10, GET /api/missions).
-  placesRecherchees?: number;
-  prestatairesRetenus?: number;
-  // avatarPath est bien renvoye par l'API consommee ici (select cote route) : seul le type
-  // local ne le declarait pas, ce qui faisait echouer next build sur son usage plus bas.
-  client?: { id: string; firstname: string | null; lastname: string | null; country: string | null; avatarPath: string | null } | null;
-};
 
 type RawInProgress = {
   id: string;
@@ -75,7 +57,6 @@ type RawPayout = {
 // 100 %) ni du seul statut de mission. Le litige est un indicateur à part qui gèle tout ;
 // « À vérifier » signale un versement indéterminable (anomalie journalisée côté serveur).
 type CardStatus =
-  | "Ouverte"
   | "En cours"
   | "En revue client"
   | "Validée"
@@ -102,8 +83,6 @@ type Card = {
   clientAvatarPath: string | null;
   flag: string;
   deadline: string;
-  // « 2 prestataires recherchés · 1 retenu » — annonces ouvertes seulement (2026-11-10).
-  places?: string;
   progress: number;
   href: string;
   /** Espace « Gestion des livrables », seulement quand il est activé (isDeliverableManagementOpen). */
@@ -115,7 +94,6 @@ type Card = {
 // moins un filtre en plus de « Toutes ».
 const FILTERS_ORDER: { id: string; status: CardStatus | null }[] = [
   { id: "Toutes", status: null },
-  { id: "Ouvertes", status: "Ouverte" },
   { id: "En cours", status: "En cours" },
   { id: "En revue client", status: "En revue client" },
   { id: "Validées", status: "Validée" },
@@ -139,7 +117,6 @@ function statusOf(raw: { status?: string; payout?: RawPayout }, fallback: CardSt
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  "Ouverte": "bg-[#FFF1E6] text-[#C2410C] border-[#FFD6BA]",
   "En cours": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "En revue client": "bg-[#FEF9C3] text-[#854D0E] border-[#FDE68A]",
   "Validée": "bg-[#EDE9FE] text-[#5B21B6] border-[#DDD6FE]",
@@ -225,26 +202,6 @@ function deadlineFromEcheance(e?: string): string {
   return `J-${days}`;
 }
 
-function placesOf(m: RawMission): string | undefined {
-  if (!m.placesRecherchees) return undefined;
-  const n = m.placesRecherchees;
-  const r = m.prestatairesRetenus ?? 0;
-  return `${n} prestataire${n > 1 ? "s" : ""} recherché${n > 1 ? "s" : ""}${r > 0 ? ` · ${r} retenu${r > 1 ? "s" : ""}` : ""}`;
-}
-
-// Échéance d'une annonce = sa date limite de candidature (2026-11-10).
-function deadlineOf(m: RawMission): string {
-  if (m.dateExpiration) {
-    const days = Math.ceil((new Date(m.dateExpiration).getTime() - Date.now()) / 86400000);
-    if (days <= 0) return "Fermée";
-    if (days === 1) return "Demain";
-    return `J-${days}`;
-  }
-  // Sans date limite (annonce antérieure au 2026-11-10) : pas d'échéance à afficher — le délai
-  // d'exécution (delaiJours) n'en est pas une.
-  return "Ouverte";
-}
-
 // Métadonnées par rôle prestataire — la page s'adapte au profil (filière, garants,
 // assurance effective). Clé = slug du dashboard (expert-digital, expert-btp, artisan,
 // manoeuvre). Documenté dans etat-consolide-Flexwork.md §2 (A9/A13) : assurance bloquante
@@ -278,8 +235,6 @@ const GARANT_NOTICE = " Garant obligatoire exigé pour vos candidatures en prés
 
 export default function MissionsSection({ role }: { role: string }) {
   const [cards, setCards] = useState<Card[] | null>(null);
-  // Missions terminées au-delà de celles listées (l'API en liste 50) — pour le total.
-  const [extraCompleted, setExtraCompleted] = useState(0);
   const [search, setSearch] = useState("");
   // Recherche lancée depuis l'en-tête du tableau de bord (?q=). Lue après le montage : la lire
   // pendant le rendu ferait diverger le HTML serveur (sans URL) du rendu client.
@@ -299,30 +254,11 @@ export default function MissionsSection({ role }: { role: string }) {
     : baseMeta;
 
   useEffect(() => {
-    Promise.all([
-      fetchDedupe("/api/missions").then((r) => (r.ok ? r.json() : { items: [] })),
-      fetchDedupe("/api/dashboard/provider-summary").then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    ])
-      .then(([miss, sum]) => {
-        const available: Card[] = (miss.items ?? [])
-          .filter((m: RawMission) => m.status === "publiee")
-          .map((m: RawMission) => ({
-            id: m.id,
-            titre: m.titre,
-            category: m.domaine ?? "Mission",
-            budget: formatBudget(m.budget, m.currency, m.budgetType),
-            status: "Ouverte" as const,
-            client: m.client
-              ? personFullName(m.client) || "Client"
-              : "Nouveau client",
-            clientId: m.client?.id ?? null,
-            clientAvatarPath: m.client?.avatarPath ?? null,
-            flag: countryFlag(m.client?.country),
-            deadline: deadlineOf(m),
-            places: placesOf(m),
-            progress: 0,
-            href: `/missions/${m.id}`,
-          }));
+    // Une seule requête : les missions du prestataire. Le catalogue complet (/api/missions)
+    // n'est plus chargé ici — il n'alimentait que les annonces ouvertes, retirées de la page.
+    fetchDedupe("/api/dashboard/provider-summary")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((sum) => {
         const inProgress: Card[] = (sum?.inProgress ?? []).map((m: RawInProgress) => ({
           id: m.id,
           titre: m.titre,
@@ -370,15 +306,14 @@ export default function MissionsSection({ role }: { role: string }) {
         }));
         // Les missions terminées au-delà de la liste renvoyée sont clôturées depuis longtemps :
         // elles relèvent des Archives, plus du compteur « Toutes » (2026-11-29).
-        setExtraCompleted(0);
-        setCards([...inProgress, ...available, ...done]);
+        setCards([...inProgress, ...done]);
       })
       .catch(() => setCards([]));
   }, []);
 
   // Compteurs dérivés des cartes elles-mêmes : un filtre affiche exactement ce qu'il compte.
   const countOf = (st: CardStatus) => (cards ?? []).filter((c) => c.status === st).length;
-  const total = (cards ?? []).length + extraCompleted;
+  const total = (cards ?? []).length;
   // « Litiges » et « À vérifier » n'apparaissent que s'ils capturent au moins une mission.
   const FILTERS = FILTERS_ORDER.map((f) => ({ id: f.id, count: f.status ? countOf(f.status) : total })).filter(
     (f) => !["Litiges", "À vérifier"].includes(f.id) || f.count > 0
@@ -413,16 +348,37 @@ export default function MissionsSection({ role }: { role: string }) {
           </div>
           <p className="text-[13px] text-gray-500 mt-2">{meta.subtitle}</p>
         </div>
-        <button
-          onClick={() => { setSearch(""); setActiveFilter("Ouvertes"); }}
-          className="bg-gradient-to-r from-[#6D28D9] to-[#FF3E6C] text-white rounded-full px-5 py-[10px] text-[13px] font-bold shadow-[0_4px_14px_rgba(109,40,217,0.3)] hover:shadow-[0_6px_20px_rgba(109,40,217,0.4)] hover:translate-y-[-1px] transition-all flex items-center justify-center gap-2 shrink-0"
-        >
-          <Rocket className="w-4 h-4" /> Voir les missions ouvertes
-          {countOf("Ouverte") > 0 && (
-            <span className="h-5 min-w-5 px-1.5 rounded-full bg-white/25 text-[11px] font-bold leading-5 inline-flex items-center justify-center">{countOf("Ouverte")}</span>
-          )}
-        </button>
       </div>
+
+      {cards === null ? (
+        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+      ) : total === 0 ? (
+        // Aucune mission déclenchée : rien à lister, ni statistiques ni filtres vides.
+        <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">
+          <Briefcase className="w-7 h-7 text-gray-300 mx-auto mb-3" aria-hidden />
+          <div className="font-bold text-[15px] text-[#191224]">Aucune mission pour l&apos;instant</div>
+          <p className="text-[12.5px] text-gray-500 mt-1.5 max-w-[440px] mx-auto">
+            Une mission apparaît ici dès qu&apos;une de vos candidatures est acceptée par le client.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 mt-5">
+            <Link
+              href={`/dashboard/${role}/candidatures`}
+              className="bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[12.5px] font-bold transition"
+              style={{ textDecoration: "none" }}
+            >
+              Suivre mes candidatures
+            </Link>
+            <Link
+              href={`/dashboard/${role}`}
+              className="bg-[#F6F5FA] hover:bg-gray-100 text-[#191224] rounded-full px-5 py-2 text-[12.5px] font-bold transition"
+              style={{ textDecoration: "none" }}
+            >
+              Missions recommandées
+            </Link>
+          </div>
+        </div>
+      ) : (
+      <>
 
       {/* Recherche */}
       <div className="flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[13px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
@@ -471,9 +427,6 @@ export default function MissionsSection({ role }: { role: string }) {
       </div>
 
       {/* Cartes */}
-      {cards === null ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
-      ) : (
         <>
           <div className={view === "grid" ? "grid md:grid-cols-2 lg:grid-cols-3 gap-4" : "flex flex-col gap-3"}>
             {filtered.map((c) => (
@@ -499,7 +452,6 @@ export default function MissionsSection({ role }: { role: string }) {
                     <span className="w-1 h-1 bg-gray-300 rounded-full" />
                     <span className="font-bold text-[#191224]">{c.budget}</span>
                   </div>
-                  {c.places && <div className="text-[11.5px] text-gray-500 mt-1">👥 {c.places}</div>}
                   <div className="flex items-center gap-2 mt-4">
                     <Avatar
                       src={c.clientAvatarPath ? `/api/users/${c.clientId}/avatar` : null}
@@ -544,25 +496,17 @@ export default function MissionsSection({ role }: { role: string }) {
                   {c.payout && !PAYMENT_STEPS.some((s) => s.key === c.status) && c.status !== "Litige" && <RetentionLine payout={c.payout} />}
                 </div>
                 <div className={`flex gap-2 ${view === "list" ? `${c.deliverablesHref ? "sm:w-[320px]" : "sm:w-[150px]"} shrink-0 mt-2 sm:mt-0` : "mt-4"}`}>
-                  {c.status === "Ouverte" ? (
-                    <Link href={c.href} className="flex-1 bg-gradient-to-r from-[#6D28D9] to-[#FF3E6C] text-white rounded-full py-2 text-[12px] font-bold transition hover:brightness-110 text-center" style={{ textDecoration: "none" }}>
-                      Candidater
+                  <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
+                    Voir
+                  </Link>
+                  {c.deliverablesHref && (
+                    <Link
+                      href={c.deliverablesHref}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#4C1D95] hover:bg-[#3B1578] text-white rounded-full px-3 py-2 text-[12px] font-bold transition text-center whitespace-nowrap"
+                      style={{ textDecoration: "none" }}
+                    >
+                      <ClipboardList className="w-3.5 h-3.5" aria-hidden /> Gestion des livrables
                     </Link>
-                  ) : (
-                    <>
-                      <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
-                        Voir
-                      </Link>
-                      {c.deliverablesHref && (
-                        <Link
-                          href={c.deliverablesHref}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#4C1D95] hover:bg-[#3B1578] text-white rounded-full px-3 py-2 text-[12px] font-bold transition text-center whitespace-nowrap"
-                          style={{ textDecoration: "none" }}
-                        >
-                          <ClipboardList className="w-3.5 h-3.5" aria-hidden /> Gestion des livrables
-                        </Link>
-                      )}
-                    </>
                   )}
                   {/* `role` ici est déjà le slug d'URL (ex. "expert-digital", voir les
                       dashboards prestataire qui le passent tel quel) — pas la valeur de
@@ -585,11 +529,8 @@ export default function MissionsSection({ role }: { role: string }) {
             </div>
           )}
         </>
+      </>
       )}
-
-      <div className="flex items-center gap-2 text-[12px] text-gray-400">
-        <Briefcase className="w-4 h-4" /> Ton profil est analysé automatiquement : les missions affichées correspondent à ton domaine.
-      </div>
     </div>
   );
 }
