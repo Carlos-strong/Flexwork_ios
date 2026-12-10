@@ -105,7 +105,7 @@ const PROFILE_FIELD_HINTS: Record<string, string> = {
   description: "la bio courte (2 000 caractères au plus)",
   overview: "la présentation détaillée (5 000 caractères au plus)",
   title: "le titre professionnel (120 caractères au plus)",
-  zoneVille: "la ville (100 caractères au plus)",
+  zoneVille: "la zone principale (100 caractères au plus)",
   zoneRayonKm: "le rayon d'intervention (entre 1 et 500 km)",
   coverageZones: "les zones couvertes",
   internationalCountries: "les pays d'intervention à l'international",

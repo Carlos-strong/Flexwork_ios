@@ -152,7 +152,7 @@ export function computeProviderProfileCompletion(
       done: false,
       items: [
         { key: "zonePays", label: "Pays d'intervention", done: filled(input.zonePays) },
-        { key: "zoneVille", label: "Ville", done: filled(input.zoneVille) },
+        { key: "zoneVille", label: "Zones couvertes", done: filled(input.zoneVille) },
         // `zoneRayonKm` à 0 est refusé par le schéma (positive) et signifierait de toute
         // façon « aucun déplacement » : on exige une valeur strictement positive.
         {

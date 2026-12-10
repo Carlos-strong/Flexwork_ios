@@ -33,14 +33,19 @@ export function LocalisationTab({
   onSaved: (profile: ProviderProfile) => void;
 }) {
   const [zonePays, setZonePays] = useState(profile?.zonePays ?? "BJ");
-  const [zoneVille, setZoneVille] = useState(profile?.zoneVille ?? "");
   const [zoneRayonKm, setZoneRayonKm] = useState(profile?.zoneRayonKm ? String(profile.zoneRayonKm) : "");
   // Quartier : le complément de `zoneVille` à l'échelle où les interventions se situent
   // réellement — on ne traverse pas une ville pour un dépannage.
   const [quartier, setQuartier] = useState(profile?.quartier ?? "");
   const [deplacement, setDeplacement] = useState<string[]>(profile?.deplacement ?? []);
   const [workModes, setWorkModes] = useState<string[]>(profile?.workModes ?? []);
-  const [coverageZones, setCoverageZones] = useState<string[]>(profile?.coverageZones ?? []);
+  // Zones couvertes (2026-12-10) : une seule liste remplace le champ « Ville » et l'ancienne carte
+  // « Zones couvertes ». La PREMIÈRE zone reste la zone principale, enregistrée dans `zoneVille`
+  // (lue par les cartes de recherche, le profil public et le barème de complétion) ; les
+  // suivantes vont dans `coverageZones`, comme avant.
+  const [zones, setZones] = useState<string[]>(() =>
+    [...new Set([profile?.zoneVille?.trim(), ...(profile?.coverageZones ?? [])].filter((z): z is string => !!z))],
+  );
   const [zoneDraft, setZoneDraft] = useState("");
   // Intervention à l'international (2026-12-10) : pays couverts EN PLUS du pays de rattachement.
   // La bascule ne fait qu'ouvrir la liste ; désactivée, la liste est vidée à l'enregistrement.
@@ -80,10 +85,13 @@ export function LocalisationTab({
     setWorkModes((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
   }
 
+  // Zone principale + MAX_COVERAGE_ZONES zones supplémentaires, comme avant la fusion.
+  const maxZones = MAX_COVERAGE_ZONES + 1;
+
   function addZone() {
     const value = zoneDraft.trim();
-    if (!value || coverageZones.length >= MAX_COVERAGE_ZONES) return;
-    if (!coverageZones.includes(value)) setCoverageZones([...coverageZones, value]);
+    if (!value || zones.length >= maxZones) return;
+    if (!zones.includes(value)) setZones([...zones, value]);
     setZoneDraft("");
   }
 
@@ -96,13 +104,13 @@ export function LocalisationTab({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         zonePays,
-        zoneVille: zoneVille.trim(),
+        zoneVille: zones[0] ?? "",
         // `undefined` quand le champ est vide : `zoneRayonKm` est un entier positif en base,
         // et envoyer 0 serait refusé par le schéma (à raison — un rayon nul n'est pas une
         // zone d'intervention).
         zoneRayonKm: zoneRayonKm ? Number(zoneRayonKm) : undefined,
         workModes,
-        coverageZones,
+        coverageZones: zones.slice(1),
         internationalCountries: international ? internationalCountries.filter((c) => c !== zonePays) : [],
         quartier: quartier.trim(),
         deplacement,
@@ -128,7 +136,7 @@ export function LocalisationTab({
     <form onSubmit={handleSubmit} className="space-y-5">
       <ProfileCard
         title="Zone d'intervention"
-        description="Pays et ville de rattachement, jusqu'où vous vous déplacez, et les autres pays où vous intervenez."
+        description="Pays de rattachement, zones couvertes, jusqu'où vous vous déplacez, et les autres pays où vous intervenez."
       >
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Pays" htmlFor="zonePays">
@@ -141,15 +149,49 @@ export function LocalisationTab({
             </select>
           </Field>
 
-          <Field label="Ville" htmlFor="zoneVille">
-            <input
-              id="zoneVille"
-              value={zoneVille}
-              onChange={(e) => setZoneVille(e.target.value)}
-              maxLength={100}
-              className={inputClass}
-              placeholder="Cotonou"
-            />
+          <Field label="Zones couvertes" htmlFor="zoneDraft" hint="La première zone est votre zone principale.">
+            <div className="flex gap-2">
+              <input
+                id="zoneDraft"
+                value={zoneDraft}
+                onChange={(e) => setZoneDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addZone();
+                  }
+                }}
+                maxLength={100}
+                className={inputClass}
+                placeholder={zones.length ? "Porto-Novo" : "Cotonou"}
+              />
+              <button
+                type="button"
+                onClick={addZone}
+                disabled={!zoneDraft.trim() || zones.length >= maxZones}
+                className={`${btnSecondary} whitespace-nowrap disabled:opacity-50`}
+              >
+                Ajouter
+              </button>
+            </div>
+            {zones.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {zones.map((zone, i) => (
+                  <li key={zone} className="flex items-center gap-2 rounded-full bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700">
+                    {zone}
+                    {i === 0 && <span className="text-[11px] font-semibold text-[#4C1D95]">principale</span>}
+                    <button
+                      type="button"
+                      onClick={() => setZones(zones.filter((z) => z !== zone))}
+                      aria-label={`Retirer ${zone}`}
+                      className="text-red-500 hover:underline"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Field>
 
           <Field label="Rayon d'intervention (km)" htmlFor="zoneRayonKm" hint="Laissez vide si vous intervenez sans limite.">
@@ -165,7 +207,7 @@ export function LocalisationTab({
             />
           </Field>
 
-          <Field label="Quartier" htmlFor="quartier" hint="Facultatif — précise où vous intervenez dans la ville.">
+          <Field label="Quartier" htmlFor="quartier" hint="Facultatif — précise où vous intervenez dans votre zone principale.">
             <input
               id="quartier"
               value={quartier}
@@ -317,48 +359,6 @@ export function LocalisationTab({
             </button>
           ))}
         </div>
-      </ProfileCard>
-
-      <ProfileCard title="Zones couvertes" description="Les villes où vous vous déplacez régulièrement, en plus de votre ville principale.">
-        <div className="flex gap-2">
-          <input
-            value={zoneDraft}
-            onChange={(e) => setZoneDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addZone();
-              }
-            }}
-            maxLength={100}
-            className={inputClass}
-            placeholder="Porto-Novo"
-          />
-          <button
-            type="button"
-            onClick={addZone}
-            disabled={!zoneDraft.trim() || coverageZones.length >= MAX_COVERAGE_ZONES}
-            className={`${btnSecondary} whitespace-nowrap disabled:opacity-50`}
-          >
-            Ajouter
-          </button>
-        </div>
-        {coverageZones.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {coverageZones.map((zone) => (
-              <li key={zone} className="flex items-center gap-2 rounded-full bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700">
-                {zone}
-                <button
-                  type="button"
-                  onClick={() => setCoverageZones(coverageZones.filter((z) => z !== zone))}
-                  className="text-red-500 hover:underline"
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </ProfileCard>
 
       <ProfileCard title="Disponibilité" description="Déclaratif : vous pourrez le changer à tout moment.">
