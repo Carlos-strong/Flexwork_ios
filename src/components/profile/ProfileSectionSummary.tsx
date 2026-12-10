@@ -216,6 +216,11 @@ export function ProfileSectionSummary({
             {place ? `${place}${p.zoneRayonKm ? ` · rayon ${p.zoneRayonKm} km` : ""}` : null}
           </Row>
           <Row label="Zones couvertes">{(p.coverageZones ?? []).length ? <Chips items={p.coverageZones ?? []} /> : null}</Row>
+          <Row label="International">
+            {(p.internationalCountries ?? []).length ? (
+              <Chips items={(p.internationalCountries ?? []).map((c) => countryName(c) ?? c)} />
+            ) : null}
+          </Row>
           <Row label="Modes d'intervention">{(p.workModes ?? []).map((m) => labelOf(WORK_MODES, m)!).join(" · ") || null}</Row>
           <Row label="Disponibilité">{p.availability ? (AVAILABILITY_LABELS[p.availability] ?? p.availability) : null}</Row>
           <Row label="Déplacement">{(p.deplacement ?? []).map((d) => labelOf(DEPLACEMENTS, d)!).join(" · ") || null}</Row>

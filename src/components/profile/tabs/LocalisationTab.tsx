@@ -40,6 +40,21 @@ export function LocalisationTab({
   const [workModes, setWorkModes] = useState<string[]>(profile?.workModes ?? []);
   const [coverageZones, setCoverageZones] = useState<string[]>(profile?.coverageZones ?? []);
   const [zoneDraft, setZoneDraft] = useState("");
+  // Intervention à l'international (2026-12-10) : pays couverts EN PLUS du pays de rattachement.
+  // La bascule ne fait qu'ouvrir la liste ; désactivée, la liste est vidée à l'enregistrement.
+  const [international, setInternational] = useState((profile?.internationalCountries ?? []).length > 0);
+  const [internationalCountries, setInternationalCountries] = useState<string[]>(profile?.internationalCountries ?? []);
+  const otherCountries = COUNTRIES.filter((c) => c.code !== zonePays);
+
+  function changeZonePays(code: string) {
+    setZonePays(code);
+    // Le pays de rattachement n'est pas « à l'international ».
+    setInternationalCountries((prev) => prev.filter((c) => c !== code));
+  }
+
+  function toggleCountry(code: string) {
+    setInternationalCountries((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+  }
   const [availability, setAvailability] = useState(profile?.availability ?? "");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -71,6 +86,7 @@ export function LocalisationTab({
         zoneRayonKm: zoneRayonKm ? Number(zoneRayonKm) : undefined,
         workModes,
         coverageZones,
+        internationalCountries: international ? internationalCountries.filter((c) => c !== zonePays) : [],
         quartier: quartier.trim(),
         deplacement,
         availability: availability || undefined,
@@ -95,11 +111,11 @@ export function LocalisationTab({
     <form onSubmit={handleSubmit} className="space-y-5">
       <ProfileCard
         title="Zone d'intervention"
-        description="Pays et ville de rattachement, et jusqu'où vous vous déplacez."
+        description="Pays et ville de rattachement, jusqu'où vous vous déplacez, et les autres pays où vous intervenez."
       >
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Pays" htmlFor="zonePays">
-            <select id="zonePays" value={zonePays} onChange={(e) => setZonePays(e.target.value)} className={inputClass}>
+            <select id="zonePays" value={zonePays} onChange={(e) => changeZonePays(e.target.value)} className={inputClass}>
               {COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.flag} {c.name}
@@ -142,6 +158,70 @@ export function LocalisationTab({
               placeholder="Fidjrossè"
             />
           </Field>
+        </div>
+
+        <div className="mt-5 border-t border-zinc-100 pt-4">
+          <label className="flex items-start justify-between gap-4 cursor-pointer">
+            <span>
+              <span className="block text-[13.5px] font-semibold text-zinc-800">J&apos;interviens aussi à l&apos;international</span>
+              <span className="block text-[12px] font-normal text-zinc-500 mt-0.5">
+                Vos missions peuvent se dérouler dans d&apos;autres pays que votre pays de rattachement.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={international}
+              onChange={(e) => setInternational(e.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-[#4C1D95]/40 ${
+                international ? "bg-[#4C1D95]" : "bg-zinc-200"
+              }`}
+            >
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${international ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+          </label>
+
+          {international && (
+            <div className="mt-3">
+              <p id="internationalCountriesLabel" className="text-[12.5px] font-medium text-zinc-700 mb-2">
+                Pays où vous intervenez aussi
+              </p>
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="internationalCountriesLabel">
+                {otherCountries.map((c) => {
+                  const on = internationalCountries.includes(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => toggleCountry(c.code)}
+                      aria-pressed={on}
+                      className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
+                        on ? "bg-[#4C1D95] border-[#4C1D95] text-white" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
+                      }`}
+                    >
+                      {c.flag} {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex items-center gap-3 text-[12px]">
+                <button
+                  type="button"
+                  onClick={() => setInternationalCountries(otherCountries.map((c) => c.code))}
+                  className="font-semibold text-[#4C1D95] hover:underline"
+                >
+                  Tous les pays
+                </button>
+                {internationalCountries.length === 0 && (
+                  <span className="text-[#B45309]">Choisissez au moins un pays, sinon l&apos;option ne sera pas enregistrée.</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </ProfileCard>
 

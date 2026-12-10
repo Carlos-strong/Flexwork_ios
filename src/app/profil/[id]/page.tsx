@@ -89,6 +89,7 @@ type PublicProfile = {
     currency?: string | null;
     workModes?: string[];
     coverageZones?: string[];
+    internationalCountries?: string[];
     deplacement?: string[];
     availability?: string | null;
     diplomas?: Diploma[];
@@ -244,6 +245,7 @@ export default function TalentProfilePage() {
   const experiences = declare.experiences ?? [];
   const workModes = (declare.workModes ?? []).map((m) => WORK_MODE_LABELS[m] ?? m);
   const coverage = declare.coverageZones ?? [];
+  const international = (declare.internationalCountries ?? []).map((c) => countryName(c) ?? c);
   const deplacement = (declare.deplacement ?? []).map((d) => DEPLACEMENT_LABELS[d] ?? d);
   const stateDiploma = diplomas.find((d) => d.isStateIssued);
   const currency = CURRENCY_SHORT[declare.currency ?? "XOF"] ?? declare.currency ?? "FCFA";
@@ -273,6 +275,7 @@ export default function TalentProfilePage() {
       label: "Zone",
       value: [declare.zoneVille || zone, declare.zoneRayonKm ? `${declare.zoneRayonKm} km` : null].filter(Boolean).join(" · "),
     },
+    international.length > 0 && { label: "International", value: international.join(", ") },
     stateDiploma && { label: "Diplôme d'État", value: stateDiploma.qualificationName },
     rate && { label: "Tarif indicatif", value: rate },
   ].filter(Boolean) as { label: string; value: string; tone?: "green" }[];

@@ -33,7 +33,8 @@ export async function searchProviders(searchParams: URLSearchParams) {
     : null;
 
   // Filtrage zone : un prestataire est éligible si sa zonePays = pays demandé,
-  // OU s'il n'a pas défini de zonePays (partout), OU si le paramètre pays est absent.
+  // OU s'il n'a pas défini de zonePays (partout), OU s'il déclare intervenir dans ce pays à
+  // l'international, OU si le paramètre pays est absent.
   //
   // `domaine` est OPTIONNEL depuis l'ouverture publique : absent, on liste tous les
   // prestataires vérifiés (c'est le mode « parcourir l'annuaire » de la navbar). Présent, la
@@ -46,7 +47,8 @@ export async function searchProviders(searchParams: URLSearchParams) {
   const and: Record<string, unknown>[] = [];
   if (domaine) profileWhere.mainDomain = { contains: domaine, mode: "insensitive" };
   if (tagsFilter && tagsFilter.length > 0) profileWhere.tags = { hasSome: tagsFilter };
-  if (pays) and.push({ OR: [{ zonePays: pays }, { zonePays: null }] });
+  // Un prestataire qui intervient aussi à l'international dans ce pays est éligible (2026-12-10).
+  if (pays) and.push({ OR: [{ zonePays: pays }, { zonePays: null }, { internationalCountries: { has: pays } }] });
 
   // Rubrique de la taxonomie (2026-10-06) — pages Catégorie / Métier de /recherche. Le profil
   // relève de la rubrique par son `metierId`, OU par son `mainDomain` quand celui-ci porte le

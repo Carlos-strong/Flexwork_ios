@@ -20,3 +20,6 @@ export const COUNTRIES: readonly Country[] = [
   { code: "NE", dial: "+227", flag: "🇳🇪", name: "Niger" },
   { code: "NG", dial: "+234", flag: "🇳🇬", name: "Nigeria" },
 ];
+
+/** Codes de la liste, pour une validation `z.enum` (intervention à l'international, 2026-12-10). */
+export const COUNTRY_CODES = COUNTRIES.map((c) => c.code) as [string, ...string[]];

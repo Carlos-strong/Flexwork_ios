@@ -161,6 +161,7 @@ export async function GET(
       currency: profile?.currency ?? null,
       workModes: profile?.workModes ?? [],
       coverageZones: profile?.coverageZones ?? [],
+      internationalCountries: profile?.internationalCountries ?? [],
       deplacement: profile?.deplacement ?? [],
       availability: profile?.availability ?? null,
       // Déclaration la plus récente de chaque type = état en vigueur (voir GET /api/declarations).

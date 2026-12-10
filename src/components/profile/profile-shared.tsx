@@ -36,6 +36,7 @@ export type ProviderProfile = {
   // Onglet 4
   workModes?: string[];
   coverageZones?: string[];
+  internationalCountries?: string[];
   availability?: string | null;
   // Onglet 5
   currency?: string | null;
@@ -107,6 +108,7 @@ const PROFILE_FIELD_HINTS: Record<string, string> = {
   zoneVille: "la ville (100 caractères au plus)",
   zoneRayonKm: "le rayon d'intervention (entre 1 et 500 km)",
   coverageZones: "les zones couvertes",
+  internationalCountries: "les pays d'intervention à l'international",
 };
 
 /**
