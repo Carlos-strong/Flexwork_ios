@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { FileText, Search, MessageCircle, Check, X, Pencil, Send, Trash2 } from "lucide-react";
+import { FileText, Search, MessageCircle, Pencil, Send, Trash2 } from "lucide-react";
 import { missionsHrefForRole } from "@/lib/role-dashboard";
 import { providerUrl } from "@/lib/provider-urls";
 import { trackCandidature, type ProposalTracking } from "@/lib/proposal-tracking";
@@ -92,14 +92,10 @@ function proposalStatus(p: Proposal): CandidatureStatus {
   return "Envoyée";
 }
 
-// Étapes d'une candidature — la suite (contrat, séquestre, livrables) appartient à la mission.
-const STEPS = ["Enregistrée", "Envoyée", "En discussion", "Acceptée"] as const;
-
 type Group = "a_envoyer" | ProposalTracking["group"];
 
+// Le tableau n'affiche que le statut de chaque candidature (plus de frise d'étapes, 2026-12-10).
 type Track = {
-  /** Index dans STEPS ; -1 = sans suite. */
-  step: number;
   group: Group;
   action: string;
   next: string;
@@ -119,7 +115,7 @@ function draftFields(d: Draft, s: DraftsState): { status: CandidatureStatus; tra
   const t = trackPendingApplication(d, s);
   return {
     status: t.status,
-    track: { step: t.open ? 0 : -1, group: t.open ? "a_envoyer" : "close", action: t.action, next: t.next, actionRequired: t.actionRequired },
+    track: { group: t.open ? "a_envoyer" : "close", action: t.action, next: t.next, actionRequired: t.actionRequired },
   };
 }
 
@@ -168,38 +164,6 @@ function clientFields(c: Client | null | undefined) {
     clientAvatarPath: c?.avatarPath ?? null,
     flag: countryFlag(c?.country),
   };
-}
-
-function StepTrail({ step }: { step: number }) {
-  if (step < 0) {
-    return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9A93A8]">
-        <X className="w-3.5 h-3.5" aria-hidden /> Sans suite
-      </span>
-    );
-  }
-  const current = Math.min(step, STEPS.length - 1);
-  return (
-    <div className="flex items-center gap-1" aria-label={`Étape : ${STEPS[current]}`}>
-      {STEPS.map((label, i) => {
-        const done = i < current || (i === current && i === STEPS.length - 1);
-        const active = i === current;
-        return (
-          <span key={label} className="flex items-center gap-1" title={label}>
-            <span
-              className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
-                done ? "bg-[#047857] text-white" : active ? "bg-[#4C1D95] text-white" : "bg-[#EFEAF8] text-[#9A93A8]"
-              }`}
-            >
-              {done ? <Check className="w-3 h-3" aria-hidden /> : i + 1}
-            </span>
-            {i < STEPS.length - 1 && <span className={`h-[2px] w-3 rounded ${i < current ? "bg-[#047857]" : "bg-[#E7E2F0]"}`} />}
-          </span>
-        );
-      })}
-      <span className="ml-1.5 text-[11px] font-semibold text-[#4A4258] whitespace-nowrap">{STEPS[current]}</span>
-    </div>
-  );
 }
 
 export default function CandidaturesSection() {
@@ -284,8 +248,7 @@ export default function CandidaturesSection() {
         category: p.mission.domaine ?? "Mission",
         montant: formatProposalAmount(p),
         status: proposalStatus(p),
-        // Les étapes de la candidature commencent ici à « Envoyée » (index 1).
-        track: { step: t.step < 0 ? -1 : t.step + 1, group: t.group, action: t.action, next: t.next, actionRequired: t.actionRequired },
+        track: { group: t.group, action: t.action, next: t.next, actionRequired: t.actionRequired },
         version: (p.roundActuel ?? 0) + 1,
         ...clientFields(p.mission.client),
         dateLabel: "Envoyée",
@@ -428,7 +391,7 @@ export default function CandidaturesSection() {
               <tr className="border-b border-gray-100 text-[11px] font-bold uppercase tracking-widest text-gray-400">
                 <th scope="col" className="px-4 py-3">Mission · client</th>
                 <th scope="col" className="px-4 py-3">Montant · date</th>
-                <th scope="col" className="px-4 py-3">Statut · étape</th>
+                <th scope="col" className="px-4 py-3">Statut</th>
                 <th scope="col" className="px-4 py-3">Prochaine étape</th>
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -470,9 +433,6 @@ export default function CandidaturesSection() {
                     <td className="px-4 py-3">
                       <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
                       {r.version > 1 && !accepted && !closed && <span className="ml-1.5 text-[10px] font-semibold text-gray-400">Version {r.version}</span>}
-                      <div className="mt-2">
-                        <StepTrail step={r.track.step} />
-                      </div>
                     </td>
                     <td className="px-4 py-3 max-w-[260px]">
                       {urgent && <div className="text-[10px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
