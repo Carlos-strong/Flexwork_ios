@@ -25,7 +25,6 @@ const complet: ProviderProfileCompletionInput = {
   diplomasCount: 1,
   zonePays: "BJ",
   zoneVille: "Cotonou",
-  zoneRayonKm: 20,
   availability: "temps_plein",
   tarifUnite: "heure",
 };
@@ -91,10 +90,10 @@ describe("barème", () => {
     expect(result.missing).toContain("Années d'expérience");
   });
 
-  it("refuse un rayon de 0 km — ce n'est pas une zone d'intervention", () => {
-    const result = computeProviderProfileCompletion({ ...complet, zoneRayonKm: 0 });
+  it("exige une zone principale pour la Localisation (rayon retiré, 2026-12-10)", () => {
+    const result = computeProviderProfileCompletion({ ...complet, zoneVille: null });
     expect(result.percent).toBe(85);
-    expect(result.missing).toContain("Rayon d'intervention");
+    expect(result.missing).toEqual(["Zones couvertes"]);
   });
 
   it("ne compte pas DU TOUT la devise, qui a une valeur par défaut", () => {
@@ -110,7 +109,7 @@ describe("barème", () => {
     // facultatif le rendrait obligatoire par la bande.
     const { sections } = computeProviderProfileCompletion(complet);
     const localisation = sections.find((s) => s.key === "localisation")!;
-    expect(localisation.items.map((i) => i.key)).toEqual(["zonePays", "zoneVille", "zoneRayonKm", "disponibilite"]);
+    expect(localisation.items.map((i) => i.key)).toEqual(["zonePays", "zoneVille", "disponibilite"]);
   });
 
   it("compte les sections complètes pour le « x/y » de la carte", () => {

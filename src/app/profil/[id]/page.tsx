@@ -98,7 +98,6 @@ type PublicProfile = {
     cvUrl: string | null;
     zonePays: string | null;
     zoneVille: string | null;
-    zoneRayonKm: number | null;
     insurance: {
       insurerName: string | null;
       policyNumber: string | null;
@@ -271,10 +270,7 @@ export default function TalentProfilePage() {
       tone: declare.availability === "indisponible" ? undefined : ("green" as const),
     },
     workModes.length > 0 && { label: "Intervient", value: workModes.join(" · ") },
-    (zone || declare.zoneRayonKm) && {
-      label: "Zone",
-      value: [declare.zoneVille || zone, declare.zoneRayonKm ? `${declare.zoneRayonKm} km` : null].filter(Boolean).join(" · "),
-    },
+    zone && { label: "Zone", value: zone },
     international.length > 0 && { label: "International", value: international.join(", ") },
     stateDiploma && { label: "Diplôme d'État", value: stateDiploma.qualificationName },
     rate && { label: "Tarif indicatif", value: rate },

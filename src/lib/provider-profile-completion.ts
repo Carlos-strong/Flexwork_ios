@@ -75,7 +75,6 @@ export type ProviderProfileCompletionInput = {
   // Onglet 4 — Localisation.
   zonePays?: string | null;
   zoneVille?: string | null;
-  zoneRayonKm?: number | null;
   availability?: string | null;
   // Onglet 5 — Configuration.
   tarifUnite?: string | null;
@@ -156,13 +155,8 @@ export function computeProviderProfileCompletion(
       items: [
         { key: "zonePays", label: "Pays d'intervention", done: filled(input.zonePays) },
         { key: "zoneVille", label: "Zones couvertes", done: filled(input.zoneVille) },
-        // `zoneRayonKm` à 0 est refusé par le schéma (positive) et signifierait de toute
-        // façon « aucun déplacement » : on exige une valeur strictement positive.
-        {
-          key: "zoneRayonKm",
-          label: "Rayon d'intervention",
-          done: typeof input.zoneRayonKm === "number" && input.zoneRayonKm > 0,
-        },
+        // Rayon d'intervention retiré (2026-12-10) avec son champ : les zones couvertes le
+        // remplacent. Le garder ici rendrait l'étape Localisation impossible à compléter.
         { key: "disponibilite", label: "Disponibilité", done: filled(input.availability) },
       ],
     },

@@ -27,7 +27,6 @@ export async function providerCompletionOf(
     diplomasCount: counts.diplomasCount,
     zonePays: profile?.zonePays,
     zoneVille: profile?.zoneVille,
-    zoneRayonKm: profile?.zoneRayonKm,
     availability: profile?.availability,
     tarifUnite: profile?.tarifUnite,
   });

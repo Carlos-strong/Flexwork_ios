@@ -209,12 +209,12 @@ export function ProfileSectionSummary({
       return <ServicesSummary />;
 
     case "localisation": {
-      const place = [p.quartier, p.zoneVille, countryName(p.zonePays) ?? p.zonePays].filter(Boolean).join(", ");
+      const place = [p.zoneVille, countryName(p.zonePays) ?? p.zonePays].filter(Boolean).join(", ");
       const zones = [...new Set([p.zoneVille, ...(p.coverageZones ?? [])].filter((z): z is string => !!z))];
       return (
         <dl className="divide-y divide-zinc-100">
           <Row label="Localisation">
-            {place ? `${place}${p.zoneRayonKm ? ` · rayon ${p.zoneRayonKm} km` : ""}` : null}
+            {place || null}
           </Row>
           {/* Zone principale (zoneVille) en tête, comme dans le formulaire (2026-12-10). */}
           <Row label="Zones couvertes">{zones.length ? <Chips items={zones} /> : null}</Row>

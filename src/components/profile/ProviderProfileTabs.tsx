@@ -121,15 +121,27 @@ function sectionOf(completion: Completion | null, key: StepKey) {
   return completion?.sections.find((s) => s.key === key);
 }
 
-/** Étape incomplète suivante, dans l'ordre du parcours, en repartant du début au besoin. */
+/**
+ * Étape incomplète suivante, EN AVANÇANT seulement dans l'ordre du parcours (2026-12-10).
+ *
+ * Elle repartait du début une fois la dernière étape atteinte : enregistrer Configuration
+ * (étape 5) renvoyait à Localisation (étape 4) déjà vue, et une même étape incomplète revenait
+ * après chaque enregistrement — l'impression qu'elle apparaissait deux fois. Au bout du
+ * parcours, c'est l'écran de fin qui liste ce qui reste, et « Reprendre les étapes » y ramène.
+ */
 function nextIncompleteStep(from: StepKey, completion: Completion | null): StepKey | null {
   if (!completion) return null;
   const start = STEPS.findIndex((s) => s.key === from);
-  for (let i = 1; i < STEPS.length; i++) {
-    const key = STEPS[(start + i) % STEPS.length].key;
+  for (let i = start + 1; i < STEPS.length; i++) {
+    const key = STEPS[i].key;
     if (!sectionOf(completion, key)?.done) return key;
   }
   return null;
+}
+
+/** Première étape incomplète du parcours (reprise depuis l'écran de fin). */
+function firstIncompleteStep(completion: Completion | null): StepKey {
+  return STEPS.find((s) => !sectionOf(completion, s.key)?.done)?.key ?? "domaines";
 }
 
 export default function ProviderProfileTabs({
@@ -520,7 +532,7 @@ export default function ProviderProfileTabs({
         )}
 
         {finished ? (
-          <FinishedPanel returnTo={returnTo} doneCount={doneCount} userId={userId} onReview={() => goTo("domaines")} />
+          <FinishedPanel returnTo={returnTo} doneCount={doneCount} userId={userId} onReview={() => goTo(doneCount === STEPS.length ? "domaines" : firstIncompleteStep(completion))} />
         ) : (
           <StepSaveLabelContext.Provider value={next ? "Enregistrer et continuer" : "Enregistrer et terminer"}>
             <StepPanel id="presentation" active={step} visited={visited}>

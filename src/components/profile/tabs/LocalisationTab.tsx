@@ -2,13 +2,9 @@
 
 // Onglet 4 — Localisation (15 % du profil prestataire).
 //
-// Critères du barème : pays + ville + rayon + disponibilité. Les modes de travail et les zones
-// couvertes sont là mais HORS barème — exiger un champ facultatif le rendrait obligatoire par
-// la bande, et un prestataire à distance n'a rien à dire sur les zones qu'il couvre.
-//
-// La ville est un texte libre : la plateforme n'a pas de référentiel de villes, et en inventer
-// un incomplet (Cotonou, Porto-Novo, et rien d'autre) obligerait un prestataire de Parakou à
-// choisir entre une ville fausse et pas de ville du tout.
+// Critères du barème : pays + zone principale + disponibilité. Rayon d'intervention et quartier
+// ont été retirés du formulaire (2026-12-10) : les zones couvertes, ville par ville, disent déjà
+// où le prestataire se déplace. Leurs colonnes restent en base, non effacées.
 
 import { useMemo, useState } from "react";
 import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
@@ -34,10 +30,6 @@ export function LocalisationTab({
   onSaved: (profile: ProviderProfile) => void;
 }) {
   const [zonePays, setZonePays] = useState(profile?.zonePays ?? "BJ");
-  const [zoneRayonKm, setZoneRayonKm] = useState(profile?.zoneRayonKm ? String(profile.zoneRayonKm) : "");
-  // Quartier : le complément de `zoneVille` à l'échelle où les interventions se situent
-  // réellement — on ne traverse pas une ville pour un dépannage.
-  const [quartier, setQuartier] = useState(profile?.quartier ?? "");
   const [deplacement, setDeplacement] = useState<string[]>(profile?.deplacement ?? []);
   const [workModes, setWorkModes] = useState<string[]>(profile?.workModes ?? []);
   // Zones couvertes (2026-12-10) : une seule liste remplace le champ « Ville » et l'ancienne carte
@@ -121,14 +113,9 @@ export function LocalisationTab({
       body: JSON.stringify({
         zonePays,
         zoneVille: zones[0] ?? "",
-        // `undefined` quand le champ est vide : `zoneRayonKm` est un entier positif en base,
-        // et envoyer 0 serait refusé par le schéma (à raison — un rayon nul n'est pas une
-        // zone d'intervention).
-        zoneRayonKm: zoneRayonKm ? Number(zoneRayonKm) : undefined,
         workModes,
         coverageZones: zones.slice(1),
         internationalCountries: international ? internationalCountries.filter((c) => c !== zonePays) : [],
-        quartier: quartier.trim(),
         deplacement,
         availability: availability || undefined,
       }),
@@ -152,7 +139,7 @@ export function LocalisationTab({
     <form onSubmit={handleSubmit} className="space-y-5">
       <ProfileCard
         title="Zone d'intervention"
-        description="Pays de rattachement, zones couvertes, jusqu'où vous vous déplacez, et les autres pays où vous intervenez."
+        description="Pays de rattachement, zones couvertes et autres pays où vous intervenez."
       >
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Pays" htmlFor="zonePays">
@@ -247,30 +234,6 @@ export function LocalisationTab({
                 ))}
               </ul>
             )}
-          </Field>
-
-          <Field label="Rayon d'intervention (km)" htmlFor="zoneRayonKm" hint="Laissez vide si vous intervenez sans limite.">
-            <input
-              id="zoneRayonKm"
-              type="number"
-              min={1}
-              max={500}
-              value={zoneRayonKm}
-              onChange={(e) => setZoneRayonKm(e.target.value)}
-              className={inputClass}
-              placeholder="20"
-            />
-          </Field>
-
-          <Field label="Quartier" htmlFor="quartier" hint="Facultatif — précise où vous intervenez dans votre zone principale.">
-            <input
-              id="quartier"
-              value={quartier}
-              onChange={(e) => setQuartier(e.target.value)}
-              maxLength={120}
-              className={inputClass}
-              placeholder="Fidjrossè"
-            />
           </Field>
         </div>
 

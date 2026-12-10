@@ -191,7 +191,6 @@ export async function GET(
       cvUrl: isVisitor ? null : profile?.cvUrl ?? null,
       zonePays: profile?.zonePays ?? null,
       zoneVille: profile?.zoneVille ?? null,
-      zoneRayonKm: profile?.zoneRayonKm ?? null,
       // Champs choisis un par un : `latestByType` porte la déclaration COMPLÈTE, dont
       // ipAddress, userAgent, les hachages de chaînage et le filePath de chaque document
       // justificatif. Renvoyer l'objet tel quel exposait ces données à tout appelant — et
