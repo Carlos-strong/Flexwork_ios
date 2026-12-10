@@ -14,6 +14,13 @@ import { formatProposalAmount } from "@/lib/budget-format";
 import { personFullName } from "@/lib/person-name";
 import { refreshBadges } from "@/lib/badge-sync";
 import { candidatureEditHref } from "@/components/dashboard/nav";
+import {
+  pendingApplicationAmount,
+  trackPendingApplication,
+  type PendingApplication as Draft,
+  type PendingApplicationClient as Client,
+  type PendingApplicationsState as DraftsState,
+} from "@/lib/pending-application-tracking";
 
 // ---------------------------------------------------------------------------
 // « Mes candidatures » (/dashboard/<role>/candidatures) — tableau de gestion des candidatures
@@ -27,8 +34,6 @@ import { candidatureEditHref } from "@/components/dashboard/nav";
 // livrables). Règle de suivi des candidatures envoyées : trackCandidature
 // (src/lib/proposal-tracking.ts).
 // ---------------------------------------------------------------------------
-
-type Client = { id: string; firstname: string | null; lastname: string | null; country: string | null; avatarPath: string | null };
 
 type Proposal = {
   id: string;
@@ -52,18 +57,6 @@ type Proposal = {
     client?: Client | null;
   };
 };
-
-type Draft = {
-  id: string;
-  kind: "proposal" | "devis";
-  payload: Record<string, unknown>;
-  lastError: string | null;
-  updatedAt: string;
-  endpoint: string;
-  missionOpen: boolean;
-  mission: { id: string; titre: string; domaine?: string | null; currency: string; client?: Client | null };
-};
-type DraftsState = { kycVerified: boolean; kycStatus: string | null; items: Draft[] };
 
 // Statut DÉTAILLÉ de la candidature, tel que le prestataire doit le lire.
 type CandidatureStatus =
@@ -121,36 +114,13 @@ const SEND_ERRORS: Record<string, string> = {
   self_dealing_forbidden: "Vous ne pouvez pas candidater à votre propre mission.",
 };
 
-/** Suivi d'une candidature pas encore envoyée au client. */
-function draftTrack(d: Draft, s: DraftsState): Track {
-  if (!d.missionOpen) {
-    return { step: -1, group: "close", action: "Mission fermée", next: "Cette mission n'accepte plus de candidatures : vous pouvez supprimer ce brouillon.", actionRequired: false };
-  }
-  if (s.kycVerified) {
-    return {
-      step: 0,
-      group: "a_envoyer",
-      action: "Corriger puis envoyer",
-      next: d.lastError ? `Envoi automatique refusé : ${d.lastError}.` : "Votre identité est vérifiée : envoyez la candidature.",
-      actionRequired: true,
-    };
-  }
-  if (s.kycStatus === "rejete") {
-    return { step: 0, group: "a_envoyer", action: "Renvoyer mes justificatifs", next: "Vérification d'identité refusée : la candidature partira dès sa validation.", actionRequired: true };
-  }
-  if (s.kycStatus === "en_attente") {
-    return { step: 0, group: "a_envoyer", action: "Attendre la vérification d'identité", next: "Elle partira automatiquement au client dès la validation de votre identité.", actionRequired: false };
-  }
-  return { step: 0, group: "a_envoyer", action: "Vérifier mon identité", next: "La candidature partira automatiquement au client dès la validation de votre identité.", actionRequired: true };
-}
-
-function draftAmount(d: Draft): string {
-  if (d.kind === "devis") {
-    const lines = Array.isArray(d.payload.lineItems) ? d.payload.lineItems.length : 0;
-    return `Devis · ${lines} ligne${lines > 1 ? "s" : ""}`;
-  }
-  const montant = typeof d.payload.montant === "number" ? d.payload.montant : 0;
-  return `${montant.toLocaleString("fr-FR")} ${d.mission.currency}`;
+/** Statut et suivi d'une candidature pas encore envoyée (règle commune, src/lib/pending-application-tracking.ts). */
+function draftFields(d: Draft, s: DraftsState): { status: CandidatureStatus; track: Track } {
+  const t = trackPendingApplication(d, s);
+  return {
+    status: t.status,
+    track: { step: t.open ? 0 : -1, group: t.open ? "a_envoyer" : "close", action: t.action, next: t.next, actionRequired: t.actionRequired },
+  };
 }
 
 type Row = {
@@ -331,9 +301,8 @@ export default function CandidaturesSection() {
           ref: d.id.slice(-6).toUpperCase(),
           titre: d.mission.titre,
           category: d.mission.domaine ?? (d.kind === "devis" ? "Devis" : "Mission"),
-          montant: draftAmount(d),
-          status: d.missionOpen ? "En attente d'envoi" : "Mission fermée",
-          track: draftTrack(d, drafts),
+          montant: pendingApplicationAmount(d),
+          ...draftFields(d, drafts),
           version: 1,
           ...clientFields(d.mission.client),
           dateLabel: "Enregistrée",

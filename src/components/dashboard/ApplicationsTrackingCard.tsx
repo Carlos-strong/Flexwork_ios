@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Scale,
   Send,
+  ShieldAlert,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
@@ -31,6 +32,7 @@ import {
   type ProposalViewer,
   type TrackableProposal,
 } from "@/lib/proposal-tracking";
+import { trackPendingApplication, type PendingApplicationsState } from "@/lib/pending-application-tracking";
 import { personFullName } from "@/lib/person-name";
 import { PayoutBlockersBanner } from "@/components/payout/PayoutBlockers";
 import type { PayoutBlocker } from "@/lib/payout-blockers";
@@ -44,6 +46,11 @@ import { FilterChips } from "@/components/dashboard/proto-ui";
 // d'agir, mis en avant) ou « Prochaine étape » (il attend l'autre partie).
 // Mêmes données et mêmes badges que les rubriques « Mes candidatures » / « Propositions »
 // (src/lib/proposal-tracking.ts).
+//
+// Côté prestataire, les candidatures PAS ENCORE ENVOYÉES (retenues faute de KYC vérifié, ou
+// envoi automatique refusé — GET /api/proposal-drafts) font partie du suivi (2026-12-10) : elles
+// avaient jusqu'ici leur propre carte en haut du tableau de bord. Même règle que le tableau
+// « Mes candidatures » (src/lib/pending-application-tracking.ts).
 
 type Item = TrackableProposal & {
   id: string;
@@ -86,10 +93,33 @@ const BADGE_ICON: Record<ProposalBadge, ComponentType<{ className?: string }>> =
   "Clôturée": Archive,
 };
 
+const PENDING_BADGE_STYLE = {
+  "En attente d'envoi": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
+  "Mission fermée": "bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]",
+} as const;
+
 const FILTER_ALL = "Toutes";
 const FILTER_ACTION = "Action requise";
 const FILTER_RETAINED = "Retenues";
 const FILTERS = [FILTER_ALL, FILTER_ACTION, FILTER_RETAINED];
+
+/** Une carte du suivi : candidature envoyée, ou en attente d'envoi. */
+type Entry = {
+  key: string;
+  titre: string;
+  counterpart: string;
+  date: string;
+  badge: string;
+  badgeClass: string;
+  Icon: ComponentType<{ className?: string }>;
+  action: string;
+  next: string;
+  needsAction: boolean;
+  closed: boolean;
+  retained: boolean;
+  href: string;
+  blockers: PayoutBlocker[];
+};
 
 export function ApplicationsTrackingCard({
   viewer,
@@ -105,6 +135,8 @@ export function ApplicationsTrackingCard({
   const [failed, setFailed] = useState(false);
   // Total des retenues renvoyé par l'API client (archivées comprises) — voir le compteur.
   const [retainedCount, setRetainedCount] = useState<number | null>(null);
+  // Candidatures pas encore envoyées (prestataire seulement) ; null = pas encore chargées.
+  const [pending, setPending] = useState<PendingApplicationsState | null>(viewer === "provider" ? null : { kycVerified: true, kycStatus: null, items: [] });
   const [filter, setFilter] = useState(FILTER_ALL);
 
   useEffect(() => {
@@ -119,6 +151,16 @@ export function ApplicationsTrackingCard({
       .catch(() => {
         if (!cancelled) setFailed(true);
       });
+    if (viewer === "provider") {
+      fetch("/api/proposal-drafts")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: PendingApplicationsState | null) => {
+          if (!cancelled) setPending(d ?? { kycVerified: false, kycStatus: null, items: [] });
+        })
+        .catch(() => {
+          if (!cancelled) setPending({ kycVerified: false, kycStatus: null, items: [] });
+        });
+    }
     return () => {
       cancelled = true;
     };
@@ -127,35 +169,70 @@ export function ApplicationsTrackingCard({
   const summary = useMemo(() => summarizeProposals(items ?? [], viewer), [items, viewer]);
 
   // Les plus utiles d'abord : celles qui attendent une action de l'utilisateur, puis les
-  // candidatures encore en cours, puis les closes — chacune par date (l'API trie déjà par
-  // date décroissante, et le tri est stable).
+  // candidatures encore en cours (en attente d'envoi comprises), puis les closes — chacune par
+  // date (les API trient déjà par date décroissante, et le tri est stable).
   // Une raison de non-versement qui revient à l'utilisateur (2026-11-29, src/lib/payout-blockers.ts)
   // compte comme une action requise : tri, filtre et compteur l'incluent, comme la mise en avant.
-  const tracked = useMemo(() => {
-    const list = (items ?? []).map((i) => {
+  const entries = useMemo(() => {
+    const list: Entry[] = [];
+    for (const d of pending?.items ?? []) {
+      const t = trackPendingApplication(d, pending!);
+      list.push({
+        key: `d-${d.id}`,
+        titre: d.mission.titre,
+        counterpart: personFullName(d.mission.client) || "Client",
+        date: d.updatedAt,
+        badge: t.status,
+        badgeClass: PENDING_BADGE_STYLE[t.status],
+        Icon: t.actionRequired ? ShieldAlert : t.open ? Hourglass : CircleX,
+        action: t.action,
+        next: t.next,
+        needsAction: t.actionRequired,
+        closed: !t.open,
+        retained: false,
+        // Gérée (envoyer, modifier, supprimer) dans la rubrique « Mes candidatures ».
+        href: seeAllHref,
+        blockers: [],
+      });
+    }
+    for (const i of items ?? []) {
       const t = trackProposal(i, viewer);
       // Prestataire seulement : c'est lui qui encaisse (le client ne voit pas ces raisons).
+      const blockers = viewer === "provider" ? (i.mission.payoutBlockers ?? []).filter((b) => b.code !== "litige") : [];
       const payoutAction = viewer === "provider" && (i.mission.payoutBlockers ?? []).some((b) => b.yours && b.code !== "litige");
-      return { item: i, t, needsAction: t.actionRequired || payoutAction };
-    });
-    const rank = ({ t, needsAction }: (typeof list)[number]) => (needsAction ? 0 : t.group === "close" ? 2 : 1);
+      list.push({
+        key: `p-${i.id}`,
+        titre: i.mission.titre,
+        counterpart: viewer === "provider" ? personFullName(i.mission.client) || "Client" : personFullName(i.provider) || "Prestataire",
+        date: i.createdAt,
+        badge: t.badge,
+        badgeClass: PROPOSAL_BADGE_STYLE[t.badge],
+        Icon: BADGE_ICON[t.badge],
+        action: t.action,
+        next: t.next,
+        needsAction: t.actionRequired || payoutAction,
+        closed: t.group === "close",
+        retained: t.group === "retenue",
+        href: finishedMissionHref(i, viewer) ?? cardHref ?? `/missions/${i.mission.id}/proposals`,
+        blockers,
+      });
+    }
+    const rank = (e: Entry) => (e.needsAction ? 0 : e.closed ? 2 : 1);
     return list.sort((a, b) => rank(a) - rank(b));
-  }, [items, viewer]);
+  }, [items, pending, viewer, cardHref, seeAllHref]);
 
   const filtered = useMemo(
-    () =>
-      tracked.filter(({ t, needsAction }) =>
-        filter === FILTER_ACTION ? needsAction : filter === FILTER_RETAINED ? t.group === "retenue" : true,
-      ),
-    [tracked, filter],
+    () => entries.filter((e) => (filter === FILTER_ACTION ? e.needsAction : filter === FILTER_RETAINED ? e.retained : true)),
+    [entries, filter],
   );
   const cards = filtered.slice(0, MAX_CARDS);
 
   const title = viewer === "provider" ? "Suivi de mes candidatures" : "Candidatures reçues";
-  const actionCount = tracked.filter((x) => x.needsAction).length;
+  const actionCount = entries.filter((e) => e.needsAction).length;
   // « Retenues » (2026-11-30) : côté client, le nombre de prestataires retenus reste acquis même
   // quand la mission est clôturée ou que le prestataire est archivé (retainedCount de l'API).
-  const counts = { [FILTER_ALL]: summary.total, [FILTER_ACTION]: actionCount, [FILTER_RETAINED]: retainedCount ?? summary.retenue };
+  const counts = { [FILTER_ALL]: entries.length, [FILTER_ACTION]: actionCount, [FILTER_RETAINED]: retainedCount ?? summary.retenue };
+  const loaded = items !== null && pending !== null;
 
   return (
     <section aria-labelledby="applications-tracking-title" className="mb-6">
@@ -168,7 +245,7 @@ export function ApplicationsTrackingCard({
             Voir tout →
           </Link>
         </div>
-        {items && items.length > 0 && (
+        {loaded && entries.length > 0 && (
           <FilterChips options={FILTERS} value={filter} onChange={setFilter} counts={counts} />
         )}
       </div>
@@ -177,9 +254,9 @@ export function ApplicationsTrackingCard({
         <div role="alert" className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">
           Le suivi des candidatures n&apos;a pas pu être chargé.
         </div>
-      ) : !items ? (
+      ) : !loaded ? (
         <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[13px] text-[#9A93A8]">Chargement…</div>
-      ) : items.length === 0 ? (
+      ) : entries.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">
           {viewer === "provider"
             ? "Vous n'avez encore envoyé aucune candidature."
@@ -199,21 +276,14 @@ export function ApplicationsTrackingCard({
             </div>
           ) : (
             <ul className="grid sm:grid-cols-2 gap-3 sm:gap-4">
-              {cards.map(({ item: i, t, needsAction }) => {
-                const Icon = BADGE_ICON[t.badge];
-                const counterpart =
-                  viewer === "provider"
-                    ? personFullName(i.mission.client) || "Client"
-                    : personFullName(i.provider) || "Prestataire";
-                // Versement non effectif (2026-11-29) : le litige a déjà son badge ; une raison qui
-                // revient à l'utilisateur (compte de versement, validation…) met la carte en avant.
-                const blockers = viewer === "provider" ? (i.mission.payoutBlockers ?? []).filter((b) => b.code !== "litige") : [];
-                const urgent = needsAction;
-                const closed = t.group === "close";
+              {cards.map((e) => {
+                const { Icon } = e;
+                const urgent = e.needsAction;
+                const closed = e.closed;
                 return (
-                  <li key={i.id} className="min-w-0">
+                  <li key={e.key} className="min-w-0">
                     <Link
-                      href={finishedMissionHref(i, viewer) ?? cardHref ?? `/missions/${i.mission.id}/proposals`}
+                      href={e.href}
                       className={`group flex h-full flex-col rounded-3xl bg-white p-5 transition hover:shadow-[0_8px_24px_rgba(25,18,36,0.08)] ${
                         urgent ? "border-[1.5px] border-[#C2410C]/70" : "border border-[#E7E2F0] hover:border-[#4C1D95]/40"
                       } ${closed ? "opacity-75" : ""}`}
@@ -228,29 +298,25 @@ export function ApplicationsTrackingCard({
                         >
                           <Icon className="h-5 w-5" />
                         </span>
-                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold ${PROPOSAL_BADGE_STYLE[t.badge]}`}>
-                          {t.badge}
-                        </span>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold ${e.badgeClass}`}>{e.badge}</span>
                       </div>
 
                       <h3 className="mt-4 font-display font-bold text-[18px] sm:text-[20px] leading-snug text-[#191224] line-clamp-2 group-hover:text-[#4C1D95]">
-                        {i.mission.titre}
+                        {e.titre}
                       </h3>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#6B6478]">
                         <span className="min-w-0 truncate">
                           {viewer === "provider" ? "Par " : "De "}
-                          <span className="font-semibold text-[#191224]">{counterpart}</span>
+                          <span className="font-semibold text-[#191224]">{e.counterpart}</span>
                         </span>
                         <span aria-hidden>·</span>
                         <span className="inline-flex items-center gap-1">
                           <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                          {new Date(i.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                          {new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
                         </span>
                       </div>
 
-                      <div
-                        className="mt-auto pt-5"
-                      >
+                      <div className="mt-auto pt-5">
                         <div
                           className={`flex items-start gap-3 rounded-2xl border p-3.5 ${
                             urgent ? "border-[#F5B8A0] bg-[#FFF1EA]" : "border-[#E7E2F0] bg-[#F7F5FB]"
@@ -268,11 +334,11 @@ export function ApplicationsTrackingCard({
                             <div className={`text-[10.5px] font-bold uppercase tracking-widest ${urgent ? "text-[#C2410C]" : "text-[#9A93A8]"}`}>
                               {urgent ? "Action requise" : closed ? "Statut" : "Prochaine étape"}
                             </div>
-                            <div className="mt-0.5 text-[14.5px] font-bold text-[#191224]">{t.action}</div>
-                            <p className="mt-0.5 text-[12.5px] text-[#6B6478]">{t.next}</p>
+                            <div className="mt-0.5 text-[14.5px] font-bold text-[#191224]">{e.action}</div>
+                            <p className="mt-0.5 text-[12.5px] text-[#6B6478]">{e.next}</p>
                           </div>
                         </div>
-                        {blockers.length > 0 && <PayoutBlockersBanner blockers={blockers} className="mt-2" />}
+                        {e.blockers.length > 0 && <PayoutBlockersBanner blockers={e.blockers} className="mt-2" />}
                       </div>
                     </Link>
                   </li>

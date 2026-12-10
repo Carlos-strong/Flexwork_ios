@@ -29,7 +29,6 @@ import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 import type { Session } from "next-auth";
 import { ApplicationsTrackingCard } from "@/components/dashboard/ApplicationsTrackingCard";
 import { formatBudget } from "@/lib/budget-format";
-import { PendingApplicationsCard } from "@/components/dashboard/PendingApplicationsCard";
 import { CheckCircle2, Search, Send, TrendingUp, Wallet } from "lucide-react";
 import { Badge, MissionCard, PageHero, PrimaryLink, StatTile } from "@/components/dashboard/proto-ui";
 
@@ -192,9 +191,6 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary, footer }:
           utile, pas un chiffre de plus. */}
       <ProviderProfileCompletionCard />
 
-      {/* Candidatures enregistrées faute de KYC vérifié : à envoyer dès la vérification. */}
-      <PendingApplicationsCard />
-
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3 mb-6">
         {statCards.map((s) => (
@@ -202,7 +198,7 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary, footer }:
         ))}
       </div>
 
-      {/* État et suivi des candidatures envoyées (src/components/dashboard/ApplicationsTrackingCard.tsx) */}
+      {/* État et suivi des candidatures, envoyées ou en attente d'envoi (src/components/dashboard/ApplicationsTrackingCard.tsx) */}
       {/* Un clic sur une carte mène à la rubrique « Mes candidatures » (2026-11-24). */}
       <ApplicationsTrackingCard viewer="provider" seeAllHref={providerUrl(slug, "candidatures")} cardHref={providerUrl(slug, "candidatures")} />
       <div className={`grid grid-cols-1 gap-4 md:gap-6 ${filiere.Aside ? "lg:grid-cols-3" : ""}`}>
