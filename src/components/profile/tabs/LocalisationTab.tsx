@@ -61,6 +61,12 @@ export function LocalisationTab({
     setZonePays(code);
     // Le pays de rattachement n'est pas « à l'international ».
     setInternationalCountries((prev) => prev.filter((c) => c !== code));
+    // Les zones couvertes suivent le pays (2026-12-10) : on ne garde que celles du nouveau pays.
+    // Les villes de l'ancien pays, et les saisies libres faites pour lui, sont retirées.
+    const nextCities = new Set(allCitiesFor(code));
+    setZones((prev) => prev.filter((z) => nextCities.has(z)));
+    setCitySelect("");
+    setZoneDraft("");
   }
 
   function addCountry() {
