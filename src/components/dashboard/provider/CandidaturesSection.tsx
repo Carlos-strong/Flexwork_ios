@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { FileText, Search, MessageCircle, Check, X } from "lucide-react";
+import { FileText, Search, MessageCircle, Check, X, Pencil, Send, Trash2 } from "lucide-react";
 import { missionsHrefForRole } from "@/lib/role-dashboard";
 import { providerUrl } from "@/lib/provider-urls";
 import { trackCandidature, type ProposalTracking } from "@/lib/proposal-tracking";
@@ -12,24 +12,29 @@ import { Avatar } from "@/components/avatar";
 import { countryFlag } from "@/lib/country-flag";
 import { formatProposalAmount } from "@/lib/budget-format";
 import { personFullName } from "@/lib/person-name";
-import { PendingApplicationsCard } from "@/components/dashboard/PendingApplicationsCard";
+import { refreshBadges } from "@/lib/badge-sync";
+import { candidatureEditHref } from "@/components/dashboard/nav";
 
 // ---------------------------------------------------------------------------
 // « Mes candidatures » (/dashboard/<role>/candidatures) — tableau de gestion des candidatures
-// (2026-12-10). Il suit l'ÉTAT DE CHAQUE CANDIDATURE, pas celui des missions : statut détaillé,
-// étape (Envoyée → En discussion → Acceptée), prochaine étape ou action à faire, et accès à la
-// candidature. Une candidature acceptée est devenue une mission : le tableau s'arrête là et
-// renvoie à la mission (« Mes missions » : contrat, séquestre, livrables).
-// Données : /api/dashboard/my-proposals ; règle de suivi : trackCandidature
+// (2026-12-10). Une ligne par candidature, quel que soit son état :
+//  - pas encore envoyée : enregistrée en attente de la vérification d'identité, ou envoi
+//    automatique refusé (src/lib/proposal-drafts.ts, GET /api/proposal-drafts) — modifier,
+//    supprimer, envoyer ;
+//  - envoyée (GET /api/dashboard/my-proposals) — statut détaillé, négociation, réponse du client.
+// Le tableau suit l'ÉTAT DE LA CANDIDATURE, pas celui des missions : une candidature acceptée
+// est devenue une mission, il s'arrête là et y renvoie (« Mes missions » : contrat, séquestre,
+// livrables). Règle de suivi des candidatures envoyées : trackCandidature
 // (src/lib/proposal-tracking.ts).
 // ---------------------------------------------------------------------------
+
+type Client = { id: string; firstname: string | null; lastname: string | null; country: string | null; avatarPath: string | null };
 
 type Proposal = {
   id: string;
   montant: number;
   status: string;
   createdAt: string;
-  updatedAt?: string;
   // Champs de négociation/révision (2026-09-09) : roundActuel (≥ 1 = déjà révisé) et
   // revisionRequestedAt (non nul = le client attend une nouvelle version).
   roundActuel?: number;
@@ -44,21 +49,36 @@ type Proposal = {
     status: string;
     workValidated?: boolean;
     contract?: { clientSignedAt: string | null; providerSignedAt: string | null } | null;
-    client?: { id: string; firstname: string | null; lastname: string | null; country: string | null; avatarPath: string | null } | null;
+    client?: Client | null;
   };
 };
 
+type Draft = {
+  id: string;
+  kind: "proposal" | "devis";
+  payload: Record<string, unknown>;
+  lastError: string | null;
+  updatedAt: string;
+  endpoint: string;
+  missionOpen: boolean;
+  mission: { id: string; titre: string; domaine?: string | null; currency: string; client?: Client | null };
+};
+type DraftsState = { kycVerified: boolean; kycStatus: string | null; items: Draft[] };
+
 // Statut DÉTAILLÉ de la candidature, tel que le prestataire doit le lire.
 type CandidatureStatus =
+  | "En attente d'envoi"
   | "Envoyée"
   | "Présélectionnée"
   | "En négociation"
   | "Révision demandée"
   | "Acceptée"
   | "Refusée"
-  | "Négociation close";
+  | "Négociation close"
+  | "Mission fermée";
 
 const STATUS_STYLE: Record<CandidatureStatus, string> = {
+  "En attente d'envoi": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
   "Envoyée": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Présélectionnée": "bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]",
   "En négociation": "bg-[#FEF9C3] text-[#854D0E] border-[#FDE68A]",
@@ -66,9 +86,10 @@ const STATUS_STYLE: Record<CandidatureStatus, string> = {
   "Acceptée": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
   "Refusée": "bg-[#FEECEB] text-[#B42318] border-[#FECACA]",
   "Négociation close": "bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]",
+  "Mission fermée": "bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]",
 };
 
-function candidatureStatus(p: Proposal): CandidatureStatus {
+function proposalStatus(p: Proposal): CandidatureStatus {
   if (p.status === "refusee") return "Refusée";
   if (p.status === "annulee_definitive") return "Négociation close";
   if (isRevisionPending(p)) return "Révision demandée";
@@ -79,40 +100,105 @@ function candidatureStatus(p: Proposal): CandidatureStatus {
 }
 
 // Étapes d'une candidature — la suite (contrat, séquestre, livrables) appartient à la mission.
-const STEPS = ["Envoyée", "En discussion", "Acceptée"] as const;
+const STEPS = ["Enregistrée", "Envoyée", "En discussion", "Acceptée"] as const;
+
+type Group = "a_envoyer" | ProposalTracking["group"];
+
+type Track = {
+  /** Index dans STEPS ; -1 = sans suite. */
+  step: number;
+  group: Group;
+  action: string;
+  next: string;
+  actionRequired: boolean;
+};
+
+const SEND_ERRORS: Record<string, string> = {
+  kyc_not_verified: "Votre identité n'est pas encore vérifiée.",
+  already_applied: "Vous avez déjà candidaté à cette mission.",
+  mission_not_open: "Cette mission n'est plus ouverte aux candidatures.",
+  mission_expired: "Cette mission a expiré.",
+  self_dealing_forbidden: "Vous ne pouvez pas candidater à votre propre mission.",
+};
+
+/** Suivi d'une candidature pas encore envoyée au client. */
+function draftTrack(d: Draft, s: DraftsState): Track {
+  if (!d.missionOpen) {
+    return { step: -1, group: "close", action: "Mission fermée", next: "Cette mission n'accepte plus de candidatures : vous pouvez supprimer ce brouillon.", actionRequired: false };
+  }
+  if (s.kycVerified) {
+    return {
+      step: 0,
+      group: "a_envoyer",
+      action: "Corriger puis envoyer",
+      next: d.lastError ? `Envoi automatique refusé : ${d.lastError}.` : "Votre identité est vérifiée : envoyez la candidature.",
+      actionRequired: true,
+    };
+  }
+  if (s.kycStatus === "rejete") {
+    return { step: 0, group: "a_envoyer", action: "Renvoyer mes justificatifs", next: "Vérification d'identité refusée : la candidature partira dès sa validation.", actionRequired: true };
+  }
+  if (s.kycStatus === "en_attente") {
+    return { step: 0, group: "a_envoyer", action: "Attendre la vérification d'identité", next: "Elle partira automatiquement au client dès la validation de votre identité.", actionRequired: false };
+  }
+  return { step: 0, group: "a_envoyer", action: "Vérifier mon identité", next: "La candidature partira automatiquement au client dès la validation de votre identité.", actionRequired: true };
+}
+
+function draftAmount(d: Draft): string {
+  if (d.kind === "devis") {
+    const lines = Array.isArray(d.payload.lineItems) ? d.payload.lineItems.length : 0;
+    return `Devis · ${lines} ligne${lines > 1 ? "s" : ""}`;
+  }
+  const montant = typeof d.payload.montant === "number" ? d.payload.montant : 0;
+  return `${montant.toLocaleString("fr-FR")} ${d.mission.currency}`;
+}
 
 type Row = {
-  id: string;
+  key: string;
   ref: string;
   titre: string;
   category: string;
   montant: string;
   status: CandidatureStatus;
-  track: ProposalTracking;
+  track: Track;
   version: number;
   client: string;
   clientId: string | null;
   clientAvatarPath: string | null;
   flag: string;
-  sentAt: string;
-  sentAtMs: number;
+  dateLabel: string;
+  date: string;
+  dateMs: number;
   missionId: string;
+  /** Candidature pas encore envoyée (brouillon serveur). */
+  draft: Draft | null;
 };
 
 const FILTER_ALL = "Toutes";
 const FILTER_ACTION = "Action requise";
-const FILTERS: { id: string; group?: ProposalTracking["group"] }[] = [
+const FILTERS: { id: string; group?: Group }[] = [
   { id: FILTER_ALL },
   { id: FILTER_ACTION },
+  { id: "À envoyer", group: "a_envoyer" },
   { id: "En attente", group: "en_attente" },
   { id: "En discussion", group: "en_discussion" },
   { id: "Acceptées", group: "retenue" },
   { id: "Closes", group: "close" },
 ];
 
-// Ordre de traitement : à faire d'abord, puis en cours, puis acceptées, puis closes ; les plus
-// récentes d'abord dans chaque groupe.
-const GROUP_RANK: Record<ProposalTracking["group"], number> = { en_discussion: 1, en_attente: 2, retenue: 3, close: 4 };
+// Ordre de traitement : à faire d'abord, puis le reste par avancement ; les plus récentes d'abord.
+const GROUP_RANK: Record<Group, number> = { a_envoyer: 1, en_discussion: 2, en_attente: 3, retenue: 4, close: 5 };
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+
+function clientFields(c: Client | null | undefined) {
+  return {
+    client: c ? personFullName(c) || "Client" : "Client",
+    clientId: c?.id ?? null,
+    clientAvatarPath: c?.avatarPath ?? null,
+    flag: countryFlag(c?.country),
+  };
+}
 
 function StepTrail({ step }: { step: number }) {
   if (step < 0) {
@@ -124,12 +210,12 @@ function StepTrail({ step }: { step: number }) {
   }
   const current = Math.min(step, STEPS.length - 1);
   return (
-    <ol className="flex items-center gap-1" aria-label={`Étape : ${STEPS[current]}`}>
+    <div className="flex items-center gap-1" aria-label={`Étape : ${STEPS[current]}`}>
       {STEPS.map((label, i) => {
         const done = i < current || (i === current && i === STEPS.length - 1);
         const active = i === current;
         return (
-          <li key={label} className="flex items-center gap-1" title={label}>
+          <span key={label} className="flex items-center gap-1" title={label}>
             <span
               className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
                 done ? "bg-[#047857] text-white" : active ? "bg-[#4C1D95] text-white" : "bg-[#EFEAF8] text-[#9A93A8]"
@@ -137,12 +223,12 @@ function StepTrail({ step }: { step: number }) {
             >
               {done ? <Check className="w-3 h-3" aria-hidden /> : i + 1}
             </span>
-            {i < STEPS.length - 1 && <span className={`h-[2px] w-4 rounded ${i < current ? "bg-[#047857]" : "bg-[#E7E2F0]"}`} />}
-          </li>
+            {i < STEPS.length - 1 && <span className={`h-[2px] w-3 rounded ${i < current ? "bg-[#047857]" : "bg-[#E7E2F0]"}`} />}
+          </span>
         );
       })}
       <span className="ml-1.5 text-[11px] font-semibold text-[#4A4258] whitespace-nowrap">{STEPS[current]}</span>
-    </ol>
+    </div>
   );
 }
 
@@ -153,62 +239,136 @@ export default function CandidaturesSection() {
   const myMissionsHref = providerUrl(role ?? "", "missions");
   const messagesHref = providerUrl(role ?? "", "messages");
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
+  const [drafts, setDrafts] = useState<DraftsState | null>(null);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState(FILTER_ALL);
+  const [sending, setSending] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; text: string; profileHref?: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadProposals = useCallback(() => {
     fetchDedupe("/api/dashboard/my-proposals")
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d) => setProposals(d.items ?? []))
       .catch(() => setProposals([]));
   }, []);
+  const loadDrafts = useCallback(() => {
+    fetch("/api/proposal-drafts")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: DraftsState | null) => setDrafts(d ?? { kycVerified: false, kycStatus: null, items: [] }))
+      .catch(() => setDrafts({ kycVerified: false, kycStatus: null, items: [] }));
+  }, []);
+  useEffect(() => {
+    loadProposals();
+    loadDrafts();
+  }, [loadProposals, loadDrafts]);
 
-  const rows: Row[] = useMemo(
-    () =>
-      (proposals ?? [])
-        .map((p) => ({
-          id: p.id,
-          ref: p.id.slice(-6).toUpperCase(),
-          titre: p.mission.titre,
-          category: p.mission.domaine ?? "Mission",
-          montant: formatProposalAmount(p),
-          status: candidatureStatus(p),
-          track: trackCandidature(p, "provider"),
-          version: (p.roundActuel ?? 0) + 1,
-          client: p.mission.client ? personFullName(p.mission.client) || "Client" : "Client",
-          clientId: p.mission.client?.id ?? null,
-          clientAvatarPath: p.mission.client?.avatarPath ?? null,
-          flag: countryFlag(p.mission.client?.country),
-          sentAt: new Date(p.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
-          sentAtMs: new Date(p.createdAt).getTime(),
-          missionId: p.mission.id,
+  async function sendDraft(d: Draft) {
+    setRowError(null);
+    setNotice(null);
+    setSending(d.id);
+    let res: Response;
+    try {
+      res = await fetch(d.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d.payload) });
+    } catch {
+      setSending(null);
+      setRowError({ id: d.id, text: "Connexion au serveur impossible. Réessayez." });
+      return;
+    }
+    setSending(null);
+    if (res.ok) {
+      setNotice(`Candidature envoyée au client : « ${d.mission.titre} ».`);
+      refreshBadges();
+      loadDrafts();
+      loadProposals();
+      return;
+    }
+    const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
+    // Profil incomplet (garant, assurance) : l'action est sur le profil, avec retour ici.
+    const profileHref =
+      data.error === "garant_required" || data.error === "insurance_required"
+        ? `/profile?tab=experience&returnTo=${encodeURIComponent(d.kind === "devis" ? `/missions/${d.mission.id}/devis` : `/missions/${d.mission.id}`)}`
+        : undefined;
+    setRowError({ id: d.id, text: data.message ?? SEND_ERRORS[data.error ?? ""] ?? "Échec de l'envoi.", profileHref });
+  }
+
+  async function removeDraft(d: Draft) {
+    if (!window.confirm(`Supprimer la candidature en brouillon pour « ${d.mission.titre} » ?`)) return;
+    setNotice(null);
+    const res = await fetch(`/api/proposal-drafts/${d.id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) {
+      refreshBadges();
+      loadDrafts();
+    } else {
+      setRowError({ id: d.id, text: "La suppression a échoué. Réessayez." });
+    }
+  }
+
+  const rows: Row[] = useMemo(() => {
+    const sent: Row[] = (proposals ?? []).map((p) => {
+      const t = trackCandidature(p, "provider");
+      return {
+        key: `p-${p.id}`,
+        ref: p.id.slice(-6).toUpperCase(),
+        titre: p.mission.titre,
+        category: p.mission.domaine ?? "Mission",
+        montant: formatProposalAmount(p),
+        status: proposalStatus(p),
+        // Les étapes de la candidature commencent ici à « Envoyée » (index 1).
+        track: { step: t.step < 0 ? -1 : t.step + 1, group: t.group, action: t.action, next: t.next, actionRequired: t.actionRequired },
+        version: (p.roundActuel ?? 0) + 1,
+        ...clientFields(p.mission.client),
+        dateLabel: "Envoyée",
+        date: fmtDate(p.createdAt),
+        dateMs: new Date(p.createdAt).getTime(),
+        missionId: p.mission.id,
+        draft: null,
+      };
+    });
+    const held: Row[] = drafts
+      ? drafts.items.map((d) => ({
+          key: `d-${d.id}`,
+          ref: d.id.slice(-6).toUpperCase(),
+          titre: d.mission.titre,
+          category: d.mission.domaine ?? (d.kind === "devis" ? "Devis" : "Mission"),
+          montant: draftAmount(d),
+          status: d.missionOpen ? "En attente d'envoi" : "Mission fermée",
+          track: draftTrack(d, drafts),
+          version: 1,
+          ...clientFields(d.mission.client),
+          dateLabel: "Enregistrée",
+          date: fmtDate(d.updatedAt),
+          dateMs: new Date(d.updatedAt).getTime(),
+          missionId: d.mission.id,
+          draft: d,
         }))
-        .sort((a, b) => {
-          const ra = a.track.actionRequired ? 0 : GROUP_RANK[a.track.group];
-          const rb = b.track.actionRequired ? 0 : GROUP_RANK[b.track.group];
-          return ra - rb || b.sentAtMs - a.sentAtMs;
-        }),
-    [proposals]
-  );
+      : [];
+    const rank = (r: Row) => (r.track.actionRequired ? 0 : GROUP_RANK[r.track.group]);
+    return [...held, ...sent].sort((a, b) => rank(a) - rank(b) || b.dateMs - a.dateMs);
+  }, [proposals, drafts]);
 
   const count = (f: (typeof FILTERS)[number]) =>
     f.id === FILTER_ALL ? rows.length : f.id === FILTER_ACTION ? rows.filter((r) => r.track.actionRequired).length : rows.filter((r) => r.track.group === f.group).length;
 
+  const groupCount = (g: Group) => rows.filter((r) => r.track.group === g).length;
   const statCards = [
-    { label: "Total", value: rows.length, sub: "candidatures envoyées", color: "border-gray-800", text: "" },
+    { label: "Total", value: rows.length, sub: "candidatures", color: "border-gray-800", text: "" },
     { label: "Action requise", value: count(FILTERS[1]), sub: "à traiter de ton côté", color: "border-[#C2410C]", text: "text-[#C2410C]" },
-    { label: "En cours", value: count(FILTERS[2]) + count(FILTERS[3]), sub: "en attente ou en discussion", color: "border-[#6D28D9]", text: "text-[#6D28D9]" },
-    { label: "Acceptées", value: count(FILTERS[4]), sub: "→ suivies dans Mes missions", color: "border-[#047857]", text: "text-[#047857]" },
+    { label: "En cours", value: groupCount("a_envoyer") + groupCount("en_attente") + groupCount("en_discussion"), sub: "à envoyer, en attente ou en discussion", color: "border-[#6D28D9]", text: "text-[#6D28D9]" },
+    { label: "Acceptées", value: groupCount("retenue"), sub: "→ suivies dans Mes missions", color: "border-[#047857]", text: "text-[#047857]" },
   ];
 
   const filter = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
   const q = search.trim().toLowerCase();
   const filtered = rows.filter((r) => {
     const okSearch = !q || r.titre.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || r.client.toLowerCase().includes(q) || r.ref.toLowerCase().includes(q);
-    const okFilter =
-      filter.id === FILTER_ALL ? true : filter.id === FILTER_ACTION ? r.track.actionRequired : r.track.group === filter.group;
+    const okFilter = filter.id === FILTER_ALL ? true : filter.id === FILTER_ACTION ? r.track.actionRequired : r.track.group === filter.group;
     return okSearch && okFilter;
   });
+
+  const loading = proposals === null || drafts === null;
+  const kycHref = "/kyc";
+  const kycLabel = drafts?.kycStatus === "en_attente" ? "Voir ma vérification" : "Vérifier mon identité";
 
   return (
     <div className="page-width space-y-6">
@@ -216,7 +376,7 @@ export default function CandidaturesSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Mes candidatures</h1>
-          <p className="text-[13px] text-gray-500 mt-2">Suis l&apos;état de tes candidatures : envoi, négociation et réponse du client.</p>
+          <p className="text-[13px] text-gray-500 mt-2">Gère et suis chacune de tes candidatures : envoi, négociation et réponse du client.</p>
         </div>
         <Link
           href={missionsHref}
@@ -227,15 +387,12 @@ export default function CandidaturesSection() {
         </Link>
       </div>
 
-      {/* Candidatures enregistrées faute de KYC vérifié, pas encore envoyées (src/lib/proposal-drafts.ts). */}
-      <PendingApplicationsCard />
-
       {/* Indicateurs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
             <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
-            <div className="text-[24px] font-extrabold mt-1 text-[#191224]">{s.value}</div>
+            <div className="text-[24px] font-extrabold mt-1 text-[#191224]">{loading ? "…" : s.value}</div>
             <div className={`text-[11px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
@@ -255,12 +412,12 @@ export default function CandidaturesSection() {
                   active ? (isAction ? "bg-[#C2410C] text-white shadow" : "bg-[#191224] text-white shadow") : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"
                 }`}
               >
-                {f.id} <span className={`ml-1 ${active ? "text-white/70" : "text-gray-400"}`}>{count(f)}</span>
+                {f.id} <span className={`ml-1 ${active ? "text-white/70" : "text-gray-400"}`}>{loading ? "" : count(f)}</span>
               </button>
             );
           })}
         </div>
-        <div className="flex items-center bg-white rounded-full px-4 py-2.5 lg:w-[320px] text-[13px] border border-gray-100 shadow-sm focus-within:border-violet-200 transition">
+        <div className="flex items-center bg-white rounded-full px-4 py-2.5 lg:w-[300px] text-[13px] border border-gray-100 shadow-sm focus-within:border-violet-200 transition">
           <Search className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
           <input
             value={search}
@@ -272,8 +429,14 @@ export default function CandidaturesSection() {
         </div>
       </div>
 
+      {notice && (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-900">
+          {notice}
+        </p>
+      )}
+
       {/* Tableau de gestion */}
-      {proposals === null ? (
+      {loading ? (
         <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
       ) : rows.length === 0 ? (
         <div className="bg-white rounded-[20px] border border-gray-100 p-12 text-center">
@@ -291,15 +454,12 @@ export default function CandidaturesSection() {
         </div>
       ) : (
         <div className="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-[13px]">
+          <table className="w-full min-w-[860px] text-left text-[13px]">
             <thead>
               <tr className="border-b border-gray-100 text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                <th scope="col" className="px-4 py-3">Mission</th>
-                <th scope="col" className="px-4 py-3">Client</th>
-                <th scope="col" className="px-4 py-3 text-right">Montant</th>
-                <th scope="col" className="px-4 py-3">Envoyée le</th>
-                <th scope="col" className="px-4 py-3">Statut</th>
-                <th scope="col" className="px-4 py-3">Étape</th>
+                <th scope="col" className="px-4 py-3">Mission · client</th>
+                <th scope="col" className="px-4 py-3">Montant · date</th>
+                <th scope="col" className="px-4 py-3">Statut · étape</th>
                 <th scope="col" className="px-4 py-3">Prochaine étape</th>
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -309,66 +469,127 @@ export default function CandidaturesSection() {
                 const urgent = r.track.actionRequired;
                 const accepted = r.track.group === "retenue";
                 const closed = r.track.group === "close";
+                const d = r.draft;
+                const error = d && rowError?.id === d.id ? rowError : null;
+                const titleHref = d ? `/missions/${r.missionId}` : `/missions/${r.missionId}/proposals`;
                 return (
-                  <tr key={r.id} className={`border-b border-gray-50 last:border-0 align-top ${urgent ? "bg-[#FFF8F4]" : closed ? "opacity-70" : ""} hover:bg-[#FAF9FD]`}>
+                  <tr key={r.key} className={`border-b border-gray-50 last:border-0 align-top ${urgent ? "bg-[#FFF8F4]" : closed ? "opacity-70" : ""} hover:bg-[#FAF9FD]`}>
                     <td className="px-4 py-3 max-w-[260px]">
-                      <Link href={`/missions/${r.missionId}/proposals`} className="font-bold text-[#191224] hover:text-[#6D28D9] line-clamp-2" style={{ textDecoration: "none" }}>
+                      <Link href={titleHref} className="font-bold text-[#191224] hover:text-[#6D28D9] line-clamp-2" style={{ textDecoration: "none" }}>
                         {r.titre}
                       </Link>
                       <div className="mt-0.5 text-[11px] text-gray-400">
                         {r.category} · <span className="font-mono">#{r.ref}</span>
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
+                      <div className="mt-2 flex items-center gap-1.5">
                         <Avatar
                           src={r.clientAvatarPath ? `/api/users/${r.clientId}/avatar` : null}
                           initials={r.client.charAt(0)}
-                          size={26}
+                          size={20}
                           gradient="from-[#8B5CF6] to-[#6D28D9]"
                         />
-                        <span className="font-semibold text-[#191224] whitespace-nowrap">{r.client}</span>
-                        <span>{r.flag}</span>
+                        <span className="text-[12px] font-semibold text-[#4A4258] truncate">{r.client}</span>
+                        <span className="text-[12px]">{r.flag}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-[#191224] tabular-nums whitespace-nowrap">{r.montant}</td>
-                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{r.sentAt}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
-                      {r.version > 1 && !accepted && !closed && <div className="mt-1 text-[10px] font-semibold text-gray-400">Version {r.version}</div>}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <div className="font-bold text-[#191224] tabular-nums">{r.montant}</div>
+                      <div className="mt-1 text-[11px] text-gray-400">
+                        {r.dateLabel} le {r.date}
+                      </div>
                     </td>
                     <td className="px-4 py-3">
-                      <StepTrail step={r.track.step} />
+                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
+                      {r.version > 1 && !accepted && !closed && <span className="ml-1.5 text-[10px] font-semibold text-gray-400">Version {r.version}</span>}
+                      <div className="mt-2">
+                        <StepTrail step={r.track.step} />
+                      </div>
                     </td>
                     <td className="px-4 py-3 max-w-[260px]">
                       {urgent && <div className="text-[10px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
                       <div className={`font-semibold ${urgent ? "text-[#C2410C]" : "text-[#191224]"}`}>{r.track.action}</div>
                       <div className="text-[11.5px] text-gray-500 mt-0.5">{r.track.next}</div>
+                      {error && (
+                        <div className="mt-1 text-[11.5px] text-red-600">
+                          {error.text}
+                          {error.profileHref && (
+                            <>
+                              {" "}
+                              <Link href={error.profileHref} className="font-semibold underline">Compléter mon profil</Link>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href={`/missions/${r.missionId}/proposals`}
-                          className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
-                          style={{ textDecoration: "none" }}
-                        >
-                          {urgent ? "Traiter" : "Voir"}
-                        </Link>
-                        {accepted && (
-                          <Link href={`/missions/${r.missionId}`} className="rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap bg-[#E7F7EF] hover:bg-[#D1F0E0] text-[#047857]" style={{ textDecoration: "none" }}>
-                            Voir la mission
-                          </Link>
-                        )}
-                        {!closed && (
-                          <Link
-                            href={`${messagesHref}?missionId=${r.missionId}`}
-                            title="Messagerie"
-                            aria-label={`Messagerie — ${r.titre}`}
-                            className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full p-2 flex items-center justify-center"
-                            style={{ textDecoration: "none" }}
-                          >
-                            <MessageCircle className="w-4 h-4 text-zinc-500" />
-                          </Link>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {d ? (
+                          <>
+                            {/* Pas encore envoyée : vérifier l'identité, envoyer, modifier, supprimer. */}
+                            {!drafts?.kycVerified && d.missionOpen && (
+                              <Link
+                                href={kycHref}
+                                className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
+                                style={{ textDecoration: "none" }}
+                              >
+                                {kycLabel}
+                              </Link>
+                            )}
+                            {drafts?.kycVerified && d.missionOpen && (
+                              <button
+                                type="button"
+                                onClick={() => sendDraft(d)}
+                                disabled={sending === d.id}
+                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap bg-[#C2410C] hover:bg-[#9A3412] text-white disabled:opacity-50"
+                              >
+                                <Send className="w-3.5 h-3.5" aria-hidden /> {sending === d.id ? "Envoi…" : "Envoyer"}
+                              </button>
+                            )}
+                            {d.missionOpen && (
+                              <Link
+                                href={d.kind === "devis" ? `/missions/${d.mission.id}/devis` : candidatureEditHref(d.mission.id)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap text-[#191224] hover:bg-gray-50"
+                                style={{ textDecoration: "none" }}
+                              >
+                                <Pencil className="w-3.5 h-3.5" aria-hidden /> Modifier
+                              </Link>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeDraft(d)}
+                              title="Supprimer le brouillon"
+                              aria-label={`Supprimer la candidature en brouillon — ${r.titre}`}
+                              className="rounded-full border border-gray-200 bg-white p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <Link
+                              href={`/missions/${r.missionId}/proposals`}
+                              className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
+                              style={{ textDecoration: "none" }}
+                            >
+                              {urgent ? "Traiter" : "Voir"}
+                            </Link>
+                            {accepted && (
+                              <Link href={`/missions/${r.missionId}`} className="rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap bg-[#E7F7EF] hover:bg-[#D1F0E0] text-[#047857]" style={{ textDecoration: "none" }}>
+                                Voir la mission
+                              </Link>
+                            )}
+                            {!closed && (
+                              <Link
+                                href={`${messagesHref}?missionId=${r.missionId}`}
+                                title="Messagerie"
+                                aria-label={`Messagerie — ${r.titre}`}
+                                className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full p-2 flex items-center justify-center"
+                                style={{ textDecoration: "none" }}
+                              >
+                                <MessageCircle className="w-4 h-4 text-zinc-500" />
+                              </Link>
+                            )}
+                          </>
                         )}
                       </div>
                     </td>

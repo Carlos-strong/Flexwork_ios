@@ -25,7 +25,20 @@ export async function GET(req: Request) {
         payload: true,
         lastError: true,
         updatedAt: true,
-        mission: { select: { id: true, titre: true, status: true, budget: true, currency: true, budgetType: true, dateExpiration: true } },
+        mission: {
+          select: {
+            id: true,
+            titre: true,
+            domaine: true,
+            status: true,
+            budget: true,
+            currency: true,
+            budgetType: true,
+            dateExpiration: true,
+            // Tableau « Mes candidatures » (2026-12-10) : le client visé, comme pour les candidatures envoyées.
+            client: { select: { id: true, firstname: true, lastname: true, country: true, avatarPath: true } },
+          },
+        },
       },
     }),
   ]);
@@ -41,7 +54,15 @@ export async function GET(req: Request) {
       lastError: d.lastError,
       updatedAt: d.updatedAt,
       endpoint: proposalDraftEndpoint(d.kind as ProposalDraftKind, d.mission.id),
-      mission: { id: d.mission.id, titre: d.mission.titre, budget: d.mission.budget, currency: d.mission.currency, budgetType: d.mission.budgetType },
+      mission: {
+        id: d.mission.id,
+        titre: d.mission.titre,
+        domaine: d.mission.domaine,
+        budget: d.mission.budget,
+        currency: d.mission.currency,
+        budgetType: d.mission.budgetType,
+        client: d.mission.client,
+      },
       // Une mission fermée entre-temps : le brouillon ne peut plus partir, on le dit.
       missionOpen: isOpenForApplications(d.mission, now),
     })),
