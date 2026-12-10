@@ -10,8 +10,10 @@
 // un incomplet (Cotonou, Porto-Novo, et rien d'autre) obligerait un prestataire de Parakou à
 // choisir entre une ville fausse et pas de ville du tout.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
+import { countryFlag } from "@/lib/country-flag";
+import { diplomaCountryGroups, internationalLabels } from "@/lib/world-countries";
 import { AVAILABILITIES, DEPLACEMENTS, MAX_COVERAGE_ZONES, WORK_MODES } from "@/lib/provider-options";
 import {
   Field,
@@ -44,7 +46,10 @@ export function LocalisationTab({
   // La bascule ne fait qu'ouvrir la liste ; désactivée, la liste est vidée à l'enregistrement.
   const [international, setInternational] = useState((profile?.internationalCountries ?? []).length > 0);
   const [internationalCountries, setInternationalCountries] = useState<string[]>(profile?.internationalCountries ?? []);
-  const otherCountries = COUNTRIES.filter((c) => c.code !== zonePays);
+  // Liste déroulante + bouton (+) : la liste mondiale (pays de la plateforme d'abord), sans le
+  // pays de rattachement ni les pays déjà ajoutés.
+  const [countryDraft, setCountryDraft] = useState("");
+  const countryGroups = useMemo(() => diplomaCountryGroups(), []);
 
   function changeZonePays(code: string) {
     setZonePays(code);
@@ -52,13 +57,20 @@ export function LocalisationTab({
     setInternationalCountries((prev) => prev.filter((c) => c !== code));
   }
 
-  function toggleCountry(code: string) {
+  function addCountry() {
+    const code = countryDraft;
+    if (!code) return;
     setInternationalCountries((prev) => {
-      if (prev.includes(code)) return prev.filter((c) => c !== code);
-      // « Partout » et des pays précis s'excluent : choisir l'un retire l'autre.
+      if (prev.includes(code)) return prev;
+      // « Partout » et des pays précis s'excluent : ajouter l'un retire l'autre.
       if (code === ANYWHERE_INTERNATIONAL) return [code];
       return [...prev.filter((c) => c !== ANYWHERE_INTERNATIONAL), code];
     });
+    setCountryDraft("");
+  }
+
+  function removeCountry(code: string) {
+    setInternationalCountries((prev) => prev.filter((c) => c !== code));
   }
   const [availability, setAvailability] = useState(profile?.availability ?? "");
   const [saving, setSaving] = useState(false);
@@ -192,30 +204,64 @@ export function LocalisationTab({
 
           {international && (
             <div className="mt-3">
-              <p id="internationalCountriesLabel" className="text-[12.5px] font-medium text-zinc-700 mb-2">
-                Où intervenez-vous ? Partout, ou dans des pays précis
-              </p>
-              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="internationalCountriesLabel">
-                {[
-                  { code: ANYWHERE_INTERNATIONAL, label: `🌍 ${ANYWHERE_INTERNATIONAL_LABEL}` },
-                  ...otherCountries.map((c) => ({ code: c.code, label: `${c.flag} ${c.name}` })),
-                ].map((c) => {
-                  const on = internationalCountries.includes(c.code);
-                  return (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => toggleCountry(c.code)}
-                      aria-pressed={on}
-                      className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
-                        on ? "bg-[#4C1D95] border-[#4C1D95] text-white" : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
-                      }`}
-                    >
-                      {c.label}
-                    </button>
-                  );
-                })}
+              <label htmlFor="internationalCountry" className="block text-[12.5px] font-medium text-zinc-700 mb-2">
+                Pays d&apos;intervention : partout, ou ajoutez les pays un par un
+              </label>
+              <div className="flex gap-2">
+                <select
+                  id="internationalCountry"
+                  value={countryDraft}
+                  onChange={(e) => setCountryDraft(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Choisir un pays…</option>
+                  {!internationalCountries.includes(ANYWHERE_INTERNATIONAL) && (
+                    <option value={ANYWHERE_INTERNATIONAL}>🌍 {ANYWHERE_INTERNATIONAL_LABEL}</option>
+                  )}
+                  {countryGroups.map((g) => (
+                    <optgroup key={g.label} label={g.label}>
+                      {g.countries
+                        .filter((c) => c.code !== zonePays && !internationalCountries.includes(c.code))
+                        .map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {countryFlag(c.code)} {c.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={addCountry}
+                  disabled={!countryDraft}
+                  aria-label="Ajouter ce pays à la liste"
+                  title="Ajouter ce pays à la liste"
+                  className="h-11 w-11 shrink-0 rounded-full bg-[#4C1D95] text-white text-[20px] font-bold leading-none transition hover:bg-[#3B1578] disabled:opacity-40"
+                >
+                  +
+                </button>
               </div>
+
+              {internationalCountries.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pays d'intervention à l'international">
+                  {internationalCountries.map((code) => (
+                    <li key={code} className="flex items-center gap-2 rounded-full bg-[#F3EFFC] px-3 py-1.5 text-[13px] font-medium text-[#4C1D95]">
+                      {code === ANYWHERE_INTERNATIONAL ? "🌍" : countryFlag(code)} {internationalLabels([code])[0]}
+                      <button
+                        type="button"
+                        onClick={() => removeCountry(code)}
+                        aria-label={`Retirer ${internationalLabels([code])[0]}`}
+                        className="text-[#4C1D95]/60 hover:text-red-600"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {internationalCountries.includes(ANYWHERE_INTERNATIONAL) && (
+                <p className="mt-2 text-[12px] text-zinc-500">Couvre tous les pays : ajouter un pays précis remplacera ce choix.</p>
+              )}
               {internationalCountries.length === 0 && (
                 <p className="mt-2 text-[12px] text-[#B45309]">
                   Choisissez « Partout à l&apos;international » ou au moins un pays, sinon l&apos;option ne sera pas enregistrée.

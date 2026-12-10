@@ -14,8 +14,7 @@ import {
   PROVIDER_ROLE_LABELS,
   WORK_MODES,
 } from "@/lib/provider-options";
-import { countryName } from "@/lib/world-countries";
-import { internationalLabels } from "@/lib/countries";
+import { countryName, internationalLabels } from "@/lib/world-countries";
 import { safeCallbackUrl } from "@/lib/safe-callback";
 import { BackLink } from "@/components/BackLink";
 import { isExternalLink } from "@/components/profile/PortfolioEditor";

@@ -27,7 +27,8 @@ import {
   WORK_MODE_VALUES,
 } from "@/lib/provider-options";
 import { LANGUAGE_CODES, LANGUAGE_LEVEL_VALUES, MAX_LANGUAGES } from "@/lib/languages";
-import { ANYWHERE_INTERNATIONAL, COUNTRY_CODES } from "@/lib/countries";
+import { ANYWHERE_INTERNATIONAL } from "@/lib/countries";
+import { WORLD_COUNTRY_CODES } from "@/lib/world-countries";
 
 // Phase 1 (US-101/US-102) : inscription, téléphone unique vérifié par SMS, rôle choisi à
 // l'inscription. `role` ne conditionne aucune vérification de la plateforme — uniquement
@@ -151,10 +152,10 @@ export const profileSchema = z.object({
   deplacement: z.array(z.enum(DEPLACEMENT_VALUES)).max(3).optional(),
   modeContact: z.enum(MODE_CONTACT_VALUES).optional(),
   coverageZones: z.array(z.string().min(1).max(100)).max(MAX_COVERAGE_ZONES).optional(),
-  // Intervention à l'international (2026-12-10) : pays de la liste fermée, chacun une fois.
+  // Intervention à l'international (2026-12-10) : pays de la liste mondiale (src/lib/world-countries.ts), chacun une fois.
   internationalCountries: z
-    .array(z.enum([ANYWHERE_INTERNATIONAL, ...COUNTRY_CODES]))
-    .max(COUNTRY_CODES.length)
+    .array(z.enum([ANYWHERE_INTERNATIONAL, ...WORLD_COUNTRY_CODES]))
+    .max(WORLD_COUNTRY_CODES.length)
     .refine((l) => new Set(l).size === l.length, { message: "Un pays ne figure qu'une fois." })
     // « Partout à l'international » couvre déjà tous les pays : il ne se combine pas.
     .refine((l) => !l.includes(ANYWHERE_INTERNATIONAL) || l.length === 1, {

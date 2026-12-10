@@ -21,19 +21,9 @@ export const COUNTRIES: readonly Country[] = [
   { code: "NG", dial: "+234", flag: "🇳🇬", name: "Nigeria" },
 ];
 
-/** Codes de la liste, pour une validation `z.enum` (intervention à l'international, 2026-12-10). */
-export const COUNTRY_CODES = COUNTRIES.map((c) => c.code) as [string, ...string[]];
-
 /**
  * « Partout à l'international » : valeur de `Profile.internationalCountries` qui couvre TOUS les
  * pays, au lieu d'en préciser certains. Elle se suffit à elle-même (jamais combinée à un pays).
  */
 export const ANYWHERE_INTERNATIONAL = "INTL";
 export const ANYWHERE_INTERNATIONAL_LABEL = "Partout à l'international";
-
-/** Libellés affichables d'une liste `internationalCountries`. */
-export function internationalLabels(codes: readonly string[] | null | undefined): string[] {
-  return (codes ?? []).map((c) =>
-    c === ANYWHERE_INTERNATIONAL ? ANYWHERE_INTERNATIONAL_LABEL : (COUNTRIES.find((x) => x.code === c)?.name ?? c),
-  );
-}

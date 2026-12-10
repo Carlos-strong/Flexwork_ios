@@ -1,4 +1,4 @@
-import { COUNTRIES } from "@/lib/countries";
+import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
 
 // Pays d'obtention d'un diplôme (2026-11-07). Plus large que COUNTRIES (les 7 pays ouverts à
 // l'inscription) : un diplôme s'obtient aussi au Ghana, au Maroc ou en France. Codes ISO
@@ -46,4 +46,18 @@ export function diplomaCountryGroups(): { label: string; countries: WorldCountry
     { label: "Pays de la plateforme", countries: platform },
     { label: "Autres pays", countries: others },
   ];
+}
+
+/**
+ * Tous les codes de la liste (pays de la plateforme puis les autres), pour une validation
+ * `z.enum` : pays d'intervention à l'international (2026-12-10).
+ */
+export const WORLD_COUNTRY_CODES = [...new Set([...COUNTRIES.map((c) => c.code), ...AFRICA, ...ELSEWHERE])] as [
+  string,
+  ...string[],
+];
+
+/** Libellés affichables d'une liste `Profile.internationalCountries`. */
+export function internationalLabels(codes: readonly string[] | null | undefined): string[] {
+  return (codes ?? []).map((c) => (c === ANYWHERE_INTERNATIONAL ? ANYWHERE_INTERNATIONAL_LABEL : (countryName(c) ?? c)));
 }

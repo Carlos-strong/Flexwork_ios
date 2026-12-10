@@ -17,8 +17,7 @@ import {
   TARIF_UNITES,
   WORK_MODES,
 } from "@/lib/provider-options";
-import { countryName } from "@/lib/world-countries";
-import { internationalLabels } from "@/lib/countries";
+import { countryName, internationalLabels } from "@/lib/world-countries";
 import { languageLabel, levelLabel, readLanguages } from "@/lib/languages";
 import { isExternalLink, portfolioFileName, portfolioFileUrl } from "@/components/profile/PortfolioEditor";
 
