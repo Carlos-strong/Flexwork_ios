@@ -232,6 +232,25 @@ export function trackProposal(p: TrackableProposal, viewer: ProposalViewer): Pro
     : t(0, "en_attente", "Examiner la candidature", "Nouvelle candidature : à examiner.", true);
 }
 
+/**
+ * Suivi de la CANDIDATURE seule (2026-12-10) — vues « candidatures » du prestataire (rubrique
+ * « Mes candidatures », carte de suivi de l'accueil). Une candidature retenue est devenue une
+ * mission : ces vues s'arrêtent à « Acceptée » et renvoient à la mission, où se suivent le
+ * contrat, le séquestre et les livrables (« Mes missions »). Les autres cas sont ceux de
+ * trackProposal.
+ */
+export function trackCandidature(p: TrackableProposal, viewer: ProposalViewer): ProposalTracking {
+  if (!isRetained(p) || isRevisionPending(p)) return trackProposal(p, viewer);
+  return {
+    badge: "Acceptée",
+    step: 2,
+    group: "retenue",
+    action: "Suivre la mission",
+    next: "Candidature acceptée : le contrat, le séquestre et les livrables se suivent dans Mes missions.",
+    actionRequired: false,
+  };
+}
+
 export type ProposalTrackingSummary = {
   total: number;
   en_attente: number;
