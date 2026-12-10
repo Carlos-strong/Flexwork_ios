@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
 import { countryFlag } from "@/lib/country-flag";
 import { diplomaCountryGroups, internationalLabels } from "@/lib/world-countries";
+import { allCitiesFor } from "@/lib/cities";
 import { AVAILABILITIES, DEPLACEMENTS, MAX_COVERAGE_ZONES, WORK_MODES } from "@/lib/provider-options";
 import {
   Field,
@@ -88,11 +89,20 @@ export function LocalisationTab({
   // Zone principale + MAX_COVERAGE_ZONES zones supplémentaires, comme avant la fusion.
   const maxZones = MAX_COVERAGE_ZONES + 1;
 
+  // Villes du pays sélectionné (src/lib/cities.ts), sans celles déjà ajoutées. « Autre ville… »
+  // ouvre la saisie libre ; un pays sans liste n'a que la saisie libre.
+  const OTHER_CITY = "__autre__";
+  const cities = useMemo(() => allCitiesFor(zonePays), [zonePays]);
+  const [citySelect, setCitySelect] = useState("");
+  const freeEntry = cities.length === 0 || citySelect === OTHER_CITY;
+  const zoneValue = (freeEntry ? zoneDraft : citySelect).trim();
+
   function addZone() {
-    const value = zoneDraft.trim();
+    const value = zoneValue;
     if (!value || zones.length >= maxZones) return;
     if (!zones.includes(value)) setZones([...zones, value]);
     setZoneDraft("");
+    setCitySelect("");
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -149,8 +159,28 @@ export function LocalisationTab({
             </select>
           </Field>
 
-          <Field label="Zones couvertes" htmlFor="zoneDraft" hint="La première zone est votre zone principale.">
+          <Field label="Zones couvertes" htmlFor={cities.length > 0 ? "zoneCity" : "zoneDraft"} hint="La première zone est votre zone principale.">
             <div className="flex gap-2">
+              {cities.length > 0 && (
+                <select
+                  id="zoneCity"
+                  aria-label="Ville du pays sélectionné"
+                  value={citySelect}
+                  onChange={(e) => setCitySelect(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Choisir une ville…</option>
+                  {cities
+                    .filter((c) => !zones.includes(c))
+                    .map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  <option value={OTHER_CITY}>Autre ville…</option>
+                </select>
+              )}
+              {cities.length === 0 && (
               <input
                 id="zoneDraft"
                 value={zoneDraft}
@@ -163,17 +193,36 @@ export function LocalisationTab({
                 }}
                 maxLength={100}
                 className={inputClass}
-                placeholder={zones.length ? "Porto-Novo" : "Cotonou"}
+                placeholder="Nom de la ville"
               />
+              )}
               <button
                 type="button"
                 onClick={addZone}
-                disabled={!zoneDraft.trim() || zones.length >= maxZones}
+                disabled={!zoneValue || zones.length >= maxZones}
                 className={`${btnSecondary} whitespace-nowrap disabled:opacity-50`}
               >
                 Ajouter
               </button>
             </div>
+            {cities.length > 0 && citySelect === OTHER_CITY && (
+              <input
+                id="zoneDraft"
+                aria-label="Autre ville"
+                autoFocus
+                value={zoneDraft}
+                onChange={(e) => setZoneDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addZone();
+                  }
+                }}
+                maxLength={100}
+                className={`${inputClass} mt-2`}
+                placeholder="Nom de la ville ou localité"
+              />
+            )}
             {zones.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2">
                 {zones.map((zone, i) => (
