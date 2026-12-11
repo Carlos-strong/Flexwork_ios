@@ -196,6 +196,18 @@ async function deliverOtp(params: { identifier: string; channel: OtpChannel; cod
 
   // SMS : pas de provider réel branché (Twilio / WhatsApp Cloud API) — reste stubbé.
   console.log(`[OTP STUB] channel=${params.channel} identifier=${params.identifier} code=${params.code}`);
+
+  // En développement, le « SMS » est aussi remis à Mailpit (http://localhost:8025), pour tester
+  // la vérification du numéro sans lire le terminal du serveur. Adresse fictive dérivée du
+  // numéro : Mailpit capture tout, rien ne part réellement. Best effort — `sendMail` ne lève pas.
+  // Ni en production, ni sous Vitest (NODE_ENV=test) : les tests n'ont pas de Mailpit.
+  if (process.env.NODE_ENV === "development") {
+    await sendMail({
+      to: `sms-${params.identifier.replace(/\D/g, "")}@sms.flexwork.test`,
+      subject: `[SMS ${params.identifier}] Code Flexwork : ${params.code}`,
+      text: `SMS simulé (${params.channel}) pour ${params.identifier}.\n\nFlexwork : votre code de vérification est ${params.code}. Il expire dans ${OTP_TTL_MINUTES} minutes.`,
+    });
+  }
 }
 
 export async function verifyOtp(params: {
