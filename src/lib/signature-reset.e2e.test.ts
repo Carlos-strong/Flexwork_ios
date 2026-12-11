@@ -47,7 +47,7 @@ async function setPendingCode(code: string) {
 
 beforeAll(async () => {
   const u = await prisma.user.create({
-    data: { email: EMAIL, tel: `+229${RUN}7`, role: "artisan", status: "active", kycStatus: "verifie" },
+    data: { email: EMAIL, tel: `+229${RUN}7`, role: "artisan", status: "active", kycStatus: "verifie", telVerified: true },
   });
   userId = u.id;
   authAs(userId);

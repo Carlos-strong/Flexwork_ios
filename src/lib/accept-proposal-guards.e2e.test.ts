@@ -54,7 +54,7 @@ const setKyc = (id: string, kycStatus: "en_attente" | "verifie" | "rejete") => p
 beforeAll(async () => {
   let n = 0;
   const mk = (key: string, role: string) =>
-    prisma.user.create({ data: { email: `ap-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}${++n}8`, status: "active", country: "BJ", kycStatus: "verifie", role: role as "client" } });
+    prisma.user.create({ data: { email: `ap-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}${++n}8`, status: "active", country: "BJ", kycStatus: "verifie", telVerified: true, role: role as "client" } });
   clientId = (await mk("client", "client")).id;
   autreClientId = (await mk("autre", "client")).id;
   for (let i = 0; i < 4; i++) presta.push((await mk(`p${i}`, "expert_digital")).id);

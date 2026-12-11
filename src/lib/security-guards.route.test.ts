@@ -78,13 +78,13 @@ async function attachmentReq(): Promise<Request> {
 beforeAll(async () => {
   const [client, provider, tierce] = await Promise.all([
     prisma.user.create({
-      data: { email: `sg-client-${RUN}@flexwork.test`, tel: `+2299${RUN}1`, role: "client", status: "active", kycStatus: "verifie" },
+      data: { email: `sg-client-${RUN}@flexwork.test`, tel: `+2299${RUN}1`, role: "client", status: "active", kycStatus: "verifie", telVerified: true },
     }),
     prisma.user.create({
-      data: { email: `sg-provider-${RUN}@flexwork.test`, tel: `+2299${RUN}2`, role: "artisan", status: "active", kycStatus: "verifie", dateNaissance: new Date("2000-01-01") },
+      data: { email: `sg-provider-${RUN}@flexwork.test`, tel: `+2299${RUN}2`, role: "artisan", status: "active", kycStatus: "verifie", telVerified: true, dateNaissance: new Date("2000-01-01") },
     }),
     prisma.user.create({
-      data: { email: `sg-tierce-${RUN}@flexwork.test`, tel: `+2299${RUN}3`, role: "client", status: "active", kycStatus: "verifie" },
+      data: { email: `sg-tierce-${RUN}@flexwork.test`, tel: `+2299${RUN}3`, role: "client", status: "active", kycStatus: "verifie", telVerified: true },
     }),
   ]);
   clientId = client.id;

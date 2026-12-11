@@ -70,7 +70,7 @@ beforeAll(async () => {
         country: "BJ",
         firstname: "E2E",
         lastname: suffix,
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
       },
     });
 

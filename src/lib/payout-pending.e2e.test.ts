@@ -79,12 +79,12 @@ beforeAll(async () => {
   delete process.env.ESCROW_STUB_AUTOCONFIRM;
   clientId = (
     await prisma.user.create({
-      data: { email: `pp-client-${RUN}@flexwork.test`, tel: `+229${RUN}41`, role: "client", status: "active", country: "BJ", kycStatus: "verifie" },
+      data: { email: `pp-client-${RUN}@flexwork.test`, tel: `+229${RUN}41`, role: "client", status: "active", country: "BJ", kycStatus: "verifie", telVerified: true },
     })
   ).id;
   providerId = (
     await prisma.user.create({
-      data: { email: `pp-presta-${RUN}@flexwork.test`, tel: `+229${RUN}42`, role: "expert_digital", status: "active", country: "BJ", kycStatus: "verifie" },
+      data: { email: `pp-presta-${RUN}@flexwork.test`, tel: `+229${RUN}42`, role: "expert_digital", status: "active", country: "BJ", kycStatus: "verifie", telVerified: true },
     })
   ).id;
   await givePayoutAccount(providerId);
@@ -186,7 +186,7 @@ describe("prestataire non payable (compte de versement ou identité non vérifi�
   });
 
   it("identité et compte vérifiés : les trois versements partent", async () => {
-    await prisma.user.update({ where: { id: providerId }, data: { kycStatus: "verifie" } });
+    await prisma.user.update({ where: { id: providerId }, data: { kycStatus: "verifie", telVerified: true } });
     const report = await releaseAwaitingPayouts(providerId);
     expect(report).toMatchObject({ gigOrders: 1, retentions: 1, mediations: 1 });
 

@@ -47,7 +47,7 @@ const opening = {
 beforeAll(async () => {
   const mk = (n: number, extra: object = {}) =>
     prisma.user.create({
-      data: { email: `e2e-litige-${n}-${RUN}@flexwork.test`, tel: `+229${RUN}${n}`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: `U${n}`, kycStatus: "verifie", ...extra },
+      data: { email: `e2e-litige-${n}-${RUN}@flexwork.test`, tel: `+229${RUN}${n}`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: `U${n}`, kycStatus: "verifie", telVerified: true, ...extra },
     });
   clientId = (await mk(1)).id;
   providerId = (await mk(2, { role: "expert_digital" })).id;

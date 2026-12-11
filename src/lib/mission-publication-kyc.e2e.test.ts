@@ -159,7 +159,7 @@ describe("publication avec un KYC en attente", () => {
   });
 
   it("identité vérifiée : publication en un clic, une seule fois", async () => {
-    await prisma.user.update({ where: { id: ids.client }, data: { kycStatus: "verifie" } });
+    await prisma.user.update({ where: { id: ids.client }, data: { kycStatus: "verifie", telVerified: true } });
     authAs(ids.client);
 
     const first = await publishPost(new Request("http://localhost"), at(heldId));

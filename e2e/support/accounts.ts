@@ -13,6 +13,8 @@ export async function createUser(opts: {
   label: string;
   role?: UserRole;
   kycStatus?: KycStatus;
+  /** Numéro vérifié — exigé avec le KYC pour financer le séquestre. Vrai par défaut. */
+  telVerified?: boolean;
   payout?: PayoutStatus;
   adminRole?: AdminRole;
   isProvider?: boolean;
@@ -28,6 +30,7 @@ export async function createUser(opts: {
       tel: `+2299${n}`,
       role: opts.role ?? "client",
       kycStatus: opts.kycStatus ?? "verifie",
+      telVerified: opts.telVerified ?? true,
       status: "active",
       country: "BJ",
       city: "Cotonou",

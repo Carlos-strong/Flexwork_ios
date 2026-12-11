@@ -65,7 +65,7 @@ beforeAll(async () => {
   let n = 0;
   const mk = (key: string, role: string) =>
     prisma.user.create({
-      data: { email: `cu-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}${++n}7`, status: "active", country: "BJ", kycStatus: "verifie", role: role as "client" },
+      data: { email: `cu-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}${++n}7`, status: "active", country: "BJ", kycStatus: "verifie", telVerified: true, role: role as "client" },
     });
   clientId = (await mk("client", "client")).id;
   for (const key of ["deux", "legacy", "course", "devis", "revision"]) presta[key] = (await mk(key, "expert_digital")).id;

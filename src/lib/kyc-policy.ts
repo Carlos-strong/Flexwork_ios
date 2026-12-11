@@ -93,3 +93,24 @@ export async function kycBlockFor(userId: string, step: SensitiveStep): Promise<
   }
   return { error: "kyc_not_verified", message: STEP_MESSAGES[step], kycStatus, actionUrl: KYC_ACTION_URL };
 }
+
+/** Refus de financement faute de numéro vérifié — l'écran propose la vérification par SMS. */
+export type PhoneBlock = KycBlock & { error: "phone_not_verified" };
+
+/**
+ * Financement du séquestre (2026-12-11) : identité vérifiée ET numéro du compte vérifié.
+ * Le numéro est celui que le formulaire de paiement affiche, verrouillé, pour la validation
+ * Mobile Money : on ne débite pas un numéro dont la possession n'a jamais été prouvée.
+ * L'identité passe d'abord — inutile de faire vérifier un numéro à un compte qui ne pourra
+ * pas payer de toute façon. `null` si les deux sont en règle.
+ */
+export async function fundingBlockFor(userId: string): Promise<SensitiveStepBlock | PhoneBlock | null> {
+  const kycBlock = await kycBlockFor(userId, "financer");
+  if (kycBlock) return kycBlock;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { telVerified: true } });
+  if (user?.telVerified) return null;
+  return {
+    error: "phone_not_verified",
+    message: "Votre numéro de téléphone doit être vérifié avant tout paiement sous séquestre.",
+  };
+}

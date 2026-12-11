@@ -64,19 +64,19 @@ beforeAll(async () => {
   const client = await prisma.user.create({
     data: {
       email: CLIENT_EMAIL, tel: `+229${RUN}A`, role: "client", status: "active", country: "BJ",
-      firstname: "Rivoli", lastname: "Hazael", kycStatus: "verifie",
+      firstname: "Rivoli", lastname: "Hazael", kycStatus: "verifie", telVerified: true,
     },
   });
   const provider = await prisma.user.create({
     data: {
       email: PROVIDER_EMAIL, tel: `+229${RUN}B`, role: "expert_digital", status: "active", country: "BJ",
-      firstname: "Canon", lastname: "Roger", kycStatus: "verifie",
+      firstname: "Canon", lastname: "Roger", kycStatus: "verifie", telVerified: true,
     },
   });
   const tiers = await prisma.user.create({
     data: {
       email: TIERS_EMAIL, tel: `+229${RUN}C`, role: "expert_digital", status: "active", country: "BJ",
-      firstname: "Candidat", lastname: "Refuse", kycStatus: "verifie",
+      firstname: "Candidat", lastname: "Refuse", kycStatus: "verifie", telVerified: true,
     },
   });
   clientId = client.id;

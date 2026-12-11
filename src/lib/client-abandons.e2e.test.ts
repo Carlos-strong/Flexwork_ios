@@ -37,7 +37,7 @@ async function mkUser(key: string, extra: Record<string, unknown> = {}) {
       tel: `+229${RUN}${seq}5`,
       status: "active",
       country: "BJ",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
       role: "client",
       ...extra,
     },

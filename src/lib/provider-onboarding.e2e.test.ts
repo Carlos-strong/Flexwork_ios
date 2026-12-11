@@ -76,7 +76,7 @@ beforeAll(async () => {
         role: "client",
         isAdmin: true,
         adminRole: "kyc",
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
       },
     }),
     // Le second pouvoir, pour vérifier que « le superviseur lit tout » vaut aussi pour les
@@ -88,7 +88,7 @@ beforeAll(async () => {
         role: "client",
         isAdmin: true,
         adminRole: "superviseur",
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
       },
     }),
     makeUser("pre", "artisan"),
@@ -262,7 +262,7 @@ describe("barrière d'âge : portée par la CATÉGORIE du métier, plus par la f
     // mais la date n'a jamais été relevée. L'écran KYC n'a plus rien à demander : renvoyer vers
     // lui est un mensonge, et il n'existe aucun endroit où saisir la date.
     const u = await nouveauSansDate("age5");
-    await prisma.user.update({ where: { id: u.id }, data: { kycStatus: "verifie" } });
+    await prisma.user.update({ where: { id: u.id }, data: { kycStatus: "verifie", telVerified: true } });
     as(u.id);
     const res = await saveProfile(json("http://localhost/api/profile", { metierId: metierMarqueId }));
     expect(res.status).toBe(403);

@@ -4,6 +4,33 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { ESCROW_CHANGED_EVENT, notifyEscrowChanged } from "@/lib/escrow-events";
+import { PayerVerificationNotice, isPayerReady, usePayer } from "@/components/escrow/PayerVerification";
+
+/**
+ * Bouton de recharge, précédé de la vérification du payeur (identité + numéro) : le serveur
+ * refuse toute recharge sans elle (fundingBlockFor). Composant à part pour ne charger l'état du
+ * payeur que lorsqu'une recharge est réellement proposée au client.
+ */
+function RechargeAction({ onRecharge, submitting, label }: { onRecharge: () => void; submitting: boolean; label: string }) {
+  const { payer, reload } = usePayer();
+  const ready = isPayerReady(payer);
+  return (
+    <>
+      {!ready && (
+        <div className="mt-2.5">
+          <PayerVerificationNotice payer={payer} onChange={reload} />
+        </div>
+      )}
+      <button
+        onClick={onRecharge}
+        disabled={submitting || !ready}
+        className="mt-2.5 w-full h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
+      >
+        {submitting ? "Envoi…" : label}
+      </button>
+    </>
+  );
+}
 
 // Compte financier du séquestre (2026-09-14) — la distinction « financer ≠ payer », rendue
 // visible aux deux parties.
@@ -144,7 +171,9 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
     setSubmitting(false);
     if (!res.ok) {
       setError(
-        data.error === "hold_already_requested"
+        (data.error === "kyc_not_verified" || data.error === "phone_not_verified") && data.message
+          ? data.message
+          : data.error === "hold_already_requested"
           ? "Un financement est déjà en cours d'autorisation — attendez sa confirmation avant d'en relancer un."
           : data.error === "nothing_to_recharge"
             ? "Le séquestre couvre déjà tout ce qui est dû."
@@ -255,13 +284,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
             attend que le séquestre couvre l&apos;intégralité du montant dû.
           </p>
           {estClient && !need.pendingHold && (
-            <button
-              onClick={recharger}
-              disabled={submitting}
-              className="mt-2.5 w-full h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
-            >
-              {submitting ? "Envoi…" : `Compléter le séquestre (${need.missing.toLocaleString("fr-FR")} ${d})`}
-            </button>
+            <RechargeAction onRecharge={recharger} submitting={submitting} label={`Compléter le séquestre (${need.missing.toLocaleString("fr-FR")} ${d})`} />
           )}
           {need.pendingHold && (
             <p className="mt-2 text-[12px] text-[#92400E]">

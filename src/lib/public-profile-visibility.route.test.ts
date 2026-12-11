@@ -56,13 +56,13 @@ function get(route: GetRoute, id: string) {
 beforeAll(async () => {
   const [listed, noProfile, client] = await Promise.all([
     prisma.user.create({
-      data: { email: `pv-listed-${RUN}@flexwork.test`, tel: `+2298${RUN}1`, role: "artisan", status: "active", kycStatus: "verifie", firstname: "Ama", lastname: "Koffi", country: "BJ", dateNaissance: new Date("2000-01-01") },
+      data: { email: `pv-listed-${RUN}@flexwork.test`, tel: `+2298${RUN}1`, role: "artisan", status: "active", kycStatus: "verifie", telVerified: true, firstname: "Ama", lastname: "Koffi", country: "BJ", dateNaissance: new Date("2000-01-01") },
     }),
     prisma.user.create({
-      data: { email: `pv-noprofile-${RUN}@flexwork.test`, tel: `+2298${RUN}2`, role: "artisan", status: "active", kycStatus: "verifie", dateNaissance: new Date("2000-01-01") },
+      data: { email: `pv-noprofile-${RUN}@flexwork.test`, tel: `+2298${RUN}2`, role: "artisan", status: "active", kycStatus: "verifie", telVerified: true, dateNaissance: new Date("2000-01-01") },
     }),
     prisma.user.create({
-      data: { email: `pv-client-${RUN}@flexwork.test`, tel: `+2298${RUN}3`, role: "client", status: "active", kycStatus: "verifie" },
+      data: { email: `pv-client-${RUN}@flexwork.test`, tel: `+2298${RUN}3`, role: "client", status: "active", kycStatus: "verifie", telVerified: true },
     }),
   ]);
   listedId = listed.id;
@@ -166,10 +166,10 @@ describe("public-profile — connectés : profil non listé", () => {
   beforeAll(async () => {
     const [stranger, suspended] = await Promise.all([
       prisma.user.create({
-        data: { email: `pv-stranger-${RUN}@flexwork.test`, tel: `+2298${RUN}4`, role: "client", status: "active", kycStatus: "verifie" },
+        data: { email: `pv-stranger-${RUN}@flexwork.test`, tel: `+2298${RUN}4`, role: "client", status: "active", kycStatus: "verifie", telVerified: true },
       }),
       prisma.user.create({
-        data: { email: `pv-suspended-${RUN}@flexwork.test`, tel: `+2298${RUN}5`, role: "artisan", status: "suspended", kycStatus: "verifie", dateNaissance: new Date("2000-01-01") },
+        data: { email: `pv-suspended-${RUN}@flexwork.test`, tel: `+2298${RUN}5`, role: "artisan", status: "suspended", kycStatus: "verifie", telVerified: true, dateNaissance: new Date("2000-01-01") },
       }),
     ]);
     strangerId = stranger.id;
@@ -325,7 +325,7 @@ describe("portfolio-file — contrôle d'accès", () => {
     await prisma.profile.updateMany({ where: { userId: listedId }, data: { portfolioUrls: [publishedPath] } });
     strangerId = (
       await prisma.user.create({
-        data: { email: `pv-pf-${RUN}@flexwork.test`, tel: `+2298${RUN}6`, role: "client", status: "active", kycStatus: "verifie" },
+        data: { email: `pv-pf-${RUN}@flexwork.test`, tel: `+2298${RUN}6`, role: "client", status: "active", kycStatus: "verifie", telVerified: true },
       })
     ).id;
   });
@@ -402,7 +402,7 @@ describe("public-profile — avis et services", () => {
   beforeAll(async () => {
     reviewerId = (
       await prisma.user.create({
-        data: { email: `pv-rev-${RUN}@flexwork.test`, tel: `+2298${RUN}7`, role: "client", status: "active", kycStatus: "verifie", firstname: "Clientnom", lastname: "Secretnom", country: "SN" },
+        data: { email: `pv-rev-${RUN}@flexwork.test`, tel: `+2298${RUN}7`, role: "client", status: "active", kycStatus: "verifie", telVerified: true, firstname: "Clientnom", lastname: "Secretnom", country: "SN" },
       })
     ).id;
     missionId = (

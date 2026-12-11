@@ -167,7 +167,7 @@ beforeAll(async () => {
         country: "BJ",
         firstname: "Crons",
         lastname: key,
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
         role: "client",
         ...extra,
       },

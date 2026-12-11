@@ -108,7 +108,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "Client",
-      kycStatus: "verifie", // le KYC conditionne la publication (US-203)
+      kycStatus: "verifie", telVerified: true, // le KYC conditionne la publication (US-203)
     },
   });
   const provider = await prisma.user.create({
@@ -120,7 +120,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "Prestataire",
-      kycStatus: "verifie", // le KYC conditionne la candidature (US-203)
+      kycStatus: "verifie", telVerified: true, // le KYC conditionne la candidature (US-203)
     },
   });
   clientId = client.id;

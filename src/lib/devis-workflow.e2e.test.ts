@@ -119,10 +119,10 @@ beforeAll(async () => {
   delete process.env.ESCROW_STUB_AUTOCONFIRM; // mode console : confirmations PSP explicites
 
   const client = await prisma.user.create({
-    data: { email: CLIENT_EMAIL, tel: `+229${RUN}0`, role: "client", status: "active", country: "BJ", firstname: "Devis", lastname: "Client", kycStatus: "verifie" },
+    data: { email: CLIENT_EMAIL, tel: `+229${RUN}0`, role: "client", status: "active", country: "BJ", firstname: "Devis", lastname: "Client", kycStatus: "verifie", telVerified: true },
   });
   const provider = await prisma.user.create({
-    data: { email: PROVIDER_EMAIL, tel: `+229${RUN}1`, role: "expert_digital", status: "active", country: "BJ", firstname: "Devis", lastname: "Prestataire", kycStatus: "verifie" },
+    data: { email: PROVIDER_EMAIL, tel: `+229${RUN}1`, role: "expert_digital", status: "active", country: "BJ", firstname: "Devis", lastname: "Prestataire", kycStatus: "verifie", telVerified: true },
   });
   clientId = client.id;
   providerId = provider.id;

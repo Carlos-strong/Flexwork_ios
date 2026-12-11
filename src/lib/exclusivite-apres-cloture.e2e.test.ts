@@ -83,7 +83,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "ClientExclu",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
     },
   });
   const provider = await prisma.user.create({
@@ -95,7 +95,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "PrestataireExclu",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
       dateNaissance: new Date("1990-01-01"),
     },
   });

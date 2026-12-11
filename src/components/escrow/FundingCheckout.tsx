@@ -15,9 +15,17 @@
 // localement puis l'autorisation passe par /api/psp-virtual/operate, qui confirme le HOLD par
 // le chemin webhook signé habituel. En production, la saisie se fait chez le PSP agréé.
 
+//
+// Payeur vérifié (2026-12-11) : le numéro Mobile Money n'est plus saisi — c'est celui du compte,
+// affiché verrouillé. Tant que l'identité (KYC) ou ce numéro n'est pas vérifié, le formulaire le
+// dit dès l'ouverture et le paiement est bloqué (le serveur refuse aussi : fundingBlockFor,
+// src/lib/kyc-policy.ts). Le numéro se vérifie ici même, par code SMS.
+
 import { useMemo, useState } from "react";
-import { CreditCard, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { BadgeCheck, CreditCard, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { releasableBeforeRetention, retentionAmount } from "@/lib/jalons";
+import { notifyEscrowChanged } from "@/lib/escrow-events";
+import { PayerVerificationNotice, formatTel, isPayerReady, usePayer } from "@/components/escrow/PayerVerification";
 
 export type CheckoutJalon = { id: string; ordre: number; titre: string; montant: number; status: string };
 
@@ -30,8 +38,11 @@ const SANDBOX = process.env.NODE_ENV !== "production" && (process.env.NEXT_PUBLI
 const NETWORK_ERROR =
   "Connexion interrompue : vérifiez votre réseau, puis réessayez. Si la demande était déjà partie, elle ne sera pas débitée une seconde fois.";
 
-function holdError(code: string | undefined): string {
+function holdError(code: string | undefined, message?: string): string {
   switch (code) {
+    case "kyc_not_verified":
+    case "phone_not_verified":
+      return message ?? "Votre compte doit être vérifié avant tout paiement sous séquestre.";
     case "hold_already_requested":
       return "Un paiement est déjà en cours d'autorisation : il ne sera pas débité une seconde fois.";
     case "psp_not_enabled":
@@ -116,7 +127,6 @@ export function FundingCheckout({
   const [scope, setScope] = useState<string>(perJalon ? jalons[0].id : "whole");
   const [method, setMethod] = useState<Method>("mobile_money");
   const [operator, setOperator] = useState<(typeof OPERATORS)[number]>(OPERATORS[0]);
-  const [phone, setPhone] = useState("");
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvc, setCardCvc] = useState("");
@@ -124,22 +134,24 @@ export function FundingCheckout({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Payeur : numéro du compte et états de vérification (identité, téléphone).
+  const { payer, reload: loadPayer } = usePayer();
+  const payerReady = isPayerReady(payer);
+
   const selectedJalon = perJalon ? jalons.find((j) => j.id === scope) ?? jalons[0] : null;
   const amount = selectedJalon ? selectedJalon.montant : contractTotal;
   const money = (n: number) => `${n.toLocaleString("fr-FR")} ${currency === "XOF" ? "FCFA" : currency}`;
 
   const formError = useMemo(() => {
+    if (!payerReady) return "Votre compte doit être vérifié avant le paiement.";
     if (!SANDBOX) return null; // saisie chez le PSP agréé
-    if (method === "mobile_money") {
-      const d = digits(phone).replace(/^229/, "");
-      return d.length >= 8 && d.length <= 10 ? null : "Saisissez le numéro Mobile Money qui sera débité.";
-    }
+    if (method === "mobile_money") return null; // numéro du compte, vérifié
     if (!cardHolder.trim()) return "Saisissez le nom du titulaire de la carte.";
     if (!luhn(digits(cardNumber))) return "Numéro de carte invalide.";
     if (!expiryValid(cardExpiry)) return "Date d'expiration invalide (MM/AA).";
     if (!/^\d{3,4}$/.test(cardCvc)) return "Cryptogramme invalide (3 ou 4 chiffres).";
     return null;
-  }, [method, phone, cardHolder, cardNumber, cardExpiry, cardCvc]);
+  }, [payerReady, method, cardHolder, cardNumber, cardExpiry, cardCvc]);
 
   async function pay(e: React.FormEvent) {
     e.preventDefault();
@@ -162,7 +174,11 @@ export function FundingCheckout({
         }
         if (!res) return setError(NETWORK_ERROR);
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) return setError(holdError(data.error));
+        if (!res.ok) {
+          // Vérification retirée entre-temps (autre onglet, décision admin) : l'écran se recale.
+          if (data.error === "kyc_not_verified" || data.error === "phone_not_verified") loadPayer();
+          return setError(holdError(data.error, data.message));
+        }
         reference = data.pspRedirect?.reference ?? null;
         status = data.status ?? null;
       }
@@ -178,6 +194,10 @@ export function FundingCheckout({
         }
         status = "confirmed";
       }
+      // Le compte du séquestre (EscrowAccountPanel) charge ses propres chiffres : sans ce signal,
+      // il affichait « Non financé — 0 » juste après un financement confirmé, jusqu'au
+      // rechargement de la page.
+      notifyEscrowChanged();
       onFunded({ amount, confirmed: status === "confirmed" });
     } finally {
       setBusy(false);
@@ -262,6 +282,9 @@ export function FundingCheckout({
           </p>
         </div>
 
+        {/* Vérification du payeur — affichée d'emblée et bloquante (le serveur refuse aussi). */}
+        <PayerVerificationNotice payer={payer} onChange={() => { setError(null); loadPayer(); }} />
+
         {/* Moyen de paiement */}
         <fieldset>
           <legend className={label}>Moyen de paiement</legend>
@@ -293,7 +316,7 @@ export function FundingCheckout({
           <p className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-3 text-[12.5px] text-[#4A4258]">
             {method === "card"
               ? "Vos informations de carte sont saisies chez notre prestataire de paiement agréé — jamais sur Flexwork."
-              : "Vous confirmerez le débit sur votre téléphone, auprès de votre opérateur Mobile Money."}
+              : `Vous confirmerez le débit sur votre téléphone${payer ? ` (${formatTel(payer.tel)})` : ""}, auprès de votre opérateur Mobile Money.`}
           </p>
         ) : method === "mobile_money" ? (
           <div className="grid sm:grid-cols-[180px_1fr] gap-3">
@@ -305,7 +328,24 @@ export function FundingCheckout({
             </div>
             <div>
               <label htmlFor="mm-phone" className={label}>Numéro Mobile Money</label>
-              <input id="mm-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="01 97 00 00 00" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} />
+              {/* Numéro du compte, jamais saisi : c'est lui qui recevra la demande de validation. */}
+              <div className="relative">
+                <input
+                  id="mm-phone"
+                  type="tel"
+                  readOnly
+                  aria-readonly="true"
+                  value={payer ? formatTel(payer.tel) : ""}
+                  placeholder="Chargement…"
+                  className={`${input} pr-28 bg-[#F6F5FA] font-semibold cursor-default`}
+                />
+                {payer?.telVerified && (
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#047857]">
+                    <BadgeCheck className="w-4 h-4" aria-hidden /> Vérifié
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-[13px] text-[#6B6478]">La demande de validation du paiement sera envoyée à ce numéro.</p>
             </div>
           </div>
         ) : (
@@ -364,11 +404,12 @@ export function FundingCheckout({
 
         <button
           type="submit"
-          disabled={busy}
-          className="w-full h-12 rounded-full bg-[#047857] text-white text-[15px] font-bold hover:bg-[#065F46] transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          disabled={busy || !payerReady}
+          title={!payerReady && payer !== undefined ? "Vérifiez votre compte pour pouvoir payer." : undefined}
+          className="w-full h-12 rounded-full bg-[#047857] text-white text-[15px] font-bold hover:bg-[#065F46] transition-colors disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
         >
           <ShieldCheck className="w-4 h-4" aria-hidden />
-          {busy ? "Paiement en cours…" : `Payer ${money(amount)}`}
+          {busy ? "Paiement en cours…" : payerReady || payer === undefined ? `Payer ${money(amount)}` : "Paiement bloqué — compte à vérifier"}
         </button>
         <p className="text-center text-[11.5px] text-[#6B6478]">
           Les fonds sont séquestrés chez notre prestataire de paiement agréé et libérés au prestataire uniquement à la validation

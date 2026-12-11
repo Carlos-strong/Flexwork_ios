@@ -58,7 +58,7 @@ beforeAll(async () => {
       tel: `+229${RUN}1`,
       role: "client",
       status: "active",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
       country: "BJ",
     },
   });
@@ -68,7 +68,7 @@ beforeAll(async () => {
       tel: `+229${RUN}2`,
       role: "artisan",
       status: "active",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
       country: "BJ",
     },
   });

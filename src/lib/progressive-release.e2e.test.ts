@@ -134,7 +134,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "Client",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
     },
   });
   const provider = await prisma.user.create({
@@ -146,7 +146,7 @@ beforeAll(async () => {
       country: "BJ",
       firstname: "E2E",
       lastname: "Prestataire",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
     },
   });
   clientId = client.id;

@@ -248,6 +248,9 @@ enum OtpPurpose {
   // Nouveau certificat de signature alors qu'un certificat actif existe (passphrase oubliée) :
   // code envoyé à l'e-mail du compte (POST /api/signature/certificate/reset-otp).
   signature_reset
+  // Vérification du numéro du compte (User.telVerified) : code envoyé par SMS au `tel` du
+  // compte, exigée avant tout financement du séquestre (POST /api/profile/phone-verification).
+  tel_verification
 }
 
 model OtpCode {

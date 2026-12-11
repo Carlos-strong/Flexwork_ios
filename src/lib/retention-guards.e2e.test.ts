@@ -161,13 +161,13 @@ beforeAll(async () => {
   delete process.env.ESCROW_STUB_AUTOCONFIRM;
 
   const client = await prisma.user.create({
-    data: { email: CLIENT_EMAIL, tel: `+229${RUN}1`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: "Client", kycStatus: "verifie" },
+    data: { email: CLIENT_EMAIL, tel: `+229${RUN}1`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: "Client", kycStatus: "verifie", telVerified: true },
   });
   const provider = await prisma.user.create({
-    data: { email: PROVIDER_EMAIL, tel: `+229${RUN}2`, role: "expert_digital", status: "active", country: "BJ", firstname: "E2E", lastname: "Prestataire", kycStatus: "verifie" },
+    data: { email: PROVIDER_EMAIL, tel: `+229${RUN}2`, role: "expert_digital", status: "active", country: "BJ", firstname: "E2E", lastname: "Prestataire", kycStatus: "verifie", telVerified: true },
   });
   const admin = await prisma.user.create({
-    data: { email: ADMIN_EMAIL, tel: `+229${RUN}3`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: "Admin", kycStatus: "verifie", isAdmin: true, adminRole: "mediation" },
+    data: { email: ADMIN_EMAIL, tel: `+229${RUN}3`, role: "client", status: "active", country: "BJ", firstname: "E2E", lastname: "Admin", kycStatus: "verifie", telVerified: true, isAdmin: true, adminRole: "mediation" },
   });
   clientId = client.id;
   providerId = provider.id;

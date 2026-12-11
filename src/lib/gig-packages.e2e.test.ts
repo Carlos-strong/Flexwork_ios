@@ -52,7 +52,7 @@ beforeAll(async () => {
         email: `gpk-${role}-${RUN}-${++seq}@flexwork.test`,
         tel: `+2295${String(RUN).slice(-6)}${seq}`,
         role,
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
         status: "active",
         dateNaissance: new Date("1990-01-01"),
       },

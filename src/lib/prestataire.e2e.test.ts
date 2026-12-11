@@ -90,7 +90,7 @@ beforeAll(async () => {
         tel: `+229${RUN}${++n}2`,
         status: "active",
         country: "BJ",
-        kycStatus: "verifie",
+        kycStatus: "verifie", telVerified: true,
         role: role as "client",
       },
     });

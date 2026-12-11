@@ -72,10 +72,10 @@ beforeAll(async () => {
       } as never,
     });
   const [client, invited, offDomain, suspended] = await Promise.all([
-    mk("c", { role: "client", kycStatus: "verifie", status: "active" }),
-    mk("inv", { role: "artisan", kycStatus: "verifie", status: "active", firstname: "Awa" }),
-    mk("offd", { role: "artisan", kycStatus: "verifie", status: "active" }),
-    mk("susp", { role: "artisan", kycStatus: "verifie", status: "suspended" }),
+    mk("c", { role: "client", kycStatus: "verifie", telVerified: true, status: "active" }),
+    mk("inv", { role: "artisan", kycStatus: "verifie", telVerified: true, status: "active", firstname: "Awa" }),
+    mk("offd", { role: "artisan", kycStatus: "verifie", telVerified: true, status: "active" }),
+    mk("susp", { role: "artisan", kycStatus: "verifie", telVerified: true, status: "suspended" }),
   ]);
   clientId = client.id;
   invitedId = invited.id;

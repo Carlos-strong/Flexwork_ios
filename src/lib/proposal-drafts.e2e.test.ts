@@ -132,7 +132,7 @@ describe("candidature d'un prestataire non vérifié → brouillon", () => {
     await proposalPost(jsonReq("POST", PROPOSAL), at(closing.id));
     await prisma.mission.update({ where: { id: closing.id }, data: { status: "cloturee" } });
 
-    await prisma.user.update({ where: { id: ids.provider }, data: { kycStatus: "verifie" } });
+    await prisma.user.update({ where: { id: ids.provider }, data: { kycStatus: "verifie", telVerified: true } });
     expect(await sendPendingApplications(ids.provider)).toEqual({ sent: 2, failed: 1 });
 
     // Les deux candidatures valides sont chez le client, telles que modifiées en dernier.

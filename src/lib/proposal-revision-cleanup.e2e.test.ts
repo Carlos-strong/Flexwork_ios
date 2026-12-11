@@ -61,7 +61,7 @@ beforeAll(async () => {
   // de la base — des comptes réels de la base de travail, sur lesquels il créait des missions.
   const mk = (key: string, role: "client" | "expert_digital" | "expert_btp_autres", n: number) =>
     prisma.user.create({
-      data: { email: `e2e-revclean-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}5${n}`, role, kycStatus: "verifie", status: "active", country: "BJ" },
+      data: { email: `e2e-revclean-${key}-${RUN}@flexwork.test`, tel: `+229${RUN}5${n}`, role, kycStatus: "verifie", telVerified: true, status: "active", country: "BJ" },
     });
   const [client, providerA, providerB] = await Promise.all([
     mk("client", "client", 0),

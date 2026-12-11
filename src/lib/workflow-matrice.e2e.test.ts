@@ -161,7 +161,7 @@ const nouvelUtilisateur = async (cle: string, role: string) => {
       tel: `+229${RUN}${String(++n).padStart(2, "0")}`,
       status: "active",
       country: "BJ",
-      kycStatus: "verifie",
+      kycStatus: "verifie", telVerified: true,
       firstname: "Matrice",
       lastname: cle,
       role: role as "client",
