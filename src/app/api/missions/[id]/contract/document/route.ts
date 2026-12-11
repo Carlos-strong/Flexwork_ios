@@ -110,17 +110,28 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const filename = `contrat-${model.reference}`;
 
   if (format === "pdf") {
-    const png = async (p: string | null) => (p ? new Uint8Array(await QRCode.toBuffer(p, QR_OPTS)) : null);
-    const bytes = await renderContractPdf(model, { client: await png(payloads.client), provider: await png(payloads.provider) });
+    // QR dessinés en vectoriel par le moteur PDF : plus de PNG intermédiaire (voir
+    // src/lib/contract-pdf.ts::drawQr — l'aller-retour PNG faisait échouer l'export en 500).
+    const bytes = await renderContractPdf(model, payloads);
     // Buffer.from : le Uint8Array de pdf-lib n'est pas accepté tel quel comme BodyInit.
     return new NextResponse(Buffer.from(bytes), {
-      headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${filename}.pdf"` },
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${filename}.pdf"`,
+        // Document nominatif (parties, montants, signatures) : jamais mis en cache partagé.
+        "Cache-Control": "private, no-store",
+      },
     });
   }
 
-  const dataUrl = async (p: string | null) => (p ? QRCode.toDataURL(p, QR_OPTS) : null);
-  const html = renderContractHtml(model, { client: await dataUrl(payloads.client), provider: await dataUrl(payloads.provider) });
+  const dataUrl = (p: string | null) => (p ? QRCode.toDataURL(p, QR_OPTS) : Promise.resolve(null));
+  const [qrClient, qrProvider] = await Promise.all([dataUrl(payloads.client), dataUrl(payloads.provider)]);
+  const html = renderContractHtml(model, { client: qrClient, provider: qrProvider });
   return new NextResponse(html, {
-    headers: { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `inline; filename="${filename}.html"` },
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Disposition": `inline; filename="${filename}.html"`,
+      "Cache-Control": "private, no-store",
+    },
   });
 }

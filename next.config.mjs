@@ -39,6 +39,12 @@ const nextConfig = {
     // lucide-react est importé partout ; transforme les imports nommés en imports
     // directs de modules pour réduire significativement le bundle JS client.
     optimizePackageImports: ["lucide-react"],
+    // Génération PDF (2026-12-11) : chargés par Node tels quels, JAMAIS ré-empaquetés. Une fois
+    // passés par le bundler serveur, la décompression de pako (utilisée par pdf-lib pour ses
+    // polices standard et ses images) échouait — « invalid distance too far back » — et l'export
+    // PDF du contrat (/api/missions/[id]/contract/document?format=pdf) répondait 500, alors que
+    // le même code exécuté directement par Node fonctionne.
+    serverComponentsExternalPackages: ["pdf-lib", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "pako", "qrcode", "pngjs"],
   },
 };
 export default nextConfig;

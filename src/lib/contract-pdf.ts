@@ -3,7 +3,21 @@
 // encadré « L'essentiel », cartes Parties, articles numérotés (paragraphes, étapes, tableau,
 // déclarations), signatures avec QR, pied de page paginé. Serveur uniquement.
 
-import { PDFDocument, StandardFonts, rgb, type Color, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import QRCode from "qrcode";
+import {
+  PDFDocument,
+  StandardFonts,
+  fill,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+  rgb,
+  setFillingRgbColor,
+  type Color,
+  type PDFFont,
+  type PDFOperator,
+  type PDFPage,
+} from "pdf-lib";
 import type { ContractBlock, ContractDocumentModel, ContractSignatureView } from "@/lib/contract-model";
 
 const PAGE_W = 595.28;
@@ -41,8 +55,45 @@ class ContractPdf {
     private pdf: PDFDocument,
     private f: Fonts,
     private m: ContractDocumentModel,
-    private qr: { client: PDFImage | null; provider: PDFImage | null }
+    private qr: { client: QrMatrix | null; provider: QrMatrix | null }
   ) {}
+
+  /**
+   * QR code dessiné en VECTORIEL, module par module (2026-12-11). Il était auparavant encodé en
+   * PNG (qrcode → pngjs → deflate) puis décodé par pdf-lib (pako → inflate) pour être intégré
+   * comme image : dans le bundle serveur de Next, ce aller-retour zlib cassait
+   * (« invalid distance too far back ») et l'export PDF répondait 500. Le vectoriel supprime
+   * l'aller-retour et reste net à toute échelle d'impression.
+   *
+   * Rendu groupé : les modules sombres contigus d'une ligne forment un seul rectangle, et tous
+   * les rectangles sont remplis en UNE opération (une couleur, un `fill`). Mesuré : ~30 % plus
+   * rapide que l'ancien PNG ; un `drawRectangle` par module était, lui, presque deux fois plus
+   * lent (chaque appel empile état graphique, couleur et remplissage). Un remplissage unique
+   * fond aussi les rectangles en une seule forme : pas de filets blancs entre deux lignes.
+   * Zone de silence de QR_QUIET modules blancs autour du code (norme ISO/IEC 18004 : 4). Elle
+   * était d'un seul module, avec un cadre gris juste autour : les lecteurs de téléphone ne
+   * trouvaient pas les repères (2026-12-11).
+   */
+  private drawQr(qr: QrMatrix, x: number, y: number, side: number) {
+    const cell = side / (qr.size + 2 * QR_QUIET);
+    this.page.drawRectangle({ x, y, width: side, height: side, color: rgb(1, 1, 1) });
+    const ops: PDFOperator[] = [pushGraphicsState(), setFillingRgbColor(QR_DARK_RGB[0], QR_DARK_RGB[1], QR_DARK_RGB[2])];
+    for (let r = 0; r < qr.size; r++) {
+      const ry = y + side - (r + QR_QUIET + 1) * cell;
+      let c = 0;
+      while (c < qr.size) {
+        if (!qr.data[r * qr.size + c]) {
+          c++;
+          continue;
+        }
+        const start = c;
+        while (c < qr.size && qr.data[r * qr.size + c]) c++;
+        ops.push(rectangle(x + (start + QR_QUIET) * cell, ry, (c - start) * cell, cell));
+      }
+    }
+    ops.push(fill(), popGraphicsState());
+    this.page.pushOperators(...ops);
+  }
 
   render() {
     this.newPage();
@@ -402,7 +453,10 @@ class ContractPdf {
     const lead = this.wrap(this.m.signatureLead, 9, CW);
     const gap = 12;
     const cw = (CW - gap) / 2;
-    const qrS = 73.7; // 26 mm
+    // 34 mm (2026-12-11, 26 mm auparavant). Le QR transporte ~390 caractères (version 14,
+    // 73 modules) : à 26 mm, avec sa marge, aucun lecteur de téléphone ne le lisait — décodage
+    // vérifié en rendu à 72-216 dpi, seul 288 dpi passait. Voir drawQr pour la zone de silence.
+    const qrS = 96.4;
     const padX = 14;
     const metaW = cw - padX * 2 - qrS - 12;
     const metas = this.m.signatures.map((s) => [s.roleLabel, s.fingerprint, s.certRef].filter(Boolean).flatMap((m) => this.wrap(m as string, 7.8, metaW)));
@@ -427,7 +481,7 @@ class ContractPdf {
     this.y -= 14;
   }
 
-  private signatureCard(s: ContractSignatureView, x: number, top: number, w: number, h: number, qrS: number, name: string[], meta: string[], qr: PDFImage | null) {
+  private signatureCard(s: ContractSignatureView, x: number, top: number, w: number, h: number, qrS: number, name: string[], meta: string[], qr: QrMatrix | null) {
     const padX = 14;
     this.round(x, top, w, h, 10, { border: LINE });
     let y = top - 12 - 7.8;
@@ -435,8 +489,9 @@ class ContractPdf {
     y -= 10;
     const rowTop = y;
     if (qr) {
-      this.round(x + padX, rowTop, qrS, qrS, 4, { border: LINE });
-      this.page.drawImage(qr, { x: x + padX + 2, y: rowTop - qrS + 2, width: qrS - 4, height: qrS - 4 });
+      // Pas de cadre autour d'un QR signé : un trait dans sa zone de silence gênait la
+      // détection des repères (même cause que la marge d'un seul module, voir drawQr).
+      this.drawQr(qr, x + padX, rowTop - qrS, qrS);
     } else {
       this.round(x + padX, rowTop, qrS, qrS, 4, { border: LINE, dash: true });
       const t1 = "QR code à";
@@ -469,16 +524,33 @@ class ContractPdf {
   }
 }
 
-export async function renderContractPdf(m: ContractDocumentModel, qr: { client: Uint8Array | null; provider: Uint8Array | null }): Promise<Uint8Array> {
+/** Matrice d'un QR code : `size` × `size` modules, `data` ligne par ligne (1 = sombre). */
+type QrMatrix = { size: number; data: Uint8Array };
+
+/** Zone de silence autour du QR, en modules (norme : 4). */
+const QR_QUIET = 4;
+const QR_DARK_RGB = [0x17 / 255, 0x21 / 255, 0x1e / 255] as const; // #17211E, comme l'export HTML
+
+// Correction d'erreur « L » (2026-12-11, « M » auparavant) : ~390 caractères tiennent en version 12
+// (65 modules) au lieu de 14 (73), soit des modules ~12 % plus gros. Mesuré sur un vrai contrat
+// rendu en image : lu à 108, 144, 216 et 288 dpi en L, avec un échec à 216 dpi en M. Un document
+// imprimé ou affiché n'a pas besoin de la tolérance aux dégâts de M ; il a besoin d'être lu.
+function qrMatrix(payload: string | null): QrMatrix | null {
+  if (!payload) return null;
+  const { modules } = QRCode.create(payload, { errorCorrectionLevel: "L" });
+  return { size: modules.size, data: modules.data };
+}
+
+/**
+ * PDF du contrat. `qr` : contenu (JSON) du QR de chaque signature, null tant que la partie
+ * n'a pas signé — le QR est dessiné en vectoriel ici même (voir ContractPdf.drawQr).
+ */
+export async function renderContractPdf(m: ContractDocumentModel, qr: { client: string | null; provider: string | null }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Contrat de prestation de services — ${m.reference}`);
   pdf.setAuthor("Flexwork");
   pdf.setSubject(`Mission : ${m.objet}`);
-  const fonts = { regular: await pdf.embedFont(StandardFonts.Helvetica), bold: await pdf.embedFont(StandardFonts.HelveticaBold) };
-  const images = {
-    client: qr.client ? await pdf.embedPng(qr.client) : null,
-    provider: qr.provider ? await pdf.embedPng(qr.provider) : null,
-  };
-  new ContractPdf(pdf, fonts, m, images).render();
+  const [regular, bold] = await Promise.all([pdf.embedFont(StandardFonts.Helvetica), pdf.embedFont(StandardFonts.HelveticaBold)]);
+  new ContractPdf(pdf, { regular, bold }, m, { client: qrMatrix(qr.client), provider: qrMatrix(qr.provider) }).render();
   return pdf.save();
 }
