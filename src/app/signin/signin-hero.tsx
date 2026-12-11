@@ -40,7 +40,7 @@ export function SigninHero() {
 
       {/* Titre — juste sous le logo */}
       <div className="hidden lg:block relative z-10 mt-8 xl:mt-10">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0EAFF] px-3 py-1 text-[12px] font-semibold text-[#4C1D95] mb-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0EAFF] px-3 py-1 text-[13px] font-semibold text-[#4C1D95] mb-3">
           <Sparkles className="w-3.5 h-3.5" /> Bénin · Nigeria · Sénégal · Côte d&apos;Ivoire
         </span>
         <p className="font-display text-[#191224] text-[34px] xl:text-[44px] font-semibold leading-[1.08] tracking-tight max-w-[460px] xl:max-w-[300px]">
@@ -67,7 +67,7 @@ export function SigninHero() {
             <div className="relative w-full h-full rounded-[22px] overflow-hidden border-4 border-white shadow-[0_20px_40px_-18px_rgba(25,18,36,0.4)]">
               <Image src="/images/services/design-identite.webp" alt="" fill sizes="220px" className="object-cover fw-kenburns" />
               <div className="absolute inset-x-0 top-0 p-2.5 pb-8 bg-gradient-to-b from-black/50 to-transparent flex justify-start">
-                <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">
                   <Store className="w-3 h-3" /> Service
                 </span>
               </div>
@@ -80,7 +80,7 @@ export function SigninHero() {
               {SLIDES.map((s, i) => (
                 <div key={s.src} className="fw-slide absolute inset-0" style={{ animationDelay: `${i * 5}s` }}>
                   <Image src={s.src} alt="" fill sizes="320px" className={`object-cover fw-kenburns ${s.pos}`} />
-                  <span className="absolute top-[4.6rem] left-4 rounded-lg bg-white px-2.5 py-1 text-[12px] font-semibold text-[#191224] shadow">
+                  <span className="absolute top-[4.6rem] left-4 rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold text-[#191224] shadow">
                     {s.label}
                   </span>
                 </div>
@@ -94,7 +94,7 @@ export function SigninHero() {
                   </span>
                 ))}
               </div>
-              <span className="absolute top-9 left-4 inline-flex items-center gap-1.5 rounded-full border-2 border-white/90 bg-black/20 backdrop-blur-sm px-3 py-1 text-[12px] font-semibold text-white">
+              <span className="absolute top-9 left-4 inline-flex items-center gap-1.5 rounded-full border-2 border-white/90 bg-black/20 backdrop-blur-sm px-3 py-1 text-[13px] font-semibold text-white">
                 <ShieldCheck className="w-3.5 h-3.5" /> Séquestre
               </span>
             </div>
@@ -107,8 +107,8 @@ export function SigninHero() {
                 <FileSignature className="w-4 h-4 text-[#6D28D9]" />
               </span>
               <span className="leading-tight">
-                <span className="block text-[12px] font-semibold text-[#191224]">Contrat signé</span>
-                <span className="block text-[11px] text-[#6B6478]">par les deux parties</span>
+                <span className="block text-[13px] font-semibold text-[#191224]">Contrat signé</span>
+                <span className="block text-[12px] text-[#6B6478]">par les deux parties</span>
               </span>
             </div>
           </div>
@@ -120,7 +120,7 @@ export function SigninHero() {
                 <span className="w-7 h-7 rounded-lg bg-[#191224] flex items-center justify-center">
                   <Briefcase className="w-4 h-4 text-white" />
                 </span>
-                <span className="rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[10.5px] font-semibold text-[#047857]">Ouverte</span>
+                <span className="rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">Ouverte</span>
               </div>
               <div className="relative aspect-[4/3] rounded-xl overflow-hidden">
                 <Image src="/images/services/developpement-web.webp" alt="" fill sizes="200px" className="object-cover fw-kenburns" />
@@ -135,8 +135,8 @@ export function SigninHero() {
             <div className="flex items-center gap-2.5 rounded-2xl bg-[#047857] px-3 py-2.5 text-white shadow-[0_16px_36px_-12px_rgba(4,120,87,0.6)]">
               <BadgeCheck className="w-5 h-5" />
               <span className="leading-tight">
-                <span className="block text-[12px] font-semibold">Jalon validé</span>
-                <span className="block text-[11px] text-white/75">Fonds libérés</span>
+                <span className="block text-[13px] font-semibold">Jalon validé</span>
+                <span className="block text-[12px] text-white/75">Fonds libérés</span>
               </span>
             </div>
           </div>
@@ -149,7 +149,7 @@ export function SigninHero() {
                 <Image src="/images/services/marketing-digital.webp" alt="" fill sizes="160px" className="object-cover fw-kenburns" />
               </div>
             </div>
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#047857] shadow-md border border-[#E7F7EF]">
+            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#047857] shadow-md border border-[#E7F7EF]">
               <BadgeCheck className="w-3.5 h-3.5" /> Identité vérifiée
             </span>
           </div>

@@ -118,9 +118,9 @@ export default function ProviderProofRevisionModal({
               <h2 id="revision-title" className="text-[16px] font-bold text-gray-900 leading-tight">
                 Réviser la soumission {versionLabel}
               </h2>
-              <span className="text-[12px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border">{scopeLabel}</span>
+              <span className="text-[13px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border">{scopeLabel}</span>
             </div>
-            <p className="mt-1.5 text-[12.5px] text-gray-600 leading-snug">
+            <p className="mt-1.5 text-[14px] text-gray-600 leading-snug">
               Corrigez chaque preuve rejetée en tenant compte des observations du client.
               {keptCount > 0 && (
                 <> Les {keptCount} preuve{keptCount > 1 ? "s" : ""} validée{keptCount > 1 ? "s" : ""} de cette soumission {keptCount > 1 ? "restent acquises" : "reste acquise"}.</>
@@ -134,7 +134,7 @@ export default function ProviderProofRevisionModal({
 
         {/* Corps */}
         <div className="overflow-y-auto flex-1 px-5 md:px-6 py-5 space-y-4">
-          {error && <div className="rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+          {error && <div className="rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
           {targets.map((t, i) => {
             const correction = corrections[t.id];
@@ -145,7 +145,7 @@ export default function ProviderProofRevisionModal({
                 <div className="grid md:grid-cols-2">
                   {/* Preuve rejetée + observation du client */}
                   <div className="p-3.5 bg-[#FFF8F7] border-b md:border-b-0 md:border-r border-[#FDE2DF]">
-                    <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#B42318]">
+                    <div className="text-[12px] uppercase tracking-wider font-semibold text-[#B42318]">
                       Preuve {i + 1} rejetée · {CATEGORY_LABEL[t.category] ?? t.category}
                     </div>
                     <div className="mt-2 flex gap-3">
@@ -153,25 +153,25 @@ export default function ProviderProofRevisionModal({
                         <ProofThumb a={t} small />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[12px] font-medium text-gray-900 truncate" title={proofName(t)}>{proofName(t)}</div>
-                        <div className="mt-1 text-[12px] font-semibold text-[#991B1B]">{t.rejectionReason ?? "Preuve non conforme"}</div>
-                        {t.rejectionMotif && <p className="mt-0.5 text-[12px] text-gray-700 leading-snug">« {t.rejectionMotif} »</p>}
-                        {t.requestNewProof && <p className="mt-1 text-[11px] italic text-[#92400E]">Le client demande une nouvelle preuve.</p>}
+                        <div className="text-[13px] font-medium text-gray-900 truncate" title={proofName(t)}>{proofName(t)}</div>
+                        <div className="mt-1 text-[13px] font-semibold text-[#991B1B]">{t.rejectionReason ?? "Preuve non conforme"}</div>
+                        {t.rejectionMotif && <p className="mt-0.5 text-[13px] text-gray-700 leading-snug">« {t.rejectionMotif} »</p>}
+                        {t.requestNewProof && <p className="mt-1 text-[12px] italic text-[#92400E]">Le client demande une nouvelle preuve.</p>}
                       </div>
                     </div>
                   </div>
 
                   {/* Correction */}
                   <div className="p-3.5">
-                    <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#4C1D95]">Votre correction</div>
+                    <div className="text-[12px] uppercase tracking-wider font-semibold text-[#4C1D95]">Votre correction</div>
                     {correction ? (
                       <div className="mt-2 flex items-center gap-3">
                         <div className="w-20 h-16 shrink-0 rounded-lg overflow-hidden bg-gray-100 grid place-items-center">
                           <ProofThumb a={correction} small />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[12px] font-medium text-gray-900 truncate" title={proofName(correction)}>{proofName(correction)}</div>
-                          <div className="mt-1 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#047857]">
+                          <div className="text-[13px] font-medium text-gray-900 truncate" title={proofName(correction)}>{proofName(correction)}</div>
+                          <div className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-[#047857]">
                             <Check className="w-3.5 h-3.5" aria-hidden /> Correction prête
                           </div>
                         </div>
@@ -191,7 +191,7 @@ export default function ProviderProofRevisionModal({
                         type="button"
                         disabled={busy}
                         onClick={() => onCaptureGeo(t)}
-                        className="mt-2 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#4C1D95] text-white text-[12.5px] font-semibold hover:bg-[#3B1578] disabled:opacity-60"
+                        className="mt-2 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] disabled:opacity-60"
                       >
                         <MapPin className="w-4 h-4" aria-hidden /> {busy ? "Capture…" : "Recapturer ma position"}
                       </button>
@@ -202,13 +202,13 @@ export default function ProviderProofRevisionModal({
                           value={notes[t.id] ?? ""}
                           onChange={(e) => setNotes((prev) => ({ ...prev, [t.id]: e.target.value }))}
                           placeholder="Note corrigée…"
-                          className="w-full border border-gray-200 rounded-xl p-2.5 text-[12.5px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                          className="w-full border border-gray-200 rounded-xl p-2.5 text-[14px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                         />
                         <button
                           type="button"
                           disabled={busy || !(notes[t.id] ?? "").trim()}
                           onClick={() => onReplaceNote(t, (notes[t.id] ?? "").trim())}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
                         >
                           <PenLine className="w-3.5 h-3.5" aria-hidden /> {busy ? "Envoi…" : "Enregistrer la correction"}
                         </button>
@@ -230,7 +230,7 @@ export default function ProviderProofRevisionModal({
                           type="button"
                           disabled={busy}
                           onClick={() => inputs.current[t.id]?.click()}
-                          className="mt-2 w-full h-16 rounded-xl border-2 border-dashed border-[#DDD6FE] bg-[#FAF8FF] text-[#6D28D9] text-[12.5px] font-semibold hover:bg-[#F3EEFF] inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="mt-2 w-full h-16 rounded-xl border-2 border-dashed border-[#DDD6FE] bg-[#FAF8FF] text-[#6D28D9] text-[14px] font-semibold hover:bg-[#F3EEFF] inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           <Upload className="w-4 h-4" aria-hidden /> {busy ? "Envoi…" : REPLACE_LABEL[t.category] ?? "Déposer le fichier corrigé"}
                         </button>
@@ -243,7 +243,7 @@ export default function ProviderProofRevisionModal({
           })}
 
           <div>
-            <label htmlFor="revision-comment" className="text-[13px] font-medium text-gray-700">
+            <label htmlFor="revision-comment" className="text-[14px] font-medium text-gray-700">
               Réponse aux observations du client
             </label>
             <textarea
@@ -253,25 +253,25 @@ export default function ProviderProofRevisionModal({
               value={comment}
               onChange={(e) => onCommentChange(e.target.value)}
               placeholder="Ex. Photo reprise de jour, cadrage sur le tableau électrique comme demandé…"
-              className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[13px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] placeholder:text-gray-400"
+              className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[14px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] placeholder:text-gray-400"
             />
           </div>
         </div>
 
         {/* Pied */}
         <div className="shrink-0 px-5 md:px-6 py-4 border-t border-gray-200 bg-[#F6F5FA] flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="text-[12px] text-gray-600">
+          <div className="text-[13px] text-gray-600">
             {corrected}/{targets.length} preuve{targets.length > 1 ? "s" : ""} corrigée{corrected > 1 ? "s" : ""}
             {remaining > 0 && <div className="mt-0.5 text-[#92400E]">Corrigez {remaining > 1 ? `les ${remaining} preuves restantes` : "la preuve restante"} pour envoyer la révision.</div>}
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[13px] text-gray-700 hover:bg-gray-50">
+            <button onClick={onClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[14px] text-gray-700 hover:bg-gray-50">
               Plus tard
             </button>
             <button
               disabled={!canSubmit}
               onClick={onSubmit}
-              className={`h-9 px-5 rounded-xl text-[13px] font-semibold transition ${canSubmit ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
+              className={`h-9 px-5 rounded-xl text-[14px] font-semibold transition ${canSubmit ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
             >
               {submitting ? "Envoi…" : "Envoyer la révision au client"}
             </button>

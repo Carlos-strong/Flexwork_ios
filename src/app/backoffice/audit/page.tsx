@@ -31,16 +31,16 @@ export default function AdminAuditPage() {
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between flex-wrap gap-2">
-            <h3 className="text-[13px] font-semibold font-mono">admin_audit_log</h3>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[11px] font-semibold">{data ? `${data.total} actions ce mois` : "…"}</span>
+            <h3 className="text-[14px] font-semibold font-mono">admin_audit_log</h3>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[12px] font-semibold">{data ? `${data.total} actions ce mois` : "…"}</span>
           </div>
-          <p className="px-4 lg:px-5 pt-3 text-[12.5px] text-[#6B6478]">
+          <p className="px-4 lg:px-5 pt-3 text-[14px] text-[#6B6478]">
             Échantillon aléatoire de 5% des actions du mois, tiré à chaque chargement. Append-only, lecture seule.
           </p>
           <div className="overflow-x-auto mt-3">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <thead>
-                <tr className="text-[11px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
+                <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Heure</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Admin</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Action</th>

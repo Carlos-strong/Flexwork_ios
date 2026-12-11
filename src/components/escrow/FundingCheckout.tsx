@@ -206,16 +206,16 @@ export function FundingCheckout({
 
   const input =
     "w-full h-11 rounded-xl border border-[#E7E2F0] bg-white px-3.5 text-[14px] text-[#191224] placeholder:text-[#9A93A8] focus:outline-none focus:border-[#4C1D95] focus:ring-2 focus:ring-[#4C1D95]/15";
-  const label = "block text-[12px] font-semibold text-[#4A4258] mb-1.5";
+  const label = "block text-[13px] font-semibold text-[#4A4258] mb-1.5";
 
   return (
     <form onSubmit={pay} className="bg-white border border-[#E7E2F0] rounded-2xl overflow-hidden" noValidate>
       <div className="px-5 py-4 border-b border-[#EFEAF8] flex items-center justify-between gap-3">
         <div>
           <h2 className="font-display font-bold text-[17px] text-[#191224]">Financer la mission</h2>
-          <p className="text-[12.5px] text-[#6B6478] mt-0.5 truncate">{titre}</p>
+          <p className="text-[14px] text-[#6B6478] mt-0.5 truncate">{titre}</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#047857]">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#047857]">
           <Lock className="w-3.5 h-3.5" aria-hidden /> Paiement sécurisé
         </span>
       </div>
@@ -238,20 +238,20 @@ export function FundingCheckout({
                     <label className="flex flex-1 min-w-0 items-center gap-3 cursor-pointer">
                       <input type="radio" name="scope" value={j.id} checked={active} onChange={() => setScope(j.id)} className="accent-[#4C1D95]" />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[13.5px] font-semibold text-[#191224] truncate">
+                        <span className="block text-[14px] font-semibold text-[#191224] truncate">
                           #{j.ordre} — {j.titre}
                         </span>
                         {retentionAmount(j.montant, retentionRate) > 0 && (
-                          <span className="block text-[11px] text-[#92400E]">
+                          <span className="block text-[12px] text-[#92400E]">
                             {releasableBeforeRetention(j.montant, retentionRate).toLocaleString("fr-FR")} libérés à la validation,{" "}
                             {retentionAmount(j.montant, retentionRate).toLocaleString("fr-FR")} retenus en garantie
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-[13.5px] font-bold text-[#047857]">{money(j.montant)}</span>
+                      <span className="shrink-0 text-[14px] font-bold text-[#047857]">{money(j.montant)}</span>
                     </label>
                     {onSplit && (
-                      <button type="button" onClick={() => onSplit(j.id)} className="shrink-0 text-[12px] font-semibold text-[#4C1D95] hover:underline">
+                      <button type="button" onClick={() => onSplit(j.id)} className="shrink-0 text-[13px] font-semibold text-[#4C1D95] hover:underline">
                         Scinder
                       </button>
                     )}
@@ -273,11 +273,11 @@ export function FundingCheckout({
               value={amount.toLocaleString("fr-FR")}
               className={`${input} pr-24 bg-[#F6F5FA] font-bold text-[18px] text-[#047857] cursor-default`}
             />
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#6B6478]">
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#6B6478]">
               {currency === "XOF" ? "FCFA" : currency} <Lock className="w-3.5 h-3.5" aria-hidden />
             </span>
           </div>
-          <p className="mt-1.5 text-[11.5px] text-[#6B6478]">
+          <p className="mt-1.5 text-[13px] text-[#6B6478]">
             {selectedJalon ? "Montant du jalon fixé au contrat." : "Prix fixé au contrat signé par les deux parties."}
           </p>
         </div>
@@ -301,7 +301,7 @@ export function FundingCheckout({
                   role="radio"
                   aria-checked={active}
                   onClick={() => { setMethod(id); setError(null); }}
-                  className={`flex items-center justify-center gap-2 h-12 rounded-xl border text-[13.5px] font-bold transition-colors ${
+                  className={`flex items-center justify-center gap-2 h-12 rounded-xl border text-[14px] font-bold transition-colors ${
                     active ? "border-[#4C1D95] bg-[#F7F3FF] text-[#4C1D95]" : "border-[#E7E2F0] bg-white text-[#4A4258] hover:border-[#4C1D95]/40"
                   }`}
                 >
@@ -313,7 +313,7 @@ export function FundingCheckout({
         </fieldset>
 
         {!SANDBOX ? (
-          <p className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-3 text-[12.5px] text-[#4A4258]">
+          <p className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-3 text-[14px] text-[#4A4258]">
             {method === "card"
               ? "Vos informations de carte sont saisies chez notre prestataire de paiement agréé — jamais sur Flexwork."
               : `Vous confirmerez le débit sur votre téléphone${payer ? ` (${formatTel(payer.tel)})` : ""}, auprès de votre opérateur Mobile Money.`}
@@ -391,13 +391,13 @@ export function FundingCheckout({
         )}
 
         {SANDBOX && (
-          <p className="text-[11px] text-[#9A93A8]">
+          <p className="text-[12px] text-[#9A93A8]">
             Environnement de test : aucun débit réel. Les informations saisies restent dans votre navigateur et ne sont envoyées à aucun serveur.
           </p>
         )}
 
         {error && (
-          <div role="alert" className="rounded-xl border border-[#FECACA] bg-[#FEECEB] px-3.5 py-3 text-[13px] text-[#B42318]">
+          <div role="alert" className="rounded-xl border border-[#FECACA] bg-[#FEECEB] px-3.5 py-3 text-[14px] text-[#B42318]">
             {error}
           </div>
         )}
@@ -411,7 +411,7 @@ export function FundingCheckout({
           <ShieldCheck className="w-4 h-4" aria-hidden />
           {busy ? "Paiement en cours…" : payerReady || payer === undefined ? `Payer ${money(amount)}` : "Paiement bloqué — compte à vérifier"}
         </button>
-        <p className="text-center text-[11.5px] text-[#6B6478]">
+        <p className="text-center text-[13px] text-[#6B6478]">
           Les fonds sont séquestrés chez notre prestataire de paiement agréé et libérés au prestataire uniquement à la validation
           {perJalon ? " de chaque jalon" : " du livrable"}. Flexwork n&apos;est pas bénéficiaire de ce paiement.
         </p>

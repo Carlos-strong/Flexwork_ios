@@ -26,7 +26,7 @@ export default function ClientOffresPanel() {
     <div className="page-width space-y-6">
       <div>
         <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Offres</h1>
-        <p className="text-[13px] text-gray-500 mt-2">
+        <p className="text-[14px] text-gray-500 mt-2">
           Des prestations à prix fixe publiées par les prestataires. Vous signez en premier —
           les fonds passent sous séquestre — et le prestataire accepte sous 24h, sinon vous êtes remboursé.
         </p>
@@ -42,7 +42,7 @@ export default function ClientOffresPanel() {
                 setTab(t.id);
                 setOpenOrderId(null);
               }}
-              className={`px-4 h-10 text-[13px] font-semibold border-b-2 -mb-px transition-colors ${
+              className={`px-4 h-10 text-[14px] font-semibold border-b-2 -mb-px transition-colors ${
                 active ? "border-[#4C1D95] text-[#191224]" : "border-transparent text-gray-400 hover:text-gray-600"
               }`}
             >

@@ -96,7 +96,7 @@ export function PublishBar({ revision, onPublished }: { revision?: number; onPub
 
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl px-4 py-3 flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2 text-[12px]">
+      <div className="flex items-center gap-2 text-[13px]">
         <span className="font-bold text-[#191224]">
           {state ? `Frontend v${state.version}` : "Frontend —"}
         </span>
@@ -109,7 +109,7 @@ export function PublishBar({ revision, onPublished }: { revision?: number; onPub
       </div>
 
       <span
-        className={`text-[11px] px-2 py-0.5 rounded-full border ${
+        className={`text-[12px] px-2 py-0.5 rounded-full border ${
           state?.hasPendingChanges
             ? "bg-[#FFF6E3] text-[#92400E] border-[#FDE68A]"
             : "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]"
@@ -118,7 +118,7 @@ export function PublishBar({ revision, onPublished }: { revision?: number; onPub
         {state?.hasPendingChanges ? "Brouillon en attente" : "En ligne à jour"}
       </span>
 
-      {feedback && <span className="text-[12px] text-[#6B6478]">{feedback}</span>}
+      {feedback && <span className="text-[13px] text-[#6B6478]">{feedback}</span>}
 
       {/* Note facultative. Sans elle, l'historique n'aligne que des dates et des numéros, et
           « pourquoi cette version ? » reste sans réponse trois semaines plus tard. Le champ
@@ -130,14 +130,14 @@ export function PublishBar({ revision, onPublished }: { revision?: number; onPub
           onKeyDown={(e) => e.key === "Enter" && !busy && publish()}
           placeholder="Note de publication (facultative)"
           maxLength={200}
-          className="ml-auto h-8 w-64 px-2.5 rounded-lg border border-[#E7E2F0] text-[12px] outline-none focus:border-[#4C1D95]"
+          className="ml-auto h-8 w-64 px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] outline-none focus:border-[#4C1D95]"
         />
       )}
 
       <button
         onClick={publish}
         disabled={busy || !state?.hasPendingChanges}
-        className={`h-8 px-4 rounded-lg text-[12px] font-bold transition ${
+        className={`h-8 px-4 rounded-lg text-[13px] font-bold transition ${
           state?.hasPendingChanges ? "" : "ml-auto "
         }${
           busy || !state?.hasPendingChanges
@@ -166,7 +166,7 @@ export function StatusBadge({ status }: { status: string }) {
     archive: "Archivé",
   };
   return (
-    <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${styles[status] ?? styles.brouillon}`}>
+    <span className={`text-[11px] px-1.5 py-0.5 rounded-full border ${styles[status] ?? styles.brouillon}`}>
       {labels[status] ?? status}
     </span>
   );
@@ -177,7 +177,7 @@ export function ForbiddenNotice() {
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-6 text-center">
       <p className="text-[14px] font-bold text-[#191224]">Accès refusé</p>
-      <p className="mt-2 text-[13px] text-[#6B6478] max-w-prose mx-auto">
+      <p className="mt-2 text-[14px] text-[#6B6478] max-w-prose mx-auto">
         Cette console est réservée au rôle d’administration <code className="font-mono">frontend</code>.
         Le superviseur peut la consulter ; les autres rôles n’y ont pas accès.
       </p>

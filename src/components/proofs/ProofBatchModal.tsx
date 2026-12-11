@@ -60,14 +60,14 @@ export function ProofBatchModal({
               <h2 id="proof-batch-title" className="font-display text-[17px] sm:text-[18px] font-bold text-[#191224]">
                 {title}
               </h2>
-              <span className="rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
+              <span className="rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">
                 {attachments.length} preuve{attachments.length > 1 ? "s" : ""}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[11px] font-medium text-[#6B6478]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[12px] font-medium text-[#6B6478]">
                 <Lock className="h-3 w-3" aria-hidden /> Lecture seule
               </span>
             </div>
-            <p className="mt-1 text-[12px] text-[#6B6478]">
+            <p className="mt-1 text-[13px] text-[#6B6478]">
               {subtitle ?? `${submittedOn ? `Lot envoyé le ${submittedOn}. ` : ""}Soumission déjà écoulée, non modifiable depuis cet aperçu.`}
             </p>
           </div>
@@ -85,7 +85,7 @@ export function ProofBatchModal({
         {/* Galerie */}
         <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
           {attachments.length === 0 ? (
-            <p className="text-[12.5px] text-[#9A93A8] text-center py-8">{emptyMessage}</p>
+            <p className="text-[14px] text-[#9A93A8] text-center py-8">{emptyMessage}</p>
           ) : (
             <ReadOnlyProofCategories attachments={attachments} />
           )}
@@ -93,11 +93,11 @@ export function ProofBatchModal({
 
         {/* Pied */}
         <div className="flex items-center justify-between gap-3 border-t border-[#EFEAF8] bg-[#FBFAFD] px-5 py-3 sm:px-6">
-          <p className="hidden sm:block text-[11.5px] text-[#9A93A8]">← → pour naviguer dans la visionneuse · Échap pour fermer</p>
+          <p className="hidden sm:block text-[13px] text-[#9A93A8]">← → pour naviguer dans la visionneuse · Échap pour fermer</p>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-full sm:w-auto items-center justify-center rounded-full border border-[#E7E2F0] bg-white px-5 text-[13px] font-semibold text-[#191224] hover:bg-[#F6F5FA]"
+            className="inline-flex h-10 w-full sm:w-auto items-center justify-center rounded-full border border-[#E7E2F0] bg-white px-5 text-[14px] font-semibold text-[#191224] hover:bg-[#F6F5FA]"
           >
             Fermer
           </button>

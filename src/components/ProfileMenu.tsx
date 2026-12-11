@@ -39,7 +39,7 @@ function isActive(pathname: string, href?: string): boolean {
 function Badge({ n }: { n: number }) {
   if (!n) return null;
   return (
-    <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[#6D28D9] text-white text-[11px] font-bold flex items-center justify-center">
+    <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-[#6D28D9] text-white text-[12px] font-bold flex items-center justify-center">
       {n > 99 ? "99+" : n}
     </span>
   );
@@ -48,7 +48,7 @@ function Badge({ n }: { n: number }) {
 function Group({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <div className="py-2 border-t border-gray-100 first:border-t-0">
-      {label && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-widest text-zinc-400">{label}</p>}
+      {label && <p className="px-3 pb-1 text-[12px] font-semibold uppercase tracking-widest text-zinc-400">{label}</p>}
       {children}
     </div>
   );
@@ -84,7 +84,7 @@ export function AccountMenuSections({ onNavigate, badges }: { onNavigate?: () =>
     <>
       <div className="px-3 pt-1 pb-3">
         <p className="text-[15px] font-bold text-[#191224] truncate">{identity?.name ?? "Mon compte"}</p>
-        <p className="text-[12.5px] text-zinc-500 truncate">
+        <p className="text-[14px] text-zinc-500 truncate">
           {user?.email}
           {user?.isAdmin ? " · Admin" : ` · ${roleLabel}`}
         </p>

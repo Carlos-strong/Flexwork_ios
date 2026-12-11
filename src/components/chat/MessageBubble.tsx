@@ -168,8 +168,8 @@ export function MessageBubble({ missionId, currentUserId, interlocutorId, interl
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar src={interlocutorAvatarPath ? `/api/users/${interlocutorId}/avatar` : null} initials={initials} size={40} />
                     <div className="leading-tight min-w-0">
-                      <div className="font-bold text-[13px] text-[#191224] truncate">{interlocutorName}</div>
-                      <div className="text-[11px] text-zinc-500">Message concernant cette mission</div>
+                      <div className="font-bold text-[14px] text-[#191224] truncate">{interlocutorName}</div>
+                      <div className="text-[12px] text-zinc-500">Message concernant cette mission</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -185,19 +185,19 @@ export function MessageBubble({ missionId, currentUserId, interlocutorId, interl
 
                 <div className="flex-1 overflow-auto p-4 space-y-2.5 bg-zinc-50/50">
                   {loadingThread && thread.length === 0 ? (
-                    <p className="text-[12px] text-zinc-400 text-center mt-4">Chargement...</p>
+                    <p className="text-[13px] text-zinc-400 text-center mt-4">Chargement...</p>
                   ) : thread.length === 0 ? (
-                    <p className="text-[12px] text-zinc-400 text-center mt-4">Aucun message pour l&apos;instant.</p>
+                    <p className="text-[13px] text-zinc-400 text-center mt-4">Aucun message pour l&apos;instant.</p>
                   ) : (
                     thread.map((m) => (
                       <div key={m.id} className={`flex ${m.sent ? "justify-end" : "justify-start"}`}>
-                        <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-[13px] leading-snug ${m.sent ? "bg-[#4C1D95] text-white rounded-br-sm" : "bg-white border border-zinc-200 text-[#191224] rounded-bl-sm"}`}>
+                        <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-[14px] leading-snug ${m.sent ? "bg-[#4C1D95] text-white rounded-br-sm" : "bg-white border border-zinc-200 text-[#191224] rounded-bl-sm"}`}>
                           {m.type === "file" && m.url ? (
                             <a href={m.url} target="_blank" rel="noreferrer" className={`underline ${m.sent ? "text-white" : "text-[#4C1D95]"}`}>{m.fileName ?? "Pièce jointe"}</a>
                           ) : (
                             <p className="whitespace-pre-wrap break-words">{m.content}</p>
                           )}
-                          <div className={`text-[10px] mt-1 ${m.sent ? "text-white/70" : "text-zinc-400"}`}>{clockOf(m.createdAt)}</div>
+                          <div className={`text-[11px] mt-1 ${m.sent ? "text-white/70" : "text-zinc-400"}`}>{clockOf(m.createdAt)}</div>
                         </div>
                       </div>
                     ))
@@ -212,26 +212,26 @@ export function MessageBubble({ missionId, currentUserId, interlocutorId, interl
                         <button
                           key={q}
                           onClick={() => setContent(q)}
-                          className="px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-[#4C1D95]/10 hover:text-[#4C1D95] text-[11px] text-left border border-transparent transition"
+                          className="px-3 py-1.5 rounded-full bg-zinc-100 hover:bg-[#4C1D95]/10 hover:text-[#4C1D95] text-[12px] text-left border border-transparent transition"
                         >
                           {q}
                         </button>
                       ))}
                     </div>
                   )}
-                  {error && <p className="text-[11px] text-red-600 mb-1.5">{error}</p>}
+                  {error && <p className="text-[12px] text-red-600 mb-1.5">{error}</p>}
                   <div className="flex items-end gap-2">
                     <textarea
                       value={content}
                       onChange={(e) => setContent(e.target.value.slice(0, 2500))}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
                       placeholder="Écrivez un message..."
-                      className="flex-1 h-[42px] max-h-[110px] rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-[13px] outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] resize-none"
+                      className="flex-1 h-[42px] max-h-[110px] rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-[14px] outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] resize-none"
                     />
                     <button
                       disabled={!content.trim() || sending}
                       onClick={send}
-                      className={`h-[42px] px-4 rounded-xl font-medium text-[13px] transition shrink-0 ${content.trim() && !sending ? "bg-[#4C1D95] text-white hover:bg-[#006d43]" : "bg-zinc-200 text-zinc-500 cursor-not-allowed"}`}
+                      className={`h-[42px] px-4 rounded-xl font-medium text-[14px] transition shrink-0 ${content.trim() && !sending ? "bg-[#4C1D95] text-white hover:bg-[#006d43]" : "bg-zinc-200 text-zinc-500 cursor-not-allowed"}`}
                     >
                       {sending ? "..." : "Envoyer"}
                     </button>

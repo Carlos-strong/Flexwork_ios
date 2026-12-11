@@ -101,15 +101,15 @@ export function AdminShell({
               className="rounded-lg border px-3 py-2"
               style={{ borderColor: `${meta.accent}40`, background: `${meta.accent}0F` }}
             >
-              <div className="text-[12px] font-bold" style={{ color: meta.accent }}>
+              <div className="text-[13px] font-bold" style={{ color: meta.accent }}>
                 {meta.label}
               </div>
-              <div className="mt-0.5 text-[10.5px] leading-snug text-[#6B6478]">{meta.tagline}</div>
+              <div className="mt-0.5 text-[12px] leading-snug text-[#6B6478]">{meta.tagline}</div>
             </div>
           </div>
 
           <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-            <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#6B6478]">
+            <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#6B6478]">
               {spaceMeta.section}
             </p>
 
@@ -136,7 +136,7 @@ export function AdminShell({
                     {/* Sur un Dashboard, tous les rôles sont en consultation : l'œil n'y
                         distinguerait rien, il n'est montré que là où il sépare lire d'agir. */}
                     {consultation && !item.unavailable && item.href !== spaceMeta.root && (
-                      <span title="Consultation — aucun geste" className="text-[11px] leading-none text-[#9A93A8]">
+                      <span title="Consultation — aucun geste" className="text-[12px] leading-none text-[#9A93A8]">
                         👁
                       </span>
                     )}
@@ -162,7 +162,7 @@ export function AdminShell({
                                 document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
                               );
                             }}
-                            className={`block rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors ${
+                            className={`block rounded-md px-2.5 py-1.5 text-[14px] transition-colors ${
                               subActive
                                 ? "font-semibold text-[#4C1D95] bg-[#F0EAFF]"
                                 : "text-[#6B6478] hover:bg-[#EFEAF8] hover:text-[#191224]"
@@ -195,7 +195,7 @@ export function AdminShell({
           </nav>
 
           <div className="shrink-0 space-y-1 border-t border-[#E7E2F0] p-3">
-            <div className="truncate px-3 text-[11px] text-[#9A93A8]" title={user.email}>
+            <div className="truncate px-3 text-[12px] text-[#9A93A8]" title={user.email}>
               {user.email}
             </div>
             <button
@@ -238,7 +238,7 @@ function OutOfRole({ roleLabel }: { roleLabel: string }) {
     <div className="rounded-[16px] border border-[#E7E2F0] bg-white p-8 text-center shadow-sm">
       <div className="text-[22px]">🔒</div>
       <h1 className="mt-2 text-[18px] font-semibold tracking-[-0.02em]">Hors de votre pouvoir</h1>
-      <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#6B6478]">
+      <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-[#6B6478]">
         Cette rubrique relève d’un autre rôle d’administration que « {roleLabel} ». La séparation des
         pouvoirs (§13) réserve chaque geste à un seul rôle : elle ne vous est pas ouverte, même par
         adresse directe.
@@ -255,11 +255,11 @@ function Unavailable({ title, reason }: { title: string; reason: string }) {
         <p className="mt-1 text-[14px] text-[#6B6478]">Rubrique de flexwork_job sans contrepartie dans ce projet.</p>
       </div>
       <div className="rounded-[16px] border border-[#E7E2F0] bg-white p-6 shadow-sm">
-        <span className="inline-block rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B6478]">
+        <span className="inline-block rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2.5 py-0.5 text-[12px] font-semibold text-[#6B6478]">
           Non disponible
         </span>
-        <p className="mt-3 max-w-2xl text-[13.5px] leading-relaxed text-[#191224]">{reason}</p>
-        <p className="mt-3 max-w-2xl text-[12.5px] leading-relaxed text-[#9A93A8]">
+        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#191224]">{reason}</p>
+        <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[#9A93A8]">
           La rubrique figure dans la navigation pour que l’architecture soit complète. Elle n’affiche
           aucune donnée plutôt que des données inventées.
         </p>

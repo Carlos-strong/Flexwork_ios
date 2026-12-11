@@ -103,10 +103,10 @@ function SuiviToggle({ count, expanded, onClick, pending }: { count: number; exp
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
-      className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold text-[#4C1D95] hover:border-[#4C1D95]"
+      className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-0.5 text-[13px] font-semibold text-[#4C1D95] hover:border-[#4C1D95]"
     >
       Suivi par prestataire ({count})
-      {pending > 0 && <span className="rounded-full bg-[#B45309] px-1.5 text-[10px] font-bold text-white">{pending}</span>}
+      {pending > 0 && <span className="rounded-full bg-[#B45309] px-1.5 text-[11px] font-bold text-white">{pending}</span>}
       <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden />
     </button>
   );
@@ -234,7 +234,7 @@ export default function MesMissions() {
         <div className="flex-1 min-w-0">
           <FilterChips options={[...FILTERS]} value={filter} onChange={(v) => setFilter(v as Filter)} counts={counts} />
         </div>
-        <label className="flex items-center bg-white rounded-full px-4 py-2.5 border border-[#E7E2F0] text-[13px] lg:w-[280px] mb-0 focus-within:border-[#4C1D95]">
+        <label className="flex items-center bg-white rounded-full px-4 py-2.5 border border-[#E7E2F0] text-[14px] lg:w-[280px] mb-0 focus-within:border-[#4C1D95]">
           <Search className="w-4 h-4 mr-2 text-[#9A93A8]" aria-hidden />
           <span className="sr-only">Rechercher une mission</span>
           <input
@@ -276,9 +276,9 @@ export default function MesMissions() {
                     <Link href={missionHref(r)} className="font-bold text-[#191224] hover:text-[#6D28D9] line-clamp-2 max-w-[260px]" style={{ textDecoration: "none" }}>
                       {r.titre}
                     </Link>
-                    <div className="mt-0.5 text-[12px] text-[#6B6478] flex items-center gap-1.5">
+                    <div className="mt-0.5 text-[13px] text-[#6B6478] flex items-center gap-1.5">
                       {r.domaine && <span className="truncate max-w-[160px]">{r.domaine}</span>}
-                      <span className="font-mono text-[10.5px] text-[#9A93A8]">#{r.id.slice(-6).toUpperCase()}</span>
+                      <span className="font-mono text-[12px] text-[#9A93A8]">#{r.id.slice(-6).toUpperCase()}</span>
                       {r.deadline && <span className="font-semibold text-[#B45309]">· {r.deadline}</span>}
                     </div>
                   </td>
@@ -308,14 +308,14 @@ export default function MesMissions() {
                       <div className="h-1.5 flex-1 rounded-full bg-[#EFEAF8] overflow-hidden" role="progressbar" aria-valuenow={r.progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progression">
                         <div className="h-full rounded-full bg-[#4C1D95]" style={{ width: `${r.progress}%` }} />
                       </div>
-                      <span className="text-[12px] font-semibold text-[#4A4258] w-9 text-right">{r.progress}%</span>
+                      <span className="text-[13px] font-semibold text-[#4A4258] w-9 text-right">{r.progress}%</span>
                     </div>
                   </td>
                   <td className="py-3 px-3 text-center">
                     {r.isAnnonce ? (
                       <span className="inline-flex items-center gap-1.5">
                         <IconCell href={`/missions/${r.id}/proposals`} label={`Candidatures reçues (${r.candidatures})`} icon={Users} />
-                        <span className="text-[12px] font-semibold text-[#4A4258]">{r.candidatures}</span>
+                        <span className="text-[13px] font-semibold text-[#4A4258]">{r.candidatures}</span>
                       </span>
                     ) : (
                       <EmptyCell reason="Pas de candidatures sur cette mission" />
@@ -336,13 +336,13 @@ export default function MesMissions() {
                       {r.action ? (
                         <Link
                           href={r.action.href}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[12.5px] font-bold text-[#B45309] hover:bg-[#FDECC8] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[14px] font-bold text-[#B45309] hover:bg-[#FDECC8] whitespace-nowrap"
                           style={{ textDecoration: "none" }}
                         >
                           <AlertCircle className="w-3.5 h-3.5" aria-hidden /> {r.action.label}
                         </Link>
                       ) : retenus === 0 ? (
-                        <span className="inline-flex items-center gap-1 text-[12px] text-[#6B6478] whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[13px] text-[#6B6478] whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden /> Aucune action
                         </span>
                       ) : null}
@@ -356,15 +356,15 @@ export default function MesMissions() {
                 {expanded && engs.map((e) => (
                   <tr key={e.id} className="align-middle bg-[#FBFAFE]">
                     <td className="py-2.5 pl-9 pr-4">
-                      <Link href={`/missions/${e.id}`} className="inline-flex items-center gap-1.5 font-semibold text-[13px] text-[#191224] hover:text-[#6D28D9]" style={{ textDecoration: "none" }}>
+                      <Link href={`/missions/${e.id}`} className="inline-flex items-center gap-1.5 font-semibold text-[14px] text-[#191224] hover:text-[#6D28D9]" style={{ textDecoration: "none" }}>
                         <span aria-hidden className="text-[#9A93A8]">↳</span> {e.providerName}
                       </Link>
-                      <div className="text-[11px] font-mono text-[#9A93A8] pl-4">#{e.id.slice(-6).toUpperCase()}</div>
+                      <div className="text-[12px] font-mono text-[#9A93A8] pl-4">#{e.id.slice(-6).toUpperCase()}</div>
                     </td>
                     <td className="py-2.5 px-3">
                       <Badge tone={PHASE_TONE[e.phase]}>{PHASE_LABEL[e.phase]}</Badge>
                     </td>
-                    <td className="py-2.5 px-3 text-right text-[12.5px] font-semibold text-[#4A4258] whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right text-[14px] font-semibold text-[#4A4258] whitespace-nowrap">
                       {e.budget.toLocaleString("fr-FR")} {r.currency === "XOF" ? "FCFA" : r.currency}
                     </td>
                     <td className="py-2.5 px-3 text-center"><EmptyCell reason="Prestataire retenu" /></td>
@@ -373,7 +373,7 @@ export default function MesMissions() {
                         <div className="h-1.5 flex-1 rounded-full bg-[#EFEAF8] overflow-hidden" role="progressbar" aria-valuenow={e.progress} aria-valuemin={0} aria-valuemax={100} aria-label={`Progression de ${e.providerName}`}>
                           <div className={`h-full rounded-full ${e.phase === "terminee" ? "bg-[#047857]" : "bg-[#4C1D95]"}`} style={{ width: `${e.progress}%` }} />
                         </div>
-                        <span className="text-[12px] font-semibold text-[#4A4258] w-9 text-right">{e.progress}%</span>
+                        <span className="text-[13px] font-semibold text-[#4A4258] w-9 text-right">{e.progress}%</span>
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-center"><EmptyCell reason="Candidatures gérées sur l'annonce" /></td>
@@ -391,17 +391,17 @@ export default function MesMissions() {
                       {e.action ? (
                         <Link
                           href={e.action.href}
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[12.5px] font-bold text-[#B45309] hover:bg-[#FDECC8] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[14px] font-bold text-[#B45309] hover:bg-[#FDECC8] whitespace-nowrap"
                           style={{ textDecoration: "none" }}
                         >
                           <AlertCircle className="w-3.5 h-3.5" aria-hidden /> {e.action.label}
                         </Link>
                       ) : e.phase === "terminee" ? (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#047857] whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#047857] whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> Terminé
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[12px] text-[#6B6478] whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[13px] text-[#6B6478] whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5 text-[#047857]" aria-hidden /> Aucune action
                         </span>
                       )}
@@ -437,7 +437,7 @@ export default function MesMissions() {
                       {retenus}/{r.places} retenu{retenus > 1 ? "s" : ""}
                     </Badge>
                   )}
-                  <span className="text-[10px] text-[#9A93A8] font-mono self-center">#{r.id.slice(-6).toUpperCase()}</span>
+                  <span className="text-[11px] text-[#9A93A8] font-mono self-center">#{r.id.slice(-6).toUpperCase()}</span>
                 </>
               }
               amount={`${(retenus > 0 ? totalAllocated(r) : r.budget).toLocaleString("fr-FR")} ${r.currency === "XOF" ? "FCFA" : r.currency}`}
@@ -453,20 +453,20 @@ export default function MesMissions() {
                       {engs.map((e) => (
                         <li key={e.id} className="flex items-center gap-2 px-2.5 py-2">
                           <div className="min-w-0 flex-1">
-                            <Link href={`/missions/${e.id}`} className="block truncate text-[12.5px] font-semibold text-[#191224] hover:text-[#6D28D9]" style={{ textDecoration: "none" }}>
+                            <Link href={`/missions/${e.id}`} className="block truncate text-[14px] font-semibold text-[#191224] hover:text-[#6D28D9]" style={{ textDecoration: "none" }}>
                               {e.providerName}
                             </Link>
                             <div className="mt-0.5 flex items-center gap-1.5">
                               <Badge tone={PHASE_TONE[e.phase]}>{PHASE_LABEL[e.phase]}</Badge>
-                              <span className="text-[11px] font-semibold text-[#4A4258]">{e.progress}%</span>
+                              <span className="text-[12px] font-semibold text-[#4A4258]">{e.progress}%</span>
                             </div>
                           </div>
                           {e.action ? (
-                            <Link href={e.action.href} className="shrink-0 rounded-full bg-[#FFF6E3] border border-[#FDE68A] px-2.5 py-1 text-[11.5px] font-bold text-[#B45309] hover:bg-[#FDECC8]" style={{ textDecoration: "none" }}>
+                            <Link href={e.action.href} className="shrink-0 rounded-full bg-[#FFF6E3] border border-[#FDE68A] px-2.5 py-1 text-[13px] font-bold text-[#B45309] hover:bg-[#FDECC8]" style={{ textDecoration: "none" }}>
                               {e.action.label}
                             </Link>
                           ) : e.deliverablesHref ? (
-                            <Link href={e.deliverablesHref} className="shrink-0 text-[11.5px] font-semibold text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
+                            <Link href={e.deliverablesHref} className="shrink-0 text-[13px] font-semibold text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
                               Livrables →
                             </Link>
                           ) : null}
@@ -477,14 +477,14 @@ export default function MesMissions() {
                   {r.action ? (
                     <Link
                       href={r.action.href}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#FFF6E3] px-3 py-2 text-[13px] font-bold text-[#B45309] hover:bg-[#FDECC8]"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-[#FFF6E3] px-3 py-2 text-[14px] font-bold text-[#B45309] hover:bg-[#FDECC8]"
                       style={{ textDecoration: "none" }}
                     >
                       <span className="flex items-center gap-1.5"><AlertCircle className="w-4 h-4" aria-hidden /> {r.action.label}</span>
                       <span aria-hidden>→</span>
                     </Link>
                   ) : retenus === 0 ? (
-                    <p className="flex items-center gap-1.5 rounded-xl bg-[#F6F5FA] px-3 py-2 text-[13px] text-[#6B6478]">
+                    <p className="flex items-center gap-1.5 rounded-xl bg-[#F6F5FA] px-3 py-2 text-[14px] text-[#6B6478]">
                       <CheckCircle2 className="w-4 h-4 text-[#047857]" aria-hidden /> Aucune action requise
                     </p>
                   ) : null}

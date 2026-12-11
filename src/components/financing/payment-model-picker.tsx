@@ -44,14 +44,14 @@ export function PaymentModelPicker({
 
   return (
     <fieldset className={`rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-4 ${className}`}>
-      <legend className="px-1 text-[11px] font-semibold tracking-wide uppercase text-[#6B6478]">
+      <legend className="px-1 text-[12px] font-semibold tracking-wide uppercase text-[#6B6478]">
         Modèle de paiement <span className="text-[#B42318]">*</span>
       </legend>
 
       <div className="flex flex-col sm:flex-row gap-2">
         <button type="button" aria-pressed={family === "fixe"} onClick={() => onChange(DEVIS_FIXED_MODE_KEY)} className={tile(family === "fixe")}>
-          <span className="block text-[13px] font-semibold text-[#191224]">Prix fixe</span>
-          <span className="block text-[11.5px] text-[#6B6478] mt-0.5">Un seul paiement, libéré à la fin après validation.</span>
+          <span className="block text-[14px] font-semibold text-[#191224]">Prix fixe</span>
+          <span className="block text-[13px] text-[#6B6478] mt-0.5">Un seul paiement, libéré à la fin après validation.</span>
         </button>
         <button
           type="button"
@@ -59,8 +59,8 @@ export function PaymentModelPicker({
           onClick={() => family !== "jalon" && onChange(DEFAULT_FINANCING_MODE_KEY)}
           className={tile(family === "jalon")}
         >
-          <span className="block text-[13px] font-semibold text-[#191224]">Par jalons</span>
-          <span className="block text-[11.5px] text-[#6B6478] mt-0.5">
+          <span className="block text-[14px] font-semibold text-[#191224]">Par jalons</span>
+          <span className="block text-[13px] text-[#6B6478] mt-0.5">
             {quoteMode ? "Chaque ligne du devis est payée à sa validation." : "Paiement fractionné, livrable par livrable."}
           </span>
         </button>
@@ -83,13 +83,13 @@ export function PaymentModelPicker({
                 className="mt-0.5 accent-[#4C1D95]"
               />
               <span>
-                <span className="flex items-center gap-2 text-[12.5px] font-semibold text-[#191224]">
+                <span className="flex items-center gap-2 text-[14px] font-semibold text-[#191224]">
                   {m.label}
                   {m.key === DEFAULT_FINANCING_MODE_KEY && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F0EAFF] text-[#4C1D95] font-semibold">Recommandé</span>
+                    <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-[#F0EAFF] text-[#4C1D95] font-semibold">Recommandé</span>
                   )}
                 </span>
-                <span className="block text-[11.5px] text-[#6B6478] leading-snug mt-0.5">{m.definition}</span>
+                <span className="block text-[13px] text-[#6B6478] leading-snug mt-0.5">{m.definition}</span>
               </span>
             </label>
           ))}
@@ -97,11 +97,11 @@ export function PaymentModelPicker({
       )}
 
       {brief ? (
-        <div className="mt-3 text-[12px] text-[#3F3850] leading-relaxed">
+        <div className="mt-3 text-[13px] text-[#3F3850] leading-relaxed">
           <p>{brief.headline}</p>
           <ul className="mt-1.5 space-y-1">
             {brief.points.map((point) => (
-              <li key={point} className="flex gap-2 text-[11.5px] text-[#4A4258]">
+              <li key={point} className="flex gap-2 text-[13px] text-[#4A4258]">
                 <span aria-hidden className="text-[#4C1D95] shrink-0">•</span>
                 <span>{point}</span>
               </li>
@@ -109,7 +109,7 @@ export function PaymentModelPicker({
           </ul>
         </div>
       ) : (
-        <p className="mt-3 text-[12px] text-[#B45309]">Choisissez comment vous serez payé : le client l&apos;accepte avec votre devis.</p>
+        <p className="mt-3 text-[13px] text-[#B45309]">Choisissez comment vous serez payé : le client l&apos;accepte avec votre devis.</p>
       )}
     </fieldset>
   );
@@ -123,7 +123,7 @@ export function PaymentModelBadge({ modeKey, className = "" }: { modeKey: string
   return (
     <span
       title={mode.definition}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-semibold ${
         isFixed ? "bg-[#EAF1FF] text-[#1D4ED8]" : "bg-[#F0EAFF] text-[#3B1578]"
       } ${className}`}
     >

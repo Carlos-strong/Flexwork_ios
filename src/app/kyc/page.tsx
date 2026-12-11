@@ -189,16 +189,16 @@ export default function KycPage() {
           {displayName ? (
             <>
               <FileCheck className="w-8 h-8 text-[#4C1D95] mx-auto mb-2" />
-              <p className="text-[13px] text-[#4C1D95] font-semibold truncate px-4">{displayName}</p>
-              <p className="text-[11px] text-zinc-400 mt-1">
+              <p className="text-[14px] text-[#4C1D95] font-semibold truncate px-4">{displayName}</p>
+              <p className="text-[12px] text-zinc-400 mt-1">
                 {selected ? formatFileSize(selected.size) : "Déjà envoyé"} {usable ? "· ✓ envoyé" : "— cliquez pour changer"}
               </p>
             </>
           ) : (
             <>
               <Upload className="w-8 h-8 text-zinc-300 group-hover:text-[#4C1D95] mx-auto mb-2" />
-              <p className="text-[13px] text-zinc-500 group-hover:text-[#4C1D95] font-medium">Glisse ton fichier ici</p>
-              <p className="text-[11px] text-zinc-400 mt-1">{hint}</p>
+              <p className="text-[14px] text-zinc-500 group-hover:text-[#4C1D95] font-medium">Glisse ton fichier ici</p>
+              <p className="text-[12px] text-zinc-400 mt-1">{hint}</p>
             </>
           )}
         </div>
@@ -232,7 +232,7 @@ export default function KycPage() {
             <BadgeCheck className="w-8 h-8 text-[#047857]" />
           </div>
           <h2 className="text-[18px] font-bold text-[#191224] mb-2">Identité vérifiée ✓</h2>
-          <p className="text-[13px] text-zinc-500 mb-6 leading-relaxed">
+          <p className="text-[14px] text-zinc-500 mb-6 leading-relaxed">
             Aucune nouvelle soumission n&apos;est nécessaire. Vous pouvez désormais publier une mission ou candidater.
           </p>
           <button onClick={() => router.push("/dashboard")} className={btnPrimary}>Accéder au dashboard</button>
@@ -251,12 +251,12 @@ export default function KycPage() {
             <Clock className="w-8 h-8 text-amber-500" />
           </div>
           <h2 className="text-[18px] font-bold text-[#191224] mb-2">Dossier en cours de revue</h2>
-          <p className="text-[13px] text-zinc-500 mb-6 leading-relaxed">
+          <p className="text-[14px] text-zinc-500 mb-6 leading-relaxed">
             Tes 4 documents ont bien été reçus. Un admin les vérifie sous 24h max — tu reçois un SMS et un email dès que c&apos;est fait.
           </p>
           <ul className="text-left space-y-1.5 mb-6">
             {(Object.entries(uploadedDocs) as [DocType, { fileName: string }][]).map(([type, doc]) => (
-              <li key={type} className="flex items-center gap-2 text-[12px] text-zinc-600">
+              <li key={type} className="flex items-center gap-2 text-[13px] text-zinc-600">
                 <Check className="w-3.5 h-3.5 text-[#4C1D95] shrink-0" />
                 <span className="font-medium text-zinc-700">{DOC_LABELS[type]} :</span>
                 <span className="truncate text-zinc-500">{doc.fileName}</span>
@@ -278,13 +278,13 @@ export default function KycPage() {
           <button onClick={() => router.push("/dashboard")} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">
             <ArrowLeft className="w-4 h-4 text-zinc-600" />
           </button>
-          <div className="flex items-center gap-2 text-[13px]">
+          <div className="flex items-center gap-2 text-[14px]">
             <span className="text-zinc-400">Tableau</span>
             <span className="text-zinc-300">/</span>
             <span className="font-semibold text-[#191224]">Vérification KYC</span>
           </div>
         </div>
-        <div className="flex items-center gap-2 text-[12px]">
+        <div className="flex items-center gap-2 text-[13px]">
           <span className="px-2.5 py-1 rounded-full bg-[#4C1D95]/10 text-[#4C1D95] font-semibold">Étape {step}/4</span>
         </div>
       </div>
@@ -298,14 +298,14 @@ export default function KycPage() {
             {/* Page title */}
             <div>
               <h1 className="text-[22px] md:text-[26px] font-bold text-[#191224]">Vérification KYC</h1>
-              <p className="text-[13px] text-zinc-500 mt-1">Sécurise ton compte pour débloquer les paiements. 100% confidentiel.</p>
+              <p className="text-[14px] text-zinc-500 mt-1">Sécurise ton compte pour débloquer les paiements. 100% confidentiel.</p>
             </div>
 
             {/* Dossier rejeté — motif réel renvoyé par l'admin (rejectionReason), pas un
                 texte générique. Les 4 documents sont alors tous rejetés ensemble (voir
                 /api/admin/kyc/[userId]/decision), donc n'importe lequel porte le motif. */}
             {kycStatus === "rejete" && (
-              <div role="alert" className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700">
+              <div role="alert" className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700">
                 <div className="font-bold mb-1">Dossier rejeté</div>
                 <p>
                   {Object.values(uploadedDocs).find((d) => d?.status === "rejete")?.rejectionReason
@@ -326,7 +326,7 @@ export default function KycPage() {
                     isDone ? "border-[#047857]/30 bg-white" :
                     "border-gray-100 bg-white"
                   }`}>
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold shrink-0 ${
                       isActive ? "bg-[#4C1D95] text-white" :
                       isDone ? "bg-[#047857]/20 text-[#047857]" :
                       "bg-gray-100 text-zinc-400"
@@ -334,8 +334,8 @@ export default function KycPage() {
                       {isDone ? <Check className="w-3.5 h-3.5" /> : s.num}
                     </div>
                     <div className="hidden sm:block min-w-0">
-                      <div className={`text-[12px] font-semibold truncate ${isActive ? "text-[#047857]" : isDone ? "text-zinc-600" : "text-zinc-400"}`}>{s.label}</div>
-                      <div className="text-[10px] text-zinc-400 truncate">{isDone ? "Fait" : isActive ? "En cours" : "À faire"}</div>
+                      <div className={`text-[13px] font-semibold truncate ${isActive ? "text-[#047857]" : isDone ? "text-zinc-600" : "text-zinc-400"}`}>{s.label}</div>
+                      <div className="text-[11px] text-zinc-400 truncate">{isDone ? "Fait" : isActive ? "En cours" : "À faire"}</div>
                     </div>
                   </div>
                 );
@@ -348,14 +348,14 @@ export default function KycPage() {
                 plutôt que compté comme "envoyé". */}
             {Object.keys(uploadedDocs).length > 0 && (
               <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20">
-                <div className="flex items-center gap-2 text-[12px] font-semibold text-[#4C1D95] mb-2">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#4C1D95] mb-2">
                   <BadgeCheck className="w-4 h-4" /> Fichiers téléversés ({Object.keys(uploadedDocs).length})
                 </div>
                 <ul className="space-y-1.5">
                   {(Object.entries(uploadedDocs) as [DocType, { fileName: string; size?: number; status?: string; rejectionReason?: string | null }][]).map(([type, doc]) => {
                     const rejected = doc.status === "rejete";
                     return (
-                      <li key={type} className={`flex items-center gap-2 text-[12px] ${rejected ? "text-red-600" : "text-zinc-600"}`}>
+                      <li key={type} className={`flex items-center gap-2 text-[13px] ${rejected ? "text-red-600" : "text-zinc-600"}`}>
                         {rejected ? <AlertCircle className="w-3.5 h-3.5 shrink-0" /> : <Check className="w-3.5 h-3.5 text-[#4C1D95] shrink-0" />}
                         <span className="font-medium shrink-0">{DOC_LABELS[type]} :</span>
                         <span className="truncate">{doc.fileName}</span>
@@ -370,7 +370,7 @@ export default function KycPage() {
 
             {/* Error banner */}
             {error && (
-              <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium flex items-center gap-2">
+              <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" /> {error}
               </div>
             )}
@@ -384,13 +384,13 @@ export default function KycPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-[15px] text-[#191224]">Pièce d&apos;identité</h3>
-                    <p className="text-[12px] text-zinc-400">Étape 1 — Renseignez votre pièce</p>
+                    <p className="text-[13px] text-zinc-400">Étape 1 — Renseignez votre pièce</p>
                   </div>
                 </div>
                 <form onSubmit={(e) => { e.preventDefault(); if (!idType || idNumber.length < 3) { setError("Renseignez le type et le numéro de pièce."); return; } setError(null); setStep(2); }}
                   className="px-5 md:px-6 py-5 space-y-4">
                   <div>
-                    <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Type de pièce</label>
+                    <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Type de pièce</label>
                     <div className="flex flex-wrap gap-2">
                       {[
                         { value: "CNI", label: "CNI" },
@@ -399,7 +399,7 @@ export default function KycPage() {
                       ].map((t) => (
                         <button key={t.value} type="button"
                           onClick={() => setIdType(t.value)}
-                          className={`h-11 px-4 rounded-xl border-2 text-[13px] font-semibold transition-all ${
+                          className={`h-11 px-4 rounded-xl border-2 text-[14px] font-semibold transition-all ${
                             idType === t.value
                               ? "border-[#4C1D95] bg-[#F0EAFF] text-[#4C1D95]"
                               : "border-gray-100 bg-white text-zinc-600 hover:border-gray-200"
@@ -411,15 +411,15 @@ export default function KycPage() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-1">
-                      <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Numéro de pièce <span className="text-[#B42318]">*</span></label>
+                      <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Numéro de pièce <span className="text-[#B42318]">*</span></label>
                       <input type="text" required placeholder="B12345678" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} className={inputClass} />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Date d&apos;expiration</label>
+                      <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Date d&apos;expiration</label>
                       <input type="date" className={inputClass} />
                     </div>
                     <div>
-                      <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Pays d&apos;émission</label>
+                      <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Pays d&apos;émission</label>
                       <select className={inputClass}>
                         <option>Bénin</option><option>Togo</option><option>Sénégal</option><option>Côte d&apos;Ivoire</option><option>Nigeria</option>
                       </select>
@@ -442,7 +442,7 @@ export default function KycPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-[15px] text-[#191224]">Pièce d&apos;identité — Recto</h3>
-                    <p className="text-[12px] text-zinc-400">Étape 2 — Téléversez le recto</p>
+                    <p className="text-[13px] text-zinc-400">Étape 2 — Téléversez le recto</p>
                   </div>
                 </div>
                 <form onSubmit={(e) => handleStepUpload("piece_identite_recto", 3, e)} className="px-5 md:px-6 py-5 space-y-4">
@@ -466,7 +466,7 @@ export default function KycPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-[15px] text-[#191224]">Pièce d&apos;identité — Verso</h3>
-                    <p className="text-[12px] text-zinc-400">Étape 3 — Téléversez le verso</p>
+                    <p className="text-[13px] text-zinc-400">Étape 3 — Téléversez le verso</p>
                   </div>
                 </div>
                 <form onSubmit={(e) => handleStepUpload("piece_identite_verso", 4, e)} className="px-5 md:px-6 py-5 space-y-4">
@@ -490,16 +490,16 @@ export default function KycPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-[15px] text-[#191224]">Selfie + Pièce</h3>
-                    <p className="text-[12px] text-zinc-400">Étape 4 — Vérification faciale</p>
+                    <p className="text-[13px] text-zinc-400">Étape 4 — Vérification faciale</p>
                   </div>
                 </div>
                 <form onSubmit={handleFinalSubmit} className="px-5 md:px-6 py-5 space-y-4">
                   <div>
-                    <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Selfie <span className="text-[#B42318]">*</span></label>
+                    <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Selfie <span className="text-[#B42318]">*</span></label>
                     {renderDropzone("selfie", "selfie", "image/jpeg,image/png", "Selfie face visible, bon éclairage", true)}
                   </div>
                   <div>
-                    <label className="block text-[13px] font-semibold text-zinc-700 mb-1.5">Selfie avec pièce d&apos;identité <span className="text-[#B42318]">*</span></label>
+                    <label className="block text-[14px] font-semibold text-zinc-700 mb-1.5">Selfie avec pièce d&apos;identité <span className="text-[#B42318]">*</span></label>
                     {renderDropzone("selfie_avec_piece", "selfie_avec_piece", "image/jpeg,image/png", "Selfie + pièce d'identité visible", true)}
                   </div>
                   <div className="flex justify-between gap-3 pt-2">
@@ -533,8 +533,8 @@ export default function KycPage() {
                   <div key={i} className="flex gap-3">
                     <span className="text-lg shrink-0">{item.icon}</span>
                     <div>
-                      <div className="text-[12px] font-semibold text-[#191224]">{item.title}</div>
-                      <div className="text-[11px] text-zinc-400">{item.desc}</div>
+                      <div className="text-[13px] font-semibold text-[#191224]">{item.title}</div>
+                      <div className="text-[12px] text-zinc-400">{item.desc}</div>
                     </div>
                   </div>
                 ))}
@@ -542,8 +542,8 @@ export default function KycPage() {
               <div className="px-5 py-3 bg-[#F0EAFF] border-t border-[#4C1D95]/10 flex items-start gap-3">
                 <Clock className="w-4 h-4 text-[#4C1D95] shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-[12px] font-semibold text-[#4C1D95]">Délai de traitement</div>
-                  <div className="text-[11px] text-zinc-500">Vérification humaine en 24h max. Tu reçois un SMS + email.</div>
+                  <div className="text-[13px] font-semibold text-[#4C1D95]">Délai de traitement</div>
+                  <div className="text-[12px] text-zinc-500">Vérification humaine en 24h max. Tu reçois un SMS + email.</div>
                 </div>
               </div>
             </div>
@@ -554,15 +554,15 @@ export default function KycPage() {
                 <BadgeCheck className="w-5 h-5 text-[#6D28D9]" />
               </div>
               <h4 className="font-semibold text-[14px] mb-2">Passe vérifié = plus de clients</h4>
-              <p className="text-[12px] text-white/60 leading-relaxed">
+              <p className="text-[13px] text-white/60 leading-relaxed">
                 Les profils avec badge vert reçoivent 2.3x plus de propositions.
               </p>
             </div>
 
             {/* Support */}
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-              <div className="text-[12px] font-semibold text-[#191224] mb-2">Besoin d&apos;aide ?</div>
-              <p className="text-[11px] text-zinc-500 leading-relaxed">
+              <div className="text-[13px] font-semibold text-[#191224] mb-2">Besoin d&apos;aide ?</div>
+              <p className="text-[12px] text-zinc-500 leading-relaxed">
                 💬 Chat support en Fon / Wolof / Français — réponse &lt; 5min
               </p>
             </div>

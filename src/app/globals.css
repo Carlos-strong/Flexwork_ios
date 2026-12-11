@@ -132,10 +132,10 @@ input:where(:not([type="radio"], [type="checkbox"])).bg-transparent:not([class*=
 textarea.bg-transparent:not([class*="border"]) { border-color: transparent; border-radius: 0; box-shadow: none; }
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--violet); }
 ::placeholder { color: #9a93a8; }
-.help-text { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+.help-text { font-size: 0.8125rem; color: var(--muted); margin-top: 4px; }
 .badge {
   display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px;
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
 }
 .badge-verified { background: var(--emerald-soft); color: var(--emerald); }
 .badge-unverified { background: var(--red-soft); color: var(--red); }
@@ -172,20 +172,20 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 .step {
   flex: 1; text-align: center; padding: 8px 12px; border-radius: 999px; white-space: nowrap;
   background: var(--surface-2); border: none;
-  font-size: 0.78rem; font-weight: 600; color: var(--muted);
+  font-size: 0.8125rem; font-weight: 600; color: var(--muted);
 }
 .step.active { background: var(--violet); color: #fff; }
 .step.done { background: var(--emerald-soft); color: var(--emerald); }
 .block-verified { border-left: 4px solid var(--emerald); background: var(--emerald-soft); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 16px; }
 .block-declared { border-left: 4px solid var(--amber); background: var(--amber-soft); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 16px; }
 .block-activity { border-left: 4px solid var(--violet); background: var(--violet-soft); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 16px; }
-.block-title { font-weight: 700; font-size: 0.75rem; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.08em; }
+.block-title { font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.08em; }
 .block-verified .block-title { color: var(--emerald); }
 .block-declared .block-title { color: var(--amber); }
 .block-activity .block-title { color: var(--violet); }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--line); }
-th { background: var(--surface-2); font-weight: 700; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+th { background: var(--surface-2); font-weight: 700; color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
 tr:hover { background: var(--bg); }
 .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
 .status-green { background: #10b981; }
@@ -212,7 +212,7 @@ tr:hover { background: var(--bg); }
   font-size: 0.9rem; line-height: 1.55; color: var(--muted); margin-bottom: 24px;
 }
 .section-label {
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--muted);
   margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
 }
@@ -290,7 +290,7 @@ tr:hover { background: var(--bg); }
   display: flex; gap: 6px; margin-bottom: 20px;
 }
 .progress-steps .step {
-  flex: 1; text-align: center; font-size: 0.75rem;
+  flex: 1; text-align: center; font-size: 0.8125rem;
   color: var(--muted); padding-bottom: 8px;
   border-bottom: 3px solid var(--border);
 }
@@ -315,7 +315,7 @@ tr:hover { background: var(--bg); }
 /* ── Badge complémentaire ── */
 .badge-tier {
   background: var(--light); color: var(--muted);
-  border: 1px solid var(--border); font-size: 0.65rem;
+  border: 1px solid var(--border); font-size: 0.75rem;
   padding: 2px 7px;
 }
 

@@ -109,7 +109,7 @@ export default function GigOrdersPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
         <h2 className="text-[18px] font-extrabold text-[#191224]">{isClient ? "Mes commandes" : "Commandes reçues"}</h2>
-        <p className="text-[13px] text-gray-500 mt-1">
+        <p className="text-[14px] text-gray-500 mt-1">
           {isClient
             ? "Les Gigs que vous avez achetés. Vous signez en premier — les fonds passent alors sous séquestre — puis le prestataire accepte sous 24h, sinon vous êtes remboursé automatiquement."
             : "Les achats de tes Gigs. Le client signe en premier ; tu contre-signes sous 24h, sinon remboursement automatique."}
@@ -121,26 +121,26 @@ export default function GigOrdersPanel({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
-            <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
+            <div className="text-[12px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
             <div className="text-[24px] font-extrabold mt-1 text-[#191224]">{s.value}</div>
-            <div className={`text-[11px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
+            <div className={`text-[12px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
       </div>
 
       {stats.ca > 0 && (
-        <div className="bg-[#F0EAFF] border border-[#4C1D95]/20 rounded-[16px] px-4 py-3 text-[13px] text-[#065f46]">
+        <div className="bg-[#F0EAFF] border border-[#4C1D95]/20 rounded-[16px] px-4 py-3 text-[14px] text-[#065f46]">
           💰 <strong>{stats.ca.toLocaleString("fr-FR")} FCFA</strong> {isClient ? "de commandes engagées ou terminées." : "de commandes engagées ou terminées."}
         </div>
       )}
 
       {orders === null ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+        <div className="bg-white rounded-[20px] p-10 text-center text-[14px] text-gray-400">Chargement…</div>
       ) : orders.length === 0 ? (
         <div className="bg-white rounded-[20px] border border-gray-100 p-12 text-center">
           <div className="text-4xl mb-3">🛒</div>
           <p className="text-[14px] text-zinc-500 font-medium">Aucune commande pour l&apos;instant.</p>
-          <p className="text-[12px] text-zinc-400 mt-1">
+          <p className="text-[13px] text-zinc-400 mt-1">
             {isClient
               ? "Parcourez le catalogue pour commander un Gig."
               : "Une commande apparaîtra ici dès qu'un client achète un de tes Gigs."}
@@ -166,9 +166,9 @@ export default function GigOrdersPanel({
                 <tr key={o.id} className={`align-middle ${o.status === "cancelled" || o.status === "refunded" ? "opacity-60" : ""}`}>
                   <td className="py-3 px-4">
                     <div className="font-bold text-[#191224] line-clamp-2 max-w-[260px]">{o.titre}</div>
-                    <div className="mt-0.5 text-[12px] text-[#6B6478] flex items-center gap-1.5">
+                    <div className="mt-0.5 text-[13px] text-[#6B6478] flex items-center gap-1.5">
                       <span className="truncate max-w-[160px]">{o.domaine}</span>
-                      <span className="font-mono text-[10.5px] text-[#9A93A8]">#{o.id.slice(-6).toUpperCase()}</span>
+                      <span className="font-mono text-[12px] text-[#9A93A8]">#{o.id.slice(-6).toUpperCase()}</span>
                     </div>
                   </td>
                   <td className="py-3 px-3">
@@ -178,20 +178,20 @@ export default function GigOrdersPanel({
                     </div>
                   </td>
                   <td className="py-3 px-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold border max-w-[240px] ${ORDER_STATUS_STYLE[o.status] ?? "bg-gray-100"}`}>
+                    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-bold border max-w-[240px] ${ORDER_STATUS_STYLE[o.status] ?? "bg-gray-100"}`}>
                       {STATUS_LABEL[as][o.status] ?? o.status}
                     </span>
                   </td>
                   <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">
                     {o.montant.toLocaleString("fr-FR")} {o.currency === "XOF" ? "FCFA" : o.currency}
                   </td>
-                  <td className="py-3 px-3 text-right text-[12.5px] text-[#6B6478] whitespace-nowrap">{timeAgo(o.createdAt)}</td>
+                  <td className="py-3 px-3 text-right text-[14px] text-[#6B6478] whitespace-nowrap">{timeAgo(o.createdAt)}</td>
                   <td className="py-3 px-4 text-right">
                     {toSign ? (
                       <button
                         type="button"
                         onClick={() => onOpenOrder(o.id)}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12.5px] font-bold hover:bg-[#3B1578] whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] whitespace-nowrap"
                       >
                         <PenLine className="w-3.5 h-3.5" aria-hidden /> Signer
                       </button>
@@ -213,22 +213,22 @@ export default function GigOrdersPanel({
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${ORDER_STATUS_STYLE[o.status] ?? "bg-gray-100"}`}>
+                    <span className={`rounded-full px-3 py-1 text-[12px] font-bold border ${ORDER_STATUS_STYLE[o.status] ?? "bg-gray-100"}`}>
                       {STATUS_LABEL[as][o.status] ?? o.status}
                     </span>
-                    <span className="text-[10px] text-gray-400 font-mono">#{o.id.slice(-6).toUpperCase()}</span>
+                    <span className="text-[11px] text-gray-400 font-mono">#{o.id.slice(-6).toUpperCase()}</span>
                   </div>
-                  <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">{timeAgo(o.createdAt)}</span>
+                  <span className="text-[11px] text-gray-400 font-medium whitespace-nowrap">{timeAgo(o.createdAt)}</span>
                 </div>
                 <h3 className="font-bold text-[14px] mt-3 leading-snug group-hover:text-[#6D28D9] transition-colors line-clamp-2">{o.titre}</h3>
-                <div className="text-[12px] text-gray-500 mt-1 flex items-center gap-2">
+                <div className="text-[13px] text-gray-500 mt-1 flex items-center gap-2">
                   <span className="truncate">{o.domaine}</span>
                   <span className="w-1 h-1 bg-gray-300 rounded-full shrink-0" />
                   <span className="font-bold text-[#191224] shrink-0">{o.montant.toLocaleString("fr-FR")} {o.currency}</span>
                 </div>
                 <div className="flex items-center gap-2 mt-4">
                   <Avatar src={o.counterpart.avatarUrl} initials={o.counterpart.name.charAt(0)} size={28} gradient="from-[#6D28D9] to-[#B42318]" />
-                  <div className="text-[12px]">
+                  <div className="text-[13px]">
                     <span className="font-semibold text-[#191224]">{o.counterpart.name}</span>{" "}
                     <span className="text-gray-400">· {isClient ? "prestataire" : "commande"}</span>
                   </div>
@@ -237,7 +237,7 @@ export default function GigOrdersPanel({
               <div className="sm:w-[150px] shrink-0">
                 <button
                   onClick={() => onOpenOrder(o.id)}
-                  className="w-full bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center"
+                  className="w-full bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[13px] font-bold transition text-center"
                 >
                   Voir la commande
                 </button>
@@ -247,7 +247,7 @@ export default function GigOrdersPanel({
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[12px] text-gray-400">
+      <div className="flex items-center gap-2 text-[13px] text-gray-400">
         <ShoppingCart className="w-4 h-4" /> Signature inversée : client 1/2, prestataire 2/2 sous 24h — sinon remboursement automatique.
       </div>
     </div>

@@ -29,7 +29,7 @@ export default async function KycFinancierPage({ searchParams }: { searchParams:
         <BackLink href={back.href} label={back.label} />
         <div>
           <h1 className="text-[22px] font-bold text-[#191224]">Vérification financière requise</h1>
-          <p className="mt-1 text-[13px] text-zinc-500">
+          <p className="mt-1 text-[14px] text-zinc-500">
             Pour recevoir votre premier paiement, complétez votre compte de versement Mobile Money.
           </p>
         </div>

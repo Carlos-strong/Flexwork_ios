@@ -16,7 +16,7 @@ export function IdentityBadge({
     return (
       <span
         className={`inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95]/10 border border-[#4C1D95]/25 font-semibold ${
-          size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-[12px]"
+          size === "sm" ? "px-2 py-0.5 text-[12px]" : "px-3 py-1 text-[13px]"
         } text-[#4C1D95]`}
       >
         <ShieldCheck className={size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5"} />
@@ -27,7 +27,7 @@ export function IdentityBadge({
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full bg-zinc-100 border border-zinc-200 font-medium ${
-        size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-[12px]"
+        size === "sm" ? "px-2 py-0.5 text-[12px]" : "px-3 py-1 text-[13px]"
       } text-zinc-500`}
     >
       <ShieldCheck className={size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5"} />
@@ -40,7 +40,7 @@ export function IdentityBadge({
 // jamais « Vérifié » (formulations interdites du modèle v3 §4.3).
 export function DeclaredBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[12px] font-medium text-amber-800">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[13px] font-medium text-amber-800">
       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
       {label}
     </span>

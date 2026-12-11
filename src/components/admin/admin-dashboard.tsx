@@ -128,10 +128,10 @@ export function AdminDashboard() {
                 className="rounded-[12px] border border-[#E7E2F0] bg-[#F6F5FA] p-3 transition hover:border-[#DDD6FE] hover:bg-[#F0EAFF]"
                 style={{ textDecoration: "none" }}
               >
-                <div className="text-[13px] font-semibold text-[#191224]">
+                <div className="text-[14px] font-semibold text-[#191224]">
                   {m.icon} {m.label}
                 </div>
-                <div className="mt-0.5 text-[11.5px] leading-snug text-[#6B6478]">{m.hint}</div>
+                <div className="mt-0.5 text-[13px] leading-snug text-[#6B6478]">{m.hint}</div>
               </Link>
             ))}
           </div>
@@ -140,7 +140,7 @@ export function AdminDashboard() {
         <AdminCard title="Alertes">
           <div className="space-y-3">
             {data === null ? (
-              <div className="text-[13px] text-[#9A93A8]">Chargement…</div>
+              <div className="text-[14px] text-[#9A93A8]">Chargement…</div>
             ) : alerts.length === 0 ? (
               <AdminNotice tone="green">✅ Aucune alerte en cours</AdminNotice>
             ) : (

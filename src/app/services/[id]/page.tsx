@@ -86,7 +86,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
 
         <div className="grid gap-5 lg:grid-cols-[1fr_360px] items-start">
           <article className="min-w-0 rounded-2xl border border-[#E7E2F0] bg-white p-5 sm:p-7 shadow-sm">
-            <span className="rounded-full bg-[#F6F5FA] px-2.5 py-1 text-[11px] font-semibold text-[#191224]">{view.domaine}</span>
+            <span className="rounded-full bg-[#F6F5FA] px-2.5 py-1 text-[12px] font-semibold text-[#191224]">{view.domaine}</span>
             <h1 className="mt-3 text-[24px] lg:text-[28px] font-bold leading-tight text-[#191224]">{view.titre}</h1>
 
             {/* Prestataire */}
@@ -105,7 +105,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
                     </span>
                   )}
                 </span>
-                <span className="block text-[13px] text-[#6B6478]">
+                <span className="block text-[14px] text-[#6B6478]">
                   {reviews._count.note > 0 && reviews._avg.note != null ? (
                     <>
                       <span className="text-[#F7C948]">★</span> {reviews._avg.note.toFixed(1)} ({reviews._count.note} avis)
@@ -144,7 +144,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
               <>
                 <h2 className="mt-7 text-[17px] font-bold text-[#191224]">Comparer les formules</h2>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-left text-[13px]">
+                  <table className="w-full min-w-[480px] text-left text-[14px]">
                     <thead>
                       <tr className="border-b border-[#E7E2F0] text-[#6B6478]">
                         <th className="py-2 pr-3 font-medium" />
@@ -197,7 +197,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
             {view.tags.length > 0 && (
               <ul className="mt-6 flex flex-wrap gap-1.5" aria-label="Mots-clés">
                 {view.tags.map((t) => (
-                  <li key={t} className="rounded-full bg-[#F0EAFF] px-2.5 py-0.5 text-[12px] font-medium text-[#4C1D95]">
+                  <li key={t} className="rounded-full bg-[#F0EAFF] px-2.5 py-0.5 text-[13px] font-medium text-[#4C1D95]">
                     {t}
                   </li>
                 ))}
@@ -207,12 +207,12 @@ export default async function ServicePage({ params, searchParams }: Params) {
 
           <aside className="space-y-3 lg:sticky lg:top-6">
             {isOwner ? (
-              <div className="rounded-2xl border border-[#E7E2F0] bg-white p-5 text-[13px] text-[#4A4258]">
+              <div className="rounded-2xl border border-[#E7E2F0] bg-white p-5 text-[14px] text-[#4A4258]">
                 <p className="font-semibold text-[#191224]">C&apos;est votre service.</p>
                 <p className="mt-1">Les clients le voient tel quel.</p>
                 <Link
                   href="/profile?tab=services"
-                  className="mt-4 inline-flex h-10 items-center rounded-full bg-[#191224] px-4 text-[13px] font-semibold text-white"
+                  className="mt-4 inline-flex h-10 items-center rounded-full bg-[#191224] px-4 text-[14px] font-semibold text-white"
                   style={{ textDecoration: "none" }}
                 >
                   Gérer mes services
@@ -230,13 +230,13 @@ export default async function ServicePage({ params, searchParams }: Params) {
               <span aria-hidden className="text-[18px]">
                 🛡️
               </span>
-              <p className="text-[12.5px] leading-relaxed text-[#4A4258]">
+              <p className="text-[14px] leading-relaxed text-[#4A4258]">
                 <span className="font-semibold text-[#191224]">Paiement sous séquestre.</span> Vous payez à la commande ; le prestataire
                 n&apos;est payé qu&apos;une fois la livraison validée, et vous êtes remboursé s&apos;il ne signe pas sous 24 h.
               </p>
             </div>
             {gig._count.orders > 0 && (
-              <p className="px-1 text-[12px] text-[#6B6478]">
+              <p className="px-1 text-[13px] text-[#6B6478]">
                 {gig._count.orders} commande{gig._count.orders > 1 ? "s" : ""} passée{gig._count.orders > 1 ? "s" : ""} sur Flexwork.
               </p>
             )}

@@ -317,20 +317,20 @@ export default function BackOfficeCatalogPage() {
       </div>
 
       {readOnly && (
-        <div className="rounded-[12px] border border-[#E7E2F0] bg-[#F6F5FA] px-4 py-3 text-[13px] text-[#6B6478]">
+        <div className="rounded-[12px] border border-[#E7E2F0] bg-[#F6F5FA] px-4 py-3 text-[14px] text-[#6B6478]">
           👁️ Lecture seule : votre rôle consulte la taxonomie sans la modifier. L’ajout, la modification et la
           suppression sont réservés au rôle « Éditeur du site ».
         </div>
       )}
       {loadError && (
-        <div className="rounded-[12px] border border-[#F5C6C0] bg-[#FDF0EE] px-4 py-3 text-[13px] text-[#B42318]">{loadError}</div>
+        <div className="rounded-[12px] border border-[#F5C6C0] bg-[#FDF0EE] px-4 py-3 text-[14px] text-[#B42318]">{loadError}</div>
       )}
       {notice && (
         <div
-          className={`rounded-[12px] border px-4 py-3 text-[13px] flex items-center justify-between gap-3 ${notice.tone === "ok" ? "border-[#BBE3CB] bg-[#EDF8F1] text-[#065F46]" : "border-[#F5C6C0] bg-[#FDF0EE] text-[#B42318]"}`}
+          className={`rounded-[12px] border px-4 py-3 text-[14px] flex items-center justify-between gap-3 ${notice.tone === "ok" ? "border-[#BBE3CB] bg-[#EDF8F1] text-[#065F46]" : "border-[#F5C6C0] bg-[#FDF0EE] text-[#B42318]"}`}
         >
           <span>{notice.text}</span>
-          <button onClick={() => setNotice(null)} className="text-[12px] opacity-70 hover:opacity-100">✕</button>
+          <button onClick={() => setNotice(null)} className="text-[13px] opacity-70 hover:opacity-100">✕</button>
         </div>
       )}
 
@@ -345,7 +345,7 @@ export default function BackOfficeCatalogPage() {
         <div className="rounded-[16px] border border-[#E7E2F0] overflow-hidden bg-white shadow-sm">
           <div className="px-4 py-3 border-b border-[#E7E2F0] bg-[#F6F5FA] flex items-center justify-between">
             <h3 className="font-semibold text-[14px] text-[#191224]">Catégories</h3>
-            <span className="text-[12px] text-[#6B6478]">{categories.length}</span>
+            <span className="text-[13px] text-[#6B6478]">{categories.length}</span>
           </div>
           <div className="overflow-y-auto max-h-80">
             {loading && categories.length === 0 ? (
@@ -360,13 +360,13 @@ export default function BackOfficeCatalogPage() {
                     <select
                       value={editCat.secteur}
                       onChange={(e) => setEditCat((p) => p ? { ...p, secteur: e.target.value } : null)}
-                      className="rounded border px-1 text-[11px]"
+                      className="rounded border px-1 text-[12px]"
                       title="Secteur de la marketplace"
                     >
                       <option value="">Non classée</option>
                       {SECTEURS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
-                    <label className="inline-flex items-center gap-1 text-[11px] text-[#6B6478] whitespace-nowrap" title={AGE_CHECK_HINT}>
+                    <label className="inline-flex items-center gap-1 text-[12px] text-[#6B6478] whitespace-nowrap" title={AGE_CHECK_HINT}>
                       <input
                         type="checkbox"
                         checked={editCat.requiresAgeCheck}
@@ -374,7 +374,7 @@ export default function BackOfficeCatalogPage() {
                       />
                       Âge requis
                     </label>
-                    <label className="inline-flex items-center gap-1 text-[11px] text-[#6B6478] whitespace-nowrap" title={OPR_HINT}>
+                    <label className="inline-flex items-center gap-1 text-[12px] text-[#6B6478] whitespace-nowrap" title={OPR_HINT}>
                       <input
                         type="checkbox"
                         checked={editCat.allowsOprVerification}
@@ -392,20 +392,20 @@ export default function BackOfficeCatalogPage() {
                   >
                     {cat.icon && <span className="mr-1.5">{cat.icon}</span>}
                     {cat.libelle}
-                    <span className="ml-2 text-[12px] text-[#6B6478]">({cat._count?.metiers ?? cat.metiers?.length ?? 0})</span>
+                    <span className="ml-2 text-[13px] text-[#6B6478]">({cat._count?.metiers ?? cat.metiers?.length ?? 0})</span>
                     <span
-                      className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold align-middle uppercase ${cat.secteur ? SECTEUR_BADGE[cat.secteur] ?? SECTEUR_UNSET_BADGE : SECTEUR_UNSET_BADGE}`}
+                      className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold align-middle uppercase ${cat.secteur ? SECTEUR_BADGE[cat.secteur] ?? SECTEUR_UNSET_BADGE : SECTEUR_UNSET_BADGE}`}
                       title={SECTEURS.find((s) => s.value === cat.secteur)?.hint ?? "Aucun secteur : à classer."}
                     >
                       {secteurLabel(cat.secteur)}
                     </span>
                     {cat.requiresAgeCheck && (
-                      <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold align-middle bg-[#E0E7FF] text-[#3730A3]" title={AGE_CHECK_HINT}>
+                      <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold align-middle bg-[#E0E7FF] text-[#3730A3]" title={AGE_CHECK_HINT}>
                         ÂGE REQUIS
                       </span>
                     )}
                     {cat.allowsOprVerification && (
-                      <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold align-middle bg-[#FFF6E3] text-[#92400E]" title={OPR_HINT}>
+                      <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold align-middle bg-[#FFF6E3] text-[#92400E]" title={OPR_HINT}>
                         OPR
                       </span>
                     )}
@@ -427,7 +427,7 @@ export default function BackOfficeCatalogPage() {
               value={newCat.libelle}
               onChange={(e) => setNewCat((p) => ({ ...p, libelle: e.target.value }))}
               placeholder="Nom de la catégorie…"
-              className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+              className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
               onKeyDown={(e) => e.key === "Enter" && addCategory()}
             />
             <div className="flex gap-2">
@@ -435,19 +435,19 @@ export default function BackOfficeCatalogPage() {
                 value={newCat.icon}
                 onChange={(e) => setNewCat((p) => ({ ...p, icon: e.target.value }))}
                 placeholder="Icône"
-                className="w-16 rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[12px] text-center text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+                className="w-16 rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[13px] text-center text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
               />
               <input
                 value={newCat.description}
                 onChange={(e) => setNewCat((p) => ({ ...p, description: e.target.value }))}
                 placeholder="Description (facultatif)"
-                className="flex-1 rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+                className="flex-1 rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
               />
             </div>
             <select
               value={newCat.secteur}
               onChange={(e) => setNewCat((p) => ({ ...p, secteur: e.target.value }))}
-              className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none"
+              className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none"
             >
               <option value="">Secteur : non classée</option>
               {SECTEURS.map((s) => <option key={s.value} value={s.value}>Secteur : {s.label}</option>)}
@@ -456,14 +456,14 @@ export default function BackOfficeCatalogPage() {
               <button
                 onClick={addCategory}
                 disabled={adding || !newCat.libelle.trim()}
-                className="flex-1 rounded-full bg-[#4C1D95] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
+                className="flex-1 rounded-full bg-[#4C1D95] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
               >
                 {adding ? "…" : "+ Ajouter"}
               </button>
             </div>
             {/* Le marqueur se pose DÈS la création : c'est en nommant la catégorie qu'on sait à
                 quel travail elle expose, et une case oubliée reste invisible pendant des mois. */}
-            <label className="flex items-start gap-2 text-[11px] text-[#6B6478]" title={AGE_CHECK_HINT}>
+            <label className="flex items-start gap-2 text-[12px] text-[#6B6478]" title={AGE_CHECK_HINT}>
               <input
                 type="checkbox"
                 className="mt-0.5"
@@ -475,7 +475,7 @@ export default function BackOfficeCatalogPage() {
                 date de naissance établie.
               </span>
             </label>
-            <label className="flex items-start gap-2 text-[11px] text-[#6B6478]" title={OPR_HINT}>
+            <label className="flex items-start gap-2 text-[12px] text-[#6B6478]" title={OPR_HINT}>
               <input
                 type="checkbox"
                 className="mt-0.5"
@@ -529,7 +529,7 @@ export default function BackOfficeCatalogPage() {
                   >
                     {m.libelle}
                     <span
-                      className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold align-middle ${RISK_BADGE[m.riskLevel ?? "low"]}`}
+                      className={`ml-2 inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold align-middle ${RISK_BADGE[m.riskLevel ?? "low"]}`}
                       title={RISK_LEVELS.find((r) => r.value === (m.riskLevel ?? "low"))?.hint}
                     >
                       {riskLevelLabel(m.riskLevel).toUpperCase()}
@@ -552,14 +552,14 @@ export default function BackOfficeCatalogPage() {
                   value={newMetier.libelle}
                   onChange={(e) => setNewMetier({ ...newMetier, libelle: e.target.value })}
                   placeholder="Nom du métier…"
-                  className="flex-1 rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+                  className="flex-1 rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
                   onKeyDown={(e) => e.key === "Enter" && addMetier()}
                 />
                 <select
                   value={newMetier.riskLevel}
                   onChange={(e) => setNewMetier({ ...newMetier, riskLevel: e.target.value })}
                   aria-label="Palier de risque du nouveau métier"
-                  className="rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] outline-none"
+                  className="rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] outline-none"
                 >
                   {RISK_LEVELS.map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
@@ -568,12 +568,12 @@ export default function BackOfficeCatalogPage() {
                 <button
                   onClick={addMetier}
                   disabled={addingMetier || !newMetier.libelle.trim()}
-                  className="rounded-full bg-[#4C1D95] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
+                  className="rounded-full bg-[#4C1D95] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
                 >
                   {addingMetier ? "…" : "+"}
                 </button>
               </div>
-              <p className="mt-1.5 text-[11px] text-[#6B6478]">
+              <p className="mt-1.5 text-[12px] text-[#6B6478]">
                 Risque « {riskLevelLabel(newMetier.riskLevel)} » :{" "}
                 {RISK_LEVELS.find((r) => r.value === newMetier.riskLevel)?.hint}
               </p>
@@ -588,7 +588,7 @@ export default function BackOfficeCatalogPage() {
               Services
               {selectedMetier && <span className="ml-1 text-[#6B6478] font-normal">— {selectedMetier.libelle}</span>}
             </h3>
-            <span className="text-[12px] text-[#6B6478]">{services.length}</span>
+            <span className="text-[13px] text-[#6B6478]">{services.length}</span>
           </div>
           <div className="overflow-y-auto max-h-60">
             {!selectedMetier ? (
@@ -612,7 +612,7 @@ export default function BackOfficeCatalogPage() {
                   <>
                     <span className="text-[#191224]">• {s.libelle}</span>
                     <span className="flex items-center gap-2">
-                      {s.dureeEstimee && <span className="text-[12px] text-[#6B6478]">{s.dureeEstimee} min</span>}
+                      {s.dureeEstimee && <span className="text-[13px] text-[#6B6478]">{s.dureeEstimee} min</span>}
                       {!readOnly && <span className="flex gap-0.5">
                         <button onClick={() => setEditService({ id: s.id, libelle: s.libelle, dureeEstimee: s.dureeEstimee?.toString() || "" })} className="p-0.5 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
                         <button onClick={() => setConfirmDelete({ id: s.id, type: "service", label: s.libelle })} className="p-0.5 text-xs text-[#6B6478] hover:text-[#B42318]" title="Supprimer">🗑️</button>
@@ -629,14 +629,14 @@ export default function BackOfficeCatalogPage() {
                 value={newService.libelle}
                 onChange={(e) => setNewService((p) => ({ ...p, libelle: e.target.value }))}
                 placeholder="Nom du service…"
-                className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+                className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
                 onKeyDown={(e) => e.key === "Enter" && addService()}
               />
               <input
                 value={newService.description}
                 onChange={(e) => setNewService((p) => ({ ...p, description: e.target.value }))}
                 placeholder="Description (facultatif)"
-                className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[12px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
+                className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
               />
               <div className="flex gap-2">
                 <input
@@ -644,12 +644,12 @@ export default function BackOfficeCatalogPage() {
                   onChange={(e) => setNewService((p) => ({ ...p, dureeEstimee: e.target.value }))}
                   placeholder="Durée (min)"
                   type="number"
-                  className="w-20 rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[12px] text-center text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none"
+                  className="w-20 rounded-[10px] border border-[#E7E2F0] bg-white px-2 py-2 text-[13px] text-center text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none"
                 />
                 <button
                   onClick={addService}
                   disabled={addingService || !newService.libelle.trim()}
-                  className="flex-1 rounded-full bg-[#4C1D95] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
+                  className="flex-1 rounded-full bg-[#4C1D95] px-3 py-2 text-[13px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50 transition-colors"
                 >
                   {addingService ? "…" : "+ Ajouter"}
                 </button>
@@ -680,7 +680,7 @@ export default function BackOfficeCatalogPage() {
       {/* Exemple d'arborescence */}
       <div className="rounded-[16px] border border-[#E7E2F0] bg-white p-5 shadow-sm">
         <h3 className="font-semibold mb-3 text-[14px] text-[#191224]">Exemple de hiérarchie</h3>
-        <div className="font-mono text-[12px] text-[#6B6478] space-y-0.5">
+        <div className="font-mono text-[13px] text-[#6B6478] space-y-0.5">
           <p>🏗️ BTP</p>
           <p className="ml-4">└─ 🔧 Plombier</p>
           <p className="ml-8">├─ Débouchage</p>

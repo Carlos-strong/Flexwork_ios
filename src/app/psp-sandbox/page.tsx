@@ -94,19 +94,19 @@ export default function PspSandboxPage() {
   if (error && !snapshot) {
     return (
       <div className="min-h-screen bg-[#F6F5FA] text-[#191224] flex items-center justify-center p-4">
-        <div className="bg-white border border-[#FECACA] rounded-xl p-5 max-w-md text-[13px] text-[#B42318]">{error}</div>
+        <div className="bg-white border border-[#FECACA] rounded-xl p-5 max-w-md text-[14px] text-[#B42318]">{error}</div>
       </div>
     );
   }
   if (!snapshot) {
-    return <div className="min-h-screen bg-[#F6F5FA] text-[#191224] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+    return <div className="min-h-screen bg-[#F6F5FA] text-[#191224] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
   }
   if (!snapshot.enabled) {
     return (
       <div className="min-h-screen bg-[#F6F5FA] text-[#191224] flex items-center justify-center p-4">
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-5 max-w-md text-center space-y-2">
           <div className="text-[15px] font-semibold">Console PSP indisponible</div>
-          <p className="text-[13px] text-[#6B6478]">
+          <p className="text-[14px] text-[#6B6478]">
             La PSP virtuelle n&apos;est active qu&apos;en développement (NEXT_PUBLIC_APP_ENV ≠ production). En production, seules les confirmations du vrai PSP sont acceptées.
           </p>
         </div>
@@ -124,32 +124,32 @@ export default function PspSandboxPage() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h1 className="text-[16px] font-bold">PSP virtuelle — console sandbox</h1>
-            <p className="text-[12px] text-[#6B6478]">
+            <p className="text-[13px] text-[#6B6478]">
               Simulation du prestataire de paiement agréé. Envoie des webhooks signés HMAC vers <code className="bg-[#EFEAF8] px-1 rounded">/api/webhooks/psp</code>.
             </p>
           </div>
-          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${snapshot.mode === "autoconfirm" ? "bg-[#FFF6E3] text-[#92400E]" : "bg-[#E7F7EF] text-[#047857]"}`}>
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold ${snapshot.mode === "autoconfirm" ? "bg-[#FFF6E3] text-[#92400E]" : "bg-[#E7F7EF] text-[#047857]"}`}>
             {snapshot.mode === "autoconfirm" ? "Mode autoconfirm (ESCROW_STUB_AUTOCONFIRM=true)" : "Mode console (actions manuelles)"}
           </span>
         </div>
 
-        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[12.5px] text-[#1D4ED8] leading-relaxed">
+        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8] leading-relaxed">
           <strong>Outil de développement uniquement.</strong> Les confirmations passent par le même chemin sécurisé qu&apos;un vrai PSP
           (signature HMAC vérifiée). En production cette console n&apos;existe pas : seul le webhook du PSP réel confirme un mouvement (US-503).
         </div>
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-semibold">Fonds séquestrés par contrat (détenus par la PSP)</h2>
-            <Link href="/psp-sandbox/payer" className="text-[12px] text-[#047857] font-medium" style={{ textDecoration: "none" }}>Page paiement simulée ↗</Link>
+            <h2 className="text-[14px] font-semibold">Fonds séquestrés par contrat (détenus par la PSP)</h2>
+            <Link href="/psp-sandbox/payer" className="text-[13px] text-[#047857] font-medium" style={{ textDecoration: "none" }}>Page paiement simulée ↗</Link>
           </div>
           {snapshot.held.length === 0 ? (
-            <p className="text-[13px] text-[#9A93A8]">Aucun fonds sous séquestre confirmé pour l&apos;instant.</p>
+            <p className="text-[14px] text-[#9A93A8]">Aucun fonds sous séquestre confirmé pour l&apos;instant.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-[12.5px]">
+              <table className="w-full text-[14px]">
                 <thead>
                   <tr className="text-left text-[#6B6478] border-b border-[#EFEAF8]">
                     <th className="py-2 pr-3 font-medium">Mission</th>
@@ -175,11 +175,11 @@ export default function PspSandboxPage() {
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-semibold">Opérations récentes</h2>
-            <span className="text-[11px] text-[#6B6478]">{pendingOps.length} en attente de traitement</span>
+            <h2 className="text-[14px] font-semibold">Opérations récentes</h2>
+            <span className="text-[12px] text-[#6B6478]">{pendingOps.length} en attente de traitement</span>
           </div>
           {snapshot.operations.length === 0 ? (
-            <p className="text-[13px] text-[#9A93A8]">Aucune instruction reçue par la PSP pour le moment.</p>
+            <p className="text-[14px] text-[#9A93A8]">Aucune instruction reçue par la PSP pour le moment.</p>
           ) : (
             <div className="space-y-2">
               {snapshot.operations.map((op) => {
@@ -189,22 +189,22 @@ export default function PspSandboxPage() {
                   <div key={op.id} className="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-[#EFEAF8] p-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[12.5px] font-semibold">{TYPE_LABEL[op.instructionType] ?? op.instructionType}</span>
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${st.cls}`}>{st.label}</span>
-                        {op.jalonId && <span className="text-[10.5px] text-[#6B6478]">Jalon</span>}
+                        <span className="text-[14px] font-semibold">{TYPE_LABEL[op.instructionType] ?? op.instructionType}</span>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold ${st.cls}`}>{st.label}</span>
+                        {op.jalonId && <span className="text-[12px] text-[#6B6478]">Jalon</span>}
                       </div>
-                      <div className="text-[11.5px] text-[#6B6478] truncate">
+                      <div className="text-[13px] text-[#6B6478] truncate">
                         {op.missionTitre ?? "Mission inconnue"} · {op.pspReference} · {new Date(op.instructionSentAt).toLocaleString("fr-FR")}
                         {op.pspConfirmedAt ? ` · confirmé ${new Date(op.pspConfirmedAt).toLocaleString("fr-FR")}` : ""}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[13px] font-bold text-[#047857]">{op.amount.toLocaleString("fr-FR")} {op.currency}</span>
+                      <span className="text-[14px] font-bold text-[#047857]">{op.amount.toLocaleString("fr-FR")} {op.currency}</span>
                       {op.status === "pending" && action && (
                         <button
                           disabled={busyRef === op.pspReference}
                           onClick={() => op.pspReference && operate(op.pspReference, action)}
-                          className="h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
+                          className="h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
                         >
                           {ACTION_LABEL[action]}
                         </button>
@@ -213,7 +213,7 @@ export default function PspSandboxPage() {
                         <button
                           disabled={busyRef === op.pspReference}
                           onClick={() => op.pspReference && operate(op.pspReference, "fail")}
-                          className="h-8 px-3 rounded-md border border-[#FECACA] bg-white text-[#B42318] text-[11.5px] font-medium hover:bg-[#FEECEB] disabled:opacity-50"
+                          className="h-8 px-3 rounded-md border border-[#FECACA] bg-white text-[#B42318] text-[13px] font-medium hover:bg-[#FEECEB] disabled:opacity-50"
                         >
                           Faire échouer
                         </button>

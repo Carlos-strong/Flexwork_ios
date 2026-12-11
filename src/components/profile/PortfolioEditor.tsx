@@ -91,7 +91,7 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[14px] font-medium text-zinc-700">
-            Photos de réalisations <span className="text-[12px] font-normal text-zinc-400">({urls.length}/{PORTFOLIO_MAX} éléments)</span>
+            Photos de réalisations <span className="text-[13px] font-normal text-zinc-400">({urls.length}/{PORTFOLIO_MAX} éléments)</span>
           </p>
           <input
             ref={photoRef}
@@ -116,7 +116,7 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
                   disabled={busy}
                   onClick={() => void save(urls.filter((u) => u !== p), cvUrl, "Photo retirée.")}
                   aria-label={`Retirer ${portfolioFileName(p)}`}
-                  className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-red-600 shadow-sm hover:bg-white"
+                  className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-red-600 shadow-sm hover:bg-white"
                 >
                   Retirer
                 </button>
@@ -124,7 +124,7 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13px] text-zinc-400">Aucune photo pour l&apos;instant. JPG, PNG ou WEBP.</p>
+          <p className="mt-2 text-[14px] text-zinc-400">Aucune photo pour l&apos;instant. JPG, PNG ou WEBP.</p>
         )}
       </div>
 
@@ -159,14 +159,14 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
           <ul className="mt-3 space-y-1.5">
             {links.map((url) => (
               <li key={url} className="flex items-center justify-between gap-3 rounded-xl bg-zinc-50 px-3 py-2">
-                <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-[13px] text-[#4C1D95] hover:underline">
+                <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="truncate text-[14px] text-[#4C1D95] hover:underline">
                   {url}
                 </a>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void save(urls.filter((u) => u !== url), cvUrl, "Lien retiré.")}
-                  className="shrink-0 text-[12px] text-red-500 hover:underline"
+                  className="shrink-0 text-[13px] text-red-500 hover:underline"
                 >
                   Retirer
                 </button>
@@ -187,7 +187,7 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
                 href={portfolioFileUrl(cvUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-50 px-3 py-2 text-[13px] text-[#191224] hover:underline"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-50 px-3 py-2 text-[14px] text-[#191224] hover:underline"
               >
                 📄 {portfolioFileName(cvUrl)}
               </a>
@@ -198,7 +198,7 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
                 type="button"
                 disabled={busy}
                 onClick={() => void save(urls, null, "CV retiré.")}
-                className="text-[12px] text-red-500 hover:underline"
+                className="text-[13px] text-red-500 hover:underline"
               >
                 Retirer le CV
               </button>
@@ -209,13 +209,13 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
             </button>
           )}
         </div>
-        <p className="mt-1.5 text-[12px] text-zinc-500">
+        <p className="mt-1.5 text-[13px] text-zinc-500">
           Visible des seuls utilisateurs connectés : un CV contient souvent votre adresse et votre téléphone.
         </p>
       </div>
 
       {msg && (
-        <p role="status" className={`text-[12px] ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>
+        <p role="status" className={`text-[13px] ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>
           {msg.text}
         </p>
       )}

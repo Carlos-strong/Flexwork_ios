@@ -100,7 +100,7 @@ export default function AdminMissionsPage() {
         }
       />
 
-      {error && <div className="rounded-[12px] border border-[#F5C2BE] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+      {error && <div className="rounded-[12px] border border-[#F5C2BE] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
       <KpiStrip
         items={[
@@ -122,9 +122,9 @@ export default function AdminMissionsPage() {
                 }`}
               >
                 <div className="flex items-center justify-between border-b border-[#E7E2F0] px-3 py-2.5">
-                  <span className="truncate text-[11.5px] font-semibold text-[#191224]">{col.label}</span>
+                  <span className="truncate text-[13px] font-semibold text-[#191224]">{col.label}</span>
                   <span
-                    className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold ${
+                    className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold ${
                       col.items.length ? "bg-[#4C1D95] text-white" : "bg-[#E7E2F0] text-[#6B6478]"
                     }`}
                   >
@@ -135,14 +135,14 @@ export default function AdminMissionsPage() {
                   {col.items.map((m) => (
                     <div key={m.id} className="rounded-[10px] border border-[#E7E2F0] bg-white p-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-semibold text-[#9A93A8]">#{m.id.slice(0, 8)}</span>
+                        <span className="font-mono text-[11px] font-semibold text-[#9A93A8]">#{m.id.slice(0, 8)}</span>
                         {m.mediationEnCours && (
-                          <span className="rounded-full bg-[#FFF6E3] px-1.5 py-0.5 text-[9px] font-bold text-[#B45309]">⚖️ Litige</span>
+                          <span className="rounded-full bg-[#FFF6E3] px-1.5 py-0.5 text-[11px] font-bold text-[#B45309]">⚖️ Litige</span>
                         )}
                       </div>
-                      <div className="mt-1 line-clamp-2 text-[12px] font-semibold leading-tight">{m.titre}</div>
-                      <div className="mt-1 truncate text-[11px] text-[#6B6478]">{m.client.email}</div>
-                      <div className="mt-1 text-[11px] font-semibold text-[#191224]">{m.budget > 0 ? formatXof(m.budget) : "—"}</div>
+                      <div className="mt-1 line-clamp-2 text-[13px] font-semibold leading-tight">{m.titre}</div>
+                      <div className="mt-1 truncate text-[12px] text-[#6B6478]">{m.client.email}</div>
+                      <div className="mt-1 text-[12px] font-semibold text-[#191224]">{m.budget > 0 ? formatXof(m.budget) : "—"}</div>
                     </div>
                   ))}
                 </div>
@@ -160,7 +160,7 @@ export default function AdminMissionsPage() {
           padded={false}
         >
           {collusion === null ? (
-            <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+            <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
           ) : collusion.length === 0 ? (
             <div className="p-5">
               <AdminEmpty>Aucune paire suspecte détectée.</AdminEmpty>
@@ -178,8 +178,8 @@ export default function AdminMissionsPage() {
                 <tbody className="divide-y divide-[#E7E2F0]">
                   {collusion.map((c) => (
                     <tr key={`${c.clientId}-${c.providerId}`}>
-                      <td className={`${tableCell} font-mono text-[11.5px]`}>{c.clientId}</td>
-                      <td className={`${tableCell} font-mono text-[11.5px]`}>{c.providerId}</td>
+                      <td className={`${tableCell} font-mono text-[13px]`}>{c.clientId}</td>
+                      <td className={`${tableCell} font-mono text-[13px]`}>{c.providerId}</td>
                       <td className={`${tableCell} text-right font-semibold tabular-nums`}>{c.transactionCount}</td>
                     </tr>
                   ))}

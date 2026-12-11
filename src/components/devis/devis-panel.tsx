@@ -47,11 +47,11 @@ export function DevisPanel({
     if (isClient || !canSubmit) return null;
     return (
       <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-        <h3 className="text-[13px] font-semibold mb-2">Candidater avec un devis</h3>
-        <p className="text-[13px] text-[#6B6478] mb-3">
+        <h3 className="text-[14px] font-semibold mb-2">Candidater avec un devis</h3>
+        <p className="text-[14px] text-[#6B6478] mb-3">
           Préparez votre devis (jalons, délai, message) sur la page dédiée.
         </p>
-        <Link href={`/missions/${missionId}/devis`} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578] transition-colors" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}/devis`} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center hover:bg-[#3B1578] transition-colors" style={{ textDecoration: "none" }}>
           Soumettre un devis
         </Link>
       </div>
@@ -96,12 +96,12 @@ export function DevisPanel({
       {!hideTracker && (
       <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-[13px] font-semibold">Ma candidature</h3>
+          <h3 className="text-[14px] font-semibold">Ma candidature</h3>
           <ProposalStatusBadge status={proposal.status} />
         </div>
         <div className="mt-4 flex items-center justify-between">
-          <div className="text-[12px] font-medium text-[#191224]">Round {proposal.roundActuel}/{maxRounds}</div>
-          <div className="text-[11px] text-[#6B6478]">{roundPct}%</div>
+          <div className="text-[13px] font-medium text-[#191224]">Round {proposal.roundActuel}/{maxRounds}</div>
+          <div className="text-[12px] text-[#6B6478]">{roundPct}%</div>
         </div>
         <div className="mt-2 h-2 w-full bg-[#EFEAF8] rounded-full overflow-hidden">
           <div className="h-full bg-[#F59E0B] rounded-full" style={{ width: `${roundPct}%` }} />
@@ -109,14 +109,14 @@ export function DevisPanel({
         <div className="mt-4 flex items-center gap-3">
           {STEPS.map((_, i) => (
             <div key={i} className="flex items-center gap-3 flex-1">
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border shrink-0 ${i <= stepIndex ? "bg-[#191224] text-white border-[#191224]" : "bg-white text-[#9A93A8] border-[#E7E2F0]"}`}>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold border shrink-0 ${i <= stepIndex ? "bg-[#191224] text-white border-[#191224]" : "bg-white text-[#9A93A8] border-[#E7E2F0]"}`}>
                 {i < stepIndex ? <Check size={14} /> : i + 1}
               </div>
               {i < STEPS.length - 1 && <div className={`flex-1 h-[2px] ${i < stepIndex ? "bg-[#191224]" : "bg-[#EFEAF8]"}`} />}
             </div>
           ))}
         </div>
-        <div className="mt-2 grid grid-cols-3 text-[11px] text-[#6B6478]">
+        <div className="mt-2 grid grid-cols-3 text-[12px] text-[#6B6478]">
           <span className={stepIndex === 0 ? "font-medium text-[#191224]" : ""}>{STEPS[0]}</span>
           <span className={`text-center ${stepIndex === 1 ? "font-medium text-[#191224]" : ""}`}>{STEPS[1]}</span>
           <span className={`text-right ${stepIndex === 2 ? "font-medium text-[#191224]" : ""}`}>{STEPS[2]}</span>
@@ -127,25 +127,25 @@ export function DevisPanel({
       {devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
-            <h3 className="text-[13px] font-semibold">Devis — Round {proposal.roundActuel}</h3>
-            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>}
+            <h3 className="text-[14px] font-semibold">Devis — Round {proposal.roundActuel}</h3>
+            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[12px] text-[#9A93A8]">Read-only • envoyé</span>}
           </div>
           <div className="p-4 lg:p-5">
             <DevisDetails devis={devis} currency={currency} />
           </div>
         </div>
       ) : (
-        <p className="text-[13px] text-[#6B6478]">Aucun devis soumis pour le moment.</p>
+        <p className="text-[14px] text-[#6B6478]">Aucun devis soumis pour le moment.</p>
       )}
 
       {lastRound && (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
           Dernier round. Sans accord, la candidature sera annulée à l&apos;expiration de la mission.
         </div>
       )}
 
       {proposal.revisionRequestedAt && (
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[12.5px] text-[#1D4ED8]">
+        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
           {isClient ? "Révision demandée" : "Le client a demandé une révision"} le{" "}
           {new Date(proposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
           {proposal.revisionRequestMessage && <> — « {proposal.revisionRequestMessage} »</>}
@@ -155,8 +155,8 @@ export function DevisPanel({
 
       {canResubmit && (
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-          <h3 className="text-[13px] font-semibold mb-3">{proposal.devisData ? "Réviser le devis" : "Soumettre le devis"}</h3>
-          <Link href={`/missions/${missionId}/devis`} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578] transition-colors" style={{ textDecoration: "none" }}>
+          <h3 className="text-[14px] font-semibold mb-3">{proposal.devisData ? "Réviser le devis" : "Soumettre le devis"}</h3>
+          <Link href={`/missions/${missionId}/devis`} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center hover:bg-[#3B1578] transition-colors" style={{ textDecoration: "none" }}>
             {proposal.devisData ? "Réviser mon devis" : "Soumettre mon devis"}
           </Link>
         </div>
@@ -183,16 +183,16 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
       {paymentMode && (
         <div className="mb-3 rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#6B6478]">Modèle de paiement</span>
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6B6478]">Modèle de paiement</span>
             <PaymentModelBadge modeKey={paymentMode.key} />
           </div>
-          <p className="text-[12px] text-[#4A4258] mt-1.5 leading-relaxed">{paymentMode.definition}</p>
+          <p className="text-[13px] text-[#4A4258] mt-1.5 leading-relaxed">{paymentMode.definition}</p>
         </div>
       )}
       <div className="overflow-x-auto rounded-lg border border-[#E7E2F0]">
-        <table className="w-full text-[13px] border-collapse">
+        <table className="w-full text-[14px] border-collapse">
           <thead>
-            <tr className="bg-[#F6F5FA] text-[11px] uppercase tracking-widest text-[#6B6478] border-b border-[#E7E2F0]">
+            <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-widest text-[#6B6478] border-b border-[#E7E2F0]">
               <th className="text-left py-2.5 px-3 font-semibold">Description</th>
               <th className="text-right py-2.5 px-3 font-semibold">Délai</th>
               <th className="text-right py-2.5 px-3 font-semibold">Unité</th>
@@ -208,7 +208,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
                 </td>
                 <td className="py-2.5 px-3 text-right align-top">
                   {item.echeance ? (
-                    <span className="inline-flex px-2 py-0.5 rounded-full bg-white border border-[#E7E2F0] text-[11px] text-[#6B6478]">{item.echeance}</span>
+                    <span className="inline-flex px-2 py-0.5 rounded-full bg-white border border-[#E7E2F0] text-[12px] text-[#6B6478]">{item.echeance}</span>
                   ) : (
                     <span className="text-[#D4CCE3]">—</span>
                   )}
@@ -227,7 +227,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
       </div>
 
       <div className="flex justify-end mt-4">
-        <div className="w-full sm:w-[280px] space-y-1.5 text-[13px]">
+        <div className="w-full sm:w-[280px] space-y-1.5 text-[14px]">
           {devis.laborCost > 0 && (
             <div className="flex justify-between">
               <span className="text-[#6B6478]">Main d&apos;œuvre</span>
@@ -251,8 +251,8 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
 
       {(devis.delay || devis.notes) && (
         <div className="mt-4 pt-3 border-t border-[#EFEAF8] space-y-1">
-          {devis.delay && <p className="text-[13px] text-[#6B6478]">Délai global : {devis.delay}</p>}
-          {devis.notes && <p className="text-[13px] text-[#6B6478] whitespace-pre-wrap">Notes : {devis.notes}</p>}
+          {devis.delay && <p className="text-[14px] text-[#6B6478]">Délai global : {devis.delay}</p>}
+          {devis.notes && <p className="text-[14px] text-[#6B6478] whitespace-pre-wrap">Notes : {devis.notes}</p>}
         </div>
       )}
     </div>
@@ -306,10 +306,10 @@ export function ValidateDevis({
 
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
-      <button onClick={validate} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
+      <button onClick={validate} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
         {pending ? "Validation..." : "Valider le devis"}
       </button>
-      {feedback && <p className="mt-2 text-[13px] text-[#4C1D95]">{feedback}</p>}
+      {feedback && <p className="mt-2 text-[14px] text-[#4C1D95]">{feedback}</p>}
       {failure && <ActionFailureNotice failure={failure} />}
     </div>
   );
@@ -330,7 +330,7 @@ export function MissionFlowSteps({ missionId, missionStatus }: { missionId: stri
         {flow.steps.map((step, i) => (
           <li key={step.id} className="flex items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold border ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold border ${
                 step.current
                   ? "bg-[#191224] text-white border-[#191224]"
                   : step.done
@@ -338,22 +338,22 @@ export function MissionFlowSteps({ missionId, missionStatus }: { missionId: stri
                     : "bg-white text-[#9A93A8] border-[#E7E2F0]"
               }`}
             >
-              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] ${step.done ? "bg-[#047857] text-white" : step.current ? "bg-white text-[#191224]" : "bg-[#EFEAF8] text-[#9A93A8]"}`}>
+              <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[11px] ${step.done ? "bg-[#047857] text-white" : step.current ? "bg-white text-[#191224]" : "bg-[#EFEAF8] text-[#9A93A8]"}`}>
                 {step.done ? "✓" : i + 1}
               </span>
               {step.label}
             </span>
-            {i < flow.steps.length - 1 && <span className="text-[#D4CCE3] text-[11px]">→</span>}
+            {i < flow.steps.length - 1 && <span className="text-[#D4CCE3] text-[12px]">→</span>}
           </li>
         ))}
       </ol>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <p className="flex-1 text-[12.5px] text-[#6B6478] leading-relaxed">{flow.hint}</p>
+        <p className="flex-1 text-[14px] text-[#6B6478] leading-relaxed">{flow.hint}</p>
         {flow.cta && (
           <Link
             href={flow.cta.href}
-            className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors flex items-center justify-center shrink-0"
+            className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors flex items-center justify-center shrink-0"
             style={{ textDecoration: "none" }}
           >
             {flow.cta.label} →
@@ -406,29 +406,29 @@ export function RequestRevision({
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
       {open ? (
         <>
-          <label className="text-[12px] font-medium text-[#4A4258]">Que faut-il changer ? (optionnel)</label>
+          <label className="text-[13px] font-medium text-[#4A4258]">Que faut-il changer ? (optionnel)</label>
           <textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Ex. Revoir le délai, détailler la ligne peinture..."
-            className="mt-1 w-full rounded-lg border border-[#E7E2F0] px-3 py-2 text-[13px]"
+            className="mt-1 w-full rounded-lg border border-[#E7E2F0] px-3 py-2 text-[14px]"
             rows={3}
           />
           <div className="mt-2 flex gap-2">
-            <button onClick={requestRevision} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+            <button onClick={requestRevision} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
               {pending ? "Envoi..." : "Envoyer la demande"}
             </button>
-            <button onClick={() => setOpen(false)} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+            <button onClick={() => setOpen(false)} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
               Annuler
             </button>
           </div>
         </>
       ) : (
-        <button onClick={() => setOpen(true)} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+        <button onClick={() => setOpen(true)} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
           Demander une révision
         </button>
       )}
-      {feedback && <p className="mt-2 text-[13px] text-[#4C1D95]">{feedback}</p>}
+      {feedback && <p className="mt-2 text-[14px] text-[#4C1D95]">{feedback}</p>}
     </div>
   );
 }
@@ -478,31 +478,31 @@ export function RejectDevis({
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
       {open ? (
         <>
-          <label className="text-[12px] font-medium text-[#4A4258]">
+          <label className="text-[13px] font-medium text-[#4A4258]">
             Motif du rejet <span className="text-red-600">*</span> <span className="font-normal text-[#9A93A8]">obligatoire</span>
           </label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Ex. Devis trop élevé, délai incompatible, profil ne correspond pas..."
-            className="mt-1 w-full rounded-lg border border-[#E7E2F0] px-3 py-2 text-[13px]"
+            className="mt-1 w-full rounded-lg border border-[#E7E2F0] px-3 py-2 text-[14px]"
             rows={3}
           />
           <div className="mt-2 flex gap-2">
-            <button onClick={reject} disabled={pending} className="h-9 px-4 rounded-lg bg-[#B42318] text-white text-[13px] font-medium hover:bg-[#B42318] disabled:opacity-50">
+            <button onClick={reject} disabled={pending} className="h-9 px-4 rounded-lg bg-[#B42318] text-white text-[14px] font-medium hover:bg-[#B42318] disabled:opacity-50">
               {pending ? "Envoi..." : "Confirmer le rejet"}
             </button>
-            <button onClick={() => setOpen(false)} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+            <button onClick={() => setOpen(false)} disabled={pending} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
               Annuler
             </button>
           </div>
         </>
       ) : (
-        <button onClick={() => setOpen(true)} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+        <button onClick={() => setOpen(true)} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
           Rejeter
         </button>
       )}
-      {feedback && <p className="mt-2 text-[13px] text-red-600">{feedback}</p>}
+      {feedback && <p className="mt-2 text-[14px] text-red-600">{feedback}</p>}
     </div>
   );
 }
@@ -565,18 +565,18 @@ export function FixedPricePanel({
       {devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
-            <h3 className="text-[13px] font-semibold">Prix proposé — Round {proposal.roundActuel}</h3>
-            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[11px] text-[#9A93A8]">Read-only • envoyé</span>}
+            <h3 className="text-[14px] font-semibold">Prix proposé — Round {proposal.roundActuel}</h3>
+            {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[12px] text-[#9A93A8]">Read-only • envoyé</span>}
           </div>
           <div className="p-4 lg:p-5">
             <DevisDetails devis={devis} currency={currency} />
             <div className="mt-3">
               {proposal.delaiPropose ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[11.5px] text-[#4A4258]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[13px] text-[#4A4258]">
                   ⏱ Délai proposé : <strong>{proposal.delaiPropose} jours</strong>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[11.5px] text-[#9A93A8]">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[13px] text-[#9A93A8]">
                   Délai non précisé — celui de la mission s&apos;applique
                 </span>
               )}
@@ -584,17 +584,17 @@ export function FixedPricePanel({
           </div>
         </div>
       ) : (
-        <p className="text-[13px] text-[#6B6478]">Aucun prix soumis pour le moment.</p>
+        <p className="text-[14px] text-[#6B6478]">Aucun prix soumis pour le moment.</p>
       )}
 
       {lastRound && (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
           Dernier round. Sans accord, la candidature sera annulée à l&apos;expiration de la mission.
         </div>
       )}
 
       {proposal.revisionRequestedAt && (
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[12.5px] text-[#1D4ED8]">
+        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
           {isClient ? "Révision demandée" : "Le client a demandé une révision"} le{" "}
           {new Date(proposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
           {proposal.revisionRequestMessage && <> — « {proposal.revisionRequestMessage} »</>}
@@ -620,7 +620,7 @@ export function FixedPricePanel({
 // celle-ci est masquée (hideTracker), par l'en-tête du devis / du prix proposé.
 function ProposalStatusBadge({ status }: { status: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[11px] font-semibold border border-[#FDE68A]">
+    <span className="inline-flex shrink-0 items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[12px] font-semibold border border-[#FDE68A]">
       <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" /> {PROPOSAL_STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -645,12 +645,12 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-[13px] font-semibold">Ma candidature</h3>
+        <h3 className="text-[14px] font-semibold">Ma candidature</h3>
         <ProposalStatusBadge status={status} />
       </div>
       <div className="mt-4 flex items-center justify-between">
-        <div className="text-[12px] font-medium text-[#191224]">Round {roundActuel}/{maxRounds}</div>
-        <div className="text-[11px] text-[#6B6478]">{roundPct}%</div>
+        <div className="text-[13px] font-medium text-[#191224]">Round {roundActuel}/{maxRounds}</div>
+        <div className="text-[12px] text-[#6B6478]">{roundPct}%</div>
       </div>
       <div className="mt-2 h-2 w-full bg-[#EFEAF8] rounded-full overflow-hidden">
         <div className="h-full bg-[#F59E0B] rounded-full" style={{ width: `${roundPct}%` }} />
@@ -658,14 +658,14 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
       <div className="mt-4 flex items-center gap-3">
         {STEPS.map((_, i) => (
           <div key={i} className="flex items-center gap-3 flex-1">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border shrink-0 ${i <= stepIndex ? "bg-[#191224] text-white border-[#191224]" : "bg-white text-[#9A93A8] border-[#E7E2F0]"}`}>
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold border shrink-0 ${i <= stepIndex ? "bg-[#191224] text-white border-[#191224]" : "bg-white text-[#9A93A8] border-[#E7E2F0]"}`}>
               {i < stepIndex ? <Check size={14} /> : i + 1}
             </div>
             {i < STEPS.length - 1 && <div className={`flex-1 h-[2px] ${i < stepIndex ? "bg-[#191224]" : "bg-[#EFEAF8]"}`} />}
           </div>
         ))}
       </div>
-      <div className="mt-2 grid grid-cols-3 text-[11px] text-[#6B6478]">
+      <div className="mt-2 grid grid-cols-3 text-[12px] text-[#6B6478]">
         <span className={stepIndex === 0 ? "font-medium text-[#191224]" : ""}>{STEPS[0]}</span>
         <span className={`text-center ${stepIndex === 1 ? "font-medium text-[#191224]" : ""}`}>{STEPS[1]}</span>
         <span className={`text-right ${stepIndex === 2 ? "font-medium text-[#191224]" : ""}`}>{STEPS[2]}</span>
@@ -723,10 +723,10 @@ export function AcceptFixedPrice({
 
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
-      <button onClick={accept} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
+      <button onClick={accept} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
         {pending ? "Acceptation..." : "Accepter le prix"}
       </button>
-      {feedback && <p className="mt-2 text-[13px] text-[#4C1D95]">{feedback}</p>}
+      {feedback && <p className="mt-2 text-[14px] text-[#4C1D95]">{feedback}</p>}
       {failure && <ActionFailureNotice failure={failure} />}
     </div>
   );
@@ -778,40 +778,40 @@ function ResubmitPrice({
 
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-3">
-      <h3 className="text-[13px] font-semibold">Proposer un nouveau prix</h3>
+      <h3 className="text-[14px] font-semibold">Proposer un nouveau prix</h3>
       <div>
-        <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
+        <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
         <input
           type="number"
           min={1}
           step={500}
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
         />
       </div>
       <div>
-        <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Nouveau délai (jours) — optionnel</label>
+        <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau délai (jours) — optionnel</label>
         <input
           type="number"
           min={1}
           value={delay}
           onChange={(e) => setDelay(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
         />
       </div>
       <div>
-        <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
+        <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value.slice(0, 2000))}
           rows={2}
           placeholder="Précisez ce qui a changé..."
-          className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+          className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
         />
       </div>
-      {feedback && <p className="text-[12px] text-red-600">{feedback}</p>}
-      <button onClick={submit} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
+      {feedback && <p className="text-[13px] text-red-600">{feedback}</p>}
+      <button onClick={submit} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
         {pending ? "Envoi..." : "Envoyer le nouveau prix"}
       </button>
     </div>
@@ -826,8 +826,8 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
     <details className="group bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 lg:p-5 hover:bg-[#F6F5FA] transition-colors [&::-webkit-details-marker]:hidden">
         <span className="flex items-center gap-2">
-          <h3 className="text-[13px] font-semibold">Historique des révisions</h3>
-          <span className="rounded-full bg-[#EFEAF8] px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">{revisions.length}</span>
+          <h3 className="text-[14px] font-semibold">Historique des révisions</h3>
+          <span className="rounded-full bg-[#EFEAF8] px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">{revisions.length}</span>
         </span>
         <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-[#6B6478] transition-transform group-open:rotate-180" />
       </summary>
@@ -837,11 +837,11 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
           <div key={rev.id} className="relative">
             <div className="absolute -left-[29px] top-1 w-2.5 h-2.5 rounded-full bg-[#4C1D95] border-2 border-white shadow" />
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-              <span className="text-[13px] font-semibold">Round {rev.roundNumber} — {authorDisplayName(rev.author)}</span>
-              <span className="text-[11px] text-[#9A93A8]">{new Date(rev.createdAt).toLocaleDateString("fr-FR")}</span>
+              <span className="text-[14px] font-semibold">Round {rev.roundNumber} — {authorDisplayName(rev.author)}</span>
+              <span className="text-[12px] text-[#9A93A8]">{new Date(rev.createdAt).toLocaleDateString("fr-FR")}</span>
             </div>
-            {rev.comment && <p className="mt-1 text-[12px] text-[#4A4258]">{rev.comment}</p>}
-            <div className="mt-2 inline-flex px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[11px] font-medium">
+            {rev.comment && <p className="mt-1 text-[13px] text-[#4A4258]">{rev.comment}</p>}
+            <div className="mt-2 inline-flex px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[12px] font-medium">
               Total TTC {rev.devisData.totalTTC.toLocaleString("fr-FR")}
             </div>
           </div>
@@ -882,18 +882,18 @@ async function failureOrBanner(res: Response, fallback: string): Promise<ActionF
 
 export function ActionFailureNotice({ failure }: { failure: ActionFailure }) {
   return (
-    <div role="alert" className="mt-3 rounded-lg border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">
+    <div role="alert" className="mt-3 rounded-lg border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">
       <p>{failure.message}</p>
       {failure.kyc && (
         <>
           {failure.kyc.status === "en_attente" && (
-            <p className="mt-1 text-[12px] text-[#7F1D1D]">
+            <p className="mt-1 text-[13px] text-[#7F1D1D]">
               Si vous avez déjà envoyé vos justificatifs, ils sont en cours d&apos;examen : vous pourrez accepter dès leur validation.
             </p>
           )}
           <Link
             href={failure.kyc.url}
-            className="mt-2 inline-flex h-9 items-center rounded-full bg-[#191224] px-3 text-[12px] font-semibold text-white"
+            className="mt-2 inline-flex h-9 items-center rounded-full bg-[#191224] px-3 text-[13px] font-semibold text-white"
             style={{ textDecoration: "none" }}
           >
             {failure.kyc.status === "rejete" ? "Renvoyer mes justificatifs" : "Vérifier mon identité"}

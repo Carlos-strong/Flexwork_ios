@@ -110,8 +110,8 @@ export default function MissionFollowUpModal({
         <div className="flex items-center gap-3 border-b border-[#EFEAF8] px-5 py-3">
           <div className="min-w-0 flex-1 flex flex-wrap items-center gap-2">
             <h2 id="follow-up-title" className="text-[16px] font-bold text-[#191224]">Suivi de la mission</h2>
-            <span className="max-w-[40ch] truncate rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]" title={scopeLabel}>{scopeLabel}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[11px] font-medium text-[#6B6478]">
+            <span className="max-w-[40ch] truncate rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]" title={scopeLabel}>{scopeLabel}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[12px] font-medium text-[#6B6478]">
               <Lock className="h-3 w-3" aria-hidden /> Lecture seule
             </span>
           </div>
@@ -127,10 +127,10 @@ export default function MissionFollowUpModal({
             <section aria-labelledby="fu-progress" className="rounded-2xl border border-[#EFEAF8] bg-[#FBFAFE] p-3.5">
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <h3 id="fu-progress" className="text-[10.5px] uppercase tracking-wider font-semibold text-[#6B6478]">Dernier taux constaté</h3>
+                  <h3 id="fu-progress" className="text-[12px] uppercase tracking-wider font-semibold text-[#6B6478]">Dernier taux constaté</h3>
                   <div className="text-[28px] font-bold leading-none text-[#4C1D95] tabular-nums">{observedProgress}%</div>
                 </div>
-                <div className="text-right text-[11.5px] text-[#6B6478] leading-snug">
+                <div className="text-right text-[13px] text-[#6B6478] leading-snug">
                   <div>Déclaré : <strong className="text-[#191224]">{declaredProgress}%</strong></div>
                   <div>{last ? `Point d'étape ${last.progress}% · ${fmtDate(last.createdAt)}` : "Aucun point d'étape"}</div>
                 </div>
@@ -140,45 +140,45 @@ export default function MissionFollowUpModal({
               </div>
               <dl className="mt-3 grid grid-cols-3 gap-1.5">
                 <div className="rounded-lg bg-white border border-[#EFEAF8] px-2 py-1.5">
-                  <dt className="text-[9.5px] uppercase tracking-wider font-semibold text-[#6B6478]">Budget alloué</dt>
-                  <dd className="text-[13px] font-bold text-[#191224] tabular-nums">{money(budget)}</dd>
+                  <dt className="text-[11px] uppercase tracking-wider font-semibold text-[#6B6478]">Budget alloué</dt>
+                  <dd className="text-[14px] font-bold text-[#191224] tabular-nums">{money(budget)}</dd>
                 </div>
                 <div className="rounded-lg bg-[#F0EAFF] border border-[#DDD6FE] px-2 py-1.5">
-                  <dt className="text-[9.5px] uppercase tracking-wider font-semibold text-[#4C1D95]">Avancement · {observedProgress}%</dt>
-                  <dd className="text-[13px] font-bold text-[#4C1D95] tabular-nums">{money(progressAmount)}</dd>
+                  <dt className="text-[11px] uppercase tracking-wider font-semibold text-[#4C1D95]">Avancement · {observedProgress}%</dt>
+                  <dd className="text-[14px] font-bold text-[#4C1D95] tabular-nums">{money(progressAmount)}</dd>
                 </div>
                 <div className="rounded-lg bg-white border border-[#EFEAF8] px-2 py-1.5">
-                  <dt className="text-[9.5px] uppercase tracking-wider font-semibold text-[#6B6478]">Reste · {Math.max(0, 100 - observedProgress)}%</dt>
-                  <dd className="text-[13px] font-bold text-[#191224] tabular-nums">{money(remainingAmount)}</dd>
+                  <dt className="text-[11px] uppercase tracking-wider font-semibold text-[#6B6478]">Reste · {Math.max(0, 100 - observedProgress)}%</dt>
+                  <dd className="text-[14px] font-bold text-[#191224] tabular-nums">{money(remainingAmount)}</dd>
                 </div>
               </dl>
             </section>
 
             {/* Détails constatés sur le site */}
             <section aria-labelledby="fu-site" className="rounded-2xl border border-[#EFEAF8] p-3.5">
-              <h3 id="fu-site" className="text-[12.5px] font-bold text-[#191224]">Détails constatés sur le site</h3>
+              <h3 id="fu-site" className="text-[14px] font-bold text-[#191224]">Détails constatés sur le site</h3>
               <div className="mt-2 space-y-2">
                 {verificationNote && (
-                  <p className="rounded-lg border border-[#BFDBFE] bg-[#EAF1FF] px-2.5 py-1.5 text-[12px] text-[#1E3A8A] line-clamp-3" title={verificationNote}>
+                  <p className="rounded-lg border border-[#BFDBFE] bg-[#EAF1FF] px-2.5 py-1.5 text-[13px] text-[#1E3A8A] line-clamp-3" title={verificationNote}>
                     <span className="font-semibold">Responsable de chantier : </span>{verificationNote}
                   </p>
                 )}
                 {recentNotes.map((c) => (
                   <div key={c.id} className="rounded-lg bg-[#F6F5FA] px-2.5 py-1.5">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#6B6478]">
+                    <div className="flex items-center justify-between gap-2 text-[12px] text-[#6B6478]">
                       <span className="truncate">{fmtDate(c.createdAt)} · {c.validatedByName}</span>
                       <span className="shrink-0 font-semibold text-[#4C1D95]">{c.progress}%</span>
                     </div>
-                    <p className="text-[12px] text-[#191224] leading-snug line-clamp-2" title={c.note ?? undefined}>{c.note}</p>
+                    <p className="text-[13px] text-[#191224] leading-snug line-clamp-2" title={c.note ?? undefined}>{c.note}</p>
                   </div>
                 ))}
                 {constatNotes.length > recentNotes.length && (
-                  <p className="text-[11px] text-[#6B6478]">+ {constatNotes.length - recentNotes.length} constat{constatNotes.length - recentNotes.length > 1 ? "s" : ""} plus ancien{constatNotes.length - recentNotes.length > 1 ? "s" : ""}</p>
+                  <p className="text-[12px] text-[#6B6478]">+ {constatNotes.length - recentNotes.length} constat{constatNotes.length - recentNotes.length > 1 ? "s" : ""} plus ancien{constatNotes.length - recentNotes.length > 1 ? "s" : ""}</p>
                 )}
-                {!verificationNote && constatNotes.length === 0 && <p className="text-[11.5px] text-[#9A93A8]">Aucun constat écrit enregistré.</p>}
+                {!verificationNote && constatNotes.length === 0 && <p className="text-[13px] text-[#9A93A8]">Aucun constat écrit enregistré.</p>}
                 {constatMedia.length > 0 && (
                   <div>
-                    <div className="mb-1 text-[11px] font-semibold text-[#4A4258]">Vos preuves de constat · {constatMedia.length}</div>
+                    <div className="mb-1 text-[12px] font-semibold text-[#4A4258]">Vos preuves de constat · {constatMedia.length}</div>
                     <ReadOnlyProofCategories attachments={constatMedia} showStatus={false} compact />
                   </div>
                 )}
@@ -187,8 +187,8 @@ export default function MissionFollowUpModal({
 
             {/* Localisation */}
             <section aria-labelledby="fu-location" className="rounded-2xl border border-[#EFEAF8] p-3.5">
-              <h3 id="fu-location" className="text-[12.5px] font-bold text-[#191224]">Localisation du site</h3>
-              <div className="mt-1.5 flex items-start gap-2 text-[12px] text-[#191224]">
+              <h3 id="fu-location" className="text-[14px] font-bold text-[#191224]">Localisation du site</h3>
+              <div className="mt-1.5 flex items-start gap-2 text-[13px] text-[#191224]">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4C1D95]" aria-hidden />
                 <span>
                   <span className="font-semibold">{place || "Lieu non renseigné"}</span>
@@ -198,7 +198,7 @@ export default function MissionFollowUpModal({
               {shownPositions.length > 0 ? (
                 <ul className="mt-1.5 divide-y divide-[#F1EEF7]">
                   {shownPositions.map((pos) => (
-                    <li key={pos.id} className="flex items-center justify-between gap-2 py-1 text-[11.5px]">
+                    <li key={pos.id} className="flex items-center justify-between gap-2 py-1 text-[13px]">
                       <span className="min-w-0 truncate">
                         <span className="font-mono text-[#191224]">{pos.coords.lat.toFixed(5)}, {pos.coords.lng.toFixed(5)}</span>
                         <span className="text-[#6B6478]"> · {pos.by}</span>
@@ -215,22 +215,22 @@ export default function MissionFollowUpModal({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-[11.5px] text-[#9A93A8]">Aucune position GPS relevée sur le site.</p>
+                <p className="mt-1 text-[13px] text-[#9A93A8]">Aucune position GPS relevée sur le site.</p>
               )}
               {positions.length > shownPositions.length && (
-                <p className="mt-1 text-[11px] text-[#6B6478]">+ {positions.length - shownPositions.length} autre{positions.length - shownPositions.length > 1 ? "s" : ""} position{positions.length - shownPositions.length > 1 ? "s" : ""}</p>
+                <p className="mt-1 text-[12px] text-[#6B6478]">+ {positions.length - shownPositions.length} autre{positions.length - shownPositions.length > 1 ? "s" : ""} position{positions.length - shownPositions.length > 1 ? "s" : ""}</p>
               )}
             </section>
           </div>
 
           {/* ── Colonne droite : preuves du prestataire ── */}
           <section aria-labelledby="fu-proofs" className="min-h-0 flex flex-col rounded-2xl border border-[#EFEAF8] p-3.5">
-            <h3 id="fu-proofs" className="text-[12.5px] font-bold text-[#191224]">
+            <h3 id="fu-proofs" className="text-[14px] font-bold text-[#191224]">
               Preuves soumises par le prestataire <span className="font-medium text-[#6B6478]">· {proofs.length}</span>
             </h3>
             <div className="mt-2 min-h-0 flex-1 lg:overflow-y-auto lg:pr-1">
               {proofs.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[#E7E2F0] py-6 text-center text-[12px] text-[#9A93A8]">Aucune preuve soumise pour l&apos;instant.</p>
+                <p className="rounded-xl border border-dashed border-[#E7E2F0] py-6 text-center text-[13px] text-[#9A93A8]">Aucune preuve soumise pour l&apos;instant.</p>
               ) : (
                 <ReadOnlyProofCategories attachments={proofs} compact />
               )}

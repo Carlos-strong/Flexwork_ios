@@ -308,11 +308,11 @@ export default function CandidaturesSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Mes candidatures</h1>
-          <p className="text-[13px] text-gray-500 mt-2">Gère et suis chacune de tes candidatures : envoi, négociation et réponse du client.</p>
+          <p className="text-[14px] text-gray-500 mt-2">Gère et suis chacune de tes candidatures : envoi, négociation et réponse du client.</p>
         </div>
         <Link
           href={missionsHref}
-          className="bg-gradient-to-r from-[#6D28D9] to-[#FF3E6C] text-white rounded-full px-5 py-[10px] text-[13px] font-bold shadow-[0_4px_14px_rgba(109,40,217,0.3)] hover:shadow-[0_6px_20px_rgba(109,40,217,0.4)] hover:translate-y-[-1px] transition-all flex items-center justify-center gap-2 shrink-0"
+          className="bg-gradient-to-r from-[#6D28D9] to-[#FF3E6C] text-white rounded-full px-5 py-[10px] text-[14px] font-bold shadow-[0_4px_14px_rgba(109,40,217,0.3)] hover:shadow-[0_6px_20px_rgba(109,40,217,0.4)] hover:translate-y-[-1px] transition-all flex items-center justify-center gap-2 shrink-0"
           style={{ textDecoration: "none" }}
         >
           Parcourir les missions
@@ -323,9 +323,9 @@ export default function CandidaturesSection() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
-            <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
+            <div className="text-[12px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
             <div className="text-[24px] font-extrabold mt-1 text-[#191224]">{loading ? "…" : s.value}</div>
-            <div className={`text-[11px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
+            <div className={`text-[12px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
       </div>
@@ -340,7 +340,7 @@ export default function CandidaturesSection() {
               <button
                 key={f.id}
                 onClick={() => setActiveFilter(f.id)}
-                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${
+                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${
                   active ? (isAction ? "bg-[#C2410C] text-white shadow" : "bg-[#191224] text-white shadow") : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"
                 }`}
               >
@@ -349,7 +349,7 @@ export default function CandidaturesSection() {
             );
           })}
         </div>
-        <div className="flex items-center bg-white rounded-full px-4 py-2.5 lg:w-[300px] text-[13px] border border-gray-100 shadow-sm focus-within:border-violet-200 transition">
+        <div className="flex items-center bg-white rounded-full px-4 py-2.5 lg:w-[300px] text-[14px] border border-gray-100 shadow-sm focus-within:border-violet-200 transition">
           <Search className="w-4 h-4 text-gray-400 mr-2 shrink-0" />
           <input
             value={search}
@@ -362,19 +362,19 @@ export default function CandidaturesSection() {
       </div>
 
       {notice && (
-        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[13px] text-emerald-900">
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-[14px] text-emerald-900">
           {notice}
         </p>
       )}
 
       {/* Tableau de gestion */}
       {loading ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+        <div className="bg-white rounded-[20px] p-10 text-center text-[14px] text-gray-400">Chargement…</div>
       ) : rows.length === 0 ? (
         <div className="bg-white rounded-[20px] border border-gray-100 p-12 text-center">
           <div className="text-4xl mb-3">📋</div>
           <p className="text-[14px] text-zinc-500 font-medium">Aucune candidature pour l&apos;instant.</p>
-          <Link href={missionsHref} className="mt-4 inline-flex h-9 px-5 rounded-full bg-[#6D28D9] text-white text-[12px] font-semibold items-center" style={{ textDecoration: "none" }}>
+          <Link href={missionsHref} className="mt-4 inline-flex h-9 px-5 rounded-full bg-[#6D28D9] text-white text-[13px] font-semibold items-center" style={{ textDecoration: "none" }}>
             Parcourir les missions
           </Link>
         </div>
@@ -382,13 +382,13 @@ export default function CandidaturesSection() {
         <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">
           <div className="text-[24px] mb-2">🔍</div>
           <div className="font-bold text-[14px] text-[#191224]">Aucune candidature trouvée</div>
-          <div className="text-[12px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
+          <div className="text-[13px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
         </div>
       ) : (
         <div className="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-[13px]">
+          <table className="w-full min-w-[860px] text-left text-[14px]">
             <thead>
-              <tr className="border-b border-gray-100 text-[11px] font-bold uppercase tracking-widest text-gray-400">
+              <tr className="border-b border-gray-100 text-[12px] font-bold uppercase tracking-widest text-gray-400">
                 <th scope="col" className="px-4 py-3">Mission · client</th>
                 <th scope="col" className="px-4 py-3">Montant · date</th>
                 <th scope="col" className="px-4 py-3">Statut</th>
@@ -410,7 +410,7 @@ export default function CandidaturesSection() {
                       <Link href={titleHref} className="font-bold text-[#191224] hover:text-[#6D28D9] line-clamp-2" style={{ textDecoration: "none" }}>
                         {r.titre}
                       </Link>
-                      <div className="mt-0.5 text-[11px] text-gray-400">
+                      <div className="mt-0.5 text-[12px] text-gray-400">
                         {r.category} · <span className="font-mono">#{r.ref}</span>
                       </div>
                       <div className="mt-2 flex items-center gap-1.5">
@@ -420,26 +420,26 @@ export default function CandidaturesSection() {
                           size={20}
                           gradient="from-[#8B5CF6] to-[#6D28D9]"
                         />
-                        <span className="text-[12px] font-semibold text-[#4A4258] truncate">{r.client}</span>
-                        <span className="text-[12px]">{r.flag}</span>
+                        <span className="text-[13px] font-semibold text-[#4A4258] truncate">{r.client}</span>
+                        <span className="text-[13px]">{r.flag}</span>
                       </div>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="font-bold text-[#191224] tabular-nums">{r.montant}</div>
-                      <div className="mt-1 text-[11px] text-gray-400">
+                      <div className="mt-1 text-[12px] text-gray-400">
                         {r.dateLabel} le {r.date}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
-                      {r.version > 1 && !accepted && !closed && <span className="ml-1.5 text-[10px] font-semibold text-gray-400">Version {r.version}</span>}
+                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
+                      {r.version > 1 && !accepted && !closed && <span className="ml-1.5 text-[11px] font-semibold text-gray-400">Version {r.version}</span>}
                     </td>
                     <td className="px-4 py-3 max-w-[260px]">
-                      {urgent && <div className="text-[10px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
+                      {urgent && <div className="text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
                       <div className={`font-semibold ${urgent ? "text-[#C2410C]" : "text-[#191224]"}`}>{r.track.action}</div>
-                      <div className="text-[11.5px] text-gray-500 mt-0.5">{r.track.next}</div>
+                      <div className="text-[13px] text-gray-500 mt-0.5">{r.track.next}</div>
                       {error && (
-                        <div className="mt-1 text-[11.5px] text-red-600">
+                        <div className="mt-1 text-[13px] text-red-600">
                           {error.text}
                           {error.profileHref && (
                             <>
@@ -458,7 +458,7 @@ export default function CandidaturesSection() {
                             {!drafts?.kycVerified && d.missionOpen && (
                               <Link
                                 href={kycHref}
-                                className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
+                                className={`rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
                                 style={{ textDecoration: "none" }}
                               >
                                 {kycLabel}
@@ -469,7 +469,7 @@ export default function CandidaturesSection() {
                                 type="button"
                                 onClick={() => sendDraft(d)}
                                 disabled={sending === d.id}
-                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap bg-[#C2410C] hover:bg-[#9A3412] text-white disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap bg-[#C2410C] hover:bg-[#9A3412] text-white disabled:opacity-50"
                               >
                                 <Send className="w-3.5 h-3.5" aria-hidden /> {sending === d.id ? "Envoi…" : "Envoyer"}
                               </button>
@@ -477,7 +477,7 @@ export default function CandidaturesSection() {
                             {d.missionOpen && (
                               <Link
                                 href={d.kind === "devis" ? `/missions/${d.mission.id}/devis` : candidatureEditHref(d.mission.id)}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap text-[#191224] hover:bg-gray-50"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap text-[#191224] hover:bg-gray-50"
                                 style={{ textDecoration: "none" }}
                               >
                                 <Pencil className="w-3.5 h-3.5" aria-hidden /> Modifier
@@ -497,13 +497,13 @@ export default function CandidaturesSection() {
                           <>
                             <Link
                               href={`/missions/${r.missionId}/proposals`}
-                              className={`rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
+                              className={`rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}
                               style={{ textDecoration: "none" }}
                             >
                               {urgent ? "Traiter" : "Voir"}
                             </Link>
                             {accepted && (
-                              <Link href={`/missions/${r.missionId}`} className="rounded-full px-3.5 py-1.5 text-[12px] font-bold whitespace-nowrap bg-[#E7F7EF] hover:bg-[#D1F0E0] text-[#047857]" style={{ textDecoration: "none" }}>
+                              <Link href={`/missions/${r.missionId}`} className="rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap bg-[#E7F7EF] hover:bg-[#D1F0E0] text-[#047857]" style={{ textDecoration: "none" }}>
                                 Voir la mission
                               </Link>
                             )}
@@ -530,7 +530,7 @@ export default function CandidaturesSection() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[12px] text-gray-400">
+      <div className="flex items-center gap-2 text-[13px] text-gray-400">
         <FileText className="w-4 h-4 shrink-0" />
         <span>
           Une candidature acceptée devient une mission : son contrat, son séquestre et ses livrables se suivent dans{" "}

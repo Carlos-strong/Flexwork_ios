@@ -793,7 +793,7 @@ export function ValidationClientView({
   }
 
 
-  if (!mission || jalons === null) return <div className="py-16 text-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (!mission || jalons === null) return <div className="py-16 text-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   const usesJalons = jalons.length > 0;
   const currency = mission.currency;
@@ -868,8 +868,8 @@ export function ValidationClientView({
         {opr && (
         <div className="px-4 lg:px-5 py-3 border-b border-[#EFEAF8] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-[13px] font-semibold">{estResponsable ? "Vérification OPR" : "Validation Client"}</h2>
-            <p className="text-[12px] text-[#6B6478] mt-0.5">
+            <h2 className="text-[14px] font-semibold">{estResponsable ? "Vérification OPR" : "Validation Client"}</h2>
+            <p className="text-[13px] text-[#6B6478] mt-0.5">
               {estResponsable
                 ? "Responsable chantier — appréciez les preuves, constatez l'avancement, puis transmettez au client"
                 : opr
@@ -882,7 +882,7 @@ export function ValidationClientView({
           {rowsToDecide.length > 0 && (
             <button
               onClick={() => openVerification(rowsToDecide[0].key)}
-              className="px-4 py-2 rounded-full bg-[#FFF6E3] border border-[#FCD34D] text-[13px] text-[#92400E] font-medium shrink-0 hover:brightness-95"
+              className="px-4 py-2 rounded-full bg-[#FFF6E3] border border-[#FCD34D] text-[14px] text-[#92400E] font-medium shrink-0 hover:brightness-95"
             >
               {estResponsable ? "Vérifier" : "Apprécier"} • À traiter{rowsToDecide.length > 1 ? ` (${rowsToDecide.length})` : ""}
             </button>
@@ -1045,13 +1045,13 @@ export function ValidationClientView({
                 {(row.canDecide || rowState !== null || rejectedProofs.length > 0 || row.rejectionNote) && (
                 <div className="p-4 lg:p-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[12px] min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px] min-w-0">
                       {/* Titre de la mission (ou du jalon) + statut actuel, à gauche du bandeau
                           (2026-11-27). */}
                       <h3 className="text-[14px] font-semibold text-[#191224] truncate max-w-full">{row.titre}</h3>
                       {rowStatusBadge && (
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${rowStatusBadge.dot}`} aria-hidden />
                           {rowStatusBadge.label}
@@ -1059,7 +1059,7 @@ export function ValidationClientView({
                       )}
                       {opr && (
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap ${
                             transmis ? "bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8]" : "bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E]"
                           }`}
                         >
@@ -1078,7 +1078,7 @@ export function ValidationClientView({
                           });
                           return (
                             <span
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap ${
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap ${
                                 marker.credited ? "bg-[#191224] text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               }`}
                               title={marker.title}
@@ -1090,11 +1090,11 @@ export function ValidationClientView({
                       )}
                       {!row.canDecide && rowState === "fund" && (
                         estResponsable ? (
-                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[11.5px] font-semibold whitespace-nowrap">En attente de financement</span>
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[13px] font-semibold whitespace-nowrap">En attente de financement</span>
                         ) : (
                           <Link
                             href={`/missions/${missionId}/escrow`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#047857] text-white text-[11.5px] font-semibold hover:bg-[#065F46] whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#047857] text-white text-[13px] font-semibold hover:bg-[#065F46] whitespace-nowrap"
                             style={{ textDecoration: "none" }}
                             title="Mettre le montant de ce jalon sous séquestre pour que le prestataire puisse l'exécuter"
                           >
@@ -1103,12 +1103,12 @@ export function ValidationClientView({
                         )
                       )}
                       {!row.canDecide && rowState === "corrected" && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[#92400E] text-[11.5px] font-semibold whitespace-nowrap" title="Vous avez rejeté ce lot : le prestataire doit soumettre une version corrigée">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[#92400E] text-[13px] font-semibold whitespace-nowrap" title="Vous avez rejeté ce lot : le prestataire doit soumettre une version corrigée">
                           <Hourglass className="w-3.5 h-3.5" aria-hidden /> En attente de la version corrigée
                         </span>
                       )}
                       {!row.canDecide && rowState === "proofs" && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[11.5px] font-semibold whitespace-nowrap" title="Fonds sous séquestre : le prestataire exécute et soumettra ses preuves">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[13px] font-semibold whitespace-nowrap" title="Fonds sous séquestre : le prestataire exécute et soumettra ses preuves">
                           <Hourglass className="w-3.5 h-3.5" aria-hidden /> En attente des preuves du prestataire
                         </span>
                       )}
@@ -1126,7 +1126,7 @@ export function ValidationClientView({
                             if (isOpen) closeDecision();
                             else openVerification(row.key);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E] text-[11.5px] font-semibold hover:brightness-95"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF6E3] border border-[#FCD34D] text-[#92400E] text-[13px] font-semibold hover:brightness-95"
                         >
                           <BadgeCheck className="w-3.5 h-3.5" />
                           {verifyLabel}
@@ -1144,7 +1144,7 @@ export function ValidationClientView({
                           <button
                             disabled={savingDecision}
                             onClick={() => (jalonId ? validateJalon(jalonId) : handleRelease())}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50"
                           >
                             {/* Le montant annoncé est celui réellement transmis au PSP, retenue
                                 de garantie DÉDUITE — pas le montant nominal du jalon. Sans
@@ -1154,7 +1154,7 @@ export function ValidationClientView({
                               : `Valider — ${releasableBeforeRetention(row.montant, retentionRate).toLocaleString("fr-FR")} ${row.currency}`}
                           </button>
                           {retentionAmount(row.montant, retentionRate) > 0 && (
-                            <span className="text-[10.5px] text-[#92400E] leading-tight">
+                            <span className="text-[12px] text-[#92400E] leading-tight">
                               dont {retentionAmount(row.montant, retentionRate).toLocaleString("fr-FR")} {row.currency} retenus
                               en garantie, versés à la validation du dernier jalon
                             </span>
@@ -1175,8 +1175,8 @@ export function ValidationClientView({
                     if (!releaseAt) return null;
                     const days = Math.max(0, Math.ceil((releaseAt.getTime() - Date.now()) / 86_400_000));
                     return (
-                      <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] px-3.5 py-2.5 text-[12.5px] text-[#1E3A8A] leading-relaxed">
-                        <div className="text-[11.5px] font-semibold text-[#1D4ED8]">En revue — à vous de décider</div>
+                      <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] px-3.5 py-2.5 text-[14px] text-[#1E3A8A] leading-relaxed">
+                        <div className="text-[13px] font-semibold text-[#1D4ED8]">En revue — à vous de décider</div>
                         <div className="font-semibold text-[#191224]">
                           Libération automatique le {releaseAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
                         </div>
@@ -1189,13 +1189,13 @@ export function ValidationClientView({
                   })()}
                   {!estResponsable && row.canDecide && canOpenMediation(mission?.status ?? "", mission?.workValidated) && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11.5px] text-[#6B6478] max-w-[520px]">
+                      <p className="text-[13px] text-[#6B6478] max-w-[520px]">
                         Une demande de modifications relance le délai de revue à la prochaine livraison. Un litige gèle
                         immédiatement les fonds.
                       </p>
                       <Link
                         href={`/missions/${missionId}/mediation`}
-                        className="inline-flex items-center px-3 py-1.5 rounded-full border border-[#B42318] text-[#B42318] text-[11.5px] font-semibold hover:bg-[#FEECEB] whitespace-nowrap"
+                        className="inline-flex items-center px-3 py-1.5 rounded-full border border-[#B42318] text-[#B42318] text-[13px] font-semibold hover:bg-[#FEECEB] whitespace-nowrap"
                         style={{ textDecoration: "none" }}
                       >
                         Ouvrir un litige
@@ -1204,18 +1204,18 @@ export function ValidationClientView({
                   )}
                   {/* Observations transmises par le responsable de chantier (mode OPR). */}
                   {opr && transmis && (
-                    <p className="text-[12px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">
+                    <p className="text-[13px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">
                       Vérifié par le responsable chantier le {new Date(row.verifiedAt!).toLocaleDateString("fr-FR")}
                       {row.verificationNote ? ` — « ${row.verificationNote} »` : ""}
                       {estResponsable ? " · transmis au client." : ""}
                     </p>
                   )}
-                  {row.rejectionNote && <div className="text-[11.5px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
+                  {row.rejectionNote && <div className="text-[13px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
                   {/* Preuves rejetées du lot courant — les MÊMES que le prestataire voit à corriger. */}
                   {rejectedProofs.length > 0 && (
                     <div className="space-y-1.5">
                       {rejectedProofs.map((p) => (
-                        <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[11.5px] text-[#991B1B]">
+                        <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[13px] text-[#991B1B]">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
                             <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
@@ -1224,7 +1224,7 @@ export function ValidationClientView({
                           {p.requestNewProof && <p className="mt-0.5 italic">Nouvelle preuve demandée au prestataire.</p>}
                         </div>
                       ))}
-                      <p className="text-[11px] text-[#92400E]">Le prestataire a été informé ; vous serez prévenu dès qu&apos;il soumettra une version corrigée.</p>
+                      <p className="text-[12px] text-[#92400E]">Le prestataire a été informé ; vous serez prévenu dès qu&apos;il soumettra une version corrigée.</p>
                     </div>
                   )}
                 </div>
@@ -1240,7 +1240,7 @@ export function ValidationClientView({
                   type="button"
                   onClick={() => setHistoryOpen((prev) => ({ ...prev, [row.key]: !(prev[row.key] ?? true) }))}
                   aria-expanded={historyOpen[row.key] ?? true}
-                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[12.5px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
+                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[14px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
                 >
                   <span className="min-w-0 truncate">
                     Étapes de la mission — {row.titre}
@@ -1386,9 +1386,9 @@ export function ValidationClientView({
       {/* Toast de confirmation — maquette Flexwork-Modal-Appreciation-Preuves.html
           (2026-09-08), auto-masqué après 3s (showToast). */}
       {toast && (
-        <div className="fixed bottom-4 right-4 z-[60] max-w-[320px] rounded-xl bg-[#191224] text-white shadow-2xl px-4 py-3 flex items-start gap-2 text-[12.5px]">
+        <div className="fixed bottom-4 right-4 z-[60] max-w-[320px] rounded-xl bg-[#191224] text-white shadow-2xl px-4 py-3 flex items-start gap-2 text-[14px]">
           <span className="flex-1">{toast}</span>
-          <button onClick={() => setToast(null)} className="shrink-0 w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[11px]" aria-label="Fermer">
+          <button onClick={() => setToast(null)} className="shrink-0 w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-[12px]" aria-label="Fermer">
             ✕
           </button>
         </div>

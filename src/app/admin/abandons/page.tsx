@@ -103,7 +103,7 @@ export default function AbandonsPage() {
 
       <AdminCard padded={false}>
         {items === null ? (
-          <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : items.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucun abandon sur les 12 derniers mois.</AdminEmpty>
@@ -126,14 +126,14 @@ export default function AbandonsPage() {
                     <td className={`${tableCell} whitespace-nowrap`}>{new Date(i.annuleeAt).toLocaleDateString("fr-FR")}</td>
                     <td className={tableCell}>
                       {[i.client?.firstname, i.client?.lastname].filter(Boolean).join(" ") || "—"}
-                      <div className="text-[11px] text-[#9A93A8]">{i.client?.email}</div>
+                      <div className="text-[12px] text-[#9A93A8]">{i.client?.email}</div>
                     </td>
                     <td className={`${tableCell} max-w-[320px]`}>
                       {i.titre}
-                      <div className="text-[11.5px] text-[#6B6478]">{KIND_LABEL[i.defaultKind]}</div>
-                      {i.defaultPspIncident && <div className="text-[11.5px] text-[#1D4ED8]">Incident PSP : non compté</div>}
+                      <div className="text-[13px] text-[#6B6478]">{KIND_LABEL[i.defaultKind]}</div>
+                      {i.defaultPspIncident && <div className="text-[13px] text-[#1D4ED8]">Incident PSP : non compté</div>}
                       {i.abandonVoidedAt && (
-                        <p className="mt-1 rounded-lg bg-[#F6F5FA] px-2.5 py-1.5 text-[12px] text-[#6B6478]">
+                        <p className="mt-1 rounded-lg bg-[#F6F5FA] px-2.5 py-1.5 text-[13px] text-[#6B6478]">
                           Retiré le {new Date(i.abandonVoidedAt).toLocaleDateString("fr-FR")} : {i.abandonVoidReason}
                         </p>
                       )}
@@ -141,11 +141,11 @@ export default function AbandonsPage() {
                     <td className={tableCell}>
                       {i.clientStanding.count} compté{i.clientStanding.count > 1 ? "s" : ""}
                       {i.clientStanding.suspendedUntil ? (
-                        <div className="text-[11.5px] font-semibold text-[#B42318]">
+                        <div className="text-[13px] font-semibold text-[#B42318]">
                           Publication suspendue jusqu’au {new Date(i.clientStanding.suspendedUntil).toLocaleDateString("fr-FR")}
                         </div>
                       ) : i.clientStanding.prefundingRequired ? (
-                        <div className="text-[11.5px] text-[#B45309]">Financement immédiat exigé (délai réduit)</div>
+                        <div className="text-[13px] text-[#B45309]">Financement immédiat exigé (délai réduit)</div>
                       ) : null}
                     </td>
                     <td className={`${tableCell} text-right`}>
@@ -167,7 +167,7 @@ export default function AbandonsPage() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={() => setVoiding(null)}>
           <div className="w-full max-w-md rounded-[16px] border border-[#E7E2F0] bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-[16px] font-semibold">Retirer cet abandon</h2>
-            <p className="mt-1 text-[12.5px] text-[#6B6478]">
+            <p className="mt-1 text-[14px] text-[#6B6478]">
               « {voiding.titre} » cessera de compter pour ce client. L’engagement reste annulé.
             </p>
             <textarea
@@ -175,7 +175,7 @@ export default function AbandonsPage() {
               onChange={(e) => setNote(e.target.value)}
               rows={4}
               placeholder="Motif de la contestation acceptée (10 caractères au moins) — il figure au journal d’audit."
-              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[13px] outline-none focus:border-[#4C1D95]"
+              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[14px] outline-none focus:border-[#4C1D95]"
             />
             <div className="mt-3 flex justify-end gap-2">
               <button onClick={() => setVoiding(null)} className={btnSecondary}>

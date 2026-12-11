@@ -98,7 +98,7 @@ export function PendingPublicationsCard() {
               <p className={`text-[14px] font-semibold ${TONES.title}`}>
                 {state?.publicationBlock?.message ?? "Votre identité doit être vérifiée avant de publier une mission."}
               </p>
-              <p className={`mt-0.5 text-[13px] ${TONES.text}`}>
+              <p className={`mt-0.5 text-[14px] ${TONES.text}`}>
                 {anyRequested
                   ? "Votre mission est enregistrée en brouillon : rien n'est perdu. Dès que ce sera réglé, vous pourrez la publier en un clic depuis ce tableau de bord."
                   : "Vos brouillons ne sont pas visibles des prestataires. Ils pourront être publiés en un clic dès que ce sera réglé."}
@@ -109,7 +109,7 @@ export function PendingPublicationsCard() {
               <p className={`text-[14px] font-semibold ${TONES.title}`}>
                 {verified ? "Votre identité est vérifiée — vos missions sont prêtes à être publiées" : "Vos missions peuvent être publiées"}
               </p>
-              <p className={`mt-0.5 text-[13px] ${TONES.text}`}>
+              <p className={`mt-0.5 text-[14px] ${TONES.text}`}>
                 Publiez-les en un clic : rien n&apos;est à ressaisir.
                 {!verified && " Votre identité devra être vérifiée avant de conclure un contrat."}
               </p>
@@ -117,7 +117,7 @@ export function PendingPublicationsCard() {
           ) : (
             <>
               <p className={`text-[14px] font-semibold ${TONES.title}`}>Brouillons de missions</p>
-              <p className={`mt-0.5 text-[13px] ${TONES.text}`}>Non visibles des prestataires tant qu&apos;ils ne sont pas publiés.</p>
+              <p className={`mt-0.5 text-[14px] ${TONES.text}`}>Non visibles des prestataires tant qu&apos;ils ne sont pas publiés.</p>
             </>
           )}
 
@@ -126,10 +126,10 @@ export function PendingPublicationsCard() {
               {missions.map((m) => (
                 <li key={m.id} className="flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <Link href={`/missions/${m.id}`} className="block truncate text-[13px] font-semibold text-[#191224] hover:underline">
+                    <Link href={`/missions/${m.id}`} className="block truncate text-[14px] font-semibold text-[#191224] hover:underline">
                       {m.titre}
                     </Link>
-                    <p className="text-[12px] text-zinc-500">
+                    <p className="text-[13px] text-zinc-500">
                       {m.domaine} ·{" "}
                       {m.publicationRequestedAt
                         ? `publication demandée le ${new Date(m.publicationRequestedAt).toLocaleDateString("fr-FR")}`
@@ -141,13 +141,13 @@ export function PendingPublicationsCard() {
                       type="button"
                       onClick={() => publish(m.id)}
                       disabled={publishing !== null}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#4C1D95] px-4 text-[13px] font-semibold text-white transition hover:bg-[#3B1578] disabled:opacity-50"
+                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#4C1D95] px-4 text-[14px] font-semibold text-white transition hover:bg-[#3B1578] disabled:opacity-50"
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden />
                       {publishing === m.id ? "Publication…" : "Publier maintenant"}
                     </button>
                   ) : (
-                    <span className="inline-flex h-7 shrink-0 items-center self-start rounded-full bg-[#FFF6E3] px-3 text-[11px] font-semibold text-[#92400E] sm:self-auto">
+                    <span className="inline-flex h-7 shrink-0 items-center self-start rounded-full bg-[#FFF6E3] px-3 text-[12px] font-semibold text-[#92400E] sm:self-auto">
                       Publication retenue
                     </span>
                   )}
@@ -156,12 +156,12 @@ export function PendingPublicationsCard() {
             </ul>
           )}
 
-          {error && <p className="mt-3 text-[13px] font-medium text-red-700">{error}</p>}
+          {error && <p className="mt-3 text-[14px] font-medium text-red-700">{error}</p>}
 
           {!verified && (
             <Link
               href="/kyc"
-              className="mt-3 inline-flex h-9 items-center rounded-full bg-[#191224] px-4 text-[13px] font-semibold text-white transition hover:bg-[#13284a]"
+              className="mt-3 inline-flex h-9 items-center rounded-full bg-[#191224] px-4 text-[14px] font-semibold text-white transition hover:bg-[#13284a]"
               style={{ textDecoration: "none" }}
             >
               {state?.kycStatus === "en_attente" ? "Suivre ma vérification" : "Vérifier mon identité"}

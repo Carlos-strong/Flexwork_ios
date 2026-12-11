@@ -126,7 +126,7 @@ export function ConfigurationTab({
             />
           </Field>
         </div>
-        <p className="mt-4 rounded-xl bg-zinc-50 px-4 py-3 text-[12px] text-zinc-500">
+        <p className="mt-4 rounded-xl bg-zinc-50 px-4 py-3 text-[13px] text-zinc-500">
           Le tarif n&apos;est pas obligatoire. Vous pouvez répondre à une demande de devis sans tarif fixe.
         </p>
       </ProfileCard>
@@ -153,7 +153,7 @@ export function ConfigurationTab({
       </ProfileCard>
 
       <ProfileCard title="Notifications" description="Toutes les notifications sont activées.">
-        <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12px] text-amber-800">
+        <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-amber-800">
           La configuration des préférences de notification n&apos;est pas encore disponible. Tous les événements vous
           sont notifiés par e-mail et dans la cloche de notification.
         </p>

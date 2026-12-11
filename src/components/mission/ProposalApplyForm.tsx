@@ -239,7 +239,7 @@ export function ProposalApplyForm({
   const timeTerms = timeTermsOf(mission);
   const cap = fixedBudgetCap(mission);
 
-  if (!draftChecked) return <p className="text-[13px] text-[#6B6478]">Chargement de votre candidature...</p>;
+  if (!draftChecked) return <p className="text-[14px] text-[#6B6478]">Chargement de votre candidature...</p>;
 
   return (
     <>
@@ -247,7 +247,7 @@ export function ProposalApplyForm({
       {timeTerms ? (
         <>
           <FinancingModeNotice modeKey={mission.financingModeKey} quoteMode={false} className="mb-3" />
-          <p className="mb-3 -mt-1 text-[12px] text-[#4A4258] rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] px-3 py-2">
+          <p className="mb-3 -mt-1 text-[13px] text-[#4A4258] rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] px-3 py-2">
             <strong className="text-[#191224]">Mode de pointage : {ATTENDANCE_VALIDATION_LABEL[mission.attendanceValidation ?? "partielle"].label}.</strong>{" "}
             {ATTENDANCE_VALIDATION_LABEL[mission.attendanceValidation ?? "partielle"].definition}
           </p>
@@ -294,15 +294,15 @@ export function ProposalApplyForm({
 
       {!applying ? (
         <>
-          <p className="text-[13px] text-[#6B6478] mb-3">Proposez votre prix pour cette mission.</p>
-          <button onClick={() => setApplying(true)} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578]">
+          <p className="text-[14px] text-[#6B6478] mb-3">Proposez votre prix pour cette mission.</p>
+          <button onClick={() => setApplying(true)} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center hover:bg-[#3B1578]">
             Candidater
           </button>
         </>
       ) : (
         <div className="space-y-3">
           <div>
-            <label className="block text-[12px] font-medium text-[#4A4258] mb-1">
+            <label className="block text-[13px] font-medium text-[#4A4258] mb-1">
               {timeTerms ? `Votre tarif par ${timeTerms.unit.one} (${mission.currency}) *` : `Votre prix (${mission.currency}) *`}
             </label>
             <input
@@ -313,15 +313,15 @@ export function ProposalApplyForm({
               value={applyAmount}
               onChange={(e) => { setApplyAmount(e.target.value); setDraftSavedMsg(null); }}
               placeholder={timeTerms ? String(mission.timeRate ?? "Ex: 7500") : mission.budget ? String(mission.budget) : "Ex: 85000"}
-              className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+              className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
             />
             {!timeTerms && cap !== null && (
-              <p className={`text-[11px] mt-1 tabular-nums ${exceedsFixedBudget(mission, Number(applyAmount)) ? "text-[#B42318]" : "text-[#6B6478]"}`}>
+              <p className={`text-[12px] mt-1 tabular-nums ${exceedsFixedBudget(mission, Number(applyAmount)) ? "text-[#B42318]" : "text-[#6B6478]"}`}>
                 Prix fixe : {cap.toLocaleString("fr-FR")} {mission.currency} maximum (budget de la mission).
               </p>
             )}
             {timeTerms && (
-              <p className="text-[11px] text-[#6B6478] mt-1 tabular-nums">
+              <p className="text-[12px] text-[#6B6478] mt-1 tabular-nums">
                 {Number(applyAmount) > 0
                   ? `Plafond du contrat : ${Math.round(Number(applyAmount) * timeTerms.maxQuantity).toLocaleString("fr-FR")} ${mission.currency} (${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum). Seul le temps constaté vous sera versé.`
                   : `Mission au temps : ${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum. Le client séquestre le plafond avant le démarrage.`}
@@ -329,33 +329,33 @@ export function ProposalApplyForm({
             )}
           </div>
           <div>
-            <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Votre délai (en jours) — optionnel</label>
+            <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Votre délai (en jours) — optionnel</label>
             <input
               type="number"
               min={1}
               value={applyDelay}
               onChange={(e) => { setApplyDelay(e.target.value); setDraftSavedMsg(null); }}
               placeholder={mission.delaiJours ? String(mission.delaiJours) : "Ex: 30"}
-              className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+              className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
             />
-            <p className="text-[11px] text-[#9A93A8] mt-1">
+            <p className="text-[12px] text-[#9A93A8] mt-1">
               Sans indication, le délai de la mission ({mission.delaiJours} jours) s&apos;appliquera au contrat.
             </p>
           </div>
           <div>
-            <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
+            <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
             <textarea
               value={applyMessage}
               onChange={(e) => { setApplyMessage(e.target.value.slice(0, 2000)); setDraftSavedMsg(null); }}
               rows={3}
               placeholder="Présentez-vous, votre expérience, votre disponibilité..."
-              className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+              className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
             />
           </div>
-          {applySuccessMsg && <p className="text-[12px] text-emerald-700">{applySuccessMsg}</p>}
-          {draftSavedMsg && !applySuccessMsg && <p className="text-[12px] text-emerald-700">{draftSavedMsg}</p>}
+          {applySuccessMsg && <p className="text-[13px] text-emerald-700">{applySuccessMsg}</p>}
+          {draftSavedMsg && !applySuccessMsg && <p className="text-[13px] text-emerald-700">{draftSavedMsg}</p>}
           {applyError && (
-            <p className="text-[12px] text-red-600">
+            <p className="text-[13px] text-red-600">
               {applyError}
               {applyNeedsKyc && (
                 <>
@@ -366,14 +366,14 @@ export function ProposalApplyForm({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button disabled={applySubmitting || !!applySuccessMsg} onClick={submitProposal} className="h-10 px-5 rounded-full bg-[#047857] text-white text-[13px] font-semibold hover:bg-[#065F46] disabled:opacity-50">
+            <button disabled={applySubmitting || !!applySuccessMsg} onClick={submitProposal} className="h-10 px-5 rounded-full bg-[#047857] text-white text-[14px] font-semibold hover:bg-[#065F46] disabled:opacity-50">
               {applySubmitting ? "Envoi..." : kycDraftSaved ? "Mettre à jour ma candidature" : "Envoyer ma candidature"}
             </button>
-            <button disabled={applySubmitting || !!applySuccessMsg} onClick={saveProposalDraftNow} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
+            <button disabled={applySubmitting || !!applySuccessMsg} onClick={saveProposalDraftNow} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
               Enregistrer brouillon
             </button>
             {!hideCancel && (
-              <button disabled={applySubmitting || !!applySuccessMsg} onClick={() => { setApplying(false); setApplyError(null); setApplyNeedsKyc(false); }} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
+              <button disabled={applySubmitting || !!applySuccessMsg} onClick={() => { setApplying(false); setApplyError(null); setApplyNeedsKyc(false); }} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">
                 Annuler
               </button>
             )}

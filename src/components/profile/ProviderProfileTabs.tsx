@@ -481,7 +481,7 @@ export default function ProviderProfileTabs({
                     disabled={locked}
                     aria-current={active ? "step" : undefined}
                     aria-label={`Étape ${i + 1} : ${s.label}${done ? " (complète)" : ""}${locked ? " (verrouillée)" : ""}`}
-                    className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 disabled:cursor-not-allowed ${
+                    className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-[14px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 disabled:cursor-not-allowed ${
                       active
                         ? "border-[#191224] bg-[#191224] text-white"
                         : done
@@ -494,7 +494,7 @@ export default function ProviderProfileTabs({
                     {locked ? <LockIcon /> : done && !active ? "✓" : i + 1}
                   </button>
                   <span
-                    className={`mt-1.5 text-[11px] sm:text-[12px] leading-tight ${
+                    className={`mt-1.5 text-[12px] sm:text-[13px] leading-tight ${
                       active ? "font-semibold text-[#191224]" : locked ? "text-zinc-300" : "text-zinc-500"
                     } ${active ? "" : "hidden sm:block"}`}
                   >
@@ -506,7 +506,7 @@ export default function ProviderProfileTabs({
           </ol>
 
           {!finished && (
-            <p className="mt-3 text-[13px] leading-relaxed text-zinc-500">
+            <p className="mt-3 text-[14px] leading-relaxed text-zinc-500">
               {activeSection && !activeSection.done ? (
                 <>
                   Pour valider cette étape ({activeSection.weight} %) :{" "}
@@ -524,7 +524,7 @@ export default function ProviderProfileTabs({
         {notice && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-800 motion-safe:animate-in motion-safe:fade-in"
+            className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] text-emerald-800 motion-safe:animate-in motion-safe:fade-in"
           >
             <span aria-hidden>✓</span>
             {notice}
@@ -573,7 +573,7 @@ export default function ProviderProfileTabs({
                 <button
                   type="button"
                   onClick={() => goTo(prev.key)}
-                  className="h-10 px-4 rounded-full text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors"
+                  className="h-10 px-4 rounded-full text-[14px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors"
                 >
                   ← <span className="hidden sm:inline">{prev.label}</span>
                   <span className="sm:hidden">Précédent</span>
@@ -587,7 +587,7 @@ export default function ProviderProfileTabs({
                   onClick={() => goTo(next.key)}
                   disabled={isLocked(next.key)}
                   title={isLocked(next.key) ? "Enregistrez d'abord votre métier principal." : undefined}
-                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[13px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {activeSection?.done ? "Continuer" : "Passer cette étape"}
                   <span className="hidden sm:inline"> : {next.label}</span> →
@@ -605,7 +605,7 @@ export default function ProviderProfileTabs({
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   disabled={!hasProfile}
-                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[13px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40"
+                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40"
                 >
                   Terminer →
                 </button>
@@ -616,7 +616,7 @@ export default function ProviderProfileTabs({
         </>
         )}
 
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[13px]" aria-label="Liens du profil">
+        <nav className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[14px]" aria-label="Liens du profil">
           {returnTo ? (
             <Link href={returnTo} className="font-medium text-zinc-500 hover:text-[#191224] hover:underline">
               ← Revenir à la page précédente
@@ -677,7 +677,7 @@ function ProfileOverview({
             l&apos;enregistrement.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[13px] font-semibold text-[#4C1D95]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[14px] font-semibold text-[#4C1D95]">
           ✓ Complet · {completion?.percent ?? 100} %
         </span>
       </div>
@@ -690,7 +690,7 @@ function ProfileOverview({
         >
           <span>
             Voir mon profil public
-            <span className="ml-2 text-[13px] font-normal text-zinc-500">tel que les clients le voient</span>
+            <span className="ml-2 text-[14px] font-normal text-zinc-500">tel que les clients le voient</span>
           </span>
           <span aria-hidden className="text-zinc-400">→</span>
         </Link>
@@ -699,7 +699,7 @@ function ProfileOverview({
       {notice && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-800 motion-safe:animate-in motion-safe:fade-in"
+          className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] text-emerald-800 motion-safe:animate-in motion-safe:fade-in"
         >
           <span aria-hidden>✓</span>
           {notice}
@@ -724,16 +724,16 @@ function ProfileOverview({
                 <h2 id={`rubrique-${s.key}-titre`} className="flex items-center gap-2 text-[17px] font-bold text-[#191224]">
                   {s.label}
                   {!done && (
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">À compléter</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-700">À compléter</span>
                   )}
                 </h2>
-                <p className="mt-0.5 text-[13px] text-zinc-500">{open ? "Modification en cours" : s.hint}</p>
+                <p className="mt-0.5 text-[14px] text-zinc-500">{open ? "Modification en cours" : s.hint}</p>
               </div>
               {open ? (
                 <button
                   type="button"
                   onClick={() => onCancel(s.key)}
-                  className="h-9 shrink-0 rounded-full px-4 text-[13px] font-medium text-zinc-600 hover:bg-zinc-100 transition"
+                  className="h-9 shrink-0 rounded-full px-4 text-[14px] font-medium text-zinc-600 hover:bg-zinc-100 transition"
                 >
                   {s.key === "experience" || s.key === "portfolio" || s.key === "services" ? "Terminer" : "Annuler"}
                 </button>
@@ -742,7 +742,7 @@ function ProfileOverview({
                   type="button"
                   onClick={() => onEdit(s.key)}
                   aria-label={`Modifier la rubrique ${s.label}`}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-[13px] font-semibold text-[#191224] hover:bg-zinc-50 transition"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-4 text-[14px] font-semibold text-[#191224] hover:bg-zinc-50 transition"
                 >
                   <svg aria-hidden viewBox="0 0 20 20" className="h-3.5 w-3.5">
                     <path
@@ -811,21 +811,21 @@ function FinishedPanel({
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Link
           href={returnTo ?? PROVIDER_DASHBOARD}
-          className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition flex items-center"
+          className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition flex items-center"
         >
           {returnTo ? "Revenir à la page précédente" : "Aller au tableau de bord"}
         </Link>
         <button
           type="button"
           onClick={onReview}
-          className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[13px] font-medium text-zinc-600 hover:bg-zinc-50 transition"
+          className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-medium text-zinc-600 hover:bg-zinc-50 transition"
         >
           {complete ? "Revoir mon profil" : "Reprendre les étapes"}
         </button>
         {userId && (
           <Link
             href={`/profil/${userId}`}
-            className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[13px] font-medium text-[#4C1D95] hover:bg-zinc-50 transition flex items-center"
+            className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-medium text-[#4C1D95] hover:bg-zinc-50 transition flex items-center"
           >
             Voir mon profil public
           </Link>

@@ -145,16 +145,16 @@ export function DraftAttachments({
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={busy || full}
-        className="w-full p-4 border border-dashed border-zinc-300 rounded-xl text-[13px] text-zinc-500 hover:border-[#4C1D95] hover:text-[#4C1D95] disabled:opacity-50 disabled:cursor-not-allowed transition"
+        className="w-full p-4 border border-dashed border-zinc-300 rounded-xl text-[14px] text-zinc-500 hover:border-[#4C1D95] hover:text-[#4C1D95] disabled:opacity-50 disabled:cursor-not-allowed transition"
       >
         {busy ? "Envoi en cours..." : full ? `Maximum ${MAX_FILES} fichiers atteint` : "📎 Ajouter des fichiers"}
       </button>
-      <p className="text-[11px] text-zinc-400 mt-1">
+      <p className="text-[12px] text-zinc-400 mt-1">
         PDF, JPG, PNG ou WEBP — 10 Mo par fichier, {MAX_FILES} maximum. Joints à la mission dès sa création.
       </p>
 
       {msg && (
-        <p className={`mt-2 text-[12px] font-medium ${msg.ok ? "text-[#047857]" : "text-red-600"}`}>{msg.text}</p>
+        <p className={`mt-2 text-[13px] font-medium ${msg.ok ? "text-[#047857]" : "text-red-600"}`}>{msg.text}</p>
       )}
 
       {items.length > 0 && (
@@ -166,17 +166,17 @@ export function DraftAttachments({
                 href={f.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 min-w-0 text-[13px] text-zinc-800 hover:underline truncate"
+                className="flex-1 min-w-0 text-[14px] text-zinc-800 hover:underline truncate"
               >
                 {f.fileName}
               </a>
-              <span className="text-[11px] text-zinc-400 shrink-0 tabular-nums">{readableSize(f.size)}</span>
+              <span className="text-[12px] text-zinc-400 shrink-0 tabular-nums">{readableSize(f.size)}</span>
               <button
                 type="button"
                 onClick={() => remove(f.id)}
                 disabled={busy}
                 aria-label={`Retirer ${f.fileName}`}
-                className="text-[12px] font-medium text-red-600 hover:underline disabled:opacity-50 shrink-0"
+                className="text-[13px] font-medium text-red-600 hover:underline disabled:opacity-50 shrink-0"
               >
                 Retirer
               </button>

@@ -187,12 +187,12 @@ export function GigManager({
           <p className="text-[15px] font-semibold text-[#191224]">
             {editing === "new" ? "Nouveau service" : `Modifier : ${editing.titre}`}
           </p>
-          <button type="button" onClick={() => setEditing(null)} className="text-[13px] font-medium text-zinc-500 hover:text-[#191224]">
+          <button type="button" onClick={() => setEditing(null)} className="text-[14px] font-medium text-zinc-500 hover:text-[#191224]">
             ← Retour à la liste
           </button>
         </div>
         {editing !== "new" && editing.ordersCount > 0 && (
-          <p className="rounded-xl bg-sky-50 px-4 py-2.5 text-[12.5px] text-sky-900">
+          <p className="rounded-xl bg-sky-50 px-4 py-2.5 text-[14px] text-sky-900">
             Les {editing.ordersCount} commande{editing.ordersCount > 1 ? "s" : ""} déjà passée{editing.ordersCount > 1 ? "s" : ""} gardent
             les conditions acceptées à l&apos;achat : vos modifications ne valent que pour les prochaines.
           </p>
@@ -228,7 +228,7 @@ export function GigManager({
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
               disabled={f.key !== "tous" && counts[f.key] === 0}
-              className={`h-8 rounded-full px-3 text-[12.5px] font-medium transition disabled:opacity-40 ${
+              className={`h-8 rounded-full px-3 text-[14px] font-medium transition disabled:opacity-40 ${
                 filter === f.key ? "bg-[#191224] text-white" : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
               }`}
             >
@@ -239,14 +239,14 @@ export function GigManager({
         <button
           type="button"
           onClick={() => openEditor("new")}
-          className="h-10 px-5 rounded-full bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#5B21B6] transition"
+          className="h-10 px-5 rounded-full bg-[#6D28D9] text-white text-[14px] font-semibold hover:bg-[#5B21B6] transition"
         >
           + Nouveau service
         </button>
       </div>
 
       {msg && (
-        <p role="status" className={`rounded-xl px-4 py-2.5 text-[13px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+        <p role="status" className={`rounded-xl px-4 py-2.5 text-[14px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
           {msg.text}
         </p>
       )}
@@ -260,13 +260,13 @@ export function GigManager({
       ) : gigs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center">
           <p className="text-[15px] font-semibold text-[#191224]">Proposez votre premier service</p>
-          <p className="mx-auto mt-1 max-w-[52ch] text-[13px] text-zinc-500">
+          <p className="mx-auto mt-1 max-w-[52ch] text-[14px] text-zinc-500">
             Une offre à prix fixe en trois formules, qu&apos;un client commande en quelques clics — paiement sous séquestre.
           </p>
           <button
             type="button"
             onClick={() => openEditor("new")}
-            className="mt-4 h-10 px-5 rounded-full bg-[#6D28D9] text-white text-[13px] font-semibold hover:bg-[#5B21B6]"
+            className="mt-4 h-10 px-5 rounded-full bg-[#6D28D9] text-white text-[14px] font-semibold hover:bg-[#5B21B6]"
           >
             + Créer un service
           </button>
@@ -293,7 +293,7 @@ export function GigManager({
                         {/* eslint-disable-next-line @next/next/no-img-element -- servie par /api/gigs/[id]/images */}
                         <img src={g.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
                         {g.images.length > 1 && (
-                          <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">
+                          <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1 text-[11px] font-semibold text-white">
                             {g.images.length} photos
                           </span>
                         )}
@@ -303,7 +303,7 @@ export function GigManager({
                         ▶
                       </span>
                     ) : (
-                      <span className="absolute inset-0 grid place-items-center px-1 text-center text-[10px] font-semibold text-white/80">
+                      <span className="absolute inset-0 grid place-items-center px-1 text-center text-[11px] font-semibold text-white/80">
                         Sans visuel
                       </span>
                     )}
@@ -314,12 +314,12 @@ export function GigManager({
                     {/* Mobile : statut sous le titre, pour laisser au titre toute la largeur. */}
                     <div className="flex flex-col-reverse items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
                       <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-[#191224]">{g.titre}</p>
-                      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.className}`}>
+                      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[12px] font-semibold ${st.className}`}>
                         <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
                         {st.label}
                       </span>
                     </div>
-                    <p className="mt-1 text-[12.5px] text-zinc-500">
+                    <p className="mt-1 text-[14px] text-zinc-500">
                       dès <span className="font-semibold text-[#191224]">{g.prixDepart.toLocaleString("fr-FR")} {g.currency}</span>
                       {" · "}
                       {g.packages.length ? `${g.packages.length} formules` : "prix unique"}
@@ -328,7 +328,7 @@ export function GigManager({
                       <span className="hidden sm:inline"> · modifié {ago(g.updatedAt)}</span>
                     </p>
                     {missing.length > 0 && (
-                      <p className="mt-1 text-[12px] text-amber-700">
+                      <p className="mt-1 text-[13px] text-amber-700">
                         {g.packages.length === 0 ? "Ancien format — à compléter" : g.status === "publie" ? "À compléter" : "Pour publier"} :{" "}
                         {missing.join(", ")}.
                       </p>
@@ -339,7 +339,7 @@ export function GigManager({
                 {/* Actions */}
                 {confirmDelete === g.id ? (
                   <div role="alertdialog" aria-label={`Supprimer ${g.titre}`} className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
-                    <p className="text-[13px] text-red-800">
+                    <p className="text-[14px] text-red-800">
                       Supprimer définitivement « {g.titre} » ? Ses formules et son visuel seront effacés. Cette action est irréversible.
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -347,14 +347,14 @@ export function GigManager({
                         type="button"
                         disabled={busy}
                         onClick={() => void remove(g)}
-                        className="h-8 px-3 rounded-full bg-red-600 text-[12px] font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                        className="h-8 px-3 rounded-full bg-red-600 text-[13px] font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                       >
                         {busy ? "Suppression…" : "Supprimer définitivement"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(null)}
-                        className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[12px] text-zinc-600 hover:bg-zinc-50"
+                        className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[13px] text-zinc-600 hover:bg-zinc-50"
                       >
                         Annuler
                       </button>
@@ -365,7 +365,7 @@ export function GigManager({
                     <button
                       type="button"
                       onClick={() => openEditor(g)}
-                      className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[12px] font-semibold text-[#191224] hover:bg-zinc-50"
+                      className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[13px] font-semibold text-[#191224] hover:bg-zinc-50"
                     >
                       Modifier
                     </button>
@@ -374,7 +374,7 @@ export function GigManager({
                         type="button"
                         disabled={busy}
                         onClick={() => void setStatus(g, "brouillon")}
-                        className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[12px] text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
+                        className="h-8 px-3 rounded-full border border-zinc-200 bg-white text-[13px] text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
                       >
                         Mettre en pause
                       </button>
@@ -383,7 +383,7 @@ export function GigManager({
                         type="button"
                         disabled={busy}
                         onClick={() => (missing.length ? openEditor(g) : void setStatus(g, "publie"))}
-                        className="h-8 px-3 rounded-full bg-[#4C1D95] text-[12px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50"
+                        className="h-8 px-3 rounded-full bg-[#4C1D95] text-[13px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50"
                       >
                         {missing.length ? "Compléter pour publier" : g.status === "cloture" ? "Remettre en ligne" : "Publier"}
                       </button>
@@ -409,7 +409,7 @@ export function GigManager({
                               <Link
                                 role="menuitem"
                                 href={publicProfileHref}
-                                className="block px-3 py-2 text-[13px] text-zinc-700 hover:bg-zinc-50"
+                                className="block px-3 py-2 text-[14px] text-zinc-700 hover:bg-zinc-50"
                                 style={{ textDecoration: "none" }}
                               >
                                 Voir comme un client
@@ -422,10 +422,10 @@ export function GigManager({
                                 role="menuitem"
                                 type="button"
                                 onClick={() => void setStatus(g, "cloture")}
-                                className="block w-full px-3 py-2 text-left text-[13px] text-zinc-700 hover:bg-zinc-50"
+                                className="block w-full px-3 py-2 text-left text-[14px] text-zinc-700 hover:bg-zinc-50"
                               >
                                 Clôturer
-                                <span className="block text-[11px] text-zinc-400">Retiré du catalogue, commandes conservées</span>
+                                <span className="block text-[12px] text-zinc-400">Retiré du catalogue, commandes conservées</span>
                               </button>
                             </li>
                           )}
@@ -438,11 +438,11 @@ export function GigManager({
                                 setMenuFor(null);
                                 setConfirmDelete(g.id);
                               }}
-                              className="block w-full px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-zinc-400 disabled:hover:bg-transparent"
+                              className="block w-full px-3 py-2 text-left text-[14px] text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-zinc-400 disabled:hover:bg-transparent"
                             >
                               Supprimer
                               {!canDelete && (
-                                <span className="block text-[11px] text-zinc-400">Impossible : déjà commandé — clôturez-le</span>
+                                <span className="block text-[12px] text-zinc-400">Impossible : déjà commandé — clôturez-le</span>
                               )}
                             </button>
                           </li>
@@ -454,7 +454,7 @@ export function GigManager({
               </li>
             );
           })}
-          {visible.length === 0 && <li className="p-6 text-center text-[13px] text-zinc-500">Aucun service dans ce filtre.</li>}
+          {visible.length === 0 && <li className="p-6 text-center text-[14px] text-zinc-500">Aucun service dans ce filtre.</li>}
         </ul>
       )}
     </div>

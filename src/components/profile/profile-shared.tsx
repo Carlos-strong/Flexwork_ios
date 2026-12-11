@@ -60,9 +60,9 @@ export const inputClass =
   "w-full h-10 px-3 rounded-xl border border-zinc-200 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
 export const labelClass = "block text-[14px] font-medium text-zinc-700 mb-1.5";
 export const btnPrimary =
-  "h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50";
+  "h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50";
 export const btnSecondary =
-  "h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 transition";
+  "h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 transition";
 
 // Messages des refus renvoyés par POST /api/profile — repris tels quels de l'ancien
 // formulaire d'une page, pour que le passage en onglets ne perde aucun message clair.
@@ -152,7 +152,7 @@ export function Field({
         {label} {required && <span className="text-[#B42318]">*</span>}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[12px] leading-snug text-zinc-500">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[13px] leading-snug text-zinc-500">{hint}</p>}
     </div>
   );
 }
@@ -162,7 +162,7 @@ export function SaveBanner({ message }: { message: { text: string; ok: boolean }
   if (!message) return null;
   return (
     <div
-      className={`rounded-xl px-4 py-3 text-[13px] ${
+      className={`rounded-xl px-4 py-3 text-[14px] ${
         message.ok
           ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
           : "bg-red-50 border border-red-200 text-red-800"
@@ -219,7 +219,7 @@ export function SaveRow({
           {saving ? "Enregistrement..." : text}
         </button>
         {dirty && !saving && (
-          <span className="flex items-center gap-1.5 text-[12px] text-amber-700" role="status">
+          <span className="flex items-center gap-1.5 text-[13px] text-amber-700" role="status">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-500" />
             Modifications non enregistrées
           </span>
@@ -250,7 +250,7 @@ export function ProfileCard({
         <h2 className="text-[17px] font-bold leading-snug !tracking-[-0.01em] text-[#191224]">{title}</h2>
         {aside}
       </div>
-      {description && <p className="mt-1 text-[13px] leading-relaxed text-zinc-500">{description}</p>}
+      {description && <p className="mt-1 text-[14px] leading-relaxed text-zinc-500">{description}</p>}
       <div className="mt-5">{children}</div>
     </section>
   );

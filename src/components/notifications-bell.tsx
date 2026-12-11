@@ -97,24 +97,24 @@ export function NotificationsBell() {
         className="relative w-9 h-9 grid place-items-center rounded-full hover:bg-zinc-100 transition-colors">
         <Bell size={18} className="text-zinc-600" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#B42318] text-white text-[9px] font-bold flex items-center justify-center">
+          <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#B42318] text-white text-[11px] font-bold flex items-center justify-center">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto bg-white rounded-2xl border border-zinc-200 shadow-lg z-50">
-          <div className="px-4 py-3 border-b border-zinc-100 text-[13px] font-bold text-zinc-900">Notifications</div>
+          <div className="px-4 py-3 border-b border-zinc-100 text-[14px] font-bold text-zinc-900">Notifications</div>
           {items.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[12px] text-zinc-400">Aucune notification.</div>
+            <div className="px-4 py-8 text-center text-[13px] text-zinc-400">Aucune notification.</div>
           ) : (
             <ul className="divide-y divide-zinc-100">
               {items.map(n => {
                 const body = (
                   <>
-                    <div className="text-[11px] font-bold text-[#047857] mb-0.5">{notificationLabel(n.type)}</div>
-                    <div className="text-[12px] text-zinc-700 leading-snug">{n.message}</div>
-                    <div className="text-[10px] text-zinc-400 mt-1">{new Date(n.createdAt).toLocaleString("fr-FR")}</div>
+                    <div className="text-[12px] font-bold text-[#047857] mb-0.5">{notificationLabel(n.type)}</div>
+                    <div className="text-[13px] text-zinc-700 leading-snug">{n.message}</div>
+                    <div className="text-[11px] text-zinc-400 mt-1">{new Date(n.createdAt).toLocaleString("fr-FR")}</div>
                   </>
                 );
                 // Chaque notification mène à la page du geste attendu (src/lib/notification-links.ts).

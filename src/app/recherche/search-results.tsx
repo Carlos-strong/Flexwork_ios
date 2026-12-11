@@ -84,7 +84,7 @@ export function SearchResults({
             "Rechercher un prestataire"
           )}
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95]/[0.08] px-3 py-1.5 text-[13px] font-medium text-[#00663d]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95]/[0.08] px-3 py-1.5 text-[14px] font-medium text-[#00663d]">
           <ShieldCheck className="w-4 h-4" aria-hidden />
           {results.length} prestataire{results.length > 1 ? "s" : ""} à l&apos;identité vérifiée
         </span>
@@ -136,7 +136,7 @@ export function SearchResults({
       </form>
 
       {urlParams.tags && (
-        <div className="flex flex-wrap items-center gap-2 text-[13px] text-gray-600">
+        <div className="flex flex-wrap items-center gap-2 text-[14px] text-gray-600">
           Compétence :
           <span className="inline-flex items-center gap-2 rounded-full bg-[#191224] py-1 pl-3 pr-1 font-medium text-white">
             {urlParams.tags}
@@ -204,7 +204,7 @@ export function SearchResults({
         )}
       </div>
 
-      <p className="flex items-start gap-2 text-[12.5px] leading-relaxed text-gray-500">
+      <p className="flex items-start gap-2 text-[14px] leading-relaxed text-gray-500">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden />
         <span>
           <strong className="font-semibold text-gray-700">Classement :</strong> uniquement des prestataires à l&apos;identité vérifiée,

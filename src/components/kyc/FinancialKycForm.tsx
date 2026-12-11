@@ -313,7 +313,7 @@ export function FinancialKycForm() {
   const FieldError = ({ field }: { field: PayoutFormField }) => {
     const err = fieldError(field);
     return err ? (
-      <p id={`${FIELD_DOM_ID[field]}-error`} role="alert" className="mt-1 text-[11.5px] text-[#B42318]">
+      <p id={`${FIELD_DOM_ID[field]}-error`} role="alert" className="mt-1 text-[13px] text-[#B42318]">
         {err}
       </p>
     ) : null;
@@ -322,7 +322,7 @@ export function FinancialKycForm() {
     [fieldError(f) ? `${FIELD_DOM_ID[f]}-error` : null, hint].filter(Boolean).join(" ") || undefined;
 
   if (loading) {
-    return <div className="rounded-[20px] border border-gray-100 bg-white p-6 text-[13px] text-zinc-500">Chargement...</div>;
+    return <div className="rounded-[20px] border border-gray-100 bg-white p-6 text-[14px] text-zinc-500">Chargement...</div>;
   }
 
   const status = state?.status ?? "non_renseigne";
@@ -343,7 +343,7 @@ export function FinancialKycForm() {
       <div className="bg-white rounded-[20px] border border-gray-100 p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-[#191224]">Compte de versement</h2>
-          <span className={`rounded-full px-3 py-1 text-[12px] font-semibold ${STATUS_CLASSES[status]}`}>
+          <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${STATUS_CLASSES[status]}`}>
             {PAYOUT_STATUS_LABELS[status]}
           </span>
         </div>
@@ -357,7 +357,7 @@ export function FinancialKycForm() {
             return (
               <li key={label} aria-current={current ? "step" : undefined} className="min-w-0">
                 <div className={`h-1 rounded-full ${done || current ? "bg-[#4C1D95]" : "bg-zinc-200"}`} />
-                <div className={`mt-1 truncate text-[11px] ${current ? "font-semibold text-[#4C1D95]" : done ? "text-zinc-600" : "text-zinc-400"}`}>
+                <div className={`mt-1 truncate text-[12px] ${current ? "font-semibold text-[#4C1D95]" : done ? "text-zinc-600" : "text-zinc-400"}`}>
                   {n}. {label}
                 </div>
               </li>
@@ -366,7 +366,7 @@ export function FinancialKycForm() {
         </ol>
 
         {/* Identité : état seul, aucune ressaisie. */}
-        <div className={`mt-4 rounded-xl px-4 py-3 text-[12px] ${state?.identityReady ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+        <div className={`mt-4 rounded-xl px-4 py-3 text-[13px] ${state?.identityReady ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
           {state?.identityReady ? (
             <>✓ Votre vérification d&apos;identité est complète ({state.identityDocsCount}/{state.identityDocsExpected} pièces).</>
           ) : (
@@ -382,7 +382,7 @@ export function FinancialKycForm() {
         </div>
 
         {status === "rejete" && mode === "edit" && (
-          <p className="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[12px] text-red-700">
+          <p className="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-700">
             Votre dossier a été rejeté{state?.reviewedAt ? ` le ${formatDate(state.reviewedAt)}` : ""}.
             {state?.refusalReason ? <> Motif : {state.refusalReason}.</> : null} Corrigez les informations puis renvoyez-le.
           </p>
@@ -392,7 +392,7 @@ export function FinancialKycForm() {
         {mode === "view" && state && (
           <div className="mt-5 space-y-4">
             <p
-              className={`rounded-xl border px-4 py-3 text-[12px] ${
+              className={`rounded-xl border px-4 py-3 text-[13px] ${
                 verified ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"
               }`}
             >
@@ -411,8 +411,8 @@ export function FinancialKycForm() {
             <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-100">
               {recap.map((r) => (
                 <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5">
-                  <dt className="text-[12px] text-zinc-500">{r.label}</dt>
-                  <dd className="text-[13px] font-medium text-[#191224] break-all">{r.value}</dd>
+                  <dt className="text-[13px] text-zinc-500">{r.label}</dt>
+                  <dd className="text-[14px] font-medium text-[#191224] break-all">{r.value}</dd>
                 </div>
               ))}
             </dl>
@@ -420,11 +420,11 @@ export function FinancialKycForm() {
               <button
                 type="button"
                 onClick={startEditing}
-                className="h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 transition"
+                className="h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 transition"
               >
                 {verified ? "Modifier le compte" : "Modifier ma demande"}
               </button>
-              <p className="mt-1.5 text-[11px] text-zinc-400">
+              <p className="mt-1.5 text-[12px] text-zinc-400">
                 {verified
                   ? "Une modification renvoie le dossier en instruction : une validation portait sur un numéro précis, elle ne vaut pas pour le suivant."
                   : "Une modification remplace la demande en cours d'instruction."}
@@ -437,13 +437,13 @@ export function FinancialKycForm() {
         {mode === "edit" && (
           <form onSubmit={goToReview} noValidate className="mt-5 space-y-4">
             {visibleErrorCount > 0 && (
-              <p role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-[12px] text-red-700">
+              <p role="alert" className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-[13px] text-red-700">
                 {visibleErrorCount === 1 ? "1 champ à corriger." : `${visibleErrorCount} champs à corriger.`}
               </p>
             )}
 
             <div>
-              <label htmlFor="operator" className="block text-[13px] font-medium text-zinc-700 mb-1.5">
+              <label htmlFor="operator" className="block text-[14px] font-medium text-zinc-700 mb-1.5">
                 Opérateur <span className="text-[#B42318]">*</span>
               </label>
               <select
@@ -471,7 +471,7 @@ export function FinancialKycForm() {
             </div>
 
             <div>
-              <label htmlFor="number" className="block text-[13px] font-medium text-zinc-700 mb-1.5">
+              <label htmlFor="number" className="block text-[14px] font-medium text-zinc-700 mb-1.5">
                 Numéro Mobile Money <span className="text-[#B42318]">*</span>
               </label>
               <input
@@ -496,7 +496,7 @@ export function FinancialKycForm() {
             </div>
 
             <div>
-              <label htmlFor="holder" className="block text-[13px] font-medium text-zinc-700 mb-1.5">
+              <label htmlFor="holder" className="block text-[14px] font-medium text-zinc-700 mb-1.5">
                 Titulaire du compte <span className="text-[#B42318]">*</span>
               </label>
               <input
@@ -516,14 +516,14 @@ export function FinancialKycForm() {
                 aria-describedby={describedBy("holder", "holder-hint")}
               />
               <FieldError field="holder" />
-              <p id="holder-hint" className="mt-1 text-[11px] text-zinc-400">
+              <p id="holder-hint" className="mt-1 text-[12px] text-zinc-400">
                 Indiquez le nom exact du titulaire : s&apos;il diffère de votre pièce d&apos;identité, l&apos;administrateur
                 KYC le verra lors de l&apos;instruction.
               </p>
             </div>
 
             <div>
-              <span className="block text-[13px] font-medium text-zinc-700 mb-1.5">
+              <span className="block text-[14px] font-medium text-zinc-700 mb-1.5">
                 Justificatif de domicile <span className="text-[#B42318]">*</span>
               </span>
               <input
@@ -540,15 +540,15 @@ export function FinancialKycForm() {
                   disabled={uploading}
                   onClick={() => fileRef.current?.click()}
                   aria-describedby={describedBy("addressProof", "address-proof-hint")}
-                  className={`h-10 px-5 rounded-full border text-[13px] font-medium hover:bg-zinc-100 transition disabled:opacity-50 ${
+                  className={`h-10 px-5 rounded-full border text-[14px] font-medium hover:bg-zinc-100 transition disabled:opacity-50 ${
                     fieldError("addressProof") ? "border-[#B42318]" : "border-zinc-200"
                   }`}
                 >
                   {uploading ? "Envoi..." : proofId ? "Remplacer le justificatif" : "Téléverser un justificatif"}
                 </button>
-                {proofId && <span className="text-[12px] text-emerald-700 break-all">✓ {proofName ?? "Justificatif joint"}</span>}
+                {proofId && <span className="text-[13px] text-emerald-700 break-all">✓ {proofName ?? "Justificatif joint"}</span>}
               </div>
-              <p id="address-proof-hint" className="mt-1 text-[11px] text-zinc-400">
+              <p id="address-proof-hint" className="mt-1 text-[12px] text-zinc-400">
                 Facture d&apos;eau ou d&apos;électricité, attestation de résidence… JPG, PNG, WEBP ou PDF, 5 Mo maximum.
               </p>
               <FieldError field="addressProof" />
@@ -558,7 +558,7 @@ export function FinancialKycForm() {
               <button
                 type="submit"
                 disabled={uploading}
-                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
+                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
               >
                 {verified ? "Soumettre la modification" : "Vérifier mon compte"}
               </button>
@@ -566,7 +566,7 @@ export function FinancialKycForm() {
                 <button
                   type="button"
                   onClick={cancelEditing}
-                  className="h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 transition"
+                  className="h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 transition"
                 >
                   Annuler
                 </button>
@@ -580,20 +580,20 @@ export function FinancialKycForm() {
           <div className="mt-5 space-y-4">
             <div>
               <h3 className="text-[14px] font-semibold text-[#191224]">Vérifiez vos informations avant l&apos;envoi</h3>
-              <p className="mt-0.5 text-[12px] text-zinc-500">
+              <p className="mt-0.5 text-[13px] text-zinc-500">
                 Les versements seront adressés à ce compte une fois le dossier validé par un administrateur KYC.
               </p>
             </div>
             <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-100">
               {recap.map((r) => (
                 <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5">
-                  <dt className="text-[12px] text-zinc-500">{r.label}</dt>
-                  <dd className="text-[13px] font-medium text-[#191224] break-all">{r.value}</dd>
+                  <dt className="text-[13px] text-zinc-500">{r.label}</dt>
+                  <dd className="text-[14px] font-medium text-[#191224] break-all">{r.value}</dd>
                 </div>
               ))}
             </dl>
             {verified && (
-              <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12px] text-amber-800">
+              <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-amber-800">
                 Votre compte actuel est vérifié. En confirmant, le dossier repasse en instruction et aucun versement ne
                 pourra être adressé tant que le nouveau compte n&apos;est pas validé.
               </p>
@@ -606,7 +606,7 @@ export function FinancialKycForm() {
                 onChange={(e) => setCertified(e.target.checked)}
                 className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#4C1D95] focus:ring-[#4C1D95]"
               />
-              <span className="text-[12px] text-zinc-600 leading-[16px]">
+              <span className="text-[13px] text-zinc-600 leading-[16px]">
                 Je certifie l&apos;exactitude de ces informations et que ce compte peut recevoir mes versements.
               </span>
             </label>
@@ -616,7 +616,7 @@ export function FinancialKycForm() {
                 onClick={confirmSubmit}
                 disabled={!certified || submitting}
                 title={!certified ? "Cochez la certification pour confirmer l'envoi" : undefined}
-                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
+                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
               >
                 {submitting ? "Envoi..." : "Confirmer l'envoi"}
               </button>
@@ -624,19 +624,19 @@ export function FinancialKycForm() {
                 type="button"
                 onClick={() => setMode("edit")}
                 disabled={submitting}
-                className="h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 transition disabled:opacity-50"
+                className="h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 transition disabled:opacity-50"
               >
                 Modifier
               </button>
             </div>
-            {!certified && <p className="text-[11px] text-zinc-400">Cochez la certification pour confirmer l&apos;envoi.</p>}
+            {!certified && <p className="text-[12px] text-zinc-400">Cochez la certification pour confirmer l&apos;envoi.</p>}
           </div>
         )}
 
         {msg && (
           <p
             role={msg.ok ? "status" : "alert"}
-            className={`mt-3 rounded-xl px-4 py-3 text-[12px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
+            className={`mt-3 rounded-xl px-4 py-3 text-[13px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}
           >
             {msg.text}
             {msg.href && (
@@ -653,7 +653,7 @@ export function FinancialKycForm() {
 
       <div className="bg-white rounded-[20px] border border-gray-100 p-6">
         <h2 className="text-[15px] font-semibold text-[#191224]">Pourquoi ces informations</h2>
-        <p className="mt-2 text-[13px] text-zinc-600">
+        <p className="mt-2 text-[14px] text-zinc-600">
           Les paiements passent par Mobile Money — MTN, Moov ou Celtiis. La plateforme ne demande pas d&apos;IBAN : les
           versements sont adressés à l&apos;opérateur, et le compte doit être contrôlé avant le premier paiement.
         </p>

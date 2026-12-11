@@ -20,7 +20,7 @@ export default async function DashboardFooter() {
 
   return (
     <footer className="px-4 md:px-6 pb-6">
-      <div className="page-width border-t border-[#E7E2F0] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px] text-[#9A93A8]">
+      <div className="page-width border-t border-[#E7E2F0] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-[#9A93A8]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>© {new Date().getFullYear()} {siteName}</span>
           <span className="inline-flex items-center gap-1 text-[#047857]">

@@ -100,17 +100,17 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
       <div className="mx-auto fluid-form [--fw:720px] space-y-5">
         <div>
           <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur FlexWork 👋</h1>
-          <p className="mt-1 text-[13px] text-zinc-500">Votre compte est prêt.</p>
+          <p className="mt-1 text-[14px] text-zinc-500">Votre compte est prêt.</p>
         </div>
 
         {/* L'état actuel est affiché AVANT toute action : « vous êtes client » n'est pas une
             étape à franchir, c'est un point de départ qui reste valable si l'on ne fait rien. */}
         <div className="bg-white rounded-[20px] border border-gray-100 p-5">
-          <p className="text-[13px] text-zinc-500">Vous êtes actuellement :</p>
-          <p className="mt-1 inline-flex items-center rounded-full bg-[#191224] px-4 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-white">
+          <p className="text-[14px] text-zinc-500">Vous êtes actuellement :</p>
+          <p className="mt-1 inline-flex items-center rounded-full bg-[#191224] px-4 py-1.5 text-[13px] font-semibold uppercase tracking-wider text-white">
             Client (par défaut)
           </p>
-          <p className="mt-3 text-[12px] text-zinc-500">
+          <p className="mt-3 text-[13px] text-zinc-500">
             Vous pouvez publier des missions et acheter des offres dès maintenant — c&apos;est déjà possible.
           </p>
         </div>
@@ -118,14 +118,14 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="bg-white rounded-[20px] border border-gray-100 p-6">
             <h2 className="text-[15px] font-semibold text-[#191224]">Souhaitez-vous proposer vos services ?</h2>
-            <p className="mt-1 text-[12px] text-zinc-500">
+            <p className="mt-1 text-[13px] text-zinc-500">
               Ouvrir l&apos;espace prestataire vous permet de candidater aux missions et de publier des offres. Cela
               n&apos;accorde aucune vérification : votre dossier d&apos;identité reste à compléter, et c&apos;est lui qui
               vous autorise à postuler.
             </p>
 
             <fieldset className="mt-4 space-y-2">
-              <legend className="text-[13px] font-medium text-zinc-700 mb-2">
+              <legend className="text-[14px] font-medium text-zinc-700 mb-2">
                 Type d&apos;activité <span className="text-[#B42318]">*</span>
               </legend>
               {PROVIDER_ROLES.map((role) => (
@@ -144,10 +144,10 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
                     className="mt-0.5 accent-[#4C1D95]"
                   />
                   <span>
-                    <span className="block text-[13px] font-medium text-[#191224]">
+                    <span className="block text-[14px] font-medium text-[#191224]">
                       {PROVIDER_ROLE_LABELS[role] ?? role}
                     </span>
-                    <span className="mt-0.5 block text-[12px] text-zinc-500">{ROLE_DESCRIPTIONS[role]}</span>
+                    <span className="mt-0.5 block text-[13px] text-zinc-500">{ROLE_DESCRIPTIONS[role]}</span>
                   </span>
                 </label>
               ))}
@@ -157,20 +157,20 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
+                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
               >
                 {submitting ? "Activation..." : "Activer l'espace prestataire"}
               </button>
               <Link
                 href="/client/dashboard"
-                className="h-10 px-5 rounded-full bg-white border border-zinc-200 text-[13px] font-medium text-zinc-600 flex items-center hover:bg-zinc-50"
+                className="h-10 px-5 rounded-full bg-white border border-zinc-200 text-[14px] font-medium text-zinc-600 flex items-center hover:bg-zinc-50"
                 style={{ textDecoration: "none" }}
               >
                 Plus tard — rester client
               </Link>
             </div>
             {msg && (
-              <div className={`mt-3 rounded-xl px-4 py-3 text-[12px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+              <div className={`mt-3 rounded-xl px-4 py-3 text-[13px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
                 <p>{msg.text}</p>
                 {msg.href && (
                   <Link href={msg.href} className="mt-2 inline-block font-semibold underline">
@@ -182,7 +182,7 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
           </div>
         </form>
 
-        <p className="text-[12px] text-zinc-500">
+        <p className="text-[13px] text-zinc-500">
           ⓘ Vous pourrez revenir sur cet écran à tout moment depuis « Devenir prestataire » dans votre navigation.
         </p>
       </div>

@@ -60,7 +60,7 @@ export function MissionGroupCard({ m }: { m: GroupCardModel }) {
             </Badge>
           )}
           {m.toReview && <Badge tone="warning">Livrable à valider</Badge>}
-          {m.showRef && <span className="text-[10px] text-[#9A93A8] font-mono self-center">#{m.id.slice(-6).toUpperCase()}</span>}
+          {m.showRef && <span className="text-[11px] text-[#9A93A8] font-mono self-center">#{m.id.slice(-6).toUpperCase()}</span>}
         </>
       }
       amount={`${m.budget.toLocaleString("fr-FR")} ${m.currency === "XOF" ? "FCFA" : m.currency}`}
@@ -79,14 +79,14 @@ export function MissionGroupCard({ m }: { m: GroupCardModel }) {
                   className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-[#FBFAFE]"
                   style={{ textDecoration: "none" }}
                 >
-                  <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#191224]">{e.providerName ?? "Prestataire retenu"}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#191224]">{e.providerName ?? "Prestataire retenu"}</span>
                   {/* Constaté à 100 % : terminé (clôture automatique, 2026-11-25). */}
                   {e.progress >= 100 && ["livrable_soumis", "fonds_sous_sequestre", "en_cours"].includes(e.status) ? (
                     <Badge tone="success">Terminé</Badge>
                   ) : (
                     <Badge tone={toneOf(e.status, e.status === "livrable_soumis")}>{labelOf(e.status)}</Badge>
                   )}
-                  <span className="w-9 text-right text-[11px] font-semibold text-[#4A4258] tabular-nums">{e.progress}%</span>
+                  <span className="w-9 text-right text-[12px] font-semibold text-[#4A4258] tabular-nums">{e.progress}%</span>
                 </Link>
               </li>
             ))}

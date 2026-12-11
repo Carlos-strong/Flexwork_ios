@@ -186,7 +186,7 @@ export default function ProposalsPage() {
     load();
   }, [load]);
 
-  if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   // ── Mode PRESTATAIRE : même modèle que la vue client, vue « Ma candidature » ──
   // Déviations assumées (règle R03) : une seule candidature (la sienne), statut réel,
@@ -202,11 +202,11 @@ export default function ProposalsPage() {
         </div>
 
         {!missionMeta || proposals === null ? (
-          <div className="bg-white border border-[#E7E2F0] rounded-xl p-10 text-center text-[13px] text-[#6B6478]">Chargement…</div>
+          <div className="bg-white border border-[#E7E2F0] rounded-xl p-10 text-center text-[14px] text-[#6B6478]">Chargement…</div>
         ) : !mine ? (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-12 text-center">
             <p className="text-[14px] text-[#6B6478]">Vous n&apos;avez pas candidaté à cette mission.</p>
-            <Link href={backHref} className="mt-4 inline-block text-[13px] text-[#4C1D95] font-semibold" style={{ textDecoration: "none" }}>← Retour à mes candidatures</Link>
+            <Link href={backHref} className="mt-4 inline-block text-[14px] text-[#4C1D95] font-semibold" style={{ textDecoration: "none" }}>← Retour à mes candidatures</Link>
           </div>
         ) : (
           <>
@@ -214,11 +214,11 @@ export default function ProposalsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-[18px] lg:text-[20px] font-bold leading-tight">{missionMeta.titre}</h1>
-                  <p className="text-[12px] text-[#6B6478] mt-1">
+                  <p className="text-[13px] text-[#6B6478] mt-1">
                     Votre candidature envoyée le {new Date(mine.createdAt).toLocaleDateString("fr-FR")} — suivez la négociation et répondez aux demandes de révision.
                   </p>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${statusBadgeFor(mine)}`}>{statusLabelFor(mine)}</span>
+                <span className={`px-2.5 py-1 rounded-full text-[12px] font-semibold ${statusBadgeFor(mine)}`}>{statusLabelFor(mine)}</span>
               </div>
             </div>
 
@@ -234,7 +234,7 @@ export default function ProposalsPage() {
             )}
 
             <div>
-              <Link href={backHref} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+              <Link href={backHref} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
                 ← Retour à mes candidatures
               </Link>
             </div>
@@ -310,7 +310,7 @@ export default function ProposalsPage() {
             }
           />
 
-          <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+          <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
             ← Retour au détail de la mission
           </Link>
         </div>
@@ -324,10 +324,10 @@ export default function ProposalsPage() {
                 <div className="flex items-center gap-3 min-w-0">
                   <button onClick={() => setOpenId(null)} className="w-8 h-8 rounded-lg border border-[#E7E2F0] flex items-center justify-center shrink-0">✕</button>
                   <div className="min-w-0">
-                    <div className="text-[11px] tracking-widest text-[#6B6478] uppercase font-semibold">Offre soumise</div>
+                    <div className="text-[12px] tracking-widest text-[#6B6478] uppercase font-semibold">Offre soumise</div>
                     <div className="font-semibold text-sm truncate">{authorDisplayName(openProposal.provider)} {openProposal.provider.country && countryFlag(openProposal.provider.country)} — {openProposal.devisData ? `${openProposal.devisData.totalTTC.toLocaleString("fr-FR")} ${currency}` : "—"}</div>
                   </div>
-                  <span className={`ml-2 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${statusBadgeFor(openProposal)}`}>{statusLabelFor(openProposal)}</span>
+                  <span className={`ml-2 px-2.5 py-1 rounded-full text-[12px] font-semibold shrink-0 ${statusBadgeFor(openProposal)}`}>{statusLabelFor(openProposal)}</span>
                 </div>
                 {openProposal.devisData && (
                   <button onClick={() => setPreviewOpen(true)} className="h-8 px-3 rounded-full bg-[#191224] text-white text-xs flex items-center gap-1 shrink-0">👁 Aperçu</button>
@@ -365,16 +365,16 @@ export default function ProposalsPage() {
                     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="font-semibold text-sm">Devis détaillé</h3>
-                        <span className="text-[11px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
+                        <span className="text-[12px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
                       </div>
                       <DevisDetails devis={openProposal.devisData} currency={currency} />
-                      <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-[#6B6478]">
+                      <div className="mt-3 flex flex-wrap gap-2 text-[12px] text-[#6B6478]">
                         {openProposal.devisData.delay && <span className="px-2 py-1 rounded-full bg-[#EFEAF8] border border-[#E7E2F0]">Délai {openProposal.devisData.delay}</span>}
                         <span className="px-2 py-1 rounded-full bg-[#F0EAFF] border border-[#A7F3D0] text-[#4C1D95]">Exclusivité bloquée</span>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[13px] text-[#6B6478]">Aucun devis soumis pour le moment.</p>
+                    <p className="text-[14px] text-[#6B6478]">Aucun devis soumis pour le moment.</p>
                   )}
 
                   {/* Timeline négociation */}
@@ -384,7 +384,7 @@ export default function ProposalsPage() {
                       <div className="space-y-3">
                         {openProposal.revisions.map((rev) => (
                           <div key={rev.id} className="flex gap-3">
-                            <div className="w-6 h-6 rounded-full bg-[#4C1D95] text-white flex items-center justify-center text-[10px] shrink-0">{rev.roundNumber}</div>
+                            <div className="w-6 h-6 rounded-full bg-[#4C1D95] text-white flex items-center justify-center text-[11px] shrink-0">{rev.roundNumber}</div>
                             <div className="text-xs">
                               <div className="font-medium">Devis soumis par {authorDisplayName(rev.author)}</div>
                               <div className="text-[#6B6478]">{new Date(rev.createdAt).toLocaleString("fr-FR")} • {rev.devisData.lineItems.length} jalons • {rev.devisData.totalTTC.toLocaleString("fr-FR")} {currency} TTC</div>
@@ -393,7 +393,7 @@ export default function ProposalsPage() {
                         ))}
                         {openProposal.status === "en_negociation" && (
                           <div className="flex gap-3 opacity-50">
-                            <div className="w-6 h-6 rounded-full border border-[#E7E2F0] flex items-center justify-center text-[10px] shrink-0">•</div>
+                            <div className="w-6 h-6 rounded-full border border-[#E7E2F0] flex items-center justify-center text-[11px] shrink-0">•</div>
                             <div className="text-xs">
                               <div>En attente de votre réponse</div>
                               <div className="text-[#6B6478]">Accepter, proposer une révision, ou rejeter</div>
@@ -409,7 +409,7 @@ export default function ProposalsPage() {
                       état honnête plutôt que des noms inventés. */}
                   <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
                     <h4 className="font-semibold text-sm mb-2">Pièces jointes</h4>
-                    <p className="text-[12px] text-[#9A93A8] italic">Aucune pièce jointe pour ce devis.</p>
+                    <p className="text-[13px] text-[#9A93A8] italic">Aucune pièce jointe pour ce devis.</p>
                   </div>
                 </div>
               </div>
@@ -432,7 +432,7 @@ export default function ProposalsPage() {
                   />
                 </div>
               ) : (
-                <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0 text-[13px] text-[#6B6478]">
+                <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0 text-[14px] text-[#6B6478]">
                   {openProposal.status === "refusee" ? (
                     <>Refusé{openProposal.devisRejectionReason && <> — motif : {openProposal.devisRejectionReason}</>}</>
                   ) : openProposal.status === "devis_valide" ? (
@@ -457,7 +457,7 @@ export default function ProposalsPage() {
               <div className="relative">
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="text-[11px] uppercase tracking-widest text-[#6B6478]">Devis</div>
+                    <div className="text-[12px] uppercase tracking-widest text-[#6B6478]">Devis</div>
                     <div className="font-bold text-lg">{authorDisplayName(openProposal.provider)} {openProposal.provider.country && countryFlag(openProposal.provider.country)}</div>
                     <div className="text-xs text-[#6B6478]">Round {openProposal.roundActuel} • {new Date(openProposal.createdAt).toLocaleDateString("fr-FR")}</div>
                   </div>
@@ -537,7 +537,7 @@ export default function ProposalsPage() {
           }
         />
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission
         </Link>
       </div>
@@ -553,10 +553,10 @@ export default function ProposalsPage() {
               <div className="flex items-center gap-3 min-w-0">
                 <button onClick={() => setOpenId(null)} className="w-8 h-8 rounded-lg border border-[#E7E2F0] flex items-center justify-center shrink-0">✕</button>
                 <div className="min-w-0">
-                  <div className="text-[11px] tracking-widest text-[#6B6478] uppercase font-semibold">Candidature</div>
+                  <div className="text-[12px] tracking-widest text-[#6B6478] uppercase font-semibold">Candidature</div>
                   <div className="font-semibold text-sm truncate">{authorDisplayName(openProposal.provider)} {openProposal.provider.country && countryFlag(openProposal.provider.country)} — {openProposal.montant.toLocaleString("fr-FR")} {currency}</div>
                 </div>
-                <span className={`ml-2 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${statusBadgeFor(openProposal)}`}>{statusLabelFor(openProposal)}</span>
+                <span className={`ml-2 px-2.5 py-1 rounded-full text-[12px] font-semibold shrink-0 ${statusBadgeFor(openProposal)}`}>{statusLabelFor(openProposal)}</span>
               </div>
             </div>
 
@@ -597,14 +597,14 @@ export default function ProposalsPage() {
                 <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-semibold text-sm">Montant proposé</h3>
-                    <span className="text-[11px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
+                    <span className="text-[12px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
                   </div>
                   <div className="text-[22px] font-bold text-[#047857]">{openProposal.montant.toLocaleString("fr-FR")} {currency}</div>
                   <PaymentModelBadge modeKey={openProposal.devisData?.financingModeKey} className="mt-2" />
                 </div>
 
                 {openProposal.revisionRequestedAt && (
-                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[12.5px] text-[#1D4ED8]">
+                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
                     Révision demandée le {new Date(openProposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
                     {openProposal.revisionRequestMessage && <> — « {openProposal.revisionRequestMessage} »</>}
                     {" "}— en attente d&apos;un nouveau prix du prestataire.
@@ -645,7 +645,7 @@ export default function ProposalsPage() {
                 />
               </div>
             ) : (
-              <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0 text-[13px] text-[#6B6478]">
+              <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0 text-[14px] text-[#6B6478]">
                 {openProposal.status === "acceptee" ? (
                   /* Même enchaînement qu'en mode devis (voir MissionFlowSteps). */
                   <MissionFlowSteps missionId={missionId} missionStatus={missionMeta?.status} />
@@ -677,7 +677,7 @@ function MissionHeaderPanel({ missionId, meta }: { missionId: string; meta: Miss
         <p className="text-[14px] font-semibold text-[#191224]">
           {signed ? "Contrat signé par les deux parties" : "Prestataire retenu — étape suivante : le contrat"}
         </p>
-        <p className="mt-0.5 text-[12.5px] text-[#4A4258]">
+        <p className="mt-0.5 text-[14px] text-[#4A4258]">
           {!meta.contract
             ? "Générez le contrat : le prestataire le signera en premier, puis vous contre-signerez."
             : signed
@@ -689,7 +689,7 @@ function MissionHeaderPanel({ missionId, meta }: { missionId: string; meta: Miss
       </div>
       <Link
         href={`/missions/${missionId}/contract`}
-        className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold ${
+        className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-[14px] font-semibold ${
           cta.primary ? "bg-[#4C1D95] text-white hover:bg-[#00743f]" : "border border-[#D4CCE3] bg-white text-[#191224] hover:bg-[#F6F5FA]"
         }`}
         style={{ textDecoration: "none" }}
@@ -711,7 +711,7 @@ function ProviderContractPanel({ missionId, meta, onChanged }: { missionId: stri
       <div className="flex justify-end">
         <Link
           href={`/missions/${missionId}/deliverable`}
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#4C1D95] px-4 text-[13px] font-semibold text-white hover:bg-[#00743f]"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#4C1D95] px-4 text-[14px] font-semibold text-white hover:bg-[#00743f]"
           style={{ textDecoration: "none" }}
         >
           Gérer la mission →
@@ -741,12 +741,12 @@ function ProviderContractPanel({ missionId, meta, onChanged }: { missionId: stri
     <div className="flex flex-col gap-3 rounded-xl border border-[#4C1D95]/25 bg-[#4C1D95]/5 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-[14px] font-semibold text-[#191224]">{title}</p>
-        <p className="mt-0.5 text-[12.5px] text-[#4A4258]">{detail}</p>
+        <p className="mt-0.5 text-[14px] text-[#4A4258]">{detail}</p>
       </div>
       {c && (
         <Link
           href={`/missions/${missionId}/contract`}
-          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-semibold ${
+          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 text-[14px] font-semibold ${
             toSign ? "bg-[#4C1D95] text-white hover:bg-[#00743f]" : "border border-[#D4CCE3] bg-white text-[#191224] hover:bg-[#F6F5FA]"
           }`}
           style={{ textDecoration: "none" }}
@@ -790,7 +790,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
   const left = places - engagements.length;
   return (
     <div className="rounded-xl border border-[#E7E2F0] bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-2 text-[14px]">
         {deadline && (
           <span className="rounded-full border border-[#4C1D95]/25 bg-[#4C1D95]/5 px-2.5 py-1 font-semibold text-[#4C1D95]">🗓 {deadline}</span>
         )}
@@ -798,7 +798,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
           👥 {engagements.length}/{places} prestataire{places > 1 ? "s" : ""} retenu{engagements.length > 1 ? "s" : ""}
         </span>
       </div>
-      <p className="mt-2 text-[12px] text-[#6B6478]">
+      <p className="mt-2 text-[13px] text-[#6B6478]">
         {meta.status === "expiree_sans_attribution"
           ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
             ? `Expirée sans attribution : la sélection a été annulée faute de signature ou de financement dans le délai. Jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, retenez un candidat de votre réserve, ou republiez l'annonce.`
@@ -815,14 +815,14 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
       {isClosedAnnonceStatus(meta.status) && full === false && (
         <Link
           href={`/missions/new?republier=${missionId}`}
-          className="mt-2 inline-flex items-center rounded-full border border-[#4C1D95] px-3.5 py-1.5 text-[12px] font-semibold text-[#4C1D95] hover:bg-[#F0EAFF]"
+          className="mt-2 inline-flex items-center rounded-full border border-[#4C1D95] px-3.5 py-1.5 text-[13px] font-semibold text-[#4C1D95] hover:bg-[#F0EAFF]"
           style={{ textDecoration: "none" }}
         >
           Republier l&apos;annonce
         </Link>
       )}
       {meta.status === "publiee" && (
-        <p className="mt-1 text-[12px] text-[#4C1D95]">
+        <p className="mt-1 text-[13px] text-[#4C1D95]">
           ⭐ Shortlistez vos favoris : à la clôture, ils formeront votre liste de réserve pour remplacer un prestataire qui se désisterait.
         </p>
       )}

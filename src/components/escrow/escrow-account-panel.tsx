@@ -24,7 +24,7 @@ function RechargeAction({ onRecharge, submitting, label }: { onRecharge: () => v
       <button
         onClick={onRecharge}
         disabled={submitting || !ready}
-        className="mt-2.5 w-full h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
+        className="mt-2.5 w-full h-10 rounded-lg bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
       >
         {submitting ? "Envoi…" : label}
       </button>
@@ -116,11 +116,11 @@ function Ligne({
     accent === "vert" ? "text-[#4C1D95]" : accent === "ambre" ? "text-[#92400E]" : accent === "rouge" ? "text-[#B42318]" : "text-[#191224]";
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <span className="text-[12.5px] text-[#6B6478] min-w-0">
+      <span className="text-[14px] text-[#6B6478] min-w-0">
         {libelle}
-        {aide && <span className="block text-[11px] text-[#9A93A8] leading-tight mt-0.5">{aide}</span>}
+        {aide && <span className="block text-[12px] text-[#9A93A8] leading-tight mt-0.5">{aide}</span>}
       </span>
-      <strong className={`text-[13px] shrink-0 tabular-nums ${couleur}`}>
+      <strong className={`text-[14px] shrink-0 tabular-nums ${couleur}`}>
         {montant.toLocaleString("fr-FR")} {devise}
       </strong>
     </div>
@@ -195,15 +195,15 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
   return (
     <div className={`bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 ${className}`}>
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-        <h2 className="text-[13px] font-semibold">Compte du séquestre</h2>
-        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${etat.bg} ${etat.fg}`}>
+        <h2 className="text-[14px] font-semibold">Compte du séquestre</h2>
+        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold ${etat.bg} ${etat.fg}`}>
           {etat.label}
         </span>
       </div>
 
       {/* La distinction que tout le reste sert. Énoncée en une phrase, à l'endroit où les
           chiffres pourraient laisser croire le contraire. */}
-      <p className="text-[12px] text-[#6B6478] leading-relaxed mb-3">
+      <p className="text-[13px] text-[#6B6478] leading-relaxed mb-3">
         Financer n&apos;est pas payer : les fonds restent séquestrés chez le prestataire de paiement agréé
         jusqu&apos;à validation. {estClient ? "Ils ne sont versés qu'à ce moment-là." : "Ils vous sont versés à ce moment-là."}
       </p>
@@ -236,7 +236,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
       {/* Décomposition : où va ce qui reste. N'a de sens que s'il reste quelque chose. */}
       {balance.held > 0 && (
         <div className="mt-3 rounded-xl border border-[#E7E2F0] px-3.5 py-2 divide-y divide-[#E7E2F0]">
-          <div className="pb-1.5 text-[11px] uppercase tracking-wide font-semibold text-[#9A93A8]">
+          <div className="pb-1.5 text-[12px] uppercase tracking-wide font-semibold text-[#9A93A8]">
             Sur les {balance.held.toLocaleString("fr-FR")} {d} restants
           </div>
           <Ligne
@@ -277,7 +277,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
           état qui appelle une ACTION, et seul le client peut la faire. */}
       {need && need.missing > 0 && (
         <div className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5">
-          <p className="text-[12.5px] text-[#92400E] leading-relaxed">
+          <p className="text-[14px] text-[#92400E] leading-relaxed">
             <strong>Financement complémentaire requis : {need.missing.toLocaleString("fr-FR")} {d}.</strong>{" "}
             {need.due.toLocaleString("fr-FR")} {d} sont reconnus dus au prestataire, et le séquestre n&apos;en couvre
             que {need.available.toLocaleString("fr-FR")}. Aucun versement partiel n&apos;est effectué : le paiement
@@ -287,7 +287,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
             <RechargeAction onRecharge={recharger} submitting={submitting} label={`Compléter le séquestre (${need.missing.toLocaleString("fr-FR")} ${d})`} />
           )}
           {need.pendingHold && (
-            <p className="mt-2 text-[12px] text-[#92400E]">
+            <p className="mt-2 text-[13px] text-[#92400E]">
               Un versement est déjà en cours d&apos;autorisation — attendez sa confirmation.
             </p>
           )}
@@ -301,7 +301,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
           className="mt-3 rounded-xl border border-[#E7E2F0] group"
           open={balance.payables.some((p) => p.status !== "paid")}
         >
-          <summary className="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer list-none text-[12.5px] font-semibold text-[#191224]">
+          <summary className="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer list-none text-[14px] font-semibold text-[#191224]">
             <span>Détail des versements ({balance.payables.length})</span>
             <span className="text-[#9A93A8] transition-transform group-open:rotate-180" aria-hidden>▾</span>
           </summary>
@@ -312,17 +312,17 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
               return (
                 <li key={p.id} className="flex items-start justify-between gap-3 px-3.5 py-2">
                   <div className="min-w-0">
-                    <div className="text-[12.5px] text-[#191224] truncate">{p.label}</div>
+                    <div className="text-[14px] text-[#191224] truncate">{p.label}</div>
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${meta.cls}`}>
+                      <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${meta.cls}`}>
                         {estClient ? meta.client : meta.provider}
                       </span>
-                      <span className="text-[11px] text-[#9A93A8]">
+                      <span className="text-[12px] text-[#9A93A8]">
                         {p.paidAt ? "le" : "reconnue le"} {quand}
                       </span>
                     </div>
                   </div>
-                  <strong className="text-[12.5px] tabular-nums shrink-0">
+                  <strong className="text-[14px] tabular-nums shrink-0">
                     {p.amount.toLocaleString("fr-FR")} {d}
                   </strong>
                 </li>
@@ -335,7 +335,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
       {redirect && (
         <Link
           href={`/psp-sandbox/payer?ref=${encodeURIComponent(redirect.reference)}&missionId=${missionId}`}
-          className="block mt-2.5 text-[12.5px] text-[#4C1D95] font-semibold"
+          className="block mt-2.5 text-[14px] text-[#4C1D95] font-semibold"
           style={{ textDecoration: "none" }}
         >
           Autoriser le versement de {redirect.amount.toLocaleString("fr-FR")} {d} (sandbox PSP virtuelle) →
@@ -343,7 +343,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
       )}
 
       {error && (
-        <div className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[12.5px] text-[#B42318]">{error}</div>
+        <div className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>
       )}
     </div>
   );

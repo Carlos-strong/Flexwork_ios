@@ -102,18 +102,18 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
             {/* En-tête dégradé */}
             <header className="p-6 md:p-7 text-white" style={{ background: `linear-gradient(120deg, ${categoryColor(m.metier)}, #0f766e)` }}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] font-bold bg-black/25 px-2.5 py-1 rounded-full">
+                <span className="text-[13px] font-bold bg-black/25 px-2.5 py-1 rounded-full">
                   {statusLabel} • {m.icon && <span aria-hidden className="mr-0.5">{m.icon}</span>}
                   {m.metier}
                 </span>
-                {m.urgent && <span className="text-[12px] font-bold bg-[#B42318] px-2.5 py-1 rounded-full">Urgent</span>}
+                {m.urgent && <span className="text-[13px] font-bold bg-[#B42318] px-2.5 py-1 rounded-full">Urgent</span>}
                 {m.parent && (
-                  <Link href={`/missions/${m.parent.id}/publique`} className="text-[12px] font-bold bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-full text-white" style={{ textDecoration: "none" }}>
+                  <Link href={`/missions/${m.parent.id}/publique`} className="text-[13px] font-bold bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-full text-white" style={{ textDecoration: "none" }}>
                     Engagement de l&apos;annonce « {m.parent.titre} » →
                   </Link>
                 )}
               </div>
-              <h1 className="font-display font-extrabold leading-[1.08] mt-3" style={{ fontSize: "clamp(26px, 3.8vw, 42px)" }}>{m.titre}</h1>
+              <h1 className="font-display font-extrabold leading-[1.08] mt-3" style={{ fontSize: "clamp(24px, 3vw, 34px)" }}>{m.titre}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] font-medium text-white/90">
                 <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4" aria-hidden />{lieu}</span>
                 <span className="inline-flex items-center gap-1"><Clock className="w-4 h-4" aria-hidden />{delai} jour{delai > 1 ? "s" : ""}{contract?.delaiJours ? " (contrat)" : ""}</span>
@@ -125,10 +125,10 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
               {/* Budget + candidatures */}
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-[12px] text-[#6B6478]">{contract ? "Prix convenu (contrat)" : m.isQuote ? "Budget indicatif • Sur devis" : "Budget"}</p>
+                  <p className="text-[13px] text-[#6B6478]">{contract ? "Prix convenu (contrat)" : m.isQuote ? "Budget indicatif • Sur devis" : "Budget"}</p>
                   <p className="font-display font-extrabold text-[#047857] leading-none mt-1" style={{ fontSize: "clamp(26px, 3.2vw, 34px)" }}>{contract ? money(contract.price, m.currency) : budgetLabel(m)}</p>
                   {!contract && m.isQuote && m.budgetMin && m.budgetMax && (
-                    <p className="text-[13px] text-[#6B6478] mt-1">Fourchette indicative : {money(m.budgetMin, m.currency)} — {money(m.budgetMax, m.currency)}</p>
+                    <p className="text-[14px] text-[#6B6478] mt-1">Fourchette indicative : {money(m.budgetMin, m.currency)} — {money(m.budgetMax, m.currency)}</p>
                   )}
                 </div>
                 <div className="text-right">
@@ -137,11 +137,11 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                   ) : (
                     <>
                       <p className="text-[14px] font-bold text-[#191224]">{candidaturesLabel}</p>
-                      {isPublished && <p className="text-[13px] text-[#6B6478]">{retenusLabel}</p>}
+                      {isPublished && <p className="text-[14px] text-[#6B6478]">{retenusLabel}</p>}
                     </>
                   )}
                   {isOwner && isPublished && (
-                    <Link href={proposalsHref} className="mt-2 inline-flex px-4 py-2 rounded-full bg-[#4C1D95] text-white text-[13px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+                    <Link href={proposalsHref} className="mt-2 inline-flex px-4 py-2 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
                       {m.isQuote ? "Voir les devis" : "Voir les candidatures"}
                     </Link>
                   )}
@@ -167,7 +167,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="font-bold text-[14px] text-[#191224]">Jalon {j.ordre} — {j.titre}</p>
-                            <span className={`inline-flex mt-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${js.cls}`}>{js.label}</span>
+                            <span className={`inline-flex mt-1 text-[12px] font-bold px-2 py-0.5 rounded-full ${js.cls}`}>{js.label}</span>
                           </div>
                           <span className="font-extrabold text-[14px] text-[#047857] whitespace-nowrap">{money(j.montant, m.currency)}</span>
                         </li>
@@ -181,14 +181,14 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
               {conditions.length > 0 && (
                 <section>
                   <h2 className="font-display font-bold text-[16px] text-[#191224] mb-3">Conditions de la mission</h2>
-                  <dl className="grid sm:grid-cols-2 gap-2 text-[13px]">
+                  <dl className="grid sm:grid-cols-2 gap-2 text-[14px]">
                     {conditions.map((c) => (
                       <div key={c.label} className="rounded-2xl border border-[#E7E2F0] px-4 py-3 flex items-center gap-3">
                         <span className="w-8 h-8 rounded-full bg-[#F0EAFF] text-[#4C1D95] grid place-items-center shrink-0" aria-hidden>
                           <Calendar className="w-4 h-4" />
                         </span>
                         <div>
-                          <dt className="text-[12px] text-[#6B6478]">{c.label}</dt>
+                          <dt className="text-[13px] text-[#6B6478]">{c.label}</dt>
                           <dd className="font-bold text-[#191224]">{c.value}</dd>
                         </div>
                       </div>
@@ -202,7 +202,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                   <h2 className="font-display font-bold text-[16px] text-[#191224] mb-3">Compétences recherchées</h2>
                   <ul className="flex flex-wrap gap-1.5">
                     {m.competences.map((c) => (
-                      <li key={c} className="rounded-full bg-[#F0EAFF] px-3 py-1 text-[12px] font-semibold text-[#4C1D95]">{c}</li>
+                      <li key={c} className="rounded-full bg-[#F0EAFF] px-3 py-1 text-[13px] font-semibold text-[#4C1D95]">{c}</li>
                     ))}
                   </ul>
                 </section>
@@ -215,7 +215,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 </span>
                 <div className="min-w-0">
                   <p className="font-bold text-[15px] text-[#191224]">{isOwner ? `${viewer.fullName} (vous)` : "Client"}</p>
-                  <p className="text-[13px] text-[#6B6478] flex flex-wrap items-center gap-x-1.5">
+                  <p className="text-[14px] text-[#6B6478] flex flex-wrap items-center gap-x-1.5">
                     {m.clientCountry && (
                       <span role="img" aria-label={`Client : ${countryName(m.clientCountry) ?? m.clientCountry}`}>{countryFlag(m.clientCountry)}</span>
                     )}
@@ -231,7 +231,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
               </div>
 
               {!isOwner && (
-                <p className="rounded-2xl bg-[#F6F5FA] px-4 py-3 text-[13px] leading-relaxed text-[#6B6478]">
+                <p className="rounded-2xl bg-[#F6F5FA] px-4 py-3 text-[14px] leading-relaxed text-[#6B6478]">
                   Le cahier des charges, les documents joints et l&apos;identité du client sont communiqués aux prestataires
                   connectés qui candidatent.
                 </p>
@@ -245,7 +245,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
               ) : (
                 <div>
                   {placesFull && (
-                    <p className="mb-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[13px] text-[#B45309]">
+                    <p className="mb-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[14px] text-[#B45309]">
                       Le client a déjà retenu le nombre de prestataires recherchés. L&apos;annonce reste ouverte jusqu&apos;à sa date limite.
                     </p>
                   )}
@@ -253,7 +253,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                     {applyLabel} <ArrowRight className="w-4 h-4" aria-hidden />
                   </a>
                   {viewer.kind === "visitor" && (
-                    <p className="mt-2 text-center text-[13px] text-[#6B6478]">
+                    <p className="mt-2 text-center text-[14px] text-[#6B6478]">
                       Connexion requise.{" "}
                       <a href={signupHref} className="font-semibold text-[#4C1D95] hover:underline">Créer un compte</a>
                     </p>
@@ -268,8 +268,8 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
             <div className="rounded-3xl border border-[#E7E2F0] bg-white p-5">
               <ShieldCheck className="w-6 h-6 text-[#047857]" aria-hidden />
               <h2 className="font-display font-bold text-[17px] text-[#191224] mt-2">Paiement protégé</h2>
-              <p className="text-[13px] text-[#6B6478] mt-1">Fonds séquestrés avant démarrage. Libération à la validation de chaque jalon.</p>
-              <ul className="mt-3 space-y-2 text-[13px] text-[#191224]">
+              <p className="text-[14px] text-[#6B6478] mt-1">Fonds séquestrés avant démarrage. Libération à la validation de chaque jalon.</p>
+              <ul className="mt-3 space-y-2 text-[14px] text-[#191224]">
                 <li>✓ Aucun versement sans validation du client</li>
                 <li>✓ Médiation en cas de litige</li>
                 <li>✓ Contrat signé par les deux parties</li>
@@ -314,7 +314,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                   </Link>
                 )}
                 {!canFollow && (
-                  <p id="follow-mission-hint" className="text-center text-[12px] text-[#6B6478]">
+                  <p id="follow-mission-hint" className="text-center text-[13px] text-[#6B6478]">
                     Le suivi s&apos;active une fois le contrat signé par les deux parties.
                   </p>
                 )}
@@ -326,15 +326,15 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 <p className="font-display font-bold text-[16px]">
                   Date limite : {deadline.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                 </p>
-                <p className="text-[13px] text-white/85 mt-1.5">
+                <p className="text-[14px] text-white/85 mt-1.5">
                   {isOwner ? "Comparez les candidatures et retenez un prestataire avant cette date." : "Les candidatures sont reçues jusqu'à cette date."}
                 </p>
                 {isOwner ? (
-                  <Link href={proposalsHref} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[13px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
+                  <Link href={proposalsHref} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
                     Comparer les profils
                   </Link>
                 ) : (
-                  <a href={applyHref} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[13px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
+                  <a href={applyHref} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
                     {applyLabel} maintenant
                   </a>
                 )}
@@ -343,12 +343,12 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
 
             {isOwner ? (
               isPublished && (
-                <Link href={`/missions/${m.id}`} className="block text-center text-[13px] font-semibold text-[#4C1D95] hover:underline">
+                <Link href={`/missions/${m.id}`} className="block text-center text-[14px] font-semibold text-[#4C1D95] hover:underline">
                   Fiche de suivi de la mission →
                 </Link>
               )
             ) : (
-              <Link href="/missions/new" className="block text-center text-[13px] font-semibold text-[#4C1D95] hover:underline">
+              <Link href="/missions/new" className="block text-center text-[14px] font-semibold text-[#4C1D95] hover:underline">
                 Vous avez un besoin ? Publier une mission
               </Link>
             )}

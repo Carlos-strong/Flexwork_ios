@@ -111,7 +111,7 @@ export default function HorizontalCarousel({
             type="button"
             onClick={() => setUserPaused((p) => !p)}
             aria-label={userPaused ? 'Relancer le défilement' : 'Mettre le défilement en pause'}
-            className={`${arrow} text-[13px]`}
+            className={`${arrow} text-[14px]`}
             hidden={reducedMotion}
           >
             {userPaused ? '▶' : '❚❚'}

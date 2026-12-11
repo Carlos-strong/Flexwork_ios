@@ -91,7 +91,7 @@ export default function BackOfficeFinancePage() {
                   <tbody className="divide-y divide-[#E7E2F0]">
                     <tr>
                       <td className={tableCell}>
-                        Missions <span className="text-[11px] text-[#9A93A8]">· {snap.missions.contracts} contrats</span>
+                        Missions <span className="text-[12px] text-[#9A93A8]">· {snap.missions.contracts} contrats</span>
                       </td>
                       <td className={`${tableCell} text-right tabular-nums`}>{formatXof(snap.missions.funded)}</td>
                       <td className={`${tableCell} text-right tabular-nums`}>{formatXof(snap.missions.released)}</td>
@@ -99,7 +99,7 @@ export default function BackOfficeFinancePage() {
                     </tr>
                     <tr>
                       <td className={tableCell}>
-                        Gigs <span className="text-[11px] text-[#9A93A8]">· {snap.gigs.orders} commandes</span>
+                        Gigs <span className="text-[12px] text-[#9A93A8]">· {snap.gigs.orders} commandes</span>
                       </td>
                       <td className={`${tableCell} text-right tabular-nums`}>{formatXof(snap.gigs.funded)}</td>
                       <td className={`${tableCell} text-right tabular-nums`}>{formatXof(snap.gigs.released)}</td>
@@ -108,7 +108,7 @@ export default function BackOfficeFinancePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="border-t border-[#E7E2F0] px-5 py-3 text-[12px] text-[#6B6478]">
+              <div className="border-t border-[#E7E2F0] px-5 py-3 text-[13px] text-[#6B6478]">
                 Dû au prestataire {formatXof(snap.missions.owedToProvider)} · gelé {formatXof(snap.missions.blocked)} · retenue{" "}
                 {formatXof(snap.missions.retained)} · restituable {formatXof(snap.missions.refundable)}
                 {snap.missions.missing > 0 && <span className="font-semibold text-[#B42318]"> · non couvert {formatXof(snap.missions.missing)}</span>}
@@ -154,7 +154,7 @@ export default function BackOfficeFinancePage() {
               <>
                 <div className="flex flex-wrap gap-2 border-b border-[#E7E2F0] px-5 py-3">
                   {Object.entries(bySeverity).map(([sev, n]) => (
-                    <span key={sev} className="rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#6B6478]">
+                    <span key={sev} className="rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2.5 py-0.5 text-[13px] font-semibold text-[#6B6478]">
                       {SEVERITY[sev]?.label ?? sev} · {n}
                     </span>
                   ))}

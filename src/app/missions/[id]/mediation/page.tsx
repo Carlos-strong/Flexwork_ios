@@ -82,7 +82,7 @@ function NegotiationBanner({ deadline }: { deadline: string }) {
   const when = end.toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   if (left <= 0) {
     return (
-      <div className="rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3 text-[12.5px] text-[#4A4258]">
+      <div className="rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3 text-[14px] text-[#4A4258]">
         <strong>Délai de négociation écoulé</strong> depuis le {when}. L&apos;Admin Médiation instruit le dossier.
       </div>
     );
@@ -91,7 +91,7 @@ function NegotiationBanner({ deadline }: { deadline: string }) {
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return (
-    <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E] leading-relaxed">
+    <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
       <strong>Négociation directe jusqu&apos;au {when}</strong> — encore {h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`}.
       <br />
       Échangez avec l&apos;autre partie pour trouver un accord. Passé ce délai, l&apos;Admin Médiation instruit le dossier.
@@ -145,15 +145,15 @@ export default function MediationPage({ params }: { params: { id: string } }) {
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="fluid-doc [--fw:720px] mx-auto px-4 lg:px-0 py-5 space-y-4">
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap">
           <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">Litige</span>
         </div>
 
-        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
-        {!dossier && <p className="text-[13px] text-[#6B6478]">Chargement…</p>}
+        {!dossier && <p className="text-[14px] text-[#6B6478]">Chargement…</p>}
 
         {dossier && open && (
           <OpenDispute mediation={open} role={role} heldAmount={dossier.heldAmount} currency={dossier.currency} onRespond={respond} />
@@ -175,20 +175,20 @@ export default function MediationPage({ params }: { params: { id: string } }) {
         )}
 
         {dossier && !open && !dossier.canOpen && past.length === 0 && (
-          <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 text-[13px] text-[#6B6478]">
+          <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 text-[14px] text-[#6B6478]">
             Aucun litige ne peut être ouvert à cette étape de la mission : il faut des fonds engagés et un travail
             pas encore validé à 100 %. Une fois le travail validé par le client, la mission est acceptée et le
             paiement suit les clauses du contrat.
           </div>
         )}
 
-        {result && <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[13px] text-[#1D4ED8]">{result}</div>}
+        {result && <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">{result}</div>}
 
         {past.length > 0 && (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-3">
-            <h2 className="text-[13px] font-semibold">Litiges clos</h2>
+            <h2 className="text-[14px] font-semibold">Litiges clos</h2>
             {past.map((m) => (
-              <div key={m.id} className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-3 text-[12.5px] text-[#4A4258]">
+              <div key={m.id} className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-3 text-[14px] text-[#4A4258]">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="text-[#9A93A8]">Ouvert le {new Date(m.createdAt).toLocaleDateString("fr-FR")}</span>
                   <span className="font-semibold text-[#191224]">{OUTCOME_LABEL[m.outcome]}</span>
@@ -199,7 +199,7 @@ export default function MediationPage({ params }: { params: { id: string } }) {
           </div>
         )}
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission
         </Link>
       </div>
@@ -274,7 +274,7 @@ function OpenDisputeForm({
   }
 
   const chip = (active: boolean) =>
-    `px-3 py-2 rounded-lg border text-[12.5px] text-left transition-colors ${
+    `px-3 py-2 rounded-lg border text-[14px] text-left transition-colors ${
       active ? "border-[#4C1D95] bg-[#F3EEFB] text-[#4C1D95] font-semibold" : "border-[#E7E2F0] bg-white text-[#4A4258] hover:bg-[#F6F5FA]"
     }`;
 
@@ -282,7 +282,7 @@ function OpenDisputeForm({
     <form onSubmit={submit} className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-5">
       <h1 className="text-[15px] font-semibold">Ouvrir un litige</h1>
 
-      <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[12.5px] text-[#B42318] leading-relaxed">
+      <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318] leading-relaxed">
         {heldAmount > 0 ? (
           <>
             Les <strong>{money(heldAmount, currency)}</strong> sous séquestre seront <strong>gelés</strong> dès
@@ -294,7 +294,7 @@ function OpenDisputeForm({
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-[12px] font-medium text-[#4A4258] mb-1">Motif</legend>
+        <legend className="text-[13px] font-medium text-[#4A4258] mb-1">Motif</legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {MEDIATION_MOTIFS.map((m) => (
             <button type="button" key={m.value} onClick={() => setMotif(m.value)} className={chip(motif === m.value)} aria-pressed={motif === m.value}>
@@ -305,7 +305,7 @@ function OpenDisputeForm({
       </fieldset>
 
       <div>
-        <label htmlFor="litige-description" className="block text-[12px] font-medium text-[#4A4258] mb-1">Description</label>
+        <label htmlFor="litige-description" className="block text-[13px] font-medium text-[#4A4258] mb-1">Description</label>
         <textarea
           id="litige-description"
           rows={4}
@@ -313,19 +313,19 @@ function OpenDisputeForm({
           onChange={(e) => setDescription(e.target.value)}
           maxLength={4000}
           placeholder="Décrivez précisément ce qui ne va pas : ce qui était prévu, ce qui a été livré, ce qui manque."
-          className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+          className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
         />
-        {!descriptionOk && description.length > 0 && <p className="text-[11.5px] text-[#9A93A8] mt-1">20 caractères au moins.</p>}
+        {!descriptionOk && description.length > 0 && <p className="text-[13px] text-[#9A93A8] mt-1">20 caractères au moins.</p>}
       </div>
 
       <div>
-        <span className="block text-[12px] font-medium text-[#4A4258] mb-1">Photos ou fichiers</span>
+        <span className="block text-[13px] font-medium text-[#4A4258] mb-1">Photos ou fichiers</span>
         {files.length > 0 && (
           <ul className="space-y-1 mb-2">
             {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-1.5 text-[12.5px]">
+              <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-1.5 text-[14px]">
                 <span className="truncate">{f.name} <span className="text-[#9A93A8]">· {sizeLabel(f.size)}</span></span>
-                <button type="button" onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))} className="text-[#B42318] text-[12px]">
+                <button type="button" onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))} className="text-[#B42318] text-[13px]">
                   Retirer
                 </button>
               </li>
@@ -333,7 +333,7 @@ function OpenDisputeForm({
           </ul>
         )}
         {files.length < MAX_MEDIATION_PIECES && (
-          <label className="inline-flex items-center h-9 px-4 rounded-lg border border-dashed border-[#C9BFDB] text-[12.5px] text-[#4C1D95] cursor-pointer hover:bg-[#F6F5FA]">
+          <label className="inline-flex items-center h-9 px-4 rounded-lg border border-dashed border-[#C9BFDB] text-[14px] text-[#4C1D95] cursor-pointer hover:bg-[#F6F5FA]">
             + Ajouter une pièce
             <input
               type="file"
@@ -347,11 +347,11 @@ function OpenDisputeForm({
             />
           </label>
         )}
-        <p className="text-[11.5px] text-[#9A93A8] mt-1">{MAX_MEDIATION_PIECES} pièces au plus, 10 Mo chacune.</p>
+        <p className="text-[13px] text-[#9A93A8] mt-1">{MAX_MEDIATION_PIECES} pièces au plus, 10 Mo chacune.</p>
       </div>
 
       <fieldset className="space-y-2">
-        <legend className="text-[12px] font-medium text-[#4A4258] mb-1">Ma proposition</legend>
+        <legend className="text-[13px] font-medium text-[#4A4258] mb-1">Ma proposition</legend>
         <div className="grid grid-cols-1 gap-2">
           {proposals.map((p) => (
             <button type="button" key={p} onClick={() => setProposal(p)} className={chip(proposal === p)} aria-pressed={proposal === p}>
@@ -375,7 +375,7 @@ function OpenDisputeForm({
         )}
       </fieldset>
 
-      <p className="text-[12px] text-[#6B6478] leading-relaxed">
+      <p className="text-[13px] text-[#6B6478] leading-relaxed">
         Votre proposition est transmise à l&apos;autre partie et à l&apos;Admin Médiation. Vous aurez ensuite{" "}
         <strong>{durationLabel(negotiationHours)}</strong> pour trouver un accord directement. Une proposition n&apos;engage
         personne : un accord n&apos;est effectif que si les deux parties l&apos;acceptent.
@@ -384,7 +384,7 @@ function OpenDisputeForm({
       <button
         type="submit"
         disabled={!ready}
-        className="h-10 px-5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#912018] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        className="h-10 px-5 rounded-full bg-[#B42318] text-white text-[14px] font-semibold hover:bg-[#912018] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {busy ? "Ouverture…" : "Ouvrir le litige"}
       </button>
@@ -400,7 +400,7 @@ function ShareBar({ providerPercent, heldAmount, currency }: { providerPercent: 
         <div className="bg-[#4C1D95]" style={{ width: `${providerPercent}%` }} />
         <div className="bg-[#38BDF8]" style={{ width: `${100 - providerPercent}%` }} />
       </div>
-      <div className="flex justify-between text-[11.5px] text-[#4A4258]">
+      <div className="flex justify-between text-[13px] text-[#4A4258]">
         <span><span className="inline-block w-2 h-2 rounded-full bg-[#4C1D95] mr-1" />Prestataire {providerPercent} %{heldAmount > 0 && ` · ${money(provider, currency)}`}</span>
         <span><span className="inline-block w-2 h-2 rounded-full bg-[#38BDF8] mr-1" />Client {100 - providerPercent} %{heldAmount > 0 && ` · ${money(heldAmount - provider, currency)}`}</span>
       </div>
@@ -410,8 +410,8 @@ function ShareBar({ providerPercent, heldAmount, currency }: { providerPercent: 
 
 function DossierBlock({ title, el, heldAmount, currency }: { title: string; el: Elements; heldAmount: number; currency: string }) {
   return (
-    <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[13px] space-y-2">
-      <h3 className="text-[12px] font-semibold text-[#6B6478] uppercase tracking-wide">{title}</h3>
+    <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[14px] space-y-2">
+      <h3 className="text-[13px] font-semibold text-[#6B6478] uppercase tracking-wide">{title}</h3>
       <p><strong>Motif :</strong> {motifLabel(el.motif)}</p>
       <p className="whitespace-pre-line text-[#4A4258]">{el.description}</p>
       <p><strong>Proposition :</strong> {proposalLabel(el)}</p>
@@ -422,10 +422,10 @@ function DossierBlock({ title, el, heldAmount, currency }: { title: string; el: 
         <ul className="space-y-1 pt-1">
           {el.pieces.map((p) => (
             <li key={p.url}>
-              <a href={p.url} target="_blank" rel="noreferrer" className="text-[#4C1D95] text-[12.5px]">
+              <a href={p.url} target="_blank" rel="noreferrer" className="text-[#4C1D95] text-[14px]">
                 {p.name}
               </a>
-              <span className="text-[#9A93A8] text-[12px]"> · {sizeLabel(p.size)}</span>
+              <span className="text-[#9A93A8] text-[13px]"> · {sizeLabel(p.size)}</span>
             </li>
           ))}
         </ul>
@@ -455,15 +455,15 @@ function OpenDispute({
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h1 className="text-[15px] font-semibold">Litige en cours</h1>
-        <span className="text-[12px] text-[#9A93A8]">Ouvert le {new Date(m.createdAt).toLocaleDateString("fr-FR")}</span>
+        <span className="text-[13px] text-[#9A93A8]">Ouvert le {new Date(m.createdAt).toLocaleDateString("fr-FR")}</span>
       </div>
 
       <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 flex items-center justify-between gap-3">
-        <span className="text-[12.5px] text-[#1D4ED8]">Fonds gelés</span>
+        <span className="text-[14px] text-[#1D4ED8]">Fonds gelés</span>
         <strong className="text-[15px] text-[#1D4ED8]">{money(heldAmount, currency)}</strong>
       </div>
 
-      <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E] leading-relaxed">
+      <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
         Flexwork peut proposer une médiation, mais <strong>ne tranche pas</strong>. Un accord n&apos;est effectif que si les
         deux parties l&apos;acceptent.
       </div>
@@ -473,36 +473,36 @@ function OpenDispute({
       {m.clientElements && <DossierBlock title="Dossier du client" el={m.clientElements} heldAmount={heldAmount} currency={currency} />}
       {m.providerElements && <DossierBlock title="Dossier du prestataire" el={m.providerElements} heldAmount={heldAmount} currency={currency} />}
       {!hasDossier && (
-        <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[13px]">
+        <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[14px]">
           <strong>Motif :</strong> <span className="text-[#4A4258] whitespace-pre-line">{m.reason}</span>
         </div>
       )}
 
       {m.proposedResolution ? (
         <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-4">
-          <h3 className="text-[13px] font-semibold mb-2">Proposition de résolution (Admin Médiation)</h3>
-          <p className="text-[13px] text-[#4A4258] leading-relaxed mb-3">{m.proposedResolution}</p>
-          <p className="text-[12px] text-[#9A93A8]">
+          <h3 className="text-[14px] font-semibold mb-2">Proposition de résolution (Admin Médiation)</h3>
+          <p className="text-[14px] text-[#4A4258] leading-relaxed mb-3">{m.proposedResolution}</p>
+          <p className="text-[13px] text-[#9A93A8]">
             Cette proposition est facultative. Chaque partie peut l&apos;accepter ou la refuser librement.
           </p>
           {canAnswer && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-              <button onClick={() => onRespond(m.id, true)} className="h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors">
+              <button onClick={() => onRespond(m.id, true)} className="h-10 rounded-lg bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors">
                 ✓ J&apos;accepte la proposition
               </button>
-              <button onClick={() => onRespond(m.id, false)} className="h-10 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA] transition-colors">
+              <button onClick={() => onRespond(m.id, false)} className="h-10 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA] transition-colors">
                 ✗ Je refuse la proposition
               </button>
             </div>
           )}
           {myAnswer !== null && (role === "client" || role === "provider") && (
-            <p className="text-[12.5px] text-[#4A4258] mt-3">
+            <p className="text-[14px] text-[#4A4258] mt-3">
               Votre réponse : <strong>{myAnswer ? "acceptée" : "refusée"}</strong>.
             </p>
           )}
         </div>
       ) : (
-        <p className="text-[13px] text-[#6B6478]">En attente d&apos;une proposition de l&apos;Admin Médiation.</p>
+        <p className="text-[14px] text-[#6B6478]">En attente d&apos;une proposition de l&apos;Admin Médiation.</p>
       )}
     </div>
   );

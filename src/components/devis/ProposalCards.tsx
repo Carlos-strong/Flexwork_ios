@@ -66,7 +66,7 @@ type Props = {
 };
 
 const TABLE_BTN =
-  "inline-flex items-center h-8 px-3 rounded-full border border-[#E7E2F0] bg-white text-[12.5px] font-bold text-[#191224] hover:border-[#4C1D95] whitespace-nowrap";
+  "inline-flex items-center h-8 px-3 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-bold text-[#191224] hover:border-[#4C1D95] whitespace-nowrap";
 
 // Bouton-icône des colonnes Profil / Suivi du tableau.
 function IconLink({ href, label, icon: Icon }: { href: string; label: string; icon: typeof Eye }) {
@@ -89,13 +89,13 @@ function CandidateIdentity({ p, gradient }: { p: DevisProposalPayload; gradient:
       <Avatar src={p.provider.avatarPath ? `/api/users/${p.provider.id}/avatar` : null} initials={initialsOf(p)} size={36} gradient={gradient} />
       <div className="min-w-0">
         <div className="font-bold text-[#191224] truncate max-w-[220px]">{authorDisplayName(p.provider)}</div>
-        <div className="text-[12px] text-[#6B6478] flex items-center gap-1">
+        <div className="text-[13px] text-[#6B6478] flex items-center gap-1">
           <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden />
           {p.averageRating != null ? p.averageRating.toFixed(1) : "Nouveau"}
         </div>
         {p.engagementReliability && (
           <div
-            className={`text-[11px] ${p.engagementReliability === "tenus" ? "text-[#047857]" : "text-[#92400E]"}`}
+            className={`text-[12px] ${p.engagementReliability === "tenus" ? "text-[#047857]" : "text-[#92400E]"}`}
             title="Sur les 12 derniers mois : désistements du prestataire après avoir été retenu, absence de signature comprise"
           >
             {RELIABILITY_LABEL[p.engagementReliability]}
@@ -320,7 +320,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
     <section className="space-y-4" aria-labelledby="candidatures-recues">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 id="candidatures-recues" className="font-display font-extrabold leading-tight text-[#191224]" style={{ fontSize: "clamp(28px, 3.6vw, 40px)" }}>
+          <h1 id="candidatures-recues" className="font-display font-extrabold leading-tight text-[#191224]" style={{ fontSize: "clamp(24px, 3vw, 32px)" }}>
             Candidatures reçues
           </h1>
           <p className="mt-1 text-[15px] text-[#6B6478]">
@@ -339,7 +339,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                 type="button"
                 onClick={() => chooseView(id)}
                 aria-pressed={view === id}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-bold transition ${
                   view === id ? "bg-[#191224] text-white" : "text-[#4A4258] hover:text-[#191224]"
                 }`}
               >
@@ -362,7 +362,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
       </div>
 
       {toolbar}
-      {error && <p role="alert" className="rounded-2xl bg-[#FEECEB] px-4 py-3 text-[13px] text-[#B42318]">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-[#FEECEB] px-4 py-3 text-[14px] text-[#B42318]">{error}</p>}
 
       {compare && compared.length >= 2 && (
         <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto pop">
@@ -395,9 +395,9 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
         </p>
       ) : view === "table" ? (
         <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto [-webkit-overflow-scrolling:touch]">
-          <table className="w-full min-w-[920px] text-[13.5px]">
+          <table className="w-full min-w-[920px] text-[14px]">
             <thead>
-              <tr className="bg-[#F6F5FA] text-[11px] uppercase tracking-wide text-[#6B6478]">
+              <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-wide text-[#6B6478]">
                 <th scope="col" className="text-left font-semibold py-3 px-4">Prestataire</th>
                 <th scope="col" className="text-left font-semibold py-3 px-3">Statut</th>
                 <th scope="col" className="text-right font-semibold py-3 px-3">{isQuote ? "Devis TTC" : "Prix"}</th>
@@ -420,8 +420,8 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                       <CandidateIdentity p={p} gradient={AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]} />
                     </td>
                     <td className="py-3 px-3">
-                      <span className="inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857]">Retenu</span>
-                      <span className="block mt-1 text-[11.5px] text-[#6B6478]">{step.short}</span>
+                      <span className="inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857]">Retenu</span>
+                      <span className="block mt-1 text-[13px] text-[#6B6478]">{step.short}</span>
                     </td>
                     <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">{price != null ? fmtMoney(price, currency) : "—"}</td>
                     <td className="py-3 px-3 text-right font-semibold whitespace-nowrap">{delayOf(p, missionDelaiJours)}</td>
@@ -438,14 +438,14 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                         {step.cta ? (
                           <Link
                             href={step.cta.href}
-                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[12.5px] font-bold whitespace-nowrap ${step.cta.cls}`}
+                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[14px] font-bold whitespace-nowrap ${step.cta.cls}`}
                             style={{ textDecoration: "none" }}
                             title={step.cta.title ?? step.cta.longLabel}
                           >
                             <step.cta.Icon className="w-3.5 h-3.5" aria-hidden /> {step.cta.label}
                           </Link>
                         ) : (
-                          <span className="text-[12px] text-[#9A93A8]">—</span>
+                          <span className="text-[13px] text-[#9A93A8]">—</span>
                         )}
                       </div>
                       {canWithdrawEngagement({ parentMissionId: missionId, status: eng.status, contract: c }) &&
@@ -454,7 +454,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                             <WithdrawButton engagementId={eng.id} providerName={authorDisplayName(p.provider)} onDone={onChanged} variant="link" />
                           </div>
                         ) : (
-                          <p className="mt-1 text-right text-[11.5px] text-[#6B6478]">
+                          <p className="mt-1 text-right text-[13px] text-[#6B6478]">
                             {missionOpen ? "⭐ Shortlistez un favori pour pouvoir changer de prestataire." : "Aucun favori disponible pour changer de prestataire."}
                           </p>
                         ))}
@@ -478,7 +478,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                       <CandidateIdentity p={p} gradient={gradientOf(p)} />
                     </td>
                     <td className="py-3 px-3">
-                      <span className={`inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badgeCls}`}>
+                      <span className={`inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badgeCls}`}>
                         {inReserve ? "En réserve" : isShortlisted ? "Shortlisté" : statusLabel(p)}
                       </span>
                     </td>
@@ -523,7 +523,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                         {chosen ? (
                           <Link
                             href={`/missions/${missionId}/contract`}
-                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#047857] text-white text-[12.5px] font-bold hover:bg-[#065F46] whitespace-nowrap"
+                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46] whitespace-nowrap"
                             style={{ textDecoration: "none" }}
                           >
                             Voir le contrat
@@ -534,7 +534,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                             onClick={() => setChoiceId(p.id)}
                             disabled={!canChoose}
                             title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen })}
-                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12.5px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                           >
                             Choisir
                           </button>
@@ -547,7 +547,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
             </tbody>
           </table>
           {/* Refuser : depuis « Détail » (motif de refus obligatoire), comme sur les cartes. */}
-          <p className="px-4 py-2.5 border-t border-[#EFEAF8] text-[11.5px] text-[#9A93A8]">
+          <p className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#9A93A8]">
             Pour refuser une candidature, ouvrez son {isQuote ? "devis" : "détail"} : un motif est demandé.
           </p>
         </div>
@@ -586,7 +586,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                       Voir le suivi
                     </Link>
                   </div>
-                  <p className="mt-3 text-[12px] text-[#6B6478] text-center">{step.long}</p>
+                  <p className="mt-3 text-[13px] text-[#6B6478] text-center">{step.long}</p>
                   {step.cta && (
                     <Link
                       href={step.cta.href}
@@ -602,7 +602,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                     (canChangeProvider ? (
                       <WithdrawButton engagementId={eng.id} providerName={authorDisplayName(p.provider)} onDone={onChanged} />
                     ) : (
-                      <p className="mt-2 text-center text-[12px] text-[#6B6478]">
+                      <p className="mt-2 text-center text-[13px] text-[#6B6478]">
                         {missionOpen
                           ? "⭐ Shortlistez un favori pour pouvoir changer de prestataire."
                           : "Aucun favori disponible pour changer de prestataire."}
@@ -754,13 +754,13 @@ function CandidateCard({
             <Star className="w-4 h-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden />
             {p.averageRating != null ? p.averageRating.toFixed(1) : "Nouveau"} • {p.missionsCompleted ?? 0} mission{(p.missionsCompleted ?? 0) > 1 ? "s" : ""}
           </p>
-          <span className={`inline-flex mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
+          <span className={`inline-flex mt-1 text-[12px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
         </div>
       </div>
 
       <p className="mt-4 text-[14px] leading-relaxed text-[#191224] line-clamp-3">{p.message || "Aucun message joint à cette candidature."}</p>
       {onDetail && (
-        <button type="button" onClick={onDetail} className="self-start mt-1 text-[13px] font-semibold text-[#4C1D95] hover:underline">
+        <button type="button" onClick={onDetail} className="self-start mt-1 text-[14px] font-semibold text-[#4C1D95] hover:underline">
           {isQuote ? "Voir le devis détaillé →" : "Voir le détail →"}
         </button>
       )}
@@ -768,7 +768,7 @@ function CandidateCard({
       {(p.skills?.length ?? 0) > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {p.skills!.map((s) => (
-            <li key={s} className="rounded-full bg-[#EFEAF8] px-2.5 py-1 text-[12px] text-[#191224]">{s}</li>
+            <li key={s} className="rounded-full bg-[#EFEAF8] px-2.5 py-1 text-[13px] text-[#191224]">{s}</li>
           ))}
         </ul>
       )}
@@ -776,11 +776,11 @@ function CandidateCard({
       <div className="mt-auto pt-4">
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-[13px] text-[#6B6478]">{priceLabel ?? (isQuote ? "Devis TTC" : "Prix proposé")}</p>
+            <p className="text-[14px] text-[#6B6478]">{priceLabel ?? (isQuote ? "Devis TTC" : "Prix proposé")}</p>
             <p className="font-extrabold text-[16px] text-[#047857]">{price != null ? fmtMoney(price, currency) : "—"}</p>
           </div>
           <div className="text-right">
-            <p className="text-[13px] text-[#6B6478]">Délai</p>
+            <p className="text-[14px] text-[#6B6478]">Délai</p>
             <p className="font-extrabold text-[16px] text-[#191224]">{delayOf(p, missionDelaiJours)}</p>
           </div>
         </div>
@@ -843,8 +843,8 @@ export function WithdrawButton({
         variant === "button"
           ? "mt-2 w-full flex items-center justify-center gap-2 py-3 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-bold text-[#191224] hover:border-[#B42318] hover:text-[#B42318] transition"
           : variant === "danger"
-            ? "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#B42318] px-4 text-[13px] font-semibold text-white hover:bg-[#912018] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]/40 focus-visible:ring-offset-2 transition"
-            : "mt-2 self-center text-[12px] font-semibold text-[#B42318] hover:underline"
+            ? "inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#B42318] px-4 text-[14px] font-semibold text-white hover:bg-[#912018] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B42318]/40 focus-visible:ring-offset-2 transition"
+            : "mt-2 self-center text-[13px] font-semibold text-[#B42318] hover:underline"
       }
     >
       {variant === "button" && <RefreshCw className="w-4 h-4" aria-hidden />}
@@ -882,7 +882,7 @@ export function WithdrawButton({
   if (!open) return trigger;
   return (
     <div className="mt-3 rounded-2xl border border-[#F5C2BE] bg-[#FEECEB] p-3 text-left">
-      <label htmlFor={`withdraw-${engagementId}`} className="text-[12px] font-semibold text-[#912018]">
+      <label htmlFor={`withdraw-${engagementId}`} className="text-[13px] font-semibold text-[#912018]">
         {reasonLabel ?? `Pourquoi changer ${providerName} ?`} <span aria-hidden>*</span>
       </label>
       <textarea
@@ -891,20 +891,20 @@ export function WithdrawButton({
         onChange={(e) => setReason(e.target.value)}
         rows={2}
         placeholder="Ex. : le prestataire s'est désisté par message, ne répond plus…"
-        className="mt-1 text-[13px]"
+        className="mt-1 text-[14px]"
       />
-      <p className="mt-1 text-[11px] text-[#912018]">{hint}</p>
-      {error && <p role="alert" className="mt-1 text-[12px] font-semibold text-[#B42318]">{error}</p>}
+      <p className="mt-1 text-[12px] text-[#912018]">{hint}</p>
+      {error && <p role="alert" className="mt-1 text-[13px] font-semibold text-[#B42318]">{error}</p>}
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={submit}
           disabled={pending || reason.trim().length < 3}
-          className="px-3 py-2 rounded-full bg-[#B42318] text-white text-[12px] font-bold disabled:opacity-50"
+          className="px-3 py-2 rounded-full bg-[#B42318] text-white text-[13px] font-bold disabled:opacity-50"
         >
           {pending ? "Confirmation…" : variant === "button" ? "Confirmer le changement" : "Confirmer le retrait"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} disabled={pending} className="px-3 py-2 rounded-full border border-[#E7E2F0] bg-white text-[12px] font-bold">
+        <button type="button" onClick={() => setOpen(false)} disabled={pending} className="px-3 py-2 rounded-full border border-[#E7E2F0] bg-white text-[13px] font-bold">
           Annuler
         </button>
       </div>
@@ -963,11 +963,11 @@ function WithdrawDialog({
             <h2 id={`${id}-title`} className="font-display text-[18px] font-bold leading-snug text-[#191224]">
               {title} ?
             </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#6B6478]">{hint}</p>
+            <p className="mt-1 text-[14px] leading-relaxed text-[#6B6478]">{hint}</p>
           </div>
         </div>
 
-        <label htmlFor={id} className="mt-5 block text-[13px] font-semibold text-[#191224]">
+        <label htmlFor={id} className="mt-5 block text-[14px] font-semibold text-[#191224]">
           {reasonLabel} <span aria-hidden className="text-[#B42318]">*</span>
         </label>
         <textarea
@@ -978,11 +978,11 @@ function WithdrawDialog({
           autoFocus
           required
           placeholder="Ex. : indisponibilité, désaccord sur le périmètre…"
-          className="mt-2 block w-full resize-y rounded-xl border border-[#E7E2F0] bg-white px-3 py-2.5 text-[13px] text-[#191224] placeholder:text-[#9A93A8] focus:border-[#B42318] focus:outline-none focus:ring-2 focus:ring-[#B42318]/20"
+          className="mt-2 block w-full resize-y rounded-xl border border-[#E7E2F0] bg-white px-3 py-2.5 text-[14px] text-[#191224] placeholder:text-[#9A93A8] focus:border-[#B42318] focus:outline-none focus:ring-2 focus:ring-[#B42318]/20"
         />
-        <p className="mt-1.5 text-[11.5px] text-[#9A93A8]">3 caractères minimum.</p>
+        <p className="mt-1.5 text-[13px] text-[#9A93A8]">3 caractères minimum.</p>
         {error && (
-          <p role="alert" className="mt-2 rounded-lg bg-[#FEECEB] px-3 py-2 text-[12.5px] font-semibold text-[#B42318]">
+          <p role="alert" className="mt-2 rounded-lg bg-[#FEECEB] px-3 py-2 text-[14px] font-semibold text-[#B42318]">
             {error}
           </p>
         )}
@@ -992,7 +992,7 @@ function WithdrawDialog({
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="inline-flex h-11 sm:h-10 items-center justify-center rounded-lg border border-[#E7E2F0] bg-white px-4 text-[13px] font-semibold text-[#191224] hover:bg-[#F6F5FA] disabled:opacity-50"
+            className="inline-flex h-11 sm:h-10 items-center justify-center rounded-lg border border-[#E7E2F0] bg-white px-4 text-[14px] font-semibold text-[#191224] hover:bg-[#F6F5FA] disabled:opacity-50"
           >
             Annuler
           </button>
@@ -1000,7 +1000,7 @@ function WithdrawDialog({
             type="button"
             onClick={onSubmit}
             disabled={pending || reason.trim().length < 3}
-            className="inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-lg bg-[#B42318] px-4 text-[13px] font-semibold text-white hover:bg-[#912018] disabled:opacity-50"
+            className="inline-flex h-11 sm:h-10 items-center justify-center gap-2 rounded-lg bg-[#B42318] px-4 text-[14px] font-semibold text-white hover:bg-[#912018] disabled:opacity-50"
           >
             <LogOut className="h-4 w-4" aria-hidden />
             {pending ? "Confirmation…" : "Confirmer le désistement"}

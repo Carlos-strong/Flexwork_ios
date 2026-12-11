@@ -82,9 +82,9 @@ function StatCard({ label, value, sub, alert }: { label: string; value: string; 
   return (
     <div className="bg-white rounded-[16px] border border-gray-100 p-4 relative overflow-hidden">
       <div className={`absolute top-0 left-0 w-full h-1 ${alert ? "bg-[#B42318]" : "bg-[#4C1D95]"}`} />
-      <div className="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">{label}</div>
+      <div className="text-[12px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">{label}</div>
       <div className="text-[28px] font-bold tracking-tight text-[#191224]">{value}</div>
-      <div className="text-[12px] text-zinc-400 mt-0.5">{sub}</div>
+      <div className="text-[13px] text-zinc-400 mt-0.5">{sub}</div>
     </div>
   );
 }
@@ -140,7 +140,7 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
             <h1 className="text-[22px] md:text-[26px] font-bold text-[#191224] tracking-tight">
               Bonjour {identity?.name ?? "Responsable"} 👷
             </h1>
-            <p className="text-[13px] text-zinc-500 mt-1">
+            <p className="text-[14px] text-zinc-500 mt-1">
               Vous vérifiez les relevés de présence et les jalons ou tâches des missions où le client vous a
               désigné, puis vous les transmettez au client pour validation définitive.
             </p>
@@ -172,15 +172,15 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
                 {summary!.toVerify!.map((v) => (
                   <li key={`${v.missionId}:${v.jalonId ?? "mission"}`} className="px-5 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#191224] truncate">{v.titre}</div>
-                      <div className="text-[12px] text-zinc-500 truncate">
+                      <div className="text-[14px] font-semibold text-[#191224] truncate">{v.titre}</div>
+                      <div className="text-[13px] text-zinc-500 truncate">
                         {v.missionTitre}
                         {v.montant != null && ` · ${v.montant.toLocaleString("fr-FR")} ${v.currency}`}
                       </div>
                     </div>
                     <Link
                       href={`/missions/${v.missionId}`}
-                      className="h-8 px-3 inline-flex items-center rounded-full bg-[#191224] text-white text-[12px] font-semibold hover:bg-black"
+                      className="h-8 px-3 inline-flex items-center rounded-full bg-[#191224] text-white text-[13px] font-semibold hover:bg-black"
                       style={{ textDecoration: "none" }}
                     >
                       Vérifier
@@ -200,14 +200,14 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
               <ul className="divide-y divide-gray-50">
                 {summary!.awaitingClient!.map((m) => (
                   <li key={m.missionId} className="px-5 py-3 flex items-center justify-between gap-3">
-                    <span className="text-[13px] text-[#191224] truncate">{m.missionTitre}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#92400E] text-[11.5px] font-bold">
+                    <span className="text-[14px] text-[#191224] truncate">{m.missionTitre}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#92400E] text-[13px] font-bold">
                       En attente du client
                     </span>
                   </li>
                 ))}
               </ul>
-              <p className="px-5 py-2.5 border-t border-gray-50 text-[11.5px] text-zinc-400">
+              <p className="px-5 py-2.5 border-t border-gray-50 text-[13px] text-zinc-400">
                 Vos vérifications sont transmises : le client autorise maintenant le paiement du prestataire.
               </p>
             </div>
@@ -220,8 +220,8 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
               <ul className="divide-y divide-gray-50">
                 {summary!.missions!.map((m) => (
                   <li key={m.missionId} className="px-5 py-3 flex items-center justify-between gap-3">
-                    <span className="text-[13px] text-[#191224] truncate">{m.missionTitre}</span>
-                    <Link href={`/missions/${m.missionId}`} className="text-[12.5px] text-zinc-500 hover:text-[#191224]" style={{ textDecoration: "none" }}>
+                    <span className="text-[14px] text-[#191224] truncate">{m.missionTitre}</span>
+                    <Link href={`/missions/${m.missionId}`} className="text-[14px] text-zinc-500 hover:text-[#191224]" style={{ textDecoration: "none" }}>
                       Ouvrir →
                     </Link>
                   </li>
@@ -233,7 +233,7 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
           {chantiers.length === 0 && (summary?.missions?.length ?? 0) === 0 && (
             <div className="bg-white rounded-[20px] border border-gray-100 p-10 text-center">
               <p className="text-[14px] text-zinc-500">Aucun chantier ne vous est confié pour l&apos;instant.</p>
-              <p className="text-[12.5px] text-zinc-400 mt-1.5">
+              <p className="text-[14px] text-zinc-400 mt-1.5">
                 Un client doit vous désigner comme responsable chantier (vérification OPR) pour que vous
                 puissiez vérifier ses relevés, jalons ou tâches.
               </p>
@@ -246,17 +246,17 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
                 <div className="px-5 py-4 border-b border-gray-50 flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
                     <h3 className="font-semibold text-[14px] text-[#191224]">{c.missionTitre}</h3>
-                    <p className="text-[12px] text-zinc-500 mt-0.5">
+                    <p className="text-[13px] text-zinc-500 mt-0.5">
                       {c.worker.name} · {c.terms.rate.toLocaleString("fr-FR")} {c.currency} /{" "}
                       {UNIT_LABEL[c.terms.rateUnit].one}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[12.5px] text-zinc-500">
+                    <div className="text-[14px] text-zinc-500">
                       {unite(c.consumedQuantity, c.terms.rateUnit)} / {unite(c.terms.maxQuantity, c.terms.rateUnit)}
                     </div>
                     {c.pending.length > 0 && (
-                      <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#FFF6E3] text-[#92400E] text-[10.5px] font-bold">
+                      <span className="inline-flex mt-1 px-2 py-0.5 rounded-full bg-[#FFF6E3] text-[#92400E] text-[12px] font-bold">
                         {c.pending.length} à vérifier
                       </span>
                     )}
@@ -266,7 +266,7 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
                 {/* L'alerte du §19 à sa vraie place : c'est le responsable de chantier qui verra
                     l'équipe s'arrêter, donc à lui de la remonter au client avant l'arrêt. */}
                 {c.funding.low && (
-                  <div className="px-5 py-3 bg-[#FFF6E3] border-b border-[#FDE68A] flex items-start gap-2 text-[12.5px] text-[#92400E] leading-relaxed">
+                  <div className="px-5 py-3 bg-[#FFF6E3] border-b border-[#FDE68A] flex items-start gap-2 text-[14px] text-[#92400E] leading-relaxed">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
                       <strong>Financement bientôt épuisé.</strong> Le séquestre ne couvre plus que{" "}
@@ -279,13 +279,13 @@ export default function SiteManagerDashboard({ initialNav = "dashboard" }: { ini
                 <div className="px-5 py-4">
                   <button
                     onClick={() => setOuvert(ouvert === c.missionId ? null : c.missionId)}
-                    className="h-9 px-4 rounded-full bg-[#191224] text-white text-[12.5px] font-semibold hover:bg-black transition-colors"
+                    className="h-9 px-4 rounded-full bg-[#191224] text-white text-[14px] font-semibold hover:bg-black transition-colors"
                   >
                     {ouvert === c.missionId ? "Masquer les relevés" : "Voir et vérifier les relevés"}
                   </button>
                   <Link
                     href={`/missions/${c.missionId}`}
-                    className="ml-2 text-[12.5px] text-zinc-500 hover:text-[#191224]"
+                    className="ml-2 text-[14px] text-zinc-500 hover:text-[#191224]"
                     style={{ textDecoration: "none" }}
                   >
                     Détail de la mission →

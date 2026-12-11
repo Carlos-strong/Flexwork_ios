@@ -205,7 +205,7 @@ export default function ClientPaiementsSection() {
   const toFund = items.filter((i) => i.step.kind === "financer" || i.step.kind === "completer");
 
   if (failed) {
-    return <Panel className="p-8 text-center text-[13px] text-[#6B6478]">Les paiements n&apos;ont pas pu être chargés. Rechargez la page.</Panel>;
+    return <Panel className="p-8 text-center text-[14px] text-[#6B6478]">Les paiements n&apos;ont pas pu être chargés. Rechargez la page.</Panel>;
   }
   if (!data) {
     return (
@@ -254,8 +254,8 @@ export default function ClientPaiementsSection() {
       {/* En-tête */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-[#4C1D95]">Espace client • Séquestre</p>
-          <h1 className="font-display font-extrabold leading-none text-[#191224] mt-1" style={{ fontSize: "clamp(28px, 5vw, 42px)" }}>
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#4C1D95]">Espace client • Séquestre</p>
+          <h1 className="font-display font-extrabold leading-none text-[#191224] mt-1" style={{ fontSize: "clamp(26px, 3.4vw, 34px)" }}>
             Paiements
           </h1>
           <p className="mt-2 text-[14px] text-[#6B6478]">Vos fonds restent bloqués au séquestre jusqu&apos;à la validation de la mission.</p>
@@ -282,7 +282,7 @@ export default function ClientPaiementsSection() {
       </header>
 
       {totals.missing > 0 && (
-        <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#FCD34D] bg-[#FFF6E3] px-4 py-3 text-[13px] text-[#92400E]">
+        <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#FCD34D] bg-[#FFF6E3] px-4 py-3 text-[14px] text-[#92400E]">
           <AlertTriangle className="w-[18px] h-[18px] mt-0.5 shrink-0" aria-hidden />
           <span>
             <strong>Financement complémentaire requis : {money(totals.missing)}.</strong> Des travaux validés attendent leur versement.
@@ -295,7 +295,7 @@ export default function ClientPaiementsSection() {
         {balances.map((b) => (
           <article key={b.label} className="rounded-[22px] border border-[#E7E2F0] bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-bold text-[#6B6478]">{b.label}</span>
+              <span className="text-[13px] font-bold text-[#6B6478]">{b.label}</span>
               <span className="text-[#4C1D95]" aria-hidden>
                 {b.icon}
               </span>
@@ -303,7 +303,7 @@ export default function ClientPaiementsSection() {
             <p className="font-display mt-3 font-extrabold leading-tight text-[#191224] [overflow-wrap:anywhere]" style={{ fontSize: "clamp(20px, 4vw, 28px)" }}>
               {money(b.value)}
             </p>
-            <div className="mt-1 text-[12px] text-[#6B6478]">{b.note}</div>
+            <div className="mt-1 text-[13px] text-[#6B6478]">{b.note}</div>
           </article>
         ))}
       </section>
@@ -328,14 +328,14 @@ export default function ClientPaiementsSection() {
                     aria-selected={view === t.key}
                     aria-controls={`panel-${t.key}`}
                     onClick={() => setView(t.key)}
-                    className={`rounded-full px-4 py-1.5 text-[13px] font-bold ${view === t.key ? "bg-[#191224] text-white" : "text-[#4A4258] hover:text-[#191224]"}`}
+                    className={`rounded-full px-4 py-1.5 text-[14px] font-bold ${view === t.key ? "bg-[#191224] text-white" : "text-[#4A4258] hover:text-[#191224]"}`}
                   >
                     {t.label}
                   </button>
                 ))}
               </div>
               {view === "missions" && (
-                <span className="text-[12px] font-bold text-[#6B6478]">
+                <span className="text-[13px] font-bold text-[#6B6478]">
                   {filtered.length} résultat{filtered.length > 1 ? "s" : ""}
                 </span>
               )}
@@ -377,7 +377,7 @@ export default function ClientPaiementsSection() {
                 </div>
 
                 {items.length === 0 ? (
-                  <p className="mt-4 rounded-2xl border border-[#E7E2F0] p-8 text-center text-[13px] text-[#6B6478]">
+                  <p className="mt-4 rounded-2xl border border-[#E7E2F0] p-8 text-center text-[14px] text-[#6B6478]">
                     Aucun contrat en cours. Dès qu&apos;un contrat est signé, son séquestre et ses versements apparaissent ici.
                   </p>
                 ) : (
@@ -385,7 +385,7 @@ export default function ClientPaiementsSection() {
                     {/* Tableau (écrans moyens et larges) */}
                     <div className="mt-4 hidden overflow-hidden rounded-2xl border border-[#E7E2F0] md:block">
                       <table className="w-full text-left text-[14px]">
-                        <thead className="bg-[#F6F5FA] text-[12px] text-[#6B6478]">
+                        <thead className="bg-[#F6F5FA] text-[13px] text-[#6B6478]">
                           <tr>
                             <th scope="col" className="px-4 py-3 font-semibold">Prestataire</th>
                             <th scope="col" className="px-4 py-3 font-semibold">Mission</th>
@@ -413,7 +413,7 @@ export default function ClientPaiementsSection() {
                               <td className="px-4 py-3 whitespace-nowrap text-[#6B6478]">{shortDate(i.lastActivityAt)}</td>
                               <td className="px-4 py-3 text-right whitespace-nowrap">
                                 <span className="font-bold text-[#191224]">{money(i.contractual, i.currency)}</span>
-                                <span className="block text-[11.5px] text-[#6B6478]">{amountHint(i)}</span>
+                                <span className="block text-[13px] text-[#6B6478]">{amountHint(i)}</span>
                               </td>
                               <td className="px-4 py-3">
                                 <StatusPill item={i} />
@@ -443,7 +443,7 @@ export default function ClientPaiementsSection() {
                               <ProviderAvatar item={i} size={40} />
                               <div className="min-w-0">
                                 <p className="font-bold text-[#191224] [overflow-wrap:anywhere]">{i.provider.name}</p>
-                                <p className="text-[12px] text-[#6B6478]">{shortDate(i.lastActivityAt)}</p>
+                                <p className="text-[13px] text-[#6B6478]">{shortDate(i.lastActivityAt)}</p>
                               </div>
                             </div>
                             <StatusPill item={i} />
@@ -453,14 +453,14 @@ export default function ClientPaiementsSection() {
                             {i.archived && <ClosedTag />}
                           </p>
                           <p className="mt-1 text-[18px] font-extrabold text-[#191224]">{money(i.contractual, i.currency)}</p>
-                          <p className="text-[12px] text-[#6B6478]">{amountHint(i)}</p>
+                          <p className="text-[13px] text-[#6B6478]">{amountHint(i)}</p>
                           <div className="mt-3">
                             <RowAction item={i} onDetail={() => setDetail(i)} block />
                           </div>
                         </article>
                       ))}
                       {filtered.length === 0 && (
-                        <p className="rounded-2xl border border-[#E7E2F0] p-6 text-center text-[13px] text-[#6B6478]">Aucun paiement ne correspond à votre recherche.</p>
+                        <p className="rounded-2xl border border-[#E7E2F0] p-6 text-center text-[14px] text-[#6B6478]">Aucun paiement ne correspond à votre recherche.</p>
                       )}
                     </div>
                   </>
@@ -483,11 +483,11 @@ export default function ClientPaiementsSection() {
                   <>
                     <div className="min-w-0">
                       <p className="font-bold text-[#191224] [overflow-wrap:anywhere]">{o.subject?.titre ?? "Remboursement"}</p>
-                      <p className="text-[12px] text-[#6B6478]">{shortDate(o.date)}</p>
+                      <p className="text-[13px] text-[#6B6478]">{shortDate(o.date)}</p>
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="font-extrabold text-[#047857]">+ {money(o.amount, o.currency)}</p>
-                      <p className={`text-[12px] font-bold ${o.status === "confirmed" ? "text-[#047857]" : o.status === "failed" ? "text-[#B42318]" : "text-[#92400E]"}`}>
+                      <p className={`text-[13px] font-bold ${o.status === "confirmed" ? "text-[#047857]" : o.status === "failed" ? "text-[#B42318]" : "text-[#92400E]"}`}>
                         {o.status === "confirmed" ? "Reçu" : o.status === "failed" ? "Refusé — repris" : "En cours"}
                       </p>
                     </div>
@@ -507,7 +507,7 @@ export default function ClientPaiementsSection() {
                   <>
                     <div className="min-w-0">
                       <p className="font-bold text-[#191224] truncate">{o.provider?.name ?? "Prestataire"}</p>
-                      <p className="truncate text-[12px] text-[#6B6478]">
+                      <p className="truncate text-[13px] text-[#6B6478]">
                         {o.subject?.titre ?? "—"} • {shortDate(o.date)}
                       </p>
                     </div>
@@ -555,7 +555,7 @@ export default function ClientPaiementsSection() {
               </dd>
             </div>
           </dl>
-          <p className="mt-4 rounded-2xl bg-[#F6F5FA] p-4 text-[13px] text-[#4A4258]">
+          <p className="mt-4 rounded-2xl bg-[#F6F5FA] p-4 text-[14px] text-[#4A4258]">
             <strong className="text-[#191224]">{detail.step.label}.</strong> {detail.step.detail}
           </p>
           <div className="mt-6 grid grid-cols-2 gap-2">
@@ -571,18 +571,18 @@ export default function ClientPaiementsSection() {
 
       {chooseFunding && (
         <Modal kicker="Financement" title="Financer une mission" onClose={() => setChooseFunding(false)}>
-          <p className="text-[13px] text-[#6B6478]">Le dépôt se fait sur le séquestre de chaque mission, par Mobile Money.</p>
+          <p className="text-[14px] text-[#6B6478]">Le dépôt se fait sur le séquestre de chaque mission, par Mobile Money.</p>
           <ul className="mt-4 space-y-2">
             {toFund.map((i) => (
               <li key={i.missionId}>
                 <Link href={i.step.href} className="flex items-center justify-between gap-3 rounded-2xl border border-[#E7E2F0] p-3 hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
                   <span className="min-w-0">
                     <span className="block font-bold text-[#191224] truncate">{i.titre}</span>
-                    <span className="block text-[12px] text-[#6B6478]">{i.provider.name}</span>
+                    <span className="block text-[13px] text-[#6B6478]">{i.provider.name}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block font-extrabold text-[#191224]">{money(i.step.kind === "completer" ? i.missing : i.contractual, i.currency)}</span>
-                    <span className="block text-[11.5px] text-[#6B6478]">{i.step.kind === "completer" ? "complément" : "à déposer"}</span>
+                    <span className="block text-[13px] text-[#6B6478]">{i.step.kind === "completer" ? "complément" : "à déposer"}</span>
                   </span>
                 </Link>
               </li>
@@ -600,7 +600,7 @@ function ClosedTag() {
     <Link
       href="/client/archives"
       title="Prestataire crédité — mission archivée"
-      className="ml-2 inline-flex items-center rounded-full bg-zinc-900 px-2 py-0.5 align-middle text-[10.5px] font-bold text-white hover:bg-black"
+      className="ml-2 inline-flex items-center rounded-full bg-zinc-900 px-2 py-0.5 align-middle text-[12px] font-bold text-white hover:bg-black"
       style={{ textDecoration: "none" }}
     >
       Clôturée
@@ -630,7 +630,7 @@ function ProviderAvatar({ item, size }: { item: Item; size: number }) {
 function StatusPill({ item }: { item: Item }) {
   const s = paymentDisplayStatus(item);
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-bold ${STATUS_STYLE[s]}`} title={item.step.detail}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold ${STATUS_STYLE[s]}`} title={item.step.detail}>
       {PAYMENT_DISPLAY_LABEL[s]}
     </span>
   );
@@ -638,7 +638,7 @@ function StatusPill({ item }: { item: Item }) {
 
 /** « Libérer » / « Financer » quand c'est au client d'agir — jamais de libération sans preuves : le lien mène à l'espace de validation. */
 function RowAction({ item, onDetail, block = false }: { item: Item; onDetail: () => void; block?: boolean }) {
-  const primary = block ? "w-full justify-center py-2.5 text-[14px]" : "px-3 py-2 text-[12px]";
+  const primary = block ? "w-full justify-center py-2.5 text-[14px]" : "px-3 py-2 text-[13px]";
   if (item.step.yours) {
     const label = item.step.kind === "autoriser_paiement" ? (block ? "Libérer le paiement" : "Libérer") : item.step.kind === "completer" ? "Compléter" : "Financer";
     return (
@@ -654,7 +654,7 @@ function RowAction({ item, onDetail, block = false }: { item: Item; onDetail: ()
       className={
         block
           ? "w-full rounded-full border border-[#E7E2F0] py-2.5 text-[14px] font-bold text-[#191224]"
-          : "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[12px] font-bold text-[#4C1D95] hover:bg-[#F0EAFF]"
+          : "inline-flex items-center gap-1 rounded-full px-3 py-2 text-[13px] font-bold text-[#4C1D95] hover:bg-[#F0EAFF]"
       }
     >
       {!block && <Eye className="w-[15px] h-[15px]" aria-hidden />} Voir détails
@@ -663,8 +663,8 @@ function RowAction({ item, onDetail, block = false }: { item: Item; onDetail: ()
 }
 
 function OpsList({ ops, empty, render }: { ops: Op[] | null; empty: string; render: (o: Op) => ReactNode }) {
-  if (ops === null) return <p className="mt-4 text-[13px] text-[#9A93A8]">Chargement…</p>;
-  if (ops.length === 0) return <p className="mt-4 text-[13px] text-[#6B6478]">{empty}</p>;
+  if (ops === null) return <p className="mt-4 text-[14px] text-[#9A93A8]">Chargement…</p>;
+  if (ops.length === 0) return <p className="mt-4 text-[14px] text-[#6B6478]">{empty}</p>;
   return (
     <ul className="mt-4 space-y-3">
       {ops.slice(0, 4).map((o) => (
@@ -728,7 +728,7 @@ function Modal({ kicker, title, onClose, children }: { kicker: string; title: st
         <div role="dialog" aria-modal="true" aria-labelledby="paiement-modal-titre" className="w-full max-w-[480px] rounded-[26px] bg-white p-5 shadow-2xl sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[12px] font-bold uppercase tracking-widest text-[#4C1D95]">{kicker}</p>
+              <p className="text-[13px] font-bold uppercase tracking-widest text-[#4C1D95]">{kicker}</p>
               <h2 id="paiement-modal-titre" className="font-display mt-1 text-[22px] font-extrabold text-[#191224] [overflow-wrap:anywhere]">
                 {title}
               </h2>

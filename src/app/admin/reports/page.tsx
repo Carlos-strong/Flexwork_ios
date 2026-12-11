@@ -146,7 +146,7 @@ export default function ReportsPage() {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`h-9 rounded-full border px-4 text-[13px] font-medium transition ${
+            className={`h-9 rounded-full border px-4 text-[14px] font-medium transition ${
               filter === f.id ? "border-[#4C1D95] bg-[#F0EAFF] text-[#4C1D95]" : "border-[#E7E2F0] bg-white text-[#6B6478] hover:bg-[#F6F5FA]"
             }`}
           >
@@ -157,7 +157,7 @@ export default function ReportsPage() {
 
       <AdminCard padded={false}>
         {items === null ? (
-          <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : items.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucun signalement dans cette file.</AdminEmpty>
@@ -181,22 +181,22 @@ export default function ReportsPage() {
                     <tr key={item.id} className="align-top">
                       <td className={`${tableCell} whitespace-nowrap`}>
                         {new Date(item.createdAt).toLocaleDateString("fr-FR")}
-                        <div className="text-[11px] text-[#9A93A8]">{item.reporter?.email ?? "anonyme"}</div>
+                        <div className="text-[12px] text-[#9A93A8]">{item.reporter?.email ?? "anonyme"}</div>
                       </td>
                       <td className={tableCell}>
                         {TARGET_LABEL[item.targetType]}
-                        {item.targetId && <div className="font-mono text-[11px] text-[#9A93A8]">{item.targetId}</div>}
+                        {item.targetId && <div className="font-mono text-[12px] text-[#9A93A8]">{item.targetId}</div>}
                       </td>
                       <td className={`${tableCell} max-w-[420px]`}>
                         <p className="whitespace-pre-line">{item.reason}</p>
                         {item.decisionNote && (
-                          <p className="mt-1.5 rounded-lg bg-[#F6F5FA] px-2.5 py-1.5 text-[12px] text-[#6B6478]">
+                          <p className="mt-1.5 rounded-lg bg-[#F6F5FA] px-2.5 py-1.5 text-[13px] text-[#6B6478]">
                             <strong>{item.handledBy?.email ?? "Modération"}</strong> : {item.decisionNote}
                           </p>
                         )}
                       </td>
                       <td className={tableCell}>
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[item.status].cls}`}>
+                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_STYLE[item.status].cls}`}>
                           {STATUS_STYLE[item.status].label}
                         </span>
                       </td>
@@ -212,7 +212,7 @@ export default function ReportsPage() {
                           </div>
                         )}
                         {canAct && item.status === "retenu" && next && (
-                          <Link href={next.href} className="text-[12.5px] font-semibold text-[#4C1D95]" style={{ textDecoration: "none" }}>
+                          <Link href={next.href} className="text-[14px] font-semibold text-[#4C1D95]" style={{ textDecoration: "none" }}>
                             {next.label}
                           </Link>
                         )}
@@ -232,7 +232,7 @@ export default function ReportsPage() {
             <h2 className="text-[16px] font-semibold">
               {deciding.status === "retenu" ? "Retenir ce signalement" : "Classer sans suite"}
             </h2>
-            <p className="mt-1 text-[12.5px] text-[#6B6478]">
+            <p className="mt-1 text-[14px] text-[#6B6478]">
               {deciding.status === "retenu"
                 ? "Vous consignez que le signalement est fondé. Aucune sanction n’en découle automatiquement."
                 : "Le signalement est clos. La décision ne se réécrit pas."}
@@ -242,7 +242,7 @@ export default function ReportsPage() {
               onChange={(e) => setNote(e.target.value)}
               rows={4}
               placeholder="Motif (10 caractères au moins) — il figure au journal d’audit."
-              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[13px] outline-none focus:border-[#4C1D95]"
+              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[14px] outline-none focus:border-[#4C1D95]"
             />
             <div className="mt-3 flex justify-end gap-2">
               <button onClick={() => setDeciding(null)} className={btnSecondary}>

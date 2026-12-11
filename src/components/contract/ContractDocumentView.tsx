@@ -24,7 +24,7 @@ function Block({ b }: { b: ContractBlock }) {
             <li key={i} className="flex gap-2.5">
               <span
                 aria-hidden
-                className="mt-[3px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-[#0F5C4D] text-[10px] font-bold text-[#0F5C4D]"
+                className="mt-[3px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] border-[#0F5C4D] text-[11px] font-bold text-[#0F5C4D]"
               >
                 {i + 1}
               </span>
@@ -36,7 +36,7 @@ function Block({ b }: { b: ContractBlock }) {
       );
     case "decl":
       return (
-        <dl className="my-1.5 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[13.5px]">
+        <dl className="my-1.5 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[14px]">
           {b.items.map((i) => (
             <div key={i.label} className="contents">
               <dt className="text-[#5B6663]">{i.label}</dt>
@@ -48,14 +48,14 @@ function Block({ b }: { b: ContractBlock }) {
     case "table":
       return (
         <div className="my-2.5 overflow-x-auto">
-          <table className="w-full min-w-[460px] border-collapse text-[13px]">
+          <table className="w-full min-w-[460px] border-collapse text-[14px]">
             <thead>
               <tr>
                 {b.columns.map((col, ci) => (
                   <th
                     key={col}
                     scope="col"
-                    className={`border-b-[1.5px] border-[#0F5C4D] bg-transparent px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0F5C4D] ${b.numeric.includes(ci) ? "text-right" : "text-left"}`}
+                    className={`border-b-[1.5px] border-[#0F5C4D] bg-transparent px-2 py-1.5 text-[12px] font-semibold uppercase tracking-wider text-[#0F5C4D] ${b.numeric.includes(ci) ? "text-right" : "text-left"}`}
                   >
                     {col}
                   </th>
@@ -93,7 +93,7 @@ export function ContractDocumentView({ model, missionId, footer }: { model: Cont
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#0F5C4D] pb-2.5">
           <span className="text-[17px] font-bold tracking-[.01em] text-[#0F5C4D]">Flexwork</span>
           <div className="flex items-center gap-1">
-            <span className="mr-2 text-[12px] text-[#5B6663]">
+            <span className="mr-2 text-[13px] text-[#5B6663]">
               Référence <b className="font-semibold tracking-wider text-[#17211E]">{model.reference}</b>
             </span>
             <a
@@ -123,31 +123,31 @@ export function ContractDocumentView({ model, missionId, footer }: { model: Cont
           Contrat de prestation de services
         </h1>
         <p className="mb-3 mt-1.5 text-[15px] text-[#5B6663]">Mission : {model.objet}</p>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONE[model.status.tone]}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold ${TONE[model.status.tone]}`}>
           {model.status.tone === "signed" ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Clock className="h-3.5 w-3.5" aria-hidden />}
           {model.status.text}
         </span>
 
         <section aria-label="L'essentiel" className="mb-4 mt-5 rounded-xl bg-[#E8F3F0] px-4 py-3.5">
-          <h2 className="mb-2.5 text-[11px] font-bold uppercase tracking-[.09em] text-[#0F5C4D]">L&apos;essentiel en un coup d&apos;œil</h2>
+          <h2 className="mb-2.5 text-[12px] font-bold uppercase tracking-[.09em] text-[#0F5C4D]">L&apos;essentiel en un coup d&apos;œil</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {model.essentials.map((x) => (
               <div key={x.label}>
-                <div className="text-[10.5px] uppercase tracking-[.06em] text-[#5B6663]">{x.label}</div>
+                <div className="text-[12px] uppercase tracking-[.06em] text-[#5B6663]">{x.label}</div>
                 <div className="mt-0.5 text-[15px] font-bold leading-tight">{x.value}</div>
-                <div className="mt-0.5 text-[12px] text-[#5B6663]">{x.hint}</div>
+                <div className="mt-0.5 text-[13px] text-[#5B6663]">{x.hint}</div>
               </div>
             ))}
           </div>
-          <p className="mt-2.5 text-[11.5px] text-[#5B6663]">{model.essentialsNote}</p>
+          <p className="mt-2.5 text-[13px] text-[#5B6663]">{model.essentialsNote}</p>
         </section>
 
         <section aria-label="Les parties" className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[model.parties.client, model.parties.provider].map((p) => (
             <div key={p.heading} className="rounded-xl border border-[#DCE1DD] px-3.5 py-3">
-              <div className="text-[10.5px] font-semibold uppercase tracking-[.09em] text-[#0F5C4D]">{p.heading}</div>
+              <div className="text-[12px] font-semibold uppercase tracking-[.09em] text-[#0F5C4D]">{p.heading}</div>
               <div className="mb-2 mt-0.5 text-[16px] font-bold">{p.name}</div>
-              <dl className="m-0 grid grid-cols-[76px_1fr] gap-x-2 gap-y-0.5 text-[12.5px]">
+              <dl className="m-0 grid grid-cols-[76px_1fr] gap-x-2 gap-y-0.5 text-[14px]">
                 {p.lines.map((l) => (
                   <div key={l.label} className="contents">
                     <dt className="text-[#5B6663]">{l.label}</dt>
@@ -165,7 +165,7 @@ export function ContractDocumentView({ model, missionId, footer }: { model: Cont
           {model.articles.map((a) => (
             <section key={a.number} className="mt-5" aria-labelledby={`art-${a.number}`}>
               <h2 id={`art-${a.number}`} className="mb-1.5 flex items-center gap-2.5 text-[15px] font-bold">
-                <span aria-hidden className="grid h-[24px] w-[24px] shrink-0 place-items-center rounded-md bg-[#0F5C4D] text-[12px] text-white">
+                <span aria-hidden className="grid h-[24px] w-[24px] shrink-0 place-items-center rounded-md bg-[#0F5C4D] text-[13px] text-white">
                   {a.number}
                 </span>
                 <span className="sr-only">Article {a.number} — </span>

@@ -90,19 +90,19 @@ export default function SuiviParPrestatairePage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={PHASE_TONE[annoncePhase]}>{PHASE_LABEL[annoncePhase]}</Badge>
-                <span className="font-mono text-[11px] text-[#9A93A8]">#{annonce.id.slice(-6).toUpperCase()}</span>
+                <span className="font-mono text-[12px] text-[#9A93A8]">#{annonce.id.slice(-6).toUpperCase()}</span>
               </div>
               <h1 className="mt-1.5 text-[22px] font-extrabold leading-tight">{annonce.titre}</h1>
-              <p className="mt-1 text-[13px] text-[#6B6478]">
+              <p className="mt-1 text-[14px] text-[#6B6478]">
                 {[annonce.domaine, annonce.ville].filter(Boolean).join(" · ")}
                 {(annonce.domaine || annonce.ville) && " · "}Budget {money(annonce.budget, annonce.currency)} par prestataire
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/missions/${annonce.id}/proposals`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-[#E7E2F0] bg-white text-[13px] font-semibold hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${annonce.id}/proposals`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-semibold hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
                 <Users className="w-4 h-4" aria-hidden /> Candidatures ({annonce._count?.proposals ?? 0})
               </Link>
-              <Link href={`/missions/${annonce.id}/publique`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-[#E7E2F0] bg-white text-[13px] font-semibold hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${annonce.id}/publique`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-semibold hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
                 <FileText className="w-4 h-4" aria-hidden /> Fiche de la mission
               </Link>
             </div>
@@ -116,7 +116,7 @@ export default function SuiviParPrestatairePage() {
               { label: "Actions requises", value: String(toAct) },
             ].map((s) => (
               <div key={s.label} className="rounded-xl bg-[#FBFAFE] border border-[#EFEAF8] px-3 py-2">
-                <dt className="text-[10.5px] uppercase tracking-wider font-semibold text-[#6B6478]">{s.label}</dt>
+                <dt className="text-[12px] uppercase tracking-wider font-semibold text-[#6B6478]">{s.label}</dt>
                 <dd className="text-[18px] font-bold tabular-nums">{s.value}</dd>
               </div>
             ))}
@@ -124,7 +124,7 @@ export default function SuiviParPrestatairePage() {
         </header>
 
         {archived > 0 && (
-          <p className="text-[12.5px] text-[#6B6478]">
+          <p className="text-[14px] text-[#6B6478]">
             {archived} mission{archived > 1 ? "s" : ""} clôturée{archived > 1 ? "s" : ""} (prestataire crédité) :{" "}
             <Link href="/client/archives" className="font-semibold text-[#4C1D95] underline">voir les Archives</Link>
           </p>
@@ -149,14 +149,14 @@ export default function SuiviParPrestatairePage() {
                       </Link>
                       <Badge tone={PHASE_TONE[e.phase]}>{PHASE_LABEL[e.phase]}</Badge>
                     </div>
-                    <div className="mt-0.5 text-[12px] text-[#6B6478]">
+                    <div className="mt-0.5 text-[13px] text-[#6B6478]">
                       Engagement <span className="font-mono">#{e.id.slice(-6).toUpperCase()}</span> · {money(e.budget, annonce.currency)}
                     </div>
                   </div>
                 </div>
 
                 <div className="mt-3">
-                  <div className="flex items-center justify-between text-[12px]">
+                  <div className="flex items-center justify-between text-[13px]">
                     <span className="font-semibold text-[#4A4258]">Avancement</span>
                     <span className="font-bold tabular-nums">{e.progress}%</span>
                   </div>
@@ -167,24 +167,24 @@ export default function SuiviParPrestatairePage() {
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {e.action ? (
-                    <Link href={e.action.href} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[13px] font-bold text-[#B45309] hover:bg-[#FDECC8]" style={{ textDecoration: "none" }}>
+                    <Link href={e.action.href} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#FFF6E3] border border-[#FDE68A] text-[14px] font-bold text-[#B45309] hover:bg-[#FDECC8]" style={{ textDecoration: "none" }}>
                       <AlertCircle className="w-4 h-4" aria-hidden /> {e.action.label}
                     </Link>
                   ) : e.phase === "terminee" ? (
-                    <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#E7F7EF] text-[13px] font-bold text-[#047857]">
+                    <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#E7F7EF] text-[14px] font-bold text-[#047857]">
                       <CheckCircle2 className="w-4 h-4" aria-hidden /> Mission terminée
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#F6F5FA] text-[13px] text-[#6B6478]">
+                    <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-[#F6F5FA] text-[14px] text-[#6B6478]">
                       <CheckCircle2 className="w-4 h-4 text-[#047857]" aria-hidden /> Aucune action requise
                     </span>
                   )}
                   {e.deliverablesHref && (
-                    <Link href={e.deliverablesHref} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] text-[13px] font-semibold text-[#4C1D95] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
+                    <Link href={e.deliverablesHref} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] text-[14px] font-semibold text-[#4C1D95] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
                       <FileCheck2 className="w-4 h-4" aria-hidden /> Livrables et preuves
                     </Link>
                   )}
-                  <Link href={`/missions/${e.id}/contract`} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] text-[13px] font-semibold text-[#4A4258] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
+                  <Link href={`/missions/${e.id}/contract`} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] text-[14px] font-semibold text-[#4A4258] hover:border-[#4C1D95]" style={{ textDecoration: "none" }}>
                     <FileText className="w-4 h-4" aria-hidden /> Contrat
                   </Link>
                 </div>

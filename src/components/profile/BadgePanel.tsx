@@ -86,7 +86,7 @@ export function BadgePanel() {
   }
 
   if (loading) {
-    return <div className="rounded-[20px] border border-gray-100 bg-white p-6 text-[13px] text-zinc-500">Chargement...</div>;
+    return <div className="rounded-[20px] border border-gray-100 bg-white p-6 text-[14px] text-zinc-500">Chargement...</div>;
   }
 
   const status = state?.badgeStatus ?? "non_demande";
@@ -98,12 +98,12 @@ export function BadgePanel() {
       <div className="bg-white rounded-[20px] border border-gray-100 p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-[#191224]">Statut du badge</h2>
-          <span className={`rounded-full px-3 py-1 text-[12px] font-semibold ${display.className}`}>
+          <span className={`rounded-full px-3 py-1 text-[13px] font-semibold ${display.className}`}>
             {display.icon} {display.label}
           </span>
         </div>
 
-        <dl className="mt-4 grid sm:grid-cols-2 gap-3 text-[12px]">
+        <dl className="mt-4 grid sm:grid-cols-2 gap-3 text-[13px]">
           <div>
             <dt className="text-zinc-400">Demande déposée le</dt>
             <dd className="text-[#191224]">{formatDate(state?.badgeRequestedAt)}</dd>
@@ -115,26 +115,26 @@ export function BadgePanel() {
         </dl>
 
         {status === "refuse" && state?.badgeRefusalReason && (
-          <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[12px] text-red-700">
+          <p className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-700">
             Motif du refus : {state.badgeRefusalReason}
           </p>
         )}
 
         {status === "en_attente" && (
-          <p className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12px] text-amber-800">
+          <p className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-amber-800">
             Un administrateur KYC instruit votre demande. Elle porte sur votre diplôme d&apos;État déclaré — vous n&apos;avez
             rien d&apos;autre à faire.
           </p>
         )}
 
         {status === "accorde" && (
-          <p className="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-[12px] text-emerald-800">
+          <p className="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-[13px] text-emerald-800">
             Votre badge apparaît sur votre profil public et sur vos candidatures.
           </p>
         )}
 
         {status !== "en_attente" && status !== "accorde" && state?.eligible === false && (
-          <p className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12px] text-amber-800">
+          <p className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-amber-800">
             Il manque un <span className="font-semibold">diplôme d&apos;État</span> déclaré pour que votre demande soit
             recevable — c&apos;est le pivot du badge : un diplôme purement déclaratif ne vaut que ce que son auteur en dit.
           </p>
@@ -146,21 +146,21 @@ export function BadgePanel() {
               type="button"
               onClick={requestBadge}
               disabled={submitting || state?.eligible === false}
-              className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
+              className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50"
             >
               {submitting ? "Envoi..." : status === "refuse" ? "Renouveler ma demande" : "Demander le badge"}
             </button>
           )}
           <Link
             href="/declarations?returnTo=%2Fbadge#qualifications"
-            className="h-10 px-5 rounded-full bg-white border border-zinc-200 text-[13px] font-medium text-zinc-600 flex items-center hover:bg-zinc-50"
+            className="h-10 px-5 rounded-full bg-white border border-zinc-200 text-[14px] font-medium text-zinc-600 flex items-center hover:bg-zinc-50"
             style={{ textDecoration: "none" }}
           >
             Voir mes déclarations
           </Link>
         </div>
         {msg && (
-          <p className={`mt-3 rounded-xl px-4 py-3 text-[12px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+          <p className={`mt-3 rounded-xl px-4 py-3 text-[13px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
             {msg.text}
           </p>
         )}
@@ -170,13 +170,13 @@ export function BadgePanel() {
         <h2 className="text-[15px] font-semibold text-[#191224]">Ce que le badge apporte</h2>
         <ul className="mt-3 space-y-2">
           {BENEFITS.map((benefit) => (
-            <li key={benefit} className="flex items-start gap-2 text-[13px] text-zinc-600">
+            <li key={benefit} className="flex items-start gap-2 text-[14px] text-zinc-600">
               <span className="mt-0.5 text-[#4C1D95]">•</span>
               {benefit}
             </li>
           ))}
         </ul>
-        <p className="mt-4 rounded-xl bg-zinc-50 px-4 py-3 text-[12px] text-zinc-500">
+        <p className="mt-4 rounded-xl bg-zinc-50 px-4 py-3 text-[13px] text-zinc-500">
           Le badge ne remplace pas la vérification d&apos;identité, et il ne conditionne ni les missions ni les
           paiements : seul le KYC décide de ce à quoi vous avez accès.
         </p>

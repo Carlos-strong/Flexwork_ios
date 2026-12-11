@@ -241,7 +241,7 @@ export function ApplicationsTrackingCard({
           <h2 id="applications-tracking-title" className="font-display font-bold text-[20px] sm:text-[22px] text-[#191224] leading-tight">
             {title}
           </h2>
-          <Link href={seeAllHref} className="shrink-0 text-[13px] font-bold text-[#4C1D95] hover:underline">
+          <Link href={seeAllHref} className="shrink-0 text-[14px] font-bold text-[#4C1D95] hover:underline">
             Voir tout →
           </Link>
         </div>
@@ -251,13 +251,13 @@ export function ApplicationsTrackingCard({
       </div>
 
       {failed ? (
-        <div role="alert" className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">
+        <div role="alert" className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[14px] text-[#6B6478]">
           Le suivi des candidatures n&apos;a pas pu être chargé.
         </div>
       ) : !loaded ? (
-        <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[13px] text-[#9A93A8]">Chargement…</div>
+        <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[14px] text-[#9A93A8]">Chargement…</div>
       ) : entries.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">
+        <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[14px] text-[#6B6478]">
           {viewer === "provider"
             ? "Vous n'avez encore envoyé aucune candidature."
             : "Aucune candidature reçue pour le moment."}
@@ -271,7 +271,7 @@ export function ApplicationsTrackingCard({
           )}
 
           {cards.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">
+            <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[14px] text-[#6B6478]">
               Aucune candidature dans ce filtre.
             </div>
           ) : (
@@ -298,13 +298,13 @@ export function ApplicationsTrackingCard({
                         >
                           <Icon className="h-5 w-5" />
                         </span>
-                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-bold ${e.badgeClass}`}>{e.badge}</span>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[12px] font-bold ${e.badgeClass}`}>{e.badge}</span>
                       </div>
 
                       <h3 className="mt-4 font-display font-bold text-[18px] sm:text-[20px] leading-snug text-[#191224] line-clamp-2 group-hover:text-[#4C1D95]">
                         {e.titre}
                       </h3>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#6B6478]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-[#6B6478]">
                         <span className="min-w-0 truncate">
                           {viewer === "provider" ? "Par " : "De "}
                           <span className="font-semibold text-[#191224]">{e.counterpart}</span>
@@ -331,11 +331,11 @@ export function ApplicationsTrackingCard({
                             {urgent ? <Icon className="h-4 w-4" /> : closed ? <CircleX className="h-4 w-4" /> : <Hourglass className="h-4 w-4" />}
                           </span>
                           <div className="min-w-0">
-                            <div className={`text-[10.5px] font-bold uppercase tracking-widest ${urgent ? "text-[#C2410C]" : "text-[#9A93A8]"}`}>
+                            <div className={`text-[12px] font-bold uppercase tracking-widest ${urgent ? "text-[#C2410C]" : "text-[#9A93A8]"}`}>
                               {urgent ? "Action requise" : closed ? "Statut" : "Prochaine étape"}
                             </div>
                             <div className="mt-0.5 text-[14.5px] font-bold text-[#191224]">{e.action}</div>
-                            <p className="mt-0.5 text-[12.5px] text-[#6B6478]">{e.next}</p>
+                            <p className="mt-0.5 text-[14px] text-[#6B6478]">{e.next}</p>
                           </div>
                         </div>
                         {e.blockers.length > 0 && <PayoutBlockersBanner blockers={e.blockers} className="mt-2" />}
@@ -348,7 +348,7 @@ export function ApplicationsTrackingCard({
           )}
 
           {filtered.length > MAX_CARDS && (
-            <div className="mt-3 text-[12.5px] text-[#6B6478]">
+            <div className="mt-3 text-[14px] text-[#6B6478]">
               {filtered.length - MAX_CARDS} autre{filtered.length - MAX_CARDS > 1 ? "s" : ""} —{" "}
               <Link href={seeAllHref} className="font-bold text-[#4C1D95] hover:underline">
                 voir toutes les candidatures

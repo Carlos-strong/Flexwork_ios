@@ -185,7 +185,7 @@ export default function UtilisateursPage() {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`h-9 rounded-full border px-4 text-[13px] font-medium transition ${
+            className={`h-9 rounded-full border px-4 text-[14px] font-medium transition ${
               filter === f.id ? "border-[#4C1D95] bg-[#F0EAFF] text-[#4C1D95]" : "border-[#E7E2F0] bg-white text-[#6B6478] hover:bg-[#F6F5FA]"
             }`}
           >
@@ -200,7 +200,7 @@ export default function UtilisateursPage() {
         padded={false}
       >
         {data === null ? (
-          <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : data.items.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucun compte ne correspond.</AdminEmpty>
@@ -225,29 +225,29 @@ export default function UtilisateursPage() {
                     <tr key={u.id}>
                       <td className={tableCell}>
                         <div className="font-medium">{name || u.email}</div>
-                        <div className="text-[11.5px] text-[#9A93A8]">
+                        <div className="text-[13px] text-[#9A93A8]">
                           {name ? `${u.email} · ` : ""}
                           {u.tel}
                         </div>
                       </td>
                       <td className={tableCell}>
                         {u.isAdmin ? (
-                          <span className="rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
+                          <span className="rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">
                             Admin · {u.adminRole ?? "sans rôle"}
                           </span>
                         ) : (
                           ROLE_LABEL[u.role] ?? u.role
                         )}
-                        {u.country && <div className="text-[11px] text-[#9A93A8]">{u.country}</div>}
+                        {u.country && <div className="text-[12px] text-[#9A93A8]">{u.country}</div>}
                       </td>
                       <td className={tableCell}>
-                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${KYC_STYLE[u.kycStatus].cls}`}>
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${KYC_STYLE[u.kycStatus].cls}`}>
                           {KYC_STYLE[u.kycStatus].label}
                         </span>
                       </td>
                       <td className={`${tableCell} whitespace-nowrap text-[#6B6478]`}>{new Date(u.createdAt).toLocaleDateString("fr-FR")}</td>
                       <td className={`${tableCell} text-center`}>
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[u.status].cls}`}>
+                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_STYLE[u.status].cls}`}>
                           {STATUS_STYLE[u.status].label}
                         </span>
                       </td>
@@ -271,7 +271,7 @@ export default function UtilisateursPage() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={() => setTarget(null)}>
           <div className="w-full max-w-md rounded-[16px] border border-[#E7E2F0] bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-[16px] font-semibold">{target.status === "active" ? "Suspendre" : "Réactiver"} {target.email}</h2>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-[#6B6478]">
+            <p className="mt-1 text-[14px] leading-relaxed text-[#6B6478]">
               {target.status === "active"
                 ? "La connexion lui sera refusée et sa session coupée dès sa prochaine requête. Ses missions, contrats et fonds sous séquestre ne sont pas touchés."
                 : "Le compte pourra de nouveau se connecter."}
@@ -281,7 +281,7 @@ export default function UtilisateursPage() {
               onChange={(e) => setJustification(e.target.value)}
               rows={4}
               placeholder="Motif (10 caractères au moins) — il figure au journal d’audit."
-              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[13px] outline-none focus:border-[#4C1D95]"
+              className="mt-3 w-full rounded-lg border border-[#E7E2F0] p-3 text-[14px] outline-none focus:border-[#4C1D95]"
             />
             <div className="mt-3 flex justify-end gap-2">
               <button onClick={() => setTarget(null)} className={btnSecondary}>

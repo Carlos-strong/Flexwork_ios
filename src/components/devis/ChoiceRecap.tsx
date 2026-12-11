@@ -99,7 +99,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
               { l: "Délai", v: delayLabel },
             ].map((t) => (
               <div key={t.l} className="rounded-2xl bg-[#EFEAF8] px-4 py-3">
-                <p className="text-[13px] text-[#6B6478]">{t.l}</p>
+                <p className="text-[14px] text-[#6B6478]">{t.l}</p>
                 <p className="font-extrabold text-[16px] text-[#191224]">{t.v}</p>
               </div>
             ))}
@@ -113,7 +113,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
                 <li key={i} className="rounded-2xl border border-[#E7E2F0] px-4 py-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-[15px] text-[#191224]">Jalon {i + 1} — {j.description}</p>
-                    <p className="text-[13px] text-[#6B6478]">
+                    <p className="text-[14px] text-[#6B6478]">
                       {j.quantity} {j.unit} × {fmt(j.unitPrice, currency)}{j.echeance ? ` • ${j.echeance}` : ""}
                     </p>
                   </div>
@@ -156,7 +156,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
               {pending ? "Confirmation…" : <>Passer au contrat <ArrowRight className="w-4 h-4" aria-hidden /></>}
             </button>
           </div>
-          <p className="mt-3 text-[12px] text-[#6B6478]">
+          <p className="mt-3 text-[13px] text-[#6B6478]">
             {others.length === 0
               ? "Ce prestataire ouvrira avec vous l'étape contrat."
               : lastPlace
@@ -173,9 +173,9 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
                 <li key={o.id} className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 flex items-center justify-between gap-3">
                   <span className="min-w-0 truncate text-[15px]">
                     <b className="text-[#191224]">{authorDisplayName(o.provider)}</b>
-                    {op != null && <span className="text-[13px] text-[#6B6478]"> • {fmt(op, currency)}</span>}
+                    {op != null && <span className="text-[14px] text-[#6B6478]"> • {fmt(op, currency)}</span>}
                   </span>
-                  <span className={`shrink-0 text-[12px] font-bold px-2.5 py-1 rounded-full ${lastPlace ? "bg-[#FEECEB] text-[#B42318]" : "bg-[#EFEAF8] text-[#6B6478]"}`}>
+                  <span className={`shrink-0 text-[13px] font-bold px-2.5 py-1 rounded-full ${lastPlace ? "bg-[#FEECEB] text-[#B42318]" : "bg-[#EFEAF8] text-[#6B6478]"}`}>
                     {lastPlace ? "Non retenu" : "Toujours en lice"}
                   </span>
                 </li>

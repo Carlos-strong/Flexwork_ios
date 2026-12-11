@@ -103,7 +103,7 @@ export function PublishAuthGate() {
         </Link>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[12px] font-semibold">
             <UserCheck className="w-3.5 h-3.5" /> Étape préalable
           </span>
           <h1 className="mt-3 text-[22px] md:text-[24px] font-bold text-[#191224] leading-tight">Publier une mission</h1>
@@ -119,14 +119,14 @@ export function PublishAuthGate() {
           </p>
 
           {error && (
-            <div role="alert" className="mt-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+            <div role="alert" className="mt-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <div>
-              <label htmlFor="publish-identifier" className="block text-[13px] font-semibold text-zinc-700 mb-1.5">
+              <label htmlFor="publish-identifier" className="block text-[14px] font-semibold text-zinc-700 mb-1.5">
                 Email ou numéro de téléphone
               </label>
               <input
@@ -153,7 +153,7 @@ export function PublishAuthGate() {
             </button>
           </form>
 
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[12.5px] text-amber-900 leading-relaxed">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[14px] text-amber-900 leading-relaxed">
             <Shield className="w-4 h-4 mt-0.5 shrink-0" />
             <span>
               Nouveau sur FlexWork ? Vous pourrez publier votre mission dès la création du compte. La vérification
@@ -161,7 +161,7 @@ export function PublishAuthGate() {
             </span>
           </div>
 
-          <p className="mt-5 text-center text-[13px] text-zinc-500">
+          <p className="mt-5 text-center text-[14px] text-zinc-500">
             Pas encore de compte ?{" "}
             <Link href={withCallbackUrl("/signup?nouveau=1", destination)} className="font-semibold text-[#4C1D95] hover:underline">
               Créer un compte

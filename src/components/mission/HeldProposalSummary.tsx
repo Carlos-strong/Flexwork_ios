@@ -42,7 +42,7 @@ export function HeldProposalSummary({ mission, draft }: { mission: ApplyFormMiss
 
   return (
     <>
-      <h3 className="text-[13px] font-semibold mb-3">Ma candidature</h3>
+      <h3 className="text-[14px] font-semibold mb-3">Ma candidature</h3>
 
       <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2 mb-4">
         <p className="font-semibold">Candidature enregistrée — en attente de la vérification de votre identité.</p>
@@ -61,7 +61,7 @@ export function HeldProposalSummary({ mission, draft }: { mission: ApplyFormMiss
         </div>
       </div>
 
-      <dl className="divide-y divide-[#F0ECF6] rounded-lg border border-[#E7E2F0] text-[13px]">
+      <dl className="divide-y divide-[#F0ECF6] rounded-lg border border-[#E7E2F0] text-[14px]">
         {rows.map((r) => (
           <div key={r.label} className="flex items-center justify-between gap-3 px-3 py-2">
             <dt className="text-[#6B6478]">{r.label}</dt>

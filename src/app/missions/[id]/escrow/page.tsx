@@ -82,7 +82,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
     reload();
   }
 
-  if (!mission || jalons === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (!mission || jalons === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   const usesJalons = jalons.length > 0;
   const splitTotal = splitRows.reduce((sum, r) => sum + (Number(r.montant) || 0), 0);
@@ -92,7 +92,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="fluid-doc [--fw:860px] mx-auto px-4 lg:px-0 py-5 space-y-4">
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap">
           <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">Séquestre</span>
@@ -104,17 +104,17 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-[13px] font-semibold">Paiement sous séquestre</h1>
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[11px] font-semibold">Phase 5{usesJalons ? " — paiement par jalons" : ""}</span>
+            <h1 className="text-[14px] font-semibold">Paiement sous séquestre</h1>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[12px] font-semibold">Phase 5{usesJalons ? " — paiement par jalons" : ""}</span>
           </div>
 
-          <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[12.5px] text-[#1D4ED8] leading-relaxed">
+          <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8] leading-relaxed">
             <strong>Flexwork ne détient jamais les fonds.</strong> Votre paiement est séquestré chez notre prestataire
             de paiement agréé. Les fonds ne seront libérés au prestataire que sur validation de la livraison{usesJalons ? ", jalon par jalon" : " ou acceptation tacite après 7 jours"}.
           </div>
 
           <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 space-y-2">
-            <div className="flex items-center justify-between text-[13px]">
+            <div className="flex items-center justify-between text-[14px]">
               <span className="text-[#6B6478]">Mission</span><strong className="text-[#191224]">{mission.titre}</strong>
             </div>
             <div className="flex items-center justify-between text-[15px]">
@@ -122,16 +122,16 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
             </div>
           </div>
 
-          {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+          {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
-          {!mission.isOwner && <p className="text-[13px] text-[#6B6478]">Seul le client peut déclencher les mouvements d&apos;escrow.</p>}
+          {!mission.isOwner && <p className="text-[14px] text-[#6B6478]">Seul le client peut déclencher les mouvements d&apos;escrow.</p>}
         </div>
 
         {/* Financement par jalon (Financer/Scinder) — section distincte : la décision sur un
             livrable déjà soumis (table Validation Client ci-dessous) ne couvre pas le
             financement. */}
         {usesJalons && totalRetentionAmount(jalons, retentionRate) > 0 && (
-          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[12.5px] text-[#92400E] leading-relaxed">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[14px] text-[#92400E] leading-relaxed">
             <strong>Retenue de garantie — {Math.round(retentionRate * 100)} % par jalon.</strong>{" "}
             À la validation de chaque jalon, {Math.round(retentionRate * 100)} % de son montant restent au séquestre.
             La retenue cumulée, soit {totalRetentionAmount(jalons, retentionRate).toLocaleString("fr-FR")} {mission.currency},
@@ -152,13 +152,13 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
                 ? `✓ Financement effectif — ${funded.amount.toLocaleString("fr-FR")} ${mission.currency} sous séquestre`
                 : "Paiement transmis — en attente de confirmation du prestataire de paiement"}
             </p>
-            <p className={`mt-0.5 text-[12.5px] ${funded.confirmed ? "text-[#065F46]" : "text-[#92400E]"}`}>
+            <p className={`mt-0.5 text-[14px] ${funded.confirmed ? "text-[#065F46]" : "text-[#92400E]"}`}>
               {funded.confirmed
                 ? "Le prestataire est prévenu et peut démarrer la mission. Les fonds lui seront libérés à votre validation."
                 : "Vous serez prévenu dès la confirmation. Il ne sera pas débité une seconde fois."}
             </p>
             {funded.confirmed && (
-              <Link href={`/missions/${missionId}`} className="mt-3 inline-flex px-5 py-2.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${missionId}`} className="mt-3 inline-flex px-5 py-2.5 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
                 Suivre la mission →
               </Link>
             )}
@@ -185,7 +185,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
 
         {/* Production : HOLD créé à la contre-signature, confirmé par le PSP agréé (webhook). */}
         {!usesJalons && mission.isOwner && !funded && mission.escrowHoldStatus === "pending" && !mission.escrowHoldReference && (
-          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[12.5px] text-[#92400E]">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
             <strong>Paiement en cours d&apos;autorisation.</strong> Confirmez-le auprès de votre moyen de paiement ; il ne sera pas débité une seconde fois.
           </div>
         )}
@@ -204,7 +204,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
             (2026-11-29) : elle suit les FONDS. Le suivi du travail et la décision de payer vivent
             dans l'espace de validation de la mission (/missions/[id]). */}
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission
         </Link>
       </div>
@@ -213,8 +213,8 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSplittingId(null)} />
           <div className="relative w-full max-w-[480px] bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h3 className="text-[13px] font-semibold mb-2">Scinder le jalon « {splittingJalon.titre} »</h3>
-            <p className="text-[12.5px] text-[#6B6478] mb-3 leading-relaxed">
+            <h3 className="text-[14px] font-semibold mb-2">Scinder le jalon « {splittingJalon.titre} »</h3>
+            <p className="text-[14px] text-[#6B6478] mb-3 leading-relaxed">
               Répartissez le montant de <strong className="text-[#191224]">{splittingJalon.montant.toLocaleString("fr-FR")} {mission.currency}</strong> entre
               au moins 2 sous-jalons. La somme doit rester exactement égale (le total du contrat signé ne change jamais).
             </p>
@@ -224,28 +224,28 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
                   <input
                     type="text" placeholder={`Sous-jalon ${i + 1} — titre`} value={row.titre}
                     onChange={(e) => setSplitRows((rows) => rows.map((r, j) => (j === i ? { ...r, titre: e.target.value } : r)))}
-                    className="flex-[2] h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                    className="flex-[2] h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                   />
                   <input
                     type="number" placeholder="Montant" value={row.montant}
                     onChange={(e) => setSplitRows((rows) => rows.map((r, j) => (j === i ? { ...r, montant: e.target.value } : r)))}
-                    className="flex-1 h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                    className="flex-1 h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                   />
                   {splitRows.length > 2 && (
-                    <button type="button" onClick={() => setSplitRows((rows) => rows.filter((_, j) => j !== i))} className="h-9 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[13px] hover:bg-[#F6F5FA]">×</button>
+                    <button type="button" onClick={() => setSplitRows((rows) => rows.filter((_, j) => j !== i))} className="h-9 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[14px] hover:bg-[#F6F5FA]">×</button>
                   )}
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => setSplitRows((rows) => [...rows, { titre: "", montant: "" }])} className="mt-2 h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[11px] font-medium hover:bg-[#EFEAF8]">
+            <button type="button" onClick={() => setSplitRows((rows) => [...rows, { titre: "", montant: "" }])} className="mt-2 h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium hover:bg-[#EFEAF8]">
               + Ajouter une part
             </button>
-            <p className={`text-[12.5px] mt-2 ${Math.abs(splitTotal - splittingJalon.montant) < 0.01 ? "text-[#047857]" : "text-[#B42318]"}`}>
+            <p className={`text-[14px] mt-2 ${Math.abs(splitTotal - splittingJalon.montant) < 0.01 ? "text-[#047857]" : "text-[#B42318]"}`}>
               Total réparti : <span>{splitTotal.toLocaleString("fr-FR")}</span> / <span>{splittingJalon.montant.toLocaleString("fr-FR")}</span>
             </p>
             <div className="flex gap-2 mt-3">
-              <button onClick={() => setSplittingId(null)} className="flex-1 h-10 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">Annuler</button>
-              <button disabled={!splitValid || submitting === splittingJalon.id} onClick={() => submitSplit(splittingJalon)} className="flex-1 h-10 rounded-lg bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
+              <button onClick={() => setSplittingId(null)} className="flex-1 h-10 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">Annuler</button>
+              <button disabled={!splitValid || submitting === splittingJalon.id} onClick={() => submitSplit(splittingJalon)} className="flex-1 h-10 rounded-lg bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
                 {submitting === splittingJalon.id ? "Envoi..." : "Confirmer la scission"}
               </button>
             </div>

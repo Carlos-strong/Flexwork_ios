@@ -35,7 +35,7 @@ const DOC_LABEL: Record<string, string> = {
 
 
 
-const inputClass = "h-10 px-3 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
+const inputClass = "h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
 
 
 // Validation KYC — aligné sur formulaires-flexwork-tous-profils.html.
@@ -298,29 +298,29 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
         />
 
         {!canAct && (
-          <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[12.5px] text-[#6B6478]">
+          <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] text-[#6B6478]">
             <strong className="text-[#191224]">Consultation seule.</strong> L&apos;instruction des dossiers appartient au rôle{" "}
-            <code className="px-1 py-0.5 rounded bg-[#EFEAF8] text-[12px]">kyc</code>.
+            <code className="px-1 py-0.5 rounded bg-[#EFEAF8] text-[13px]">kyc</code>.
           </div>
         )}
 
-        <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[12.5px] text-[#6B6478] leading-relaxed">
+        <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] text-[#6B6478] leading-relaxed">
           <strong className="text-[#191224]">Seule vérification effective de Flexwork.</strong> Max 30 validations/heure. Motif obligatoire
           uniquement en cas de rejet. La date de naissance saisie ici est la seule donnée d&apos;âge faisant foi (A13), obligatoire pour
           valider une filière chantier.
           Les rejets requièrent une <strong className="text-[#191224]">double validation</strong>.
         </div>
 
-        {feedback && <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[13px] text-[#92400E]">{feedback}</div>}
+        {feedback && <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">{feedback}</div>}
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0]">
-            <h3 className="text-[13px] font-semibold">Dossiers en attente ({queue ? visible.length : "…"})</h3>
+            <h3 className="text-[14px] font-semibold">Dossiers en attente ({queue ? visible.length : "…"})</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <thead>
-                <tr className="text-[11px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
+                <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Utilisateur</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Documents</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Date de naissance (lue sur pièce)</th>
@@ -334,11 +334,11 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                   const allVerified = item.documents.length > 0 && item.documents.every((d) => d.status === "verifie");
                   return (
                     <tr key={item.userId} className="border-b border-[#EFEAF8] last:border-0">
-                      <td className="py-2.5 px-4 lg:px-5 text-[#6B6478]">{item.email}<br /><span className="text-[11px] text-[#9A93A8]">{item.tel}</span></td>
+                      <td className="py-2.5 px-4 lg:px-5 text-[#6B6478]">{item.email}<br /><span className="text-[12px] text-[#9A93A8]">{item.tel}</span></td>
                       <td className="py-2.5 px-3">
                         <div className="text-[#6B6478]">{item.documents.map((d) => DOC_LABEL[d.type] ?? d.type).join(" · ")}</div>
                         {canAct && (
-                          <button onClick={() => openDocs(item)} className="mt-1.5 h-7 px-3 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-medium whitespace-nowrap hover:brightness-110">
+                          <button onClick={() => openDocs(item)} className="mt-1.5 h-7 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-medium whitespace-nowrap hover:brightness-110">
                             Voir les documents
                           </button>
                         )}
@@ -372,13 +372,13 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                                 : "Réservé aux filières chantier (artisan, manœuvre, entreprise)"
                             }
                             onClick={() => toggleGarant(item.userId, item.garantRequired)}
-                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[11.5px] font-medium border transition disabled:opacity-60 ${item.garantRequired ? "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]" : "bg-white text-[#6B6478] border-[#E7E2F0] hover:bg-[#F6F5FA]"} ${!(CHANTIER_ROLES as readonly string[]).includes(item.role) ? "opacity-40 cursor-not-allowed" : ""}`}
+                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium border transition disabled:opacity-60 ${item.garantRequired ? "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]" : "bg-white text-[#6B6478] border-[#E7E2F0] hover:bg-[#F6F5FA]"} ${!(CHANTIER_ROLES as readonly string[]).includes(item.role) ? "opacity-40 cursor-not-allowed" : ""}`}
                           >
                             {garantBusy === item.userId ? "…" : item.garantRequired ? "● Garant requis ON" : "○ Garant OFF"}
                           </button>
                         ) : (
                           <span
-                            className={`inline-flex items-center h-8 px-3 rounded-md text-[11.5px] font-medium border ${item.garantRequired ? "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]" : "bg-white text-[#6B6478] border-[#E7E2F0]"}`}
+                            className={`inline-flex items-center h-8 px-3 rounded-md text-[13px] font-medium border ${item.garantRequired ? "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]" : "bg-white text-[#6B6478] border-[#E7E2F0]"}`}
                           >
                             {item.garantRequired ? "● Garant requis" : "○ Garant non requis"}
                           </span>
@@ -391,11 +391,11 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                               disabled={!allVerified}
                               title={allVerified ? undefined : "Validez d'abord chaque document individuellement"}
                               onClick={() => decide(item.userId, "verifie")}
-                              className={`h-8 px-3 rounded-md bg-[#191224] text-white text-[11.5px] font-medium hover:bg-black ${allVerified ? "" : "opacity-45 cursor-not-allowed"}`}
+                              className={`h-8 px-3 rounded-md bg-[#191224] text-white text-[13px] font-medium hover:bg-black ${allVerified ? "" : "opacity-45 cursor-not-allowed"}`}
                             >
                               Valider
                             </button>
-                            <button onClick={() => decide(item.userId, "rejete")} className="h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[11.5px] font-medium hover:bg-[#F6F5FA]">
+                            <button onClick={() => decide(item.userId, "rejete")} className="h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
                               Rejeter
                             </button>
                             <button
@@ -407,7 +407,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[12px] text-[#9A93A8]">Consultation</span>
+                          <span className="text-[13px] text-[#9A93A8]">Consultation</span>
                         )}
                       </td>
                     </tr>
@@ -436,7 +436,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
             <div className="flex items-start justify-between gap-3 mb-1.5">
               <div>
                 <h2 className="text-[18px] font-bold text-[#191224] m-0">Documents KYC — {viewing.email}</h2>
-                <p className="mt-1 text-[12px] text-[#6B6478]">
+                <p className="mt-1 text-[13px] text-[#6B6478]">
                   Visualisez chaque document et validez-le individuellement. L&apos;état du compte est resynchronisé automatiquement.
                 </p>
               </div>
@@ -444,23 +444,23 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
             </div>
 
             {feedback && (
-              <div className={`px-3 py-2 rounded-[10px] mb-3 text-[12px] font-semibold border ${feedback.startsWith("✅") ? "bg-[#E7F7EF] text-[#047857] border-[#bbf7d0]" : "bg-[#FEECEB] text-[#B42318] border-[#fecaca]"}`}>{feedback}</div>
+              <div className={`px-3 py-2 rounded-[10px] mb-3 text-[13px] font-semibold border ${feedback.startsWith("✅") ? "bg-[#E7F7EF] text-[#047857] border-[#bbf7d0]" : "bg-[#FEECEB] text-[#B42318] border-[#fecaca]"}`}>{feedback}</div>
             )}
 
-            <label className="block mt-3 mb-1 text-[12px] text-[#6B6478]">
+            <label className="block mt-3 mb-1 text-[13px] text-[#6B6478]">
               Date de naissance (lue sur la pièce — A13, envoyée avec la validation)
             </label>
             <input
               type="date"
               value={viewDateNaissance}
               onChange={(e) => setViewDateNaissance(e.target.value)}
-              className="h-[38px] px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] mb-4"
+              className="h-[38px] px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] mb-4"
             />
 
             {viewDocs === null ? (
-              <p className="text-[13px] text-[#6B6478]">Chargement des documents…</p>
+              <p className="text-[14px] text-[#6B6478]">Chargement des documents…</p>
             ) : viewDocs.length === 0 ? (
-              <p className="text-[13px] text-[#6B6478]">Aucun document déposé pour ce compte.</p>
+              <p className="text-[14px] text-[#6B6478]">Aucun document déposé pour ce compte.</p>
             ) : (
               <div className="grid gap-3.5" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))" }}>
                 {viewDocs.map((d) => {
@@ -476,15 +476,15 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                   return (
                     <div key={d.id} className="border border-[#E7E2F0] rounded-xl overflow-hidden flex flex-col bg-white">
                       <div className="px-3 py-2.5 border-b border-[#EFEAF8] flex items-center justify-between gap-2">
-                        <strong className="text-[12px]">{label}</strong>
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}`}>{isVerified ? "Validé" : isRejected ? "Rejeté" : "En attente"}</span>
+                        <strong className="text-[13px]">{label}</strong>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}>{isVerified ? "Validé" : isRejected ? "Rejeté" : "En attente"}</span>
                       </div>
                       <div onClick={() => setLightbox(d)} title="Ouvrir en plein écran" className="p-2.5 bg-[#fafafa] min-h-[130px] flex items-center justify-center cursor-pointer">
                         {isImageFile(d.fileName) ? (
                           // eslint-disable-next-line @next/next/no-img-element -- document KYC signé/privé, pas un asset optimisable par next/image
                           <img src={d.url} alt={label} className="max-w-full rounded-lg object-contain" style={{ maxHeight: 170 }} />
                         ) : (
-                          <span className="text-[13px] text-[#4C1D95] font-semibold">📄 Ouvrir le PDF</span>
+                          <span className="text-[14px] text-[#4C1D95] font-semibold">📄 Ouvrir le PDF</span>
                         )}
                       </div>
                       <div className="p-2.5 flex flex-col gap-2">
@@ -494,16 +494,16 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                           value={input}
                           disabled={isVerified}
                           onChange={(e) => { setMissingDocFieldId(null); setDocInputs((prev) => ({ ...prev, [d.id]: e.target.value })); }}
-                          className={`h-[34px] px-2.5 rounded-lg text-[12px] border ${missingDocFieldId === d.id ? "border-2 border-[#B42318]" : "border-[#E7E2F0]"}`}
+                          className={`h-[34px] px-2.5 rounded-lg text-[13px] border ${missingDocFieldId === d.id ? "border-2 border-[#B42318]" : "border-[#E7E2F0]"}`}
                         />
                         {d.rejectionReason && (
-                          <span className="text-[11px] text-[#B42318]">Motif précédent : {d.rejectionReason}</span>
+                          <span className="text-[12px] text-[#B42318]">Motif précédent : {d.rejectionReason}</span>
                         )}
                         <div className="flex gap-2">
-                          <button type="button" disabled={isVerified || docBusy === d.id} onClick={() => decideDoc(d.id, "verifie")} className="flex-1 h-8 rounded-md bg-[#191224] text-white text-[11.5px] font-medium hover:bg-black disabled:opacity-50">
+                          <button type="button" disabled={isVerified || docBusy === d.id} onClick={() => decideDoc(d.id, "verifie")} className="flex-1 h-8 rounded-md bg-[#191224] text-white text-[13px] font-medium hover:bg-black disabled:opacity-50">
                             {docBusy === d.id ? "…" : "Valider"}
                           </button>
-                          <button type="button" disabled={isVerified || docBusy === d.id} onClick={() => decideDoc(d.id, "rejete")} className="flex-1 h-8 rounded-md border border-[#E7E2F0] bg-white text-[11.5px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
+                          <button type="button" disabled={isVerified || docBusy === d.id} onClick={() => decideDoc(d.id, "rejete")} className="flex-1 h-8 rounded-md border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
                             {docBusy === d.id ? "…" : "Rejeter"}
                           </button>
                         </div>
@@ -521,12 +521,12 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 px-4" onClick={() => setDeleteModal(null)}>
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-[15px] font-bold">Supprimer le compte {deleteModal.email} ?</h3>
-            <p className="text-[12.5px] text-[#6B6478]">
-              L&apos;opération est journalisée dans <code className="px-1 py-0.5 rounded bg-[#EFEAF8] text-[12px]">admin_audit_log</code> et
+            <p className="text-[14px] text-[#6B6478]">
+              L&apos;opération est journalisée dans <code className="px-1 py-0.5 rounded bg-[#EFEAF8] text-[13px]">admin_audit_log</code> et
               détache le compte de ses missions. Elle est irréversible.
             </p>
             <div>
-              <label htmlFor="del-confirm" className="block text-[12px] font-semibold text-[#6B6478] mb-1">
+              <label htmlFor="del-confirm" className="block text-[13px] font-semibold text-[#6B6478] mb-1">
                 Tapez « {deleteModal.email} » pour confirmer
               </label>
               <input
@@ -539,7 +539,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
               />
             </div>
             <div>
-              <label htmlFor="del-justification" className="block text-[12px] font-semibold text-[#6B6478] mb-1">
+              <label htmlFor="del-justification" className="block text-[13px] font-semibold text-[#6B6478] mb-1">
                 Justification (obligatoire)
               </label>
               <textarea
@@ -547,17 +547,17 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                 rows={3}
                 value={deleteValues.justification}
                 onChange={(e) => setDeleteValues((v) => ({ ...v, justification: e.target.value }))}
-                className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
               />
             </div>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setDeleteModal(null)} className="h-9 px-4 rounded-lg border border-[#E7E2F0] text-[13px] font-medium hover:bg-[#F6F5FA]">
+              <button onClick={() => setDeleteModal(null)} className="h-9 px-4 rounded-lg border border-[#E7E2F0] text-[14px] font-medium hover:bg-[#F6F5FA]">
                 Annuler
               </button>
               <button
                 onClick={submitDeleteUser}
                 disabled={deleteValues.confirmEmail.trim() !== deleteModal.email || !deleteValues.justification.trim()}
-                className="h-9 px-4 rounded-lg bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#B42318] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-9 px-4 rounded-lg bg-[#B42318] text-white text-[14px] font-semibold hover:bg-[#B42318] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Supprimer le compte
               </button>
@@ -569,10 +569,10 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
       {lightbox && (
         <div onClick={() => setLightbox(null)} className="fixed inset-0 bg-black/[.92] flex flex-col items-center justify-center p-6 z-[1100]">
           <div className="absolute top-4 right-5 flex gap-2.5 items-center">
-            <a href={lightbox.url} target="_blank" rel="noopener noreferrer" className="text-white text-[13px] border border-white/40 px-3.5 py-1.5 rounded-full" style={{ textDecoration: "none" }}>Télécharger</a>
+            <a href={lightbox.url} target="_blank" rel="noopener noreferrer" className="text-white text-[14px] border border-white/40 px-3.5 py-1.5 rounded-full" style={{ textDecoration: "none" }}>Télécharger</a>
             <button onClick={() => setLightbox(null)} className="bg-white/15 text-white rounded-lg w-9 h-9 text-[18px]">✕</button>
           </div>
-          <div className="mb-3 text-white text-[13px] text-center">{DOC_LABEL[lightbox.type] ?? lightbox.type} — {lightbox.fileName}</div>
+          <div className="mb-3 text-white text-[14px] text-center">{DOC_LABEL[lightbox.type] ?? lightbox.type} — {lightbox.fileName}</div>
           {isImageFile(lightbox.fileName) ? (
             // eslint-disable-next-line @next/next/no-img-element -- document KYC signé/privé, pas un asset optimisable par next/image
             <img src={lightbox.url} alt={lightbox.fileName} className="max-w-full object-contain rounded-lg" style={{ maxHeight: "82vh" }} />

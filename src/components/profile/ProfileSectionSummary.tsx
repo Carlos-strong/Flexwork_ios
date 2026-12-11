@@ -39,7 +39,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   const empty = children === null || children === undefined || children === "" || (Array.isArray(children) && children.length === 0);
   return (
     <div className="grid gap-0.5 sm:grid-cols-[170px_1fr] sm:gap-4 py-2.5 first:pt-0 last:pb-0">
-      <dt className="text-[13px] text-zinc-500">{label}</dt>
+      <dt className="text-[14px] text-zinc-500">{label}</dt>
       <dd className="min-w-0 text-[14px] text-[#191224]">
         {empty ? <span className="text-zinc-400">Non renseigné</span> : children}
       </dd>
@@ -52,7 +52,7 @@ function Chips({ items }: { items: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((t) => (
-        <span key={t} className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[12px] font-medium text-zinc-700">
+        <span key={t} className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[13px] font-medium text-zinc-700">
           {t}
         </span>
       ))}
@@ -97,13 +97,13 @@ export function ProfileSectionSummary({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={identity.avatarUrl} alt="" className="h-14 w-14 rounded-full object-cover border border-zinc-200" />
             ) : (
-              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-100 text-[12px] text-zinc-400">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-100 text-[13px] text-zinc-400">
                 Photo
               </span>
             )}
             <div className="min-w-0">
               <p className="truncate text-[15px] font-semibold text-[#191224]">{identity?.fullName}</p>
-              <p className="text-[13px] text-zinc-500">{p.title || "Titre non renseigné"}</p>
+              <p className="text-[14px] text-zinc-500">{p.title || "Titre non renseigné"}</p>
             </div>
           </div>
           <dl className="divide-y divide-zinc-100">
@@ -137,7 +137,7 @@ export function ProfileSectionSummary({
                     </span>
                   </li>
                 ))}
-                {experiences.length > 4 && <li className="text-[13px] text-zinc-500">+ {experiences.length - 4} autre(s)</li>}
+                {experiences.length > 4 && <li className="text-[14px] text-zinc-500">+ {experiences.length - 4} autre(s)</li>}
               </ul>
             ) : null}
           </Row>
@@ -170,7 +170,7 @@ export function ProfileSectionSummary({
                   {/* eslint-disable-next-line @next/next/no-img-element -- fichier servi par une route authentifiée */}
                   <img src={portfolioFileUrl(u)} alt={portfolioFileName(u)} className="h-full w-full object-cover" />
                   {i === 3 && photos.length > 4 && (
-                    <span className="absolute inset-0 grid place-items-center bg-black/50 text-[13px] font-semibold text-white">
+                    <span className="absolute inset-0 grid place-items-center bg-black/50 text-[14px] font-semibold text-white">
                       +{photos.length - 4}
                     </span>
                   )}
@@ -261,7 +261,7 @@ function ServicesSummary() {
       alive = false;
     };
   }, []);
-  if (gigs === null) return <p className="text-[13px] text-zinc-400">Chargement…</p>;
+  if (gigs === null) return <p className="text-[14px] text-zinc-400">Chargement…</p>;
   if (gigs.length === 0) {
     return (
       <p className="text-[14px] text-zinc-500">
@@ -281,13 +281,13 @@ function ServicesSummary() {
           </span>
           <span className="min-w-0 flex-1 truncate text-[14px] text-[#191224]">{g.titre}</span>
           <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
               g.status === "publie" ? "bg-emerald-50 text-[#4C1D95]" : "bg-zinc-100 text-zinc-600"
             }`}
           >
             {STATUS[g.status] ?? g.status}
           </span>
-          <span className="hidden sm:inline shrink-0 text-[13px] text-zinc-500">
+          <span className="hidden sm:inline shrink-0 text-[14px] text-zinc-500">
             dès {g.prixDepart.toLocaleString("fr-FR")} {g.currency}
           </span>
         </li>

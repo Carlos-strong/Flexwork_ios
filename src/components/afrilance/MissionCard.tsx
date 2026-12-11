@@ -16,12 +16,12 @@ export default function MissionCard({ m }: { m: LatestMission }) {
   return (
     <div className="group relative h-full flex flex-col rounded-xl bg-[#F6F5FA] border border-transparent p-5 hover:border-[#6D28D9]/40 hover:bg-white hover:shadow-sm transition">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="min-w-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#191224] truncate">
+        <span className="min-w-0 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#191224] truncate">
           {m.icon && <span aria-hidden className="mr-1">{m.icon}</span>}
           {m.metier}
         </span>
         {m.urgent && (
-          <span className="ml-auto shrink-0 rounded-full bg-[#FFF1EB] px-2 py-0.5 text-[11px] font-semibold text-[#5B21B6]">Urgent</span>
+          <span className="ml-auto shrink-0 rounded-full bg-[#FFF1EB] px-2 py-0.5 text-[12px] font-semibold text-[#5B21B6]">Urgent</span>
         )}
       </div>
       <h3 className="mt-3 text-[17px] font-semibold leading-snug text-[#191224] group-hover:text-[#5B21B6] transition line-clamp-2">
@@ -45,7 +45,7 @@ export default function MissionCard({ m }: { m: LatestMission }) {
             <path d="M3.8 16.5c1.1-3 3.4-4.5 6.2-4.5s5.1 1.5 6.2 4.5" />
           </svg>
         </span>
-        <span className="text-[13px] font-medium text-[#191224] truncate">Client</span>
+        <span className="text-[14px] font-medium text-[#191224] truncate">Client</span>
         {m.clientCountry && (
           <span
             role="img"
@@ -57,13 +57,13 @@ export default function MissionCard({ m }: { m: LatestMission }) {
           </span>
         )}
         {m.clientVerified ? (
-          <span className="shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">✓ Vérifié</span>
+          <span className="shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">✓ Vérifié</span>
         ) : (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Identité non vérifiée</span>
+          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-800">Identité non vérifiée</span>
         )}
       </div>
 
-      <p className="mt-2 text-[13px] text-gray-500">
+      <p className="mt-2 text-[14px] text-gray-500">
         {m.mode === 'distance' ? MODE_LABEL.distance : [MODE_LABEL[m.mode], m.ville].filter(Boolean).join(' · ')}
         {' · '}
         <time dateTime={m.createdAt.toISOString()}>{publishedAgo(m.createdAt)}</time>
@@ -72,7 +72,7 @@ export default function MissionCard({ m }: { m: LatestMission }) {
       </p>
       {/* Période de candidature et places (2026-11-10) : jusqu'à quand candidater, et
           combien de prestataires le client recherche. */}
-      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-[#4A4258]">
+      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[14px] text-[#4A4258]">
         {applicationDeadlineLabel(m.dateExpiration) && <span>🗓 {applicationDeadlineLabel(m.dateExpiration)}</span>}
         <span>
           👥 {m.placesRecherchees} prestataire{m.placesRecherchees > 1 ? 's' : ''} recherché{m.placesRecherchees > 1 ? 's' : ''}
@@ -86,7 +86,7 @@ export default function MissionCard({ m }: { m: LatestMission }) {
         <Link
           href={`/missions/${m.id}?candidater=1`}
           aria-label={`Candidater — ${m.titre}`}
-          className="relative z-10 shrink-0 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] px-4 py-2 text-[13px] font-semibold text-white transition"
+          className="relative z-10 shrink-0 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] px-4 py-2 text-[14px] font-semibold text-white transition"
           style={{ textDecoration: 'none' }}
         >
           Candidater

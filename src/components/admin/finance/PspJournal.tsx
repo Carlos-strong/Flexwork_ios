@@ -33,9 +33,9 @@ const PERIODS: { id: Period; label: string }[] = [
 function Stat({ label, value, hint, tone = "text-[#191224]" }: { label: string; value: string; hint: string; tone?: string }) {
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-3 min-w-0">
-      <div className="text-[10.5px] uppercase tracking-widest text-[#6B6478] font-semibold truncate">{label}</div>
+      <div className="text-[12px] uppercase tracking-widest text-[#6B6478] font-semibold truncate">{label}</div>
       <div className={`text-[18px] font-bold tabular-nums mt-0.5 truncate ${tone}`}>{value}</div>
-      <div className="text-[11px] text-[#9A93A8] truncate">{hint}</div>
+      <div className="text-[12px] text-[#9A93A8] truncate">{hint}</div>
     </div>
   );
 }
@@ -77,21 +77,21 @@ function ExchangeDrawer({ reference, onClose, onOpenContract }: { reference: str
       <div className="relative w-full max-w-[560px] h-full bg-[#F6F5FA] overflow-y-auto shadow-2xl">
         <div className="sticky top-0 z-10 bg-white border-b border-[#E7E2F0] px-4 py-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] text-[#9A93A8]">Échange avec le PSP</div>
-            <h2 className="text-[13px] font-bold font-mono text-[#191224] break-all">{reference}</h2>
+            <div className="text-[12px] text-[#9A93A8]">Échange avec le PSP</div>
+            <h2 className="text-[14px] font-bold font-mono text-[#191224] break-all">{reference}</h2>
           </div>
           <button onClick={onClose} className="shrink-0 h-8 w-8 rounded-lg border border-[#E7E2F0] bg-white text-[#6B6478] hover:bg-[#EFEAF8]" aria-label="Fermer">
             ✕
           </button>
         </div>
 
-        {error && <p className="m-4 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</p>}
-        {!data && !error && <p className="p-6 text-center text-[13px] text-[#6B6478]">Chargement…</p>}
+        {error && <p className="m-4 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</p>}
+        {!data && !error && <p className="p-6 text-center text-[14px] text-[#6B6478]">Chargement…</p>}
 
         {data && (
           <div className="p-4 space-y-4">
             {op ? (
-              <section className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[12.5px] space-y-1.5">
+              <section className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] space-y-1.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <Chip tone={OP_TYPE[op.instructionType]?.tone ?? "slate"}>{OP_TYPE[op.instructionType]?.label ?? op.instructionType}</Chip>
                   <Chip tone={OP_STATUS[op.status]?.tone ?? "slate"}>{OP_STATUS[op.status]?.label ?? op.status}</Chip>
@@ -112,7 +112,7 @@ function ExchangeDrawer({ reference, onClose, onOpenContract }: { reference: str
                 </div>
               </section>
             ) : (
-              <p className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[12.5px] text-[#B42318]">
+              <p className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">
                 Aucune instruction de la plateforme ne porte cette référence : le PSP — ou un tiers — a présenté un message sans objet.
               </p>
             )}
@@ -121,8 +121,8 @@ function ExchangeDrawer({ reference, onClose, onOpenContract }: { reference: str
               {op && (
                 <li className="ml-4">
                   <span className="absolute -left-[7px] w-3 h-3 rounded-full bg-[#1D4ED8] ring-2 ring-white" />
-                  <div className="text-[11px] text-[#9A93A8] tabular-nums">{dateTime(op.instructionSentAt)}</div>
-                  <div className="text-[12.5px] font-semibold">Instruction transmise au PSP</div>
+                  <div className="text-[12px] text-[#9A93A8] tabular-nums">{dateTime(op.instructionSentAt)}</div>
+                  <div className="text-[14px] font-semibold">Instruction transmise au PSP</div>
                 </li>
               )}
               {data.events.map((ev) => {
@@ -134,27 +134,27 @@ function ExchangeDrawer({ reference, onClose, onOpenContract }: { reference: str
                         ev.outcome === "applied" ? "bg-[#4C1D95]" : ev.outcome === "replayed" ? "bg-[#93C5FD]" : "bg-[#B42318]"
                       }`}
                     />
-                    <div className="text-[11px] text-[#9A93A8] tabular-nums">
+                    <div className="text-[12px] text-[#9A93A8] tabular-nums">
                       {dateTime(ev.receivedAt)}
                       {sentAt !== null && ` · +${duration(new Date(ev.receivedAt).getTime() - sentAt)} après l'instruction`}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <strong className="text-[12.5px]">{PSP_EVENT[ev.event] ?? ev.event}</strong>
+                      <strong className="text-[14px]">{PSP_EVENT[ev.event] ?? ev.event}</strong>
                       <Chip tone={o?.tone ?? "slate"}>{o?.label ?? ev.outcome}</Chip>
                       {ev.error && <Chip tone="red">{PSP_ERROR[ev.error] ?? ev.error}</Chip>}
                     </div>
-                    <div className="text-[11.5px] text-[#6B6478] mt-0.5">
+                    <div className="text-[13px] text-[#6B6478] mt-0.5">
                       {PSP_CHANNEL[ev.channel] ?? ev.channel} · signature {ev.signatureValid ? "valide" : "invalide"} · traité en {duration(ev.durationMs)}
                     </div>
                     <details className="mt-1">
-                      <summary className="text-[11.5px] text-[#4C1D95] cursor-pointer">Charge reçue</summary>
-                      <pre className="mt-1 rounded-lg bg-[#191224] text-[#E7E2F0] text-[11px] p-2.5 overflow-x-auto">{JSON.stringify(ev.payload, null, 2)}</pre>
+                      <summary className="text-[13px] text-[#4C1D95] cursor-pointer">Charge reçue</summary>
+                      <pre className="mt-1 rounded-lg bg-[#191224] text-[#E7E2F0] text-[12px] p-2.5 overflow-x-auto">{JSON.stringify(ev.payload, null, 2)}</pre>
                     </details>
                   </li>
                 );
               })}
               {data.events.length === 0 && (
-                <li className="ml-4 text-[12.5px] text-[#92400E]">Aucun message reçu du PSP pour cette instruction.</li>
+                <li className="ml-4 text-[14px] text-[#92400E]">Aucun message reçu du PSP pour cette instruction.</li>
               )}
             </ol>
           </div>
@@ -235,7 +235,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-[12.5px] text-[#6B6478] max-w-[75ch]">
+        <p className="text-[14px] text-[#6B6478] max-w-[75ch]">
           Chaque instruction transmise au PSP et chaque message reçu en retour, avec ce que la plateforme en a fait. Les messages rejetés — signature
           invalide, référence inconnue — sont conservés : ce sont les plus importants à voir.
         </p>
@@ -245,7 +245,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
               key={p.id}
               onClick={() => setPeriod(p.id)}
               aria-pressed={period === p.id}
-              className={`h-8 px-3 rounded-md text-[12px] font-medium ${period === p.id ? "bg-[#191224] text-white" : "text-[#6B6478] hover:bg-[#EFEAF8]"}`}
+              className={`h-8 px-3 rounded-md text-[13px] font-medium ${period === p.id ? "bg-[#191224] text-white" : "text-[#6B6478] hover:bg-[#EFEAF8]"}`}
             >
               {p.label}
             </button>
@@ -279,7 +279,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
           </div>
 
           {stats.rejectionsByError.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap text-[12px]">
+            <div className="flex items-center gap-2 flex-wrap text-[13px]">
               <span className="text-[#6B6478]">Motifs de rejet :</span>
               {stats.rejectionsByError.map((r) => (
                 <button
@@ -289,7 +289,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
                     setError(r.error === "unknown" ? "" : r.error);
                   }}
                   aria-pressed={error === r.error}
-                  className={`h-7 px-2.5 rounded-full border text-[11.5px] font-medium ${
+                  className={`h-7 px-2.5 rounded-full border text-[13px] font-medium ${
                     error === r.error ? "bg-[#B42318] border-[#B42318] text-white" : "bg-white border-[#FECACA] text-[#B42318] hover:bg-[#FEECEB]"
                   }`}
                 >
@@ -335,7 +335,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
           className={`${inputCls} max-w-[280px]`}
         />
         {filtered && (
-          <button onClick={resetFilters} className="h-9 px-3 text-[12px] font-medium text-[#4C1D95] hover:underline">
+          <button onClick={resetFilters} className="h-9 px-3 text-[13px] font-medium text-[#4C1D95] hover:underline">
             Effacer les filtres
           </button>
         )}
@@ -343,9 +343,9 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
 
       <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px] min-w-[1020px]">
+          <table className="w-full text-[14px] min-w-[1020px]">
             <thead>
-              <tr className="text-[10.5px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
+              <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                 <th className={th}>Horodatage</th>
                 <th className={th}>Sens</th>
                 <th className={th}>Message</th>
@@ -367,12 +367,12 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
                     {it.kind === "outbound" ? (
                       <>
                         <div className="font-medium text-[#191224]">{OP_TYPE[it.instructionType]?.label ?? it.instructionType}</div>
-                        <div className="text-[11px] text-[#9A93A8]">Instruction · {it.pspName}</div>
+                        <div className="text-[12px] text-[#9A93A8]">Instruction · {it.pspName}</div>
                       </>
                     ) : (
                       <>
                         <div className="font-medium text-[#191224]">{PSP_EVENT[it.event] ?? it.event}</div>
-                        <div className="text-[11px] text-[#9A93A8]">
+                        <div className="text-[12px] text-[#9A93A8]">
                           {PSP_CHANNEL[it.channel] ?? it.channel} · signature {it.signatureValid ? "✓" : "✗"}
                         </div>
                       </>
@@ -382,7 +382,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
                     {it.pspReference ? (
                       <button
                         onClick={() => setExchange(it.pspReference!)}
-                        className="font-mono text-[11px] text-[#4C1D95] hover:underline truncate block max-w-full text-left"
+                        className="font-mono text-[12px] text-[#4C1D95] hover:underline truncate block max-w-full text-left"
                         title="Voir l'échange complet"
                       >
                         {it.pspReference}
@@ -407,7 +407,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
                     ) : (
                       <div className="flex flex-col items-start gap-0.5">
                         <Chip tone={PSP_OUTCOME[it.outcome]?.tone ?? "slate"}>{PSP_OUTCOME[it.outcome]?.label ?? it.outcome}</Chip>
-                        {it.error && <span className="text-[11px] text-[#B42318]">{PSP_ERROR[it.error] ?? it.error}</span>}
+                        {it.error && <span className="text-[12px] text-[#B42318]">{PSP_ERROR[it.error] ?? it.error}</span>}
                       </div>
                     )}
                   </td>
@@ -417,7 +417,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
                     ) : (
                       <>
                         {it.latencyMs !== null ? `+${duration(it.latencyMs)}` : "—"}
-                        <div className="text-[11px] text-[#9A93A8]">traité en {duration(it.durationMs)}</div>
+                        <div className="text-[12px] text-[#9A93A8]">traité en {duration(it.durationMs)}</div>
                       </>
                     )}
                   </td>
@@ -431,7 +431,7 @@ export function PspJournal({ onOpenContract, refreshKey }: { onOpenContract: (id
             </tbody>
           </table>
         </div>
-        <div className="px-4 py-2.5 border-t border-[#EFEAF8] text-[12px] text-[#6B6478] flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#6B6478] flex items-center justify-between gap-3">
           <span>{failed ? "Le journal n'a pas pu être chargé." : `${items.length} échange${items.length > 1 ? "s" : ""} affiché${items.length > 1 ? "s" : ""}`}</span>
           {cursor && (
             <button onClick={() => load(cursor)} disabled={loading} className="h-8 px-3 rounded-lg border border-[#E7E2F0] bg-white font-medium hover:bg-[#F6F5FA] disabled:opacity-50">

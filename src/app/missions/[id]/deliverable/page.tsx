@@ -577,14 +577,14 @@ export default function DeliverablePage() {
         <div className="max-w-[560px] w-full bg-white border border-[#E7E2F0] rounded-xl p-8 text-center">
           <div className="text-[48px] mb-4">✅</div>
           <h1 className="text-[18px] font-bold text-[#4C1D95] mb-2">Livrable soumis avec succès !</h1>
-          <p className="text-[13px] text-[#6B6478] mb-5">
+          <p className="text-[14px] text-[#6B6478] mb-5">
             Le client va être notifié. La mission passe en statut &quot;Livrable soumis&quot;.
           </p>
           <div className="flex items-center justify-center gap-3">
-            <Link href={`/missions/${missionId}`} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold flex items-center hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+            <Link href={`/missions/${missionId}`} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold flex items-center hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
               Voir la mission
             </Link>
-            <Link href={missionsHref} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium flex items-center hover:bg-[#F6F5FA]" style={{ textDecoration: "none" }}>
+            <Link href={missionsHref} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium flex items-center hover:bg-[#F6F5FA]" style={{ textDecoration: "none" }}>
               Toutes les missions
             </Link>
           </div>
@@ -593,8 +593,8 @@ export default function DeliverablePage() {
     );
   }
 
-  if (jalons === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
-  if (jalons.length === 0 && mission === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (jalons === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
+  if (jalons.length === 0 && mission === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   // ── Lignes de la table récapitulative : un jalon réel, ou (sans jalon) la mission entière
   //    traitée comme une ligne unique #01 — même écran dans les deux cas.
@@ -777,7 +777,7 @@ export default function DeliverablePage() {
         {/* Raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts). */}
         <MissionPayoutBlockers missionId={missionId} refreshKey={`${mission?.status}:${mission?.observedProgress}`} />
 
-        {error && !openRow && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+        {error && !openRow && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
         {/* En-tête carte par ligne — refonte complète (2026-09-04, remplace l'ancienne table
             # / JALON / PREUVES / STATUT / PROGRESSION / ACTION). Chaque carte : ligne méta
@@ -856,7 +856,7 @@ export default function DeliverablePage() {
                           <h3 className="text-[14px] font-semibold text-[#191224] truncate max-w-full">{row.titre}</h3>
                           {rowStatusBadge && (
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${rowStatusBadge.dot}`} aria-hidden />
                               {rowStatusBadge.label}
@@ -868,7 +868,7 @@ export default function DeliverablePage() {
                           rowRevision ? (
                             <button
                               onClick={() => setRevisingKey(row.key)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B42318] text-white text-[11.5px] font-semibold hover:bg-[#991B1B] shrink-0"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#991B1B] shrink-0"
                               title="Corriger les preuves rejetées selon les observations du client"
                             >
                               Réviser la soumission {rowRevision.versionLabel}
@@ -876,7 +876,7 @@ export default function DeliverablePage() {
                           ) : (
                             <button
                               onClick={() => openVerification(row.key)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[11.5px] font-semibold hover:bg-[#3B1578] shrink-0"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] shrink-0"
                               title={
                                 draftCount > 0
                                   ? "Reprendre le brouillon : compléter puis envoyer vos preuves au client"
@@ -888,7 +888,7 @@ export default function DeliverablePage() {
                           )
                         ) : observed >= 100 ? (
                           <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap shrink-0 ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 ${
                               marker.credited ? "bg-[#191224] text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             }`}
                             title={marker.title}
@@ -900,7 +900,7 @@ export default function DeliverablePage() {
                       </div>
                     )}
                     {draftCount > 0 && (
-                      <div className="rounded-lg bg-[#F3EEFF] border border-[#DDD6FE] px-3 py-2 text-[12px] text-[#4C1D95] leading-relaxed">
+                      <div className="rounded-lg bg-[#F3EEFF] border border-[#DDD6FE] px-3 py-2 text-[13px] text-[#4C1D95] leading-relaxed">
                         <span className="font-semibold">
                           Brouillon — {draftCount} preuve{draftCount > 1 ? "s" : ""} déposée{draftCount > 1 ? "s" : ""}, pas encore
                           envoyée{draftCount > 1 ? "s" : ""} au client.
@@ -909,11 +909,11 @@ export default function DeliverablePage() {
                         « Soumettre pour validation ».
                       </div>
                     )}
-                    {row.rejectionNote && <div className="text-[11.5px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
+                    {row.rejectionNote && <div className="text-[13px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
                     {openRejected.length > 0 && (
                       <div className="space-y-1.5">
                         {openRejected.map((p) => (
-                          <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[11.5px] text-[#991B1B]">
+                          <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[13px] text-[#991B1B]">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
                               <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
@@ -922,7 +922,7 @@ export default function DeliverablePage() {
                             {p.requestNewProof && <p className="mt-0.5 italic">Une nouvelle preuve vous est demandée.</p>}
                           </div>
                         ))}
-                        <p className="text-[11px] text-[#92400E]">Cliquez sur « Soumettre preuve » pour fournir une preuve corrigée.</p>
+                        <p className="text-[12px] text-[#92400E]">Cliquez sur « Soumettre preuve » pour fournir une preuve corrigée.</p>
                       </div>
                     )}
                   </div>
@@ -933,7 +933,7 @@ export default function DeliverablePage() {
                   type="button"
                   onClick={() => setHistoryOpen((prev) => ({ ...prev, [row.key]: !(prev[row.key] ?? true) }))}
                   aria-expanded={historyOpen[row.key] ?? true}
-                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[12.5px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
+                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[14px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
                 >
                   <span className="min-w-0 truncate">
                     Étapes de la mission — {row.titre}
@@ -980,7 +980,7 @@ export default function DeliverablePage() {
           })}
         </div>
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission
         </Link>
       </div>

@@ -139,7 +139,7 @@ export default function PaymentHistory() {
   return (
     <section aria-label="Historique des transactions" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center bg-white rounded-full px-4 h-9 border border-[#E7E2F0] text-[13px] w-full sm:w-[280px] focus-within:border-[#4C1D95]">
+        <label className="flex items-center bg-white rounded-full px-4 h-9 border border-[#E7E2F0] text-[14px] w-full sm:w-[280px] focus-within:border-[#4C1D95]">
           <Search className="w-4 h-4 mr-2 text-[#9A93A8]" aria-hidden />
           <span className="sr-only">Rechercher une transaction</span>
           <input
@@ -156,7 +156,7 @@ export default function PaymentHistory() {
               type="button"
               aria-pressed={kind === f.key}
               onClick={() => setKind(f.key)}
-              className={`h-9 px-3.5 rounded-full text-[12.5px] font-semibold border ${
+              className={`h-9 px-3.5 rounded-full text-[14px] font-semibold border ${
                 kind === f.key ? "bg-[#191224] text-white border-[#191224]" : "bg-white text-[#3F3850] border-[#E7E2F0] hover:border-[#4C1D95]"
               }`}
             >
@@ -168,7 +168,7 @@ export default function PaymentHistory() {
           type="button"
           onClick={exportCsv}
           disabled={!items?.length}
-          className="sm:ml-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] bg-white text-[12.5px] font-semibold text-[#3F3850] hover:border-[#4C1D95] disabled:opacity-40"
+          className="sm:ml-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-semibold text-[#3F3850] hover:border-[#4C1D95] disabled:opacity-40"
           title={cursor ? "Exporte les lignes chargées — chargez la suite pour tout exporter" : "Exporter les transactions (CSV)"}
         >
           <Download className="w-3.5 h-3.5" aria-hidden /> Exporter (CSV)
@@ -176,13 +176,13 @@ export default function PaymentHistory() {
       </div>
 
       {failed ? (
-        <p className="rounded-2xl border border-[#E7E2F0] bg-white p-6 text-center text-[13px] text-[#6B6478]">L&apos;historique n&apos;a pas pu être chargé. Rechargez la page.</p>
+        <p className="rounded-2xl border border-[#E7E2F0] bg-white p-6 text-center text-[14px] text-[#6B6478]">L&apos;historique n&apos;a pas pu être chargé. Rechargez la page.</p>
       ) : items === null ? (
         <div className="flex justify-center py-10">
           <div className="w-7 h-7 border-[3px] border-[#6D28D9] border-t-transparent rounded-full animate-spin" aria-label="Chargement" />
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-2xl border border-[#E7E2F0] bg-white p-6 text-center text-[13px] text-[#6B6478]">
+        <p className="rounded-2xl border border-[#E7E2F0] bg-white p-6 text-center text-[14px] text-[#6B6478]">
           {q ? "Aucune transaction ne correspond à cette recherche." : kind ? "Aucune opération de ce type." : "Aucun mouvement pour l'instant : votre premier dépôt au séquestre apparaîtra ici."}
         </p>
       ) : (
@@ -206,7 +206,7 @@ export default function PaymentHistory() {
                 const Icon = t.icon;
                 return (
                   <tr key={o.id} className="align-middle">
-                    <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[12.5px] text-[#3F3850]">{dateTime(o.date)}</td>
+                    <td className="py-3 px-4 whitespace-nowrap tabular-nums text-[14px] text-[#3F3850]">{dateTime(o.date)}</td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
                         <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center ${t.cls}`} aria-hidden>
@@ -214,7 +214,7 @@ export default function PaymentHistory() {
                         </span>
                         <div className="min-w-0">
                           <div className="font-semibold text-[#191224] whitespace-nowrap">{t.label}</div>
-                          <div className="text-[11px] text-[#9A93A8] whitespace-nowrap">{t.flow}</div>
+                          <div className="text-[12px] text-[#9A93A8] whitespace-nowrap">{t.flow}</div>
                         </div>
                       </div>
                     </td>
@@ -227,7 +227,7 @@ export default function PaymentHistory() {
                       ) : (
                         "—"
                       )}
-                      <div className="text-[11px] text-[#9A93A8] truncate max-w-[240px]">
+                      <div className="text-[12px] text-[#9A93A8] truncate max-w-[240px]">
                         {[o.jalon, o.subject?.archived ? "archivée" : null].filter(Boolean).join(" · ")}
                       </div>
                     </td>
@@ -236,10 +236,10 @@ export default function PaymentHistory() {
                       {t.sign}
                       {money(o.amount, o.currency)}
                     </td>
-                    <td className={`py-3 px-3 text-[12px] font-semibold whitespace-nowrap ${st.cls}`}>{st.label}</td>
+                    <td className={`py-3 px-3 text-[13px] font-semibold whitespace-nowrap ${st.cls}`}>{st.label}</td>
                     <td className="py-3 px-4">
                       {o.reference ? (
-                        <span className="block font-mono text-[11px] text-[#9A93A8] truncate max-w-[180px]" title={o.reference}>
+                        <span className="block font-mono text-[12px] text-[#9A93A8] truncate max-w-[180px]" title={o.reference}>
                           {o.reference}
                         </span>
                       ) : (
@@ -257,7 +257,7 @@ export default function PaymentHistory() {
                 type="button"
                 onClick={more}
                 disabled={loadingMore}
-                className="h-9 px-5 rounded-full border border-[#E7E2F0] bg-white text-[13px] font-semibold text-[#3F3850] hover:border-[#4C1D95] disabled:opacity-50"
+                className="h-9 px-5 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-semibold text-[#3F3850] hover:border-[#4C1D95] disabled:opacity-50"
               >
                 {loadingMore ? "Chargement…" : "Afficher plus"}
               </button>

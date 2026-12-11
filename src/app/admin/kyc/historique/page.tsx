@@ -83,27 +83,27 @@ export default function KycHistoryPage() {
           readOnly={!canAct}
         />
 
-        <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[12.5px] text-[#6B6478] leading-relaxed">
+        <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] text-[#6B6478] leading-relaxed">
           Consultez toutes les décisions KYC passées (validations / rejets, par dossier ou par
           document). Une validation potentiellement erronée peut être <strong className="text-[#191224]">révoquée</strong> :
           le document repasse en attente et l&apos;état du compte est resynchronisé automatiquement.
         </div>
 
-        {feedback && <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[13px] text-[#92400E]">{feedback}</div>}
+        {feedback && <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">{feedback}</div>}
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0]">
-            <h3 className="text-[13px] font-semibold">Historique des validations ({history?.length ?? "…"})</h3>
+            <h3 className="text-[14px] font-semibold">Historique des validations ({history?.length ?? "…"})</h3>
           </div>
           {history === null ? (
-            <p className="p-4 lg:p-5 text-[13px] text-[#6B6478]">Chargement…</p>
+            <p className="p-4 lg:p-5 text-[14px] text-[#6B6478]">Chargement…</p>
           ) : history.length === 0 ? (
-            <p className="p-4 lg:p-5 text-[13px] text-[#6B6478]">Aucune validation pour le moment.</p>
+            <p className="p-4 lg:p-5 text-[14px] text-[#6B6478]">Aucune validation pour le moment.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
+              <table className="w-full text-[14px]">
                 <thead>
-                  <tr className="text-[11px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
+                  <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
                     <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Utilisateur</th>
                     <th className="text-left py-2.5 px-3 font-semibold">Document</th>
                     <th className="text-left py-2.5 px-3 font-semibold">Statut</th>
@@ -127,14 +127,14 @@ export default function KycHistoryPage() {
                         <td className="py-2.5 px-4 lg:px-5 text-[#6B6478]">
                           {h.user.email}
                           <br />
-                          <span className="text-[11px] text-[#9A93A8]">{h.user.tel}</span>
+                          <span className="text-[12px] text-[#9A93A8]">{h.user.tel}</span>
                           <br />
-                          <span className="text-[11px] text-[#9A93A8]">KYC : <strong className="text-[#191224]">{h.user.kycStatus}</strong></span>
+                          <span className="text-[12px] text-[#9A93A8]">KYC : <strong className="text-[#191224]">{h.user.kycStatus}</strong></span>
                         </td>
                         <td className="py-2.5 px-3 text-[#6B6478]">{DOC_LABEL[h.type] ?? h.type}</td>
-                        <td className="py-2.5 px-3"><span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}`}>{isVerified ? "Validé" : isRejected ? "Rejeté" : "En attente"}</span></td>
+                        <td className="py-2.5 px-3"><span className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}`}>{isVerified ? "Validé" : isRejected ? "Rejeté" : "En attente"}</span></td>
                         <td className="py-2.5 px-3 text-[#6B6478]">{h.reviewedBy ?? "—"}</td>
-                        <td className="py-2.5 px-3 text-[12px] text-[#6B6478]">{h.reviewedAt ? new Date(h.reviewedAt).toLocaleString("fr-FR") : "—"}</td>
+                        <td className="py-2.5 px-3 text-[13px] text-[#6B6478]">{h.reviewedAt ? new Date(h.reviewedAt).toLocaleString("fr-FR") : "—"}</td>
                         <td className="py-2.5 px-3">
                           <input
                             type="text"
@@ -142,7 +142,7 @@ export default function KycHistoryPage() {
                             disabled={!canAct}
                             value={revokeInputs[h.docId] ?? ""}
                             onChange={(e) => setRevokeInputs((prev) => ({ ...prev, [h.docId]: e.target.value }))}
-                            className="min-w-[150px] h-8 px-2.5 rounded-md border border-[#E7E2F0] text-[12px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] disabled:bg-[#F6F5FA] disabled:text-[#9A93A8]"
+                            className="min-w-[150px] h-8 px-2.5 rounded-md border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] disabled:bg-[#F6F5FA] disabled:text-[#9A93A8]"
                           />
                         </td>
                         <td className="py-2.5 px-4 lg:px-5">
@@ -150,12 +150,12 @@ export default function KycHistoryPage() {
                             <button
                               disabled={revokingId === h.docId}
                               onClick={() => revokeDecision(h)}
-                              className="h-8 px-3 rounded-md border border-[#FECACA] bg-white text-[#B42318] text-[11.5px] font-medium hover:bg-[#FEECEB] disabled:opacity-50"
+                              className="h-8 px-3 rounded-md border border-[#FECACA] bg-white text-[#B42318] text-[13px] font-medium hover:bg-[#FEECEB] disabled:opacity-50"
                             >
                               {revokingId === h.docId ? "…" : "Révoquer"}
                             </button>
                           ) : (
-                            <span className="text-[12px] text-[#9A93A8]">Consultation</span>
+                            <span className="text-[13px] text-[#9A93A8]">Consultation</span>
                           )}
                         </td>
                       </tr>

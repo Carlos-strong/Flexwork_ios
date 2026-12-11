@@ -89,7 +89,7 @@ export default function BackOfficeDashboard() {
             >
               <div className="text-[22px] leading-none">{m.icon}</div>
               <div className="mt-2 text-[14px] font-semibold text-[#191224]">{m.label}</div>
-              <div className="mt-0.5 text-[12px] leading-snug text-[#6B6478]">{m.hint}</div>
+              <div className="mt-0.5 text-[13px] leading-snug text-[#6B6478]">{m.hint}</div>
             </Link>
           ))}
         </div>

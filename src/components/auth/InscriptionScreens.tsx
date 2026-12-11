@@ -44,7 +44,7 @@ const PUBLIC_EMAIL_DOMAINS = ["gmail.com", "yahoo.fr", "yahoo.com", "hotmail.fr"
 
 const fieldClass =
   "mt-1.5 w-full h-11 rounded-xl border border-[#E7E2F0] px-3.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
-const labelClass = "text-[12px] font-medium text-zinc-700";
+const labelClass = "text-[13px] font-medium text-zinc-700";
 
 export function InscriptionScreens() {
   const router = useRouter();
@@ -149,7 +149,7 @@ export function InscriptionScreens() {
     return (
       <div className="flex-1 flex items-center justify-center p-4 md:p-8 lg:p-12">
         <div className="w-full max-w-[520px]">
-          <span className="inline-flex px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[11px] font-semibold">
+          <span className="inline-flex px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[12px] font-semibold">
             Inscription en 2 étapes • Sans mot de passe
           </span>
 
@@ -164,7 +164,7 @@ export function InscriptionScreens() {
             quand vous voulez — sans créer de second compte, sans repartir de zéro.
           </p>
 
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             {[
               { titre: "Paliers", detail: "20 % explorer → 100 % mise en avant" },
               { titre: "Métiers", detail: "domaine → métier → compétences" },
@@ -197,7 +197,7 @@ export function InscriptionScreens() {
             </Link>
           </div>
 
-          <p className="mt-4 text-[11px] text-zinc-500">
+          <p className="mt-4 text-[12px] text-zinc-500">
             En continuant, vous acceptez les{" "}
             <Link href="/cgu" className="underline">
               conditions générales
@@ -215,19 +215,19 @@ export function InscriptionScreens() {
       <div className="w-full max-w-[560px] bg-white border border-[#E7E2F0] rounded-xl p-6 md:p-8">
         <div className="flex items-center justify-between mb-6 gap-3">
           <h2 className="text-[18px] font-semibold text-[#191224]">Étape 1/2 — Identité</h2>
-          <span className="shrink-0 text-[11px] px-2 py-1 rounded-full bg-slate-100 text-zinc-600">
+          <span className="shrink-0 text-[12px] px-2 py-1 rounded-full bg-slate-100 text-zinc-600">
             Sans mot de passe • OTP uniquement
           </span>
         </div>
 
         {fromUnknownEmail && !error && (
-          <div role="status" className="mb-5 px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700">
+          <div role="status" className="mb-5 px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
             Aucun compte n&apos;existe encore avec <span className="font-semibold text-[#191224]">{fromUnknownEmail}</span>.
             Créez le vôtre : vous reviendrez ensuite à votre mission pour la publier.
           </div>
         )}
         {error === "account_exists" && (
-          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[13px]">
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px]">
             <div className="font-bold text-amber-800 mb-1">⚠️ Compte existant</div>
             <p className="text-zinc-700">Un compte existe déjà avec cet email ou ce téléphone.</p>
             <Link href={signinHref} className="inline-flex items-center gap-1 mt-2 text-[#4C1D95] font-semibold hover:underline">
@@ -236,22 +236,22 @@ export function InscriptionScreens() {
           </div>
         )}
         {error === "duplicate" && (
-          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             ⚠️ Une activité suspecte a été détectée. Veuillez contacter le support.
           </div>
         )}
         {error === "too_many_requests" && (
-          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             Trop de demandes — réessayez dans quelques minutes.
           </div>
         )}
         {error === "network" && (
-          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.
           </div>
         )}
         {error === "generic" && (
-          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             Impossible de créer le compte. Veuillez réessayer.
           </div>
         )}
@@ -306,7 +306,7 @@ export function InscriptionScreens() {
                   className="flex-1 min-w-0 h-full px-3.5 text-sm bg-transparent focus:outline-none"
                 />
               </div>
-              <p className="mt-1 text-[11px] text-zinc-400">
+              <p className="mt-1 text-[12px] text-zinc-400">
                 L&apos;indicatif {selectedCountry.dial} suit le pays sélectionné.
               </p>
             </div>
@@ -327,7 +327,7 @@ export function InscriptionScreens() {
                 className={fieldClass}
               />
               {showsProEmailNudge && (
-                <div className="mt-2 rounded-lg bg-[#FFF6E3] border border-amber-200 p-2.5 text-[11px] flex items-start justify-between gap-2">
+                <div className="mt-2 rounded-lg bg-[#FFF6E3] border border-amber-200 p-2.5 text-[12px] flex items-start justify-between gap-2">
                   <span className="text-zinc-700">
                     ⚠️ Une adresse professionnelle inspire davantage confiance aux donneurs d&apos;ordre.
                     Vous pouvez continuer avec celle-ci.
@@ -335,14 +335,14 @@ export function InscriptionScreens() {
                   <button
                     type="button"
                     onClick={() => setPublicEmailAccepted(true)}
-                    className="shrink-0 px-2 py-1 rounded-full bg-[#191224] text-white text-[10px]"
+                    className="shrink-0 px-2 py-1 rounded-full bg-[#191224] text-white text-[11px]"
                   >
                     Continuer avec cet email
                   </button>
                 </div>
               )}
               {isPublicEmail && publicEmailAccepted && (
-                <p className="mt-2 text-[11px] text-[#4C1D95]">✓ Adresse acceptée — vous pourrez la changer plus tard.</p>
+                <p className="mt-2 text-[12px] text-[#4C1D95]">✓ Adresse acceptée — vous pourrez la changer plus tard.</p>
               )}
             </div>
           </div>
@@ -352,7 +352,7 @@ export function InscriptionScreens() {
 
           <label className="mt-5 flex items-start gap-2 cursor-pointer">
             <input type="checkbox" name="cgvAccepted" required className="mt-0.5 w-4 h-4 rounded border-zinc-300 text-[#4C1D95] focus:ring-[#4C1D95]" />
-            <span className="text-[12px] text-zinc-500 leading-relaxed">
+            <span className="text-[13px] text-zinc-500 leading-relaxed">
               J&apos;accepte les{" "}
               <Link href="/cgu" className="text-[#4C1D95] underline font-medium">conditions générales</Link>{" "}
               et la{" "}
@@ -381,7 +381,7 @@ export function InscriptionScreens() {
         </form>
 
         {/* Où va l'utilisateur ensuite — dit une fois, honnêtement, plutôt que découvert. */}
-        <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[11px] leading-5 text-zinc-600">
+        <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-zinc-600">
           <div className="font-semibold text-[#191224]">Ce qui suit</div>
           <ul className="mt-1 list-disc ml-4 space-y-0.5">
             <li>Un code à 6 chiffres part par email — étape 2/2, il expire en 5 minutes.</li>
@@ -391,7 +391,7 @@ export function InscriptionScreens() {
           </ul>
         </div>
 
-        <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[11px] text-zinc-400">
+        <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[12px] text-zinc-400">
           <Shield className="w-3.5 h-3.5 text-[#4C1D95]" />
           Paiement sécurisé par séquestre — les fonds ne sont libérés qu&apos;après validation
         </div>

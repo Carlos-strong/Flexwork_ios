@@ -32,7 +32,7 @@ export function AdminPageHeader({
         </h1>
         {subtitle && <p className="mt-1 text-[14px] text-[#6B6478]">{subtitle}</p>}
         {readOnly && (
-          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#6B6478]">
+          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-0.5 text-[12px] font-semibold text-[#6B6478]">
             👁 Consultation — aucun geste ne vous est ouvert ici
           </span>
         )}
@@ -63,7 +63,7 @@ export function AdminCard({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E2F0] px-5 py-3.5">
           <div className="min-w-0">
             {title && <h2 className="text-[14px] font-semibold text-[#191224]">{title}</h2>}
-            {subtitle && <p className="mt-0.5 text-[12px] text-[#6B6478]">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-[13px] text-[#6B6478]">{subtitle}</p>}
           </div>
           {action}
         </div>
@@ -99,11 +99,11 @@ export function KpiStrip({ items }: { items: Kpi[] }) {
         const body = (
           <>
             <span className="mb-1 text-[18px]">{kpi.icon}</span>
-            <span className={`text-center text-[12px] font-medium ${kpi.tone && kpi.tone !== "neutral" ? tone.fg : "text-[#6B6478]"}`}>
+            <span className={`text-center text-[13px] font-medium ${kpi.tone && kpi.tone !== "neutral" ? tone.fg : "text-[#6B6478]"}`}>
               {kpi.label}
             </span>
             <span className={`mt-1 text-[16px] font-bold tabular-nums ${tone.fg}`}>{kpi.value}</span>
-            {kpi.hint && <span className={`mt-0.5 text-center text-[10px] ${tone.hint}`}>{kpi.hint}</span>}
+            {kpi.hint && <span className={`mt-0.5 text-center text-[11px] ${tone.hint}`}>{kpi.hint}</span>}
           </>
         );
         const cls = `flex flex-1 flex-col items-center justify-center border-b border-[#E7E2F0] p-4 last:border-0 sm:border-b-0 sm:border-r sm:last:border-r-0 ${tone.bg}`;
@@ -127,9 +127,9 @@ export function StatCard({ label, value, sub, color }: { label: string; value: s
   return (
     <div className="bg-white rounded-xl border border-[#E7E2F0] p-4 relative overflow-hidden">
       <div className="absolute top-0 left-0 right-0 h-1" style={{ background: color }} />
-      <div className="text-[11px] font-bold uppercase tracking-wider text-[#9A93A8]">{label}</div>
+      <div className="text-[12px] font-bold uppercase tracking-wider text-[#9A93A8]">{label}</div>
       <div className="mt-1 text-[22px] font-extrabold tracking-tight tabular-nums">{value}</div>
-      {sub && <div className="mt-0.5 text-[11px] text-[#6B6478]">{sub}</div>}
+      {sub && <div className="mt-0.5 text-[12px] text-[#6B6478]">{sub}</div>}
     </div>
   );
 }
@@ -147,29 +147,29 @@ export function AdminNotice({
     green: "bg-[#F0EAFF] border-[#9FD4B4] text-[#3B1578]",
     red: "bg-[#FEECEB] border-[#F5C2BE] text-[#B42318]",
   }[tone];
-  return <div className={`rounded-[12px] border p-3 text-[13px] font-medium ${styles}`}>{children}</div>;
+  return <div className={`rounded-[12px] border p-3 text-[14px] font-medium ${styles}`}>{children}</div>;
 }
 
 export function AdminEmpty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-[12px] border border-dashed border-[#E7E2F0] bg-[#F6F5FA] px-4 py-8 text-center text-[13px] text-[#6B6478]">
+    <div className="rounded-[12px] border border-dashed border-[#E7E2F0] bg-[#F6F5FA] px-4 py-8 text-center text-[14px] text-[#6B6478]">
       {children}
     </div>
   );
 }
 
 /** Classes des tableaux, alignées sur ceux de flexwork_job. */
-export const tableHead = "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6B6478]";
-export const tableCell = "px-4 py-3 text-[13px] text-[#191224]";
+export const tableHead = "px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wider text-[#6B6478]";
+export const tableCell = "px-4 py-3 text-[14px] text-[#191224]";
 
 export const btnPrimary =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#4C1D95] px-3.5 text-[13px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#4C1D95] px-3.5 text-[14px] font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50";
 export const btnSecondary =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E2F0] bg-white px-3.5 text-[13px] font-medium text-[#6B6478] transition hover:bg-[#F6F5FA] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E2F0] bg-white px-3.5 text-[14px] font-medium text-[#6B6478] transition hover:bg-[#F6F5FA] disabled:cursor-not-allowed disabled:opacity-50";
 export const btnDanger =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F5C2BE] bg-white px-3.5 text-[13px] font-semibold text-[#B42318] transition hover:bg-[#FEECEB] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F5C2BE] bg-white px-3.5 text-[14px] font-semibold text-[#B42318] transition hover:bg-[#FEECEB] disabled:cursor-not-allowed disabled:opacity-50";
 export const inputBase =
-  "h-10 w-full rounded-lg border border-[#E7E2F0] bg-white px-3 text-[13px] text-[#191224] outline-none focus:border-[#4C1D95] focus:ring-2 focus:ring-[#4C1D95]/15";
+  "h-10 w-full rounded-lg border border-[#E7E2F0] bg-white px-3 text-[14px] text-[#191224] outline-none focus:border-[#4C1D95] focus:ring-2 focus:ring-[#4C1D95]/15";
 
 export function formatXof(amount: number): string {
   return `${Math.round(amount).toLocaleString("fr-FR")} XOF`;

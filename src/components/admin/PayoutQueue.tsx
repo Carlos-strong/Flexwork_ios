@@ -113,7 +113,7 @@ export function PayoutQueue() {
 
       <AdminCard title="File d'attente" subtitle="Du plus ancien au plus récent." padded={false}>
         {loading ? (
-          <p className="p-5 text-[13px] text-[#6B6478]">Chargement...</p>
+          <p className="p-5 text-[14px] text-[#6B6478]">Chargement...</p>
         ) : items.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucun compte de versement en attente d&apos;instruction.</AdminEmpty>
@@ -135,26 +135,26 @@ export function PayoutQueue() {
                   <tr key={item.id} className="border-b border-[#F1EFE9] align-top last:border-0">
                     <td className={tableCell}>
                       <div className="font-medium">{(personFullName(item.user) || item.user.email)}</div>
-                      <div className="text-[12px] text-[#6B6478]">{item.user.email}</div>
-                      <div className="text-[12px] text-[#6B6478]">
+                      <div className="text-[13px] text-[#6B6478]">{item.user.email}</div>
+                      <div className="text-[13px] text-[#6B6478]">
                         {item.user.role} · KYC {item.user.kycStatus}
                       </div>
                     </td>
                     <td className={tableCell}>
                       <div className="font-medium">{item.operatorLabel}</div>
-                      <div className="text-[12px] text-[#6B6478]">{item.number}</div>
+                      <div className="text-[13px] text-[#6B6478]">{item.number}</div>
                     </td>
                     <td className={tableCell}>{item.holder}</td>
                     <td className={tableCell}>
                       {item.addressProof ? (
                         <a
                           href={`/admin/kyc?doc=${item.addressProof.docId}`}
-                          className="text-[13px] font-medium text-[#4C1D95] underline"
+                          className="text-[14px] font-medium text-[#4C1D95] underline"
                         >
                           Voir le justificatif
                         </a>
                       ) : (
-                        <span className="text-[12px] font-semibold text-[#B45309]">Non joint</span>
+                        <span className="text-[13px] font-semibold text-[#B45309]">Non joint</span>
                       )}
                     </td>
                     <td className={tableCell}>

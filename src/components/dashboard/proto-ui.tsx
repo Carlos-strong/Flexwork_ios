@@ -15,8 +15,8 @@ export function PageHero({ kicker, title, subtitle, actions }: { kicker: ReactNo
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         <p className="kicker">{kicker}</p>
-        <h1 className="font-display font-extrabold leading-[1.05] text-[#191224] mt-1" style={{ fontSize: "clamp(28px, 4vw, 44px)" }}>{title}</h1>
-        {subtitle && <p className="mt-2 text-sm max-w-[620px] text-[#6B6478]">{subtitle}</p>}
+        <h1 className="font-display font-extrabold leading-[1.05] text-[#191224] mt-1" style={{ fontSize: "clamp(26px, 3vw, 34px)" }}>{title}</h1>
+        {subtitle && <p className="mt-2 text-[15px] max-w-[620px] text-[#6B6478]">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -36,9 +36,9 @@ export function StatTile({ icon, value, label, sub, onClick }: { icon: ReactNode
   const body = (
     <>
       <div className="text-[#047857] [&>svg]:w-6 [&>svg]:h-6" aria-hidden>{icon}</div>
-      <div className="font-display font-extrabold mt-1 text-[#191224] leading-tight" style={{ fontSize: "clamp(20px, 3vw, 28px)" }}>{value}</div>
-      <div className="text-[12px] text-[#6B6478]">{label}</div>
-      {sub && <div className="text-[11px] text-[#9A93A8] mt-1">{sub}</div>}
+      <div className="font-display font-extrabold mt-1 text-[#191224] leading-tight" style={{ fontSize: "clamp(20px, 2.4vw, 26px)" }}>{value}</div>
+      <div className="text-[14px] font-medium text-[#574F66]">{label}</div>
+      {sub && <div className="text-[12px] text-[#9A93A8] mt-1">{sub}</div>}
     </>
   );
   const cls = "rounded-2xl p-3 sm:p-4 border border-[#E7E2F0] bg-white text-left";
@@ -157,7 +157,7 @@ export function MissionCard({
             <div className="flex-1 h-2 rounded-full bg-[#EFEAF8]" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progression">
               <div className="h-2 rounded-full bg-[#047857]" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
             </div>
-            <span className="text-[11px] font-semibold text-[#6B6478]">{progress}%</span>
+            <span className="text-[12px] font-semibold text-[#6B6478]">{progress}%</span>
           </div>
         )}
         {footer && <div className="mt-3">{footer}</div>}

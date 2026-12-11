@@ -43,7 +43,7 @@ export default async function MissionsPage({ searchParams }: { searchParams: Sea
   const filtered = !!q || !!categorie;
 
   const chip = (on: boolean) =>
-    `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition ${
+    `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[14px] font-medium transition ${
       on ? "border-[#191224] bg-[#191224] text-white" : "border-gray-200 bg-white text-[#191224] hover:border-[#6D28D9]/50"
     }`;
 

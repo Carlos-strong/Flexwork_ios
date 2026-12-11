@@ -169,7 +169,7 @@ export function PresentationTab({
                 <button
                   type="button"
                   disabled={avatarBusy}
-                  className="h-10 px-3 rounded-full text-[13px] font-medium text-zinc-500 hover:text-red-600 transition"
+                  className="h-10 px-3 rounded-full text-[14px] font-medium text-zinc-500 hover:text-red-600 transition"
                   onClick={handleAvatarRemove}
                 >
                   Retirer
@@ -177,11 +177,11 @@ export function PresentationTab({
               )}
             </div>
             {/* La photo s'applique dès l'envoi — le dire évite de la croire liée au bouton du bas. */}
-            <p className="mt-1.5 text-[12px] text-zinc-500">JPG, PNG ou WEBP · 2 Mo max · enregistrée dès l&apos;envoi</p>
+            <p className="mt-1.5 text-[13px] text-zinc-500">JPG, PNG ou WEBP · 2 Mo max · enregistrée dès l&apos;envoi</p>
           </div>
         </div>
         {avatarMsg && (
-          <p className={`mt-3 text-[12px] ${avatarMsg.ok ? "text-emerald-700" : "text-red-600"}`} role="status">
+          <p className={`mt-3 text-[13px] ${avatarMsg.ok ? "text-emerald-700" : "text-red-600"}`} role="status">
             {avatarMsg.text}
           </p>
         )}
@@ -248,7 +248,7 @@ export function PresentationTab({
               className={textareaClass}
               placeholder="En deux ou trois phrases : votre expérience et ce que vous faites le mieux."
             />
-            <p className="mt-1.5 text-[12px] leading-snug text-zinc-500">Affichée sur les cartes de vos offres et candidatures.</p>
+            <p className="mt-1.5 text-[13px] leading-snug text-zinc-500">Affichée sur les cartes de vos offres et candidatures.</p>
           </div>
 
           {/* Le modèle en demande 500 caractères pour un profil abouti — mais l'exiger d'emblée
@@ -269,7 +269,7 @@ export function PresentationTab({
               className={textareaClass}
               placeholder="Votre méthode, vos réalisations, votre façon de travailler — sans liens ni listes."
             />
-            <p className="mt-1.5 text-[12px] leading-snug text-zinc-500">Sur votre profil complet. Commencez court, complétez plus tard.</p>
+            <p className="mt-1.5 text-[13px] leading-snug text-zinc-500">Sur votre profil complet. Commencez court, complétez plus tard.</p>
           </div>
         </div>
       </ProfileCard>
@@ -302,7 +302,7 @@ export function PresentationTab({
                 <button
                   type="button"
                   onClick={() => setLanguages((prev) => prev.filter((_, j) => j !== i))}
-                  className="text-[12px] text-red-500 hover:underline"
+                  className="text-[13px] text-red-500 hover:underline"
                 >
                   Retirer
                 </button>
@@ -328,7 +328,7 @@ export function PresentationTab({
             ))}
           </select>
         ) : (
-          <p className="text-[12px] text-zinc-500">{MAX_LANGUAGES} langues maximum.</p>
+          <p className="text-[13px] text-zinc-500">{MAX_LANGUAGES} langues maximum.</p>
         )}
       </ProfileCard>
 
@@ -357,7 +357,7 @@ function CounterLabel({
       <label htmlFor={htmlFor} className="text-[14px] font-medium text-zinc-700">
         {label} {optional && <span className="font-normal text-zinc-400">(facultatif)</span>}
       </label>
-      <span className="shrink-0 text-[12px] tabular-nums">
+      <span className="shrink-0 text-[13px] tabular-nums">
         {children}
       </span>
     </div>
@@ -367,9 +367,9 @@ function CounterLabel({
 /** Pastille « critère du barème rempli / à compléter », en tête de carte. */
 function Criterion({ done }: { done: boolean }) {
   return done ? (
-    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">✓ Complet</span>
+    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-700">✓ Complet</span>
   ) : (
-    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500">À compléter</span>
+    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[12px] font-medium text-zinc-500">À compléter</span>
   );
 }
 

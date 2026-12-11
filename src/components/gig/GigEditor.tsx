@@ -40,7 +40,7 @@ const INPUT =
   "w-full h-10 px-3 rounded-xl border border-zinc-200 bg-white text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
 const TEXTAREA =
   "w-full px-3 py-2 rounded-xl border border-zinc-200 bg-white text-[14px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
-const LABEL = "block text-[13px] font-semibold text-zinc-700 mb-1.5";
+const LABEL = "block text-[14px] font-semibold text-zinc-700 mb-1.5";
 
 const PACKAGE_PLACEHOLDERS: Record<GigTier, { titre: string; description: string }> = {
   basique: { titre: "Ex. Logo simple", description: "Ex. 1 proposition, fichier PNG haute définition." },
@@ -264,13 +264,13 @@ export function GigEditor({
       {/* Checklist du guide — en tête, sur une ligne qui se replie : l'éditeur vit aussi dans la
           colonne étroite du profil, où une colonne latérale écrasait le formulaire. */}
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
-        <p className="text-[13px] font-bold text-[#191224]">Un service qui se vend</p>
+        <p className="text-[14px] font-bold text-[#191224]">Un service qui se vend</p>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
           {checklist.map((c) => (
-            <li key={c.key} className="flex items-center gap-1.5 text-[13px]">
+            <li key={c.key} className="flex items-center gap-1.5 text-[14px]">
               <span
                 aria-hidden
-                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${
+                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
                   c.done ? "bg-[#047857] text-white" : "border border-zinc-300 text-transparent"
                 }`}
               >
@@ -283,7 +283,7 @@ export function GigEditor({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[12px] text-zinc-500">Brouillon possible à tout moment ; la publication demande les cinq points.</p>
+        <p className="mt-2 text-[13px] text-zinc-500">Brouillon possible à tout moment ; la publication demande les cinq points.</p>
       </div>
       <div className="space-y-6 min-w-0">
         {/* Titre */}
@@ -302,7 +302,7 @@ export function GigEditor({
               className="h-10 flex-1 min-w-0 bg-transparent pr-3 text-[14px] focus:outline-none"
             />
           </div>
-          <p className="mt-1 text-[12px] text-zinc-500">
+          <p className="mt-1 text-[13px] text-zinc-500">
             Le bénéfice concret pour le client, pas le nom de votre métier. {titre.length}/{GIG_TITLE_MAX}
           </p>
         </div>
@@ -323,7 +323,7 @@ export function GigEditor({
           <div className="grid gap-3 md:grid-cols-3">
             {packages.map((p, i) => (
               <div key={p.tier} className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 space-y-2.5">
-                <p className="text-[12px] font-bold uppercase tracking-wider text-[#4C1D95]">{GIG_TIER_LABELS[p.tier]}</p>
+                <p className="text-[13px] font-bold uppercase tracking-wider text-[#4C1D95]">{GIG_TIER_LABELS[p.tier]}</p>
                 <input
                   aria-label={`Nom de la formule ${GIG_TIER_LABELS[p.tier]}`}
                   value={p.titre}
@@ -341,7 +341,7 @@ export function GigEditor({
                   placeholder={PACKAGE_PLACEHOLDERS[p.tier].description}
                   className={TEXTAREA}
                 />
-                <label className="block text-[12px] text-zinc-600">
+                <label className="block text-[13px] text-zinc-600">
                   Prix (XOF)
                   <input
                     type="number"
@@ -354,7 +354,7 @@ export function GigEditor({
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="block text-[12px] text-zinc-600">
+                  <label className="block text-[13px] text-zinc-600">
                     Délai (jours)
                     <input
                       type="number"
@@ -365,7 +365,7 @@ export function GigEditor({
                       className={`${INPUT} mt-1`}
                     />
                   </label>
-                  <label className="block text-[12px] text-zinc-600">
+                  <label className="block text-[13px] text-zinc-600">
                     Révisions
                     <select
                       aria-label={`Révisions — ${GIG_TIER_LABELS[p.tier]}`}
@@ -400,7 +400,7 @@ export function GigEditor({
             placeholder="Ce que vous faites, comment vous travaillez, ce dont vous avez besoin du client pour démarrer."
             className={TEXTAREA}
           />
-          <p className={`mt-1 text-[12px] ${description.trim().length < GIG_DESCRIPTION_MIN ? "text-zinc-500" : "text-emerald-700"}`}>
+          <p className={`mt-1 text-[13px] ${description.trim().length < GIG_DESCRIPTION_MIN ? "text-zinc-500" : "text-emerald-700"}`}>
             {description.trim().length}/{GIG_DESCRIPTION_MAX} — {GIG_DESCRIPTION_MIN} caractères minimum
           </p>
         </div>
@@ -433,7 +433,7 @@ export function GigEditor({
                       type="button"
                       onClick={() => photoRef.current?.click()}
                       disabled={!isNext || photoBusy}
-                      className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-zinc-300 text-[12px] text-zinc-500 hover:border-[#4C1D95] hover:text-[#4C1D95] disabled:opacity-40 disabled:hover:border-zinc-300 disabled:hover:text-zinc-500 transition"
+                      className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-zinc-300 text-[13px] text-zinc-500 hover:border-[#4C1D95] hover:text-[#4C1D95] disabled:opacity-40 disabled:hover:border-zinc-300 disabled:hover:text-zinc-500 transition"
                     >
                       <span className="text-[18px]" aria-hidden>
                         +
@@ -448,7 +448,7 @@ export function GigEditor({
                   {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local ou route authentifiée */}
                   <img src={src} alt={i === 0 ? "Photo de couverture" : `Photo ${i + 1}`} className="absolute inset-0 h-full w-full object-cover" />
                   {i === 0 && (
-                    <span className="absolute left-1.5 top-1.5 rounded-full bg-[#191224]/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-[#191224]/85 px-2 py-0.5 text-[11px] font-semibold text-white">
                       Couverture
                     </span>
                   )}
@@ -459,7 +459,7 @@ export function GigEditor({
                         disabled={photoBusy}
                         onClick={() => void makeFirst(i)}
                         aria-label={`Mettre la photo ${i + 1} en couverture`}
-                        className="rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-semibold text-[#191224] shadow-sm disabled:opacity-50"
+                        className="rounded-full bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-[#191224] shadow-sm disabled:opacity-50"
                       >
                         Mettre en premier
                       </button>
@@ -469,7 +469,7 @@ export function GigEditor({
                       disabled={photoBusy}
                       onClick={() => void removePhoto(i)}
                       aria-label={`Retirer la photo ${i + 1}`}
-                      className="rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-semibold text-red-600 shadow-sm disabled:opacity-50"
+                      className="rounded-full bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-red-600 shadow-sm disabled:opacity-50"
                     >
                       Retirer
                     </button>
@@ -478,7 +478,7 @@ export function GigEditor({
               );
             })}
           </ul>
-          <p className="mt-1.5 text-[12px] text-zinc-500">
+          <p className="mt-1.5 text-[13px] text-zinc-500">
             {photoBusy ? "Envoi en cours…" : `${photos.length}/${GIG_IMAGES_MAX} photos · JPG, PNG ou WEBP, 5 Mo max · format paysage conseillé`}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -491,7 +491,7 @@ export function GigEditor({
                 aria-label="Lien de la vidéo de présentation"
                 className={INPUT}
               />
-              {videoUrl.trim() && !embed && <p className="text-[12px] text-red-600">Lien YouTube ou Vimeo uniquement.</p>}
+              {videoUrl.trim() && !embed && <p className="text-[13px] text-red-600">Lien YouTube ou Vimeo uniquement.</p>}
               {embed && (
                 <div className="aspect-video overflow-hidden rounded-xl border border-zinc-200 bg-black">
                   <iframe
@@ -533,7 +533,7 @@ export function GigEditor({
               type="button"
               onClick={addTag}
               disabled={!tagDraft.trim() || tags.length >= GIG_TAGS_MAX}
-              className="h-10 px-4 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 disabled:opacity-50"
+              className="h-10 px-4 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 disabled:opacity-50"
             >
               Ajouter
             </button>
@@ -541,7 +541,7 @@ export function GigEditor({
           {tags.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {tags.map((t) => (
-                <li key={t} className="inline-flex items-center gap-1 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[12px] font-medium text-[#4C1D95]">
+                <li key={t} className="inline-flex items-center gap-1 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[13px] font-medium text-[#4C1D95]">
                   {t}
                   <button type="button" aria-label={`Retirer ${t}`} onClick={() => setTags(tags.filter((x) => x !== t))} className="text-[#4C1D95]/70 hover:text-red-600">
                     ×
@@ -553,7 +553,7 @@ export function GigEditor({
         </div>
 
         {error && (
-          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[14px] text-red-700">
             {error}
           </p>
         )}
@@ -564,7 +564,7 @@ export function GigEditor({
             onClick={() => void save(true)}
             disabled={saving || !ready}
             title={ready ? undefined : "Complétez la checklist pour publier."}
-            className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50 transition"
+            className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] disabled:opacity-50 transition"
           >
             {saving ? "Enregistrement…" : gig?.status === "publie" ? "Enregistrer et garder en ligne" : "Publier le service"}
           </button>
@@ -572,11 +572,11 @@ export function GigEditor({
             type="button"
             onClick={() => void save(false)}
             disabled={saving}
-            className="h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 disabled:opacity-50 transition"
+            className="h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 disabled:opacity-50 transition"
           >
             Enregistrer en brouillon
           </button>
-          <button type="button" onClick={onCancel} className="h-10 px-4 rounded-full text-[13px] text-zinc-500 hover:bg-zinc-100">
+          <button type="button" onClick={onCancel} className="h-10 px-4 rounded-full text-[14px] text-zinc-500 hover:bg-zinc-100">
             Annuler
           </button>
         </div>

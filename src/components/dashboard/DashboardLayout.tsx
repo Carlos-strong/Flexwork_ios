@@ -53,14 +53,14 @@ export default function DashboardLayout(p: Props) {
     <div className="h-[calc(100dvh-var(--site-header-h))] bg-[#F6F5FA] flex flex-col overflow-hidden">
       <div className="h-[var(--dash-crumb-h)] shrink-0 border-b border-gray-100/80 bg-white/60 px-4 md:px-6 overflow-hidden [scrollbar-gutter:stable]">
         <div className="page-width h-full flex items-center gap-3">
-          <nav aria-label="Fil d'Ariane" className="flex items-center gap-2 min-w-0 text-[13px]">
+          <nav aria-label="Fil d'Ariane" className="flex items-center gap-2 min-w-0 text-[14px]">
             <span className="text-zinc-400 font-medium shrink-0">{user.role}</span>
             <svg aria-hidden className="w-4 h-4 text-zinc-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             <span className="font-semibold text-[#191224] truncate" aria-current="page">{crumb}</span>
           </nav>
           <div className="ml-auto flex items-center gap-2 shrink-0">
             {solde && (
-              <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4C1D95]/10 text-[#047857] text-[12px] font-semibold border border-[#4C1D95]/10">
+              <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4C1D95]/10 text-[#047857] text-[13px] font-semibold border border-[#4C1D95]/10">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4C1D95]" />
                 {solde} FCFA
               </div>

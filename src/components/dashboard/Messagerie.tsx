@@ -363,7 +363,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
       <div className="h-dash-content -m-4 md:-m-6 flex items-center justify-center">
         <div className="text-center">
           <div className="text-3xl mb-2">💬</div>
-          <p className="text-[13px] text-gray-500 font-medium">Aucune conversation</p>
+          <p className="text-[14px] text-gray-500 font-medium">Aucune conversation</p>
         </div>
       </div>
     );
@@ -384,7 +384,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
           <div className="p-4 border-b border-gray-100">
             <div className="flex items-center justify-between mb-3">
               <h1 className="text-[16px] font-bold text-[#191224]">Messages</h1>
-              <span className="bg-[#FF3E6C]/10 text-[#FF3E6C] text-[11px] font-bold px-2.5 py-1 rounded-full">{conversations.filter((c) => c.unread > 0).length} non lus</span>
+              <span className="bg-[#FF3E6C]/10 text-[#FF3E6C] text-[12px] font-bold px-2.5 py-1 rounded-full">{conversations.filter((c) => c.unread > 0).length} non lus</span>
             </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -392,7 +392,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher une conversation"
-                className="w-full h-10 pl-10 pr-4 rounded-full bg-[#F6F5FA] border border-transparent focus:border-violet-200 focus:bg-white outline-none text-[13px] transition"
+                className="w-full h-10 pl-10 pr-4 rounded-full bg-[#F6F5FA] border border-transparent focus:border-violet-200 focus:bg-white outline-none text-[14px] transition"
               />
             </div>
             <div className="flex gap-1.5 mt-3">
@@ -400,7 +400,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`px-3.5 h-7 rounded-full text-[12px] font-medium transition ${filter === f ? "bg-[#191224] text-white" : "bg-[#F6F5FA] text-gray-500 hover:bg-gray-100"}`}
+                  className={`px-3.5 h-7 rounded-full text-[13px] font-medium transition ${filter === f ? "bg-[#191224] text-white" : "bg-[#F6F5FA] text-gray-500 hover:bg-gray-100"}`}
                 >
                   {f}
                 </button>
@@ -416,22 +416,22 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                 className={`w-full text-left p-3 rounded-[14px] flex gap-3 transition border ${activeId === c.id ? "bg-[#F0EAFF] border-violet-200" : "bg-white border-transparent hover:bg-[#F6F5FA]"}`}
               >
                 <div className="relative shrink-0">
-                  <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${c.gradient} flex items-center justify-center text-white font-bold text-[12px]`}>{c.initials}</div>
+                  <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${c.gradient} flex items-center justify-center text-white font-bold text-[13px]`}>{c.initials}</div>
                   {c.online && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#4C1D95] border-2 border-white rounded-full" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-semibold text-[13px] text-[#191224] truncate">{c.name}</span>
-                      <span className="text-[13px]">{c.flag}</span>
+                      <span className="font-semibold text-[14px] text-[#191224] truncate">{c.name}</span>
+                      <span className="text-[14px]">{c.flag}</span>
                     </div>
-                    <span className="text-[11px] text-gray-400 shrink-0">{c.time}</span>
+                    <span className="text-[12px] text-gray-400 shrink-0">{c.time}</span>
                   </div>
-                  <div className="text-[11px] text-[#6D28D9] font-medium truncate">{c.project}</div>
+                  <div className="text-[12px] text-[#6D28D9] font-medium truncate">{c.project}</div>
                   <div className="flex items-center justify-between gap-2 mt-0.5">
-                    <span className="text-[12px] text-gray-500 truncate">{c.lastMessage}</span>
+                    <span className="text-[13px] text-gray-500 truncate">{c.lastMessage}</span>
                     {c.unread > 0 && (
-                      <span className="bg-[#FF3E6C] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0">{c.unread}</span>
+                      <span className="bg-[#FF3E6C] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0">{c.unread}</span>
                     )}
                   </div>
                 </div>
@@ -445,8 +445,8 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="flex-1">
-                <div className="text-[12px] font-semibold">Messagerie sécurisée</div>
-                <div className="text-[11px] text-white/60">Chiffrement bout-en-bout</div>
+                <div className="text-[13px] font-semibold">Messagerie sécurisée</div>
+                <div className="text-[12px] text-white/60">Chiffrement bout-en-bout</div>
               </div>
             </div>
           </div>
@@ -479,20 +479,20 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                     <X className="w-4 h-4" />
                   </button>
                   <div className="relative shrink-0">
-                    <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${conv.gradient} flex items-center justify-center text-white font-bold text-[13px]`}>{conv.initials}</div>
+                    <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${conv.gradient} flex items-center justify-center text-white font-bold text-[14px]`}>{conv.initials}</div>
                     {conv.online && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#4C1D95] border-2 border-white rounded-full" />}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-[14px] text-[#191224] truncate">{conv.name} {conv.flag}</span>
                       {conv.online && (
-                        <span className="hidden sm:inline-flex items-center gap-1 text-[11px] bg-[#4C1D95]/10 text-[#4C1D95] px-2 py-0.5 rounded-full font-medium">
+                        <span className="hidden sm:inline-flex items-center gap-1 text-[12px] bg-[#4C1D95]/10 text-[#4C1D95] px-2 py-0.5 rounded-full font-medium">
                           <span className="w-1.5 h-1.5 bg-[#4C1D95] rounded-full" />
                           En ligne
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                    <div className="flex items-center gap-2 text-[12px] text-gray-500">
                       <span className="truncate">{conv.role} • {conv.location}</span>
                       {conv.rating > 0 && (
                         <span className="hidden sm:inline-flex items-center gap-0.5 text-[#F7C948]">★ {conv.rating}</span>
@@ -506,7 +506,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                   </button>
                   <button onClick={() => handleCall(true)} className="w-9 h-9 sm:h-9 sm:w-auto sm:px-4 rounded-full bg-gradient-to-r from-[#6D28D9] to-[#FF3E6C] text-white flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(255,62,108,0.25)] hover:scale-[1.02] transition">
                     <Video className="w-4 h-4" />
-                    <span className="hidden sm:inline text-[13px] font-semibold">Visio</span>
+                    <span className="hidden sm:inline text-[14px] font-semibold">Visio</span>
                   </button>
                   <button onClick={() => handleCall(false)} className="w-9 h-9 rounded-full bg-[#F6F5FA] hover:bg-gray-100 flex items-center justify-center text-[#191224]">
                     <Phone className="w-4 h-4" />
@@ -520,7 +520,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                   if (m.type === "system") {
                     return (
                       <div key={m.id} className="flex justify-center py-2">
-                        <div className="bg-white border border-violet-100 shadow-sm text-[11px] font-medium text-[#191224]/70 px-3.5 py-1.5 rounded-full flex items-center gap-2">
+                        <div className="bg-white border border-violet-100 shadow-sm text-[12px] font-medium text-[#191224]/70 px-3.5 py-1.5 rounded-full flex items-center gap-2">
                           <div className="w-5 h-5 rounded-full bg-gradient-to-br from-[#6D28D9] to-[#F7C948] flex items-center justify-center">
                             <MessageSquare className="w-3 h-3 text-white" />
                           </div>
@@ -551,8 +551,8 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                           )}
                           <div className="flex items-center gap-2">
                             <div className="flex-1 min-w-0">
-                              <div className="text-[13px] font-semibold truncate">{m.file.name}</div>
-                              <div className={`text-[11px] ${sent ? "text-white/70" : "text-gray-400"}`}>{formatSize(m.file.size)}</div>
+                              <div className="text-[14px] font-semibold truncate">{m.file.name}</div>
+                              <div className={`text-[12px] ${sent ? "text-white/70" : "text-gray-400"}`}>{formatSize(m.file.size)}</div>
                             </div>
                             {m.file.url && (
                               <a
@@ -567,7 +567,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                               </a>
                             )}
                           </div>
-                          <div className={`flex items-center justify-end gap-1 mt-1.5 text-[10px] ${sent ? "text-white/70" : "text-gray-400"}`}>
+                          <div className={`flex items-center justify-end gap-1 mt-1.5 text-[11px] ${sent ? "text-white/70" : "text-gray-400"}`}>
                             <span>{m.time}</span>
                             {sent && m.status && <CheckCheck className={`w-3.5 h-3.5 ${m.status === "read" ? "text-white" : "text-white/70"}`} />}
                           </div>
@@ -577,9 +577,9 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                   }
                   return (
                     <div key={m.id} className={`flex ${sent ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[75%] sm:max-w-[68%] rounded-[18px] px-4 py-2.5 text-[13px] leading-[1.45] relative ${sent ? "bg-gradient-to-br from-[#6D28D9] to-[#FF3E6C] text-white rounded-br-[6px] shadow-[0_2px_10px_rgba(109,40,217,0.2)]" : "bg-white border border-gray-100 text-[#191224] rounded-bl-[6px] shadow-sm"}`}>
+                      <div className={`max-w-[75%] sm:max-w-[68%] rounded-[18px] px-4 py-2.5 text-[14px] leading-[1.45] relative ${sent ? "bg-gradient-to-br from-[#6D28D9] to-[#FF3E6C] text-white rounded-br-[6px] shadow-[0_2px_10px_rgba(109,40,217,0.2)]" : "bg-white border border-gray-100 text-[#191224] rounded-bl-[6px] shadow-sm"}`}>
                         <div>{m.text}</div>
-                        <div className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${sent ? "text-white/80" : "text-gray-400"}`}>
+                        <div className={`flex items-center justify-end gap-1 mt-1 text-[11px] ${sent ? "text-white/80" : "text-gray-400"}`}>
                           <span>{m.time}</span>
                           {sent && m.status && <CheckCheck className={`w-3.5 h-3.5 ${m.status === "read" ? "text-white" : "text-white/70"}`} />}
                         </div>
@@ -593,7 +593,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
               {/* Saisie */}
               <div className="p-3 border-t border-gray-100 bg-white relative">
                 {sendError && (
-                  <div className="mb-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[12px] text-red-700">{sendError}</div>
+                  <div className="mb-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-[13px] text-red-700">{sendError}</div>
                 )}
                 <div className="flex items-end gap-2">
                   <button
@@ -619,7 +619,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Enter") send(); }}
                       placeholder={`Message à ${conv.name.split(" ")[0]}...`}
-                      className="w-full h-11 pl-4 pr-12 rounded-full bg-[#F6F5FA] border border-transparent focus:border-violet-200 focus:bg-white outline-none text-[13px] placeholder:text-gray-400 transition"
+                      className="w-full h-11 pl-4 pr-12 rounded-full bg-[#F6F5FA] border border-transparent focus:border-violet-200 focus:bg-white outline-none text-[14px] placeholder:text-gray-400 transition"
                     />
                     <button
                       onClick={() => setEmojiOpen((v) => !v)}
@@ -650,7 +650,7 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
                   </div>
                 )}
 
-                <div className="hidden sm:flex items-center gap-3 mt-2 px-1 text-[11px] text-gray-400">
+                <div className="hidden sm:flex items-center gap-3 mt-2 px-1 text-[12px] text-gray-400">
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Entrée pour envoyer • Shift+Entrée pour nouvelle ligne</span>
                 </div>
               </div>

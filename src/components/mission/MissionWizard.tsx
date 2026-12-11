@@ -595,7 +595,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
     "w-full h-10 px-3 rounded-xl border border-zinc-200 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
   const areaClass =
     "w-full px-3 py-2.5 rounded-xl border border-zinc-200 text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
-  const labelClass = "block text-[13px] font-semibold text-zinc-700 mb-1.5";
+  const labelClass = "block text-[14px] font-semibold text-zinc-700 mb-1.5";
   // Type de professionnel, intercalé dans la cascade juste après le secteur. Mémoïsé : la
   // cascade l'est aussi, et un nœud recréé à chaque frappe dans le titre la ferait se re-rendre.
   const effectiveSecteur = taxonomy.secteur ?? secteurChoice;
@@ -621,7 +621,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         </select>
         {/* Préférence, pas barrière (A16) : la filière dit QUI exerce, le secteur QUEL
             travail — les deux ne se déduisent pas l'un de l'autre. */}
-        <p className="text-[11px] text-zinc-400 mt-1">
+        <p className="text-[12px] text-zinc-400 mt-1">
           {effectiveSecteur === "digital"
             ? "Secteur Digital : seuls un prestataire indépendant ou une entreprise peuvent être ciblés."
             : "Cible le type de professionnel, sans définir le secteur ni exclure les autres profils."}
@@ -633,9 +633,9 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
   const card = "bg-white rounded-2xl border border-zinc-200 shadow-sm p-6";
   const btnPrimary =
-    "h-10 px-6 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50 disabled:cursor-not-allowed transition";
+    "h-10 px-6 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] disabled:opacity-50 disabled:cursor-not-allowed transition";
   const btnSecondary =
-    "h-10 px-5 rounded-full border border-zinc-200 text-[13px] font-medium hover:bg-zinc-100 disabled:opacity-50 transition";
+    "h-10 px-5 rounded-full border border-zinc-200 text-[14px] font-medium hover:bg-zinc-100 disabled:opacity-50 transition";
 
   // ── M6 — Confirmation ──────────────────────────────────────────────────────────────────
   if (published) {
@@ -660,8 +660,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
           {isPublished && (
             <div className={`${card} mt-8 text-left`}>
-              <h2 className="text-[13px] font-bold text-zinc-900 mb-3">Prochaines étapes</h2>
-              <ul className="space-y-2 text-[13px] text-zinc-600">
+              <h2 className="text-[14px] font-bold text-zinc-900 mb-3">Prochaines étapes</h2>
+              <ul className="space-y-2 text-[14px] text-zinc-600">
                 <li>• Recevoir des propositions des prestataires du métier</li>
                 <li>• Comparer les devis reçus</li>
                 <li>• Choisir un prestataire et signer le contrat</li>
@@ -698,11 +698,11 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             <button
               type="button"
               onClick={() => (step === 0 ? router.push("/client/dashboard") : setStep(step - 1))}
-              className="min-h-6 text-[13px] text-zinc-500 hover:text-zinc-800"
+              className="min-h-6 text-[14px] text-zinc-500 hover:text-zinc-800"
             >
               ← {step === 0 ? "Tableau de bord" : STEPS[step - 1]}
             </button>
-            <span className="text-[12px] font-semibold text-zinc-500">
+            <span className="text-[13px] font-semibold text-zinc-500">
               Étape {step + 1} sur {STEPS.length}
             </span>
           </div>
@@ -718,7 +718,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         {abandons?.banner && (
           <div
             role="status"
-            className={`px-4 py-3 rounded-xl border text-[13px] leading-relaxed ${
+            className={`px-4 py-3 rounded-xl border text-[14px] leading-relaxed ${
               abandons.suspendedUntil ? "bg-[#FEECEB] border-[#FECACA] text-[#991B1B]" : "bg-[#FFFBEB] border-[#FDE68A] text-[#78350F]"
             }`}
           >
@@ -744,13 +744,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
           </div>
         )}
         {republishedFrom && step === 0 && (
-          <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700">
+          <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
             Republication de « {republishedFrom} » — les conditions sont reprises. Vérifiez-les, fixez les nouvelles
             dates et redéposez les pièces jointes avant de publier.
           </div>
         )}
         {restored && step === 0 && (
-          <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700 flex items-center justify-between gap-3">
+          <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700 flex items-center justify-between gap-3">
             <span>Brouillon restauré — vous reprenez où vous en étiez.</span>
             <button
               type="button"
@@ -761,7 +761,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 setRestored(false);
                 setStep(0);
               }}
-              className="text-[12px] font-semibold text-[#4C1D95] hover:underline shrink-0"
+              className="text-[13px] font-semibold text-[#4C1D95] hover:underline shrink-0"
             >
               Repartir de zéro
             </button>
@@ -769,7 +769,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         )}
 
         {invitation && step === 0 && (
-          <div role="status" className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[13px] text-zinc-700">
+          <div role="status" className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
             {taxonomy.metierLabel === invitation.metierLabel ? (
               <>
                 Mission dans le domaine <strong>{invitation.metierLabel}</strong>
@@ -787,14 +787,14 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         )}
 
         {kycVerified === false && (
-          <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[13px] text-amber-900">
+          <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-900">
             Votre identité n&apos;est pas encore vérifiée : vous pouvez publier votre mission et recevoir des candidatures.
             La vérification sera exigée avant de retenir un prestataire, de signer le contrat et de verser les fonds.
           </div>
         )}
 
         {error && (
-          <div role="alert" className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+          <div role="alert" className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             {error}
           </div>
         )}
@@ -853,7 +853,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 placeholder={`Décrivez le besoin (${MISSION_DESCRIPTION_MIN} caractères minimum)...`}
                 className={areaClass}
               />
-              <p className="text-[11px] text-zinc-400 mt-1">{form.description.trim().length} / {MISSION_DESCRIPTION_MAX}</p>
+              <p className="text-[12px] text-zinc-400 mt-1">{form.description.trim().length} / {MISSION_DESCRIPTION_MAX}</p>
             </div>
 
             <div>
@@ -872,7 +872,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               {/* Honnêteté sur ce que la plateforme sait faire : l'endpoint de pièces jointes
                   existant exige une mission déjà acceptée (règle anti-travail-test gratuit
                   US-1302), il ne peut pas recevoir un cahier des charges avant création. */}
-              <p className="text-[11px] text-zinc-400 mt-1">Optionnel.</p>
+              <p className="text-[12px] text-zinc-400 mt-1">Optionnel.</p>
             </div>
 
             <DraftAttachments draftId={draftId} labelClass={labelClass} onCountChange={setAttachmentCount} />
@@ -893,7 +893,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 />
                 {/* Nombre de prestataires que le client RETIENDRA (2026-11-10), chacun avec son
                     propre contrat. Ne limite plus les candidatures reçues. */}
-                <p className="text-[11px] text-zinc-400 mt-1">
+                <p className="text-[12px] text-zinc-400 mt-1">
                   Combien de prestataires comptez-vous retenir (1 à {MISSION_MAX_CANDIDATURES_MAX}) ? Chacun aura son propre contrat.
                   Le nombre de candidatures reçues n&apos;est pas limité.
                 </p>
@@ -914,7 +914,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-zinc-400 mt-1">
+                <p className="text-[12px] text-zinc-400 mt-1">
                   Les candidatures sont reçues pendant cette durée, à compter de la publication. Seule cette date clôt l&apos;annonce ;
                   les candidatures non retenues sont alors refusées.
                 </p>
@@ -931,7 +931,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                       type="button"
                       onClick={() => set("urgent", o.value)}
                       aria-pressed={form.urgent === o.value}
-                      className={`h-10 px-5 rounded-full text-[13px] font-medium border transition ${
+                      className={`h-10 px-5 rounded-full text-[14px] font-medium border transition ${
                         form.urgent === o.value
                           ? "bg-[#6D28D9] border-[#6D28D9] text-white"
                           : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
@@ -962,12 +962,12 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                       form.mode === m.value ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                     }`}
                   >
-                    <span className="block text-[13px] font-semibold text-zinc-800">{m.label}</span>
-                    <span className="block text-[11px] text-zinc-400 mt-0.5">{m.hint}</span>
+                    <span className="block text-[14px] font-semibold text-zinc-800">{m.label}</span>
+                    <span className="block text-[12px] text-zinc-400 mt-0.5">{m.hint}</span>
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-zinc-400 mt-1">Détermine les exigences pour les prestataires (garants, assurance).</p>
+              <p className="text-[12px] text-zinc-400 mt-1">Détermine les exigences pour les prestataires (garants, assurance).</p>
             </div>
 
             {/* Le lieu disparaît pour une mission à distance : réclamer un quartier n'aurait
@@ -1058,8 +1058,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                         className="mt-0.5 w-4 h-4 accent-[#4C1D95]"
                       />
                       <span>
-                        <span className="block text-[13px] font-semibold text-zinc-800">{VALIDATION_MODE_LABEL[mode].label}</span>
-                        <span className="block text-[11.5px] text-zinc-500 mt-0.5">{VALIDATION_MODE_LABEL[mode].definition}</span>
+                        <span className="block text-[14px] font-semibold text-zinc-800">{VALIDATION_MODE_LABEL[mode].label}</span>
+                        <span className="block text-[13px] text-zinc-500 mt-0.5">{VALIDATION_MODE_LABEL[mode].definition}</span>
                       </span>
                     </label>
                   );
@@ -1078,7 +1078,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     placeholder="E-mail ou téléphone de son compte Flexwork"
                     className={inputClass}
                   />
-                  <p className="text-[11px] text-zinc-500 mt-1">
+                  <p className="text-[12px] text-zinc-500 mt-1">
                     Il doit avoir un compte « Responsable chantier ». Vous pourrez aussi le désigner après la
                     signature, mais <strong>avant de financer le séquestre</strong> : aucun paiement ne peut être
                     sécurisé tant qu&apos;aucun responsable n&apos;est désigné. Un remplacement reste possible ensuite ; il
@@ -1107,8 +1107,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                       form.budgetType === b.value ? "border-[#047857] bg-[#047857]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                     }`}
                   >
-                    <span className="block text-[13px] font-semibold text-zinc-800">{b.label}</span>
-                    <span className="block text-[11px] text-zinc-400 mt-0.5">{b.hint}</span>
+                    <span className="block text-[14px] font-semibold text-zinc-800">{b.label}</span>
+                    <span className="block text-[12px] text-zinc-400 mt-0.5">{b.hint}</span>
                   </button>
                 ))}
               </div>
@@ -1126,7 +1126,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                         type="button"
                         onClick={() => set("rateUnit", u.value)}
                         aria-pressed={form.rateUnit === u.value}
-                        className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
+                        className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
                           form.rateUnit === u.value
                             ? "bg-[#4C1D95] border-[#4C1D95] text-white"
                             : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
@@ -1153,7 +1153,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[12px] text-zinc-500">
                   Calculé : tarif × quantité maximale. Seul le temps réellement constaté sera versé, le solde vous revient.
                 </p>
 
@@ -1174,8 +1174,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                           form.attendanceValidation === rule ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                         }`}
                       >
-                        <span className="block text-[13px] font-semibold text-zinc-800">{ATTENDANCE_VALIDATION_LABEL[rule].label}</span>
-                        <span className="block text-[11px] text-zinc-500 mt-0.5">{ATTENDANCE_VALIDATION_LABEL[rule].definition}</span>
+                        <span className="block text-[14px] font-semibold text-zinc-800">{ATTENDANCE_VALIDATION_LABEL[rule].label}</span>
+                        <span className="block text-[12px] text-zinc-500 mt-0.5">{ATTENDANCE_VALIDATION_LABEL[rule].definition}</span>
                       </button>
                     ))}
                   </div>
@@ -1202,7 +1202,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     <input id="maxRevisionRounds" type="number" min={1} max={20} value={form.maxRevisionRounds} onChange={(e) => set("maxRevisionRounds", e.target.value)} className={inputClass} />
                   </div>
                 </div>
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[12px] text-zinc-500">
                   La fourchette est indicative : elle oriente les propositions sans engager de prix.
                 </p>
               </div>
@@ -1222,7 +1222,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {/* Rien d'autre tant que le modèle n'est pas choisi : la devise et le financement
                 dépendent de lui (un contrat au temps n'a qu'un mode possible). */}
             {!form.budgetType ? (
-              <p className="text-[12px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
+              <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
                 Choisissez un modèle de contrat pour afficher ses paramètres.
               </p>
             ) : (
@@ -1232,7 +1232,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               <select id="currency" value={form.currency} onChange={(e) => set("currency", e.target.value)} className={inputClass}>
                 {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
-              <p className="text-[11px] text-zinc-400 mt-1">Pré-remplie depuis votre profil client.</p>
+              <p className="text-[12px] text-zinc-400 mt-1">Pré-remplie depuis votre profil client.</p>
             </div>
 
             {/* Financement — dérivé pour le taux ; sinon défini par le devis du prestataire. */}
@@ -1241,10 +1241,10 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               {isTimeMode ? (
                 <div className="p-4 rounded-xl border border-[#4C1D95] bg-[#4C1D95]/[0.04]">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[13px] font-bold text-zinc-900">{selectedMode?.label ?? derivedTimeMode}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#047857] text-white font-semibold">Déterminé</span>
+                    <span className="text-[14px] font-bold text-zinc-900">{selectedMode?.label ?? derivedTimeMode}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#047857] text-white font-semibold">Déterminé</span>
                   </div>
-                  <p className="text-[12px] text-zinc-600">
+                  <p className="text-[13px] text-zinc-600">
                     Un taux par {unitLabel.one} désigne un seul mode de financement : celui qui sait le payer.
                     {selectedMode && ` ${paymentCadence(selectedMode)}`}
                   </p>
@@ -1254,10 +1254,10 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 // l'accepte avec le prix. Le dire ici évite qu'il cherche ce choix plus loin.
                 <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[13px] font-bold text-zinc-900">Prix fixe ou par jalons</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">Défini par le devis</span>
+                    <span className="text-[14px] font-bold text-zinc-900">Prix fixe ou par jalons</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">Défini par le devis</span>
                   </div>
-                  <p className="text-[12px] text-zinc-600">
+                  <p className="text-[13px] text-zinc-600">
                     Chaque prestataire indique dans son devis s&apos;il sera payé en une fois (prix fixe) ou
                     jalon par jalon. Vous comparez les devis reçus et validez ce modèle en acceptant celui
                     qui vous convient — il sera ensuite figé dans le contrat.
@@ -1347,7 +1347,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               <Line label="Devise" value={CURRENCIES.find((c) => c.value === form.currency)?.label ?? form.currency} />
             </Recap>
 
-            <div className="text-[12px] text-zinc-500 border-t border-zinc-100 pt-4">
+            <div className="text-[13px] text-zinc-500 border-t border-zinc-100 pt-4">
               Publier rend la mission visible par les prestataires du métier choisi. Un brouillon reste privé et
               modifiable.
             </div>
@@ -1356,7 +1356,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
         {/* Erreurs d'étape — listées avant les boutons, là où l'utilisateur va cliquer. */}
         {stepErrors.length > 0 && step < 3 && (
-          <ul className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[13px] text-amber-900 space-y-1">
+          <ul className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-900 space-y-1">
             {stepErrors.map((e) => <li key={e}>• {e}</li>)}
           </ul>
         )}
@@ -1398,7 +1398,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 function Recap({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h2 className="text-[11px] uppercase tracking-widest text-zinc-400 font-bold mb-2">{title}</h2>
+      <h2 className="text-[12px] uppercase tracking-widest text-zinc-400 font-bold mb-2">{title}</h2>
       <dl className="space-y-1.5">{children}</dl>
     </div>
   );
@@ -1406,7 +1406,7 @@ function Recap({ title, children }: { title: string; children: React.ReactNode }
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-3 text-[13px]">
+    <div className="flex gap-3 text-[14px]">
       <dt className="text-zinc-500 w-36 shrink-0">{label}</dt>
       <dd className="text-zinc-900 font-medium break-words">{value || "—"}</dd>
     </div>

@@ -18,7 +18,7 @@ export function PublishedNotice() {
       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#047857]" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold text-[#14532D]">Mission publiée avec succès</p>
-        <p className="mt-0.5 text-[13px] text-[#047857]">
+        <p className="mt-0.5 text-[14px] text-[#047857]">
           Elle est visible par les prestataires du métier, qui ont été notifiés et peuvent candidater.{" "}
           <Link href={`/missions/${id}`} className="font-semibold underline">
             Voir la mission

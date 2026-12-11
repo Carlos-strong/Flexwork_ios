@@ -46,7 +46,7 @@ export default function CallPanel({
     <div className="flex-1 relative bg-[#191224] overflow-hidden min-h-0">
       {/* Erreur */}
       {error && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-red-500 text-white text-[13px] font-medium whitespace-nowrap max-w-[90%] truncate">
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-red-500 text-white text-[14px] font-medium whitespace-nowrap max-w-[90%] truncate">
           {error}
         </div>
       )}
@@ -100,7 +100,7 @@ export default function CallPanel({
               ? `Appel de ${remoteUser ?? "..."}`
               : `${remoteUser ?? "..."} vous appelle...`}
           </p>
-          <p className="text-white/60 text-[13px] mt-1">
+          <p className="text-white/60 text-[14px] mt-1">
             {callState === "calling" ? "Sonnerie en cours..." : "Décrochez pour répondre"}
           </p>
           {callState === "ringing" && (

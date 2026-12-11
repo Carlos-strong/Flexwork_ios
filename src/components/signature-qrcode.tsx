@@ -94,16 +94,16 @@ export function SignatureQRCode({
 
       {/* Infos compactes sous le QR — empreinte réelle du certificat + hash signé */}
       <div className="text-center">
-        <p className="text-[10px] text-gray-500 font-mono leading-tight break-all max-w-[160px]">
+        <p className="text-[11px] text-gray-500 font-mono leading-tight break-all max-w-[160px]">
           {signedDataHash.slice(0, 16)}...
         </p>
-        <p className="text-[9px] text-gray-400 font-mono leading-tight mt-0.5 break-all max-w-[160px]">
+        <p className="text-[11px] text-gray-400 font-mono leading-tight mt-0.5 break-all max-w-[160px]">
           {keyFingerprint.slice(0, 24)}
         </p>
       </div>
 
       {/* Badge de vérification */}
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-semibold rounded-full">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 text-green-700 text-[11px] font-semibold rounded-full">
         <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
         </svg>

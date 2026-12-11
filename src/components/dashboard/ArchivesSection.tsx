@@ -87,7 +87,7 @@ export default function ArchivesSection({ viewer }: { viewer: "client" | "presta
         <StatTile icon={<Star />} value={items ? toReview : "…"} label="Avis à donner" sub={viewer === "client" ? "sur vos prestataires" : "sur vos clients"} />
       </div>
 
-      <label className="flex items-center bg-white rounded-full px-4 py-2.5 border border-[#E7E2F0] text-[13px] sm:w-[320px] mb-0 focus-within:border-[#4C1D95]">
+      <label className="flex items-center bg-white rounded-full px-4 py-2.5 border border-[#E7E2F0] text-[14px] sm:w-[320px] mb-0 focus-within:border-[#4C1D95]">
         <Search className="w-4 h-4 mr-2 text-[#9A93A8]" aria-hidden />
         <span className="sr-only">Rechercher dans les archives</span>
         <input
@@ -122,7 +122,7 @@ export default function ArchivesSection({ viewer }: { viewer: "client" | "presta
               <tr key={m.id} className="align-middle">
                 <td className="py-3 px-4">
                   <div className="font-bold text-[#191224] truncate max-w-[280px]">{m.titre}</div>
-                  <div className="text-[12px] text-[#6B6478]">{m.domaine}</div>
+                  <div className="text-[13px] text-[#6B6478]">{m.domaine}</div>
                 </td>
                 <td className="py-3 px-3">
                   {m.counterpart ? (
@@ -141,15 +141,15 @@ export default function ArchivesSection({ viewer }: { viewer: "client" | "presta
                 </td>
                 <td className="py-3 px-3 text-right whitespace-nowrap">
                   <span className="font-bold text-[#047857]">{fmtMoney(m.paid, m.currency)}</span>
-                  <span className="block text-[11.5px] text-[#6B6478]">{viewer === "client" ? "versé" : "perçu"}</span>
-                  {viewer === "client" && m.refunded > 0 && <span className="block text-[11.5px] text-[#6B6478]">{fmtMoney(m.refunded, m.currency)} remboursés</span>}
+                  <span className="block text-[13px] text-[#6B6478]">{viewer === "client" ? "versé" : "perçu"}</span>
+                  {viewer === "client" && m.refunded > 0 && <span className="block text-[13px] text-[#6B6478]">{fmtMoney(m.refunded, m.currency)} remboursés</span>}
                   {viewer === "client" && m.refundPending > 0 && (
-                    <span className="block text-[11.5px] font-semibold text-[#92400E]">{fmtMoney(m.refundPending, m.currency)} en cours de remboursement</span>
+                    <span className="block text-[13px] font-semibold text-[#92400E]">{fmtMoney(m.refundPending, m.currency)} en cours de remboursement</span>
                   )}
                 </td>
                 <td className="py-3 px-3 whitespace-nowrap">
-                  <span className="inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151]">Clôturée</span>
-                  <span className="block mt-1 text-[12px] text-[#6B6478]">{fmtDate(m.closedAt)}</span>
+                  <span className="inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151]">Clôturée</span>
+                  <span className="block mt-1 text-[13px] text-[#6B6478]">{fmtDate(m.closedAt)}</span>
                 </td>
                 <td className="py-3 px-4">
                   <div className="flex flex-wrap items-center justify-end gap-1.5">

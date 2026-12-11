@@ -111,7 +111,7 @@ export function BadgeQueue() {
 
       <AdminCard title="File d'attente" subtitle="Du plus ancien au plus récent." padded={false}>
         {loading ? (
-          <p className="p-5 text-[13px] text-[#6B6478]">Chargement...</p>
+          <p className="p-5 text-[14px] text-[#6B6478]">Chargement...</p>
         ) : items.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucune demande de badge en attente.</AdminEmpty>
@@ -132,8 +132,8 @@ export function BadgeQueue() {
                   <tr key={item.profileId} className="border-b border-[#F1EFE9] align-top last:border-0">
                     <td className={tableCell}>
                       <div className="font-medium">{(personFullName(item.user) || item.user.email)}</div>
-                      <div className="text-[12px] text-[#6B6478]">{item.user.email}</div>
-                      <div className="text-[12px] text-[#6B6478]">
+                      <div className="text-[13px] text-[#6B6478]">{item.user.email}</div>
+                      <div className="text-[13px] text-[#6B6478]">
                         {item.mainDomain} · {item.label} · KYC {item.user.kycStatus}
                       </div>
                     </td>
@@ -142,13 +142,13 @@ export function BadgeQueue() {
                         // Inéligible : la déclaration qui portait le diplôme a pu être retirée
                         // depuis la demande. Mieux vaut le dire que de laisser accorder un badge
                         // sur rien.
-                        <span className="text-[12px] font-semibold text-[#B42318]">Aucun diplôme d&apos;État — inéligible</span>
+                        <span className="text-[13px] font-semibold text-[#B42318]">Aucun diplôme d&apos;État — inéligible</span>
                       ) : (
                         <ul className="space-y-1">
                           {item.stateDiplomas.map((d) => (
-                            <li key={d.id} className="text-[13px]">
+                            <li key={d.id} className="text-[14px]">
                               <span className="font-medium">{d.name}</span>
-                              <span className="text-[12px] text-[#6B6478]">
+                              <span className="text-[13px] text-[#6B6478]">
                                 {[d.year, d.institution, d.specialty].filter(Boolean).length
                                   ? ` — ${[d.year, d.institution, d.specialty].filter(Boolean).join(" · ")}`
                                   : ""}

@@ -142,29 +142,29 @@ function PayoutSteps({ status, payout }: { status: CardStatus; payout: NonNullab
           return (
             <li key={s.key} className="flex flex-col items-center text-center min-w-0" aria-current={active ? "step" : undefined}>
               <span
-                className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
+                className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold ${
                   done ? "bg-[#047857] text-white" : active ? "bg-[#B45309] text-white" : "bg-gray-100 text-gray-400"
                 }`}
               >
                 {done ? "✓" : i + 1}
               </span>
-              <span className={`mt-1 text-[9.5px] leading-tight font-semibold ${active ? "text-[#191224]" : done ? "text-[#047857]" : "text-gray-400"}`}>{s.label}</span>
+              <span className={`mt-1 text-[11px] leading-tight font-semibold ${active ? "text-[#191224]" : done ? "text-[#047857]" : "text-gray-400"}`}>{s.label}</span>
             </li>
           );
         })}
       </ol>
       {/* En revue : l'échéance de libération automatique (acceptation tacite). */}
       {status === "En revue client" && payout.autoReleaseAt && (
-        <p className="mt-1.5 text-[11px] text-[#854D0E]">Libération automatique le {fmtDay(payout.autoReleaseAt)} si le client ne se prononce pas.</p>
+        <p className="mt-1.5 text-[12px] text-[#854D0E]">Libération automatique le {fmtDay(payout.autoReleaseAt)} si le client ne se prononce pas.</p>
       )}
       {status === "En revue client" && payout.disputedReview && (
-        <p className="mt-1.5 text-[11px] text-[#854D0E]">
+        <p className="mt-1.5 text-[12px] text-[#854D0E]">
           Pas de libération automatique après le litige : le versement suit l&apos;issue de la médiation ou la validation du client.
         </p>
       )}
       {/* Montants nets — « en cours de versement » seulement après validation, ordre émis. */}
       {(payout.paid > 0 || (status === "Versement en cours" && payout.pending > 0)) && (
-        <p className="mt-1.5 text-[11px] text-gray-500">
+        <p className="mt-1.5 text-[12px] text-gray-500">
           {payout.paid > 0 && <><span className="font-semibold text-[#047857]">{money(payout.paid)}</span> versés</>}
           {payout.paid > 0 && status === "Versement en cours" && payout.pending > 0 && " · "}
           {status === "Versement en cours" && payout.pending > 0 && <><span className="font-semibold text-[#B45309]">{money(payout.pending)}</span> en cours de versement</>}
@@ -188,7 +188,7 @@ function RetentionLine({ payout }: { payout: NonNullable<Card["payout"]> }) {
         ? `libération en cours${r.date ? ` (ordre du ${fmtDay(r.date)})` : ""}`
         : "libération prévue à la clôture du dernier jalon";
   return (
-    <p className={`mt-1 text-[11px] ${r.state === "versee" ? "text-[#047857]" : "text-gray-500"}`}>
+    <p className={`mt-1 text-[12px] ${r.state === "versee" ? "text-[#047857]" : "text-gray-500"}`}>
       <span className="font-semibold">{amount}</span>, retenue de garantie ({Math.round(r.rate * 100)} %), {detail}
     </p>
   );
@@ -344,33 +344,33 @@ export default function MissionsSection({ role }: { role: string }) {
         <div>
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Mes Missions</h1>
-            <span className="rounded-full bg-[#191224] text-white text-[10px] font-bold tracking-wide px-3 py-1.5">{meta.label}</span>
+            <span className="rounded-full bg-[#191224] text-white text-[11px] font-bold tracking-wide px-3 py-1.5">{meta.label}</span>
           </div>
-          <p className="text-[13px] text-gray-500 mt-2">{meta.subtitle}</p>
+          <p className="text-[14px] text-gray-500 mt-2">{meta.subtitle}</p>
         </div>
       </div>
 
       {cards === null ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+        <div className="bg-white rounded-[20px] p-10 text-center text-[14px] text-gray-400">Chargement…</div>
       ) : total === 0 ? (
         // Aucune mission déclenchée : rien à lister, ni statistiques ni filtres vides.
         <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">
           <Briefcase className="w-7 h-7 text-gray-300 mx-auto mb-3" aria-hidden />
           <div className="font-bold text-[15px] text-[#191224]">Aucune mission pour l&apos;instant</div>
-          <p className="text-[12.5px] text-gray-500 mt-1.5 max-w-[440px] mx-auto">
+          <p className="text-[14px] text-gray-500 mt-1.5 max-w-[440px] mx-auto">
             Une mission apparaît ici dès qu&apos;une de vos candidatures est acceptée par le client.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-5">
             <Link
               href={`/dashboard/${role}/candidatures`}
-              className="bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[12.5px] font-bold transition"
+              className="bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[14px] font-bold transition"
               style={{ textDecoration: "none" }}
             >
               Suivre mes candidatures
             </Link>
             <Link
               href={`/dashboard/${role}`}
-              className="bg-[#F6F5FA] hover:bg-gray-100 text-[#191224] rounded-full px-5 py-2 text-[12.5px] font-bold transition"
+              className="bg-[#F6F5FA] hover:bg-gray-100 text-[#191224] rounded-full px-5 py-2 text-[14px] font-bold transition"
               style={{ textDecoration: "none" }}
             >
               Missions recommandées
@@ -381,7 +381,7 @@ export default function MissionsSection({ role }: { role: string }) {
       <>
 
       {/* Recherche */}
-      <div className="flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[13px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
+      <div className="flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[14px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
         <Search className="w-4 h-4 text-gray-400 mr-2" />
         <input
           value={search}
@@ -395,9 +395,9 @@ export default function MissionsSection({ role }: { role: string }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
-            <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
+            <div className="text-[12px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
             <div className="text-[24px] font-extrabold mt-1 text-[#191224]">{s.value}</div>
-            <div className={`text-[11px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
+            <div className={`text-[12px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
       </div>
@@ -411,7 +411,7 @@ export default function MissionsSection({ role }: { role: string }) {
               <button
                 key={f.id}
                 onClick={() => setActiveFilter(f.id)}
-                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
+                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
               >
                 {f.id} <span className={`ml-1 ${active ? "text-white/70" : "text-gray-400"}`}>{f.count}</span>
               </button>
@@ -420,8 +420,8 @@ export default function MissionsSection({ role }: { role: string }) {
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <div className="bg-white rounded-full p-1 flex border border-gray-100 shadow-sm">
-            <button onClick={() => setView("grid")} title="Grille" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "grid" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>⊞</button>
-            <button onClick={() => setView("list")} title="Liste" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "list" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>☰</button>
+            <button onClick={() => setView("grid")} title="Grille" className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] transition ${view === "grid" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>⊞</button>
+            <button onClick={() => setView("list")} title="Liste" className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] transition ${view === "list" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>☰</button>
           </div>
         </div>
       </div>
@@ -437,17 +437,17 @@ export default function MissionsSection({ role }: { role: string }) {
                 <div className={view === "list" ? "flex-1 min-w-0" : ""}>
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${STATUS_STYLE[c.status] || "bg-gray-100"}`}>
+                      <span className={`rounded-full px-3 py-1 text-[12px] font-bold border ${STATUS_STYLE[c.status] || "bg-gray-100"}`}>
                         {c.status === "Litige" ? "⚠ Litige" : c.status}
                       </span>
-                      <span className="text-[10px] text-gray-400 font-mono">#{c.id.slice(-6).toUpperCase()}</span>
+                      <span className="text-[11px] text-gray-400 font-mono">#{c.id.slice(-6).toUpperCase()}</span>
                     </div>
-                    <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">
+                    <span className="text-[11px] text-gray-400 font-medium whitespace-nowrap">
                       {c.deadline.startsWith("J-") || c.deadline === "Aujourd'hui" || c.deadline === "Demain" ? `⏰ ${c.deadline}` : c.deadline}
                     </span>
                   </div>
                   <h3 className="font-bold text-[14px] mt-3 leading-snug group-hover:text-[#6D28D9] transition-colors line-clamp-2">{c.titre}</h3>
-                  <div className="text-[12px] text-gray-500 mt-1 flex items-center gap-2">
+                  <div className="text-[13px] text-gray-500 mt-1 flex items-center gap-2">
                     <span>{c.category}</span>
                     <span className="w-1 h-1 bg-gray-300 rounded-full" />
                     <span className="font-bold text-[#191224]">{c.budget}</span>
@@ -459,13 +459,13 @@ export default function MissionsSection({ role }: { role: string }) {
                       size={28}
                       gradient="from-[#6D28D9] to-[#F7C948]"
                     />
-                    <div className="text-[12px]">
+                    <div className="text-[13px]">
                       <span className="font-semibold text-[#191224]">{c.client}</span> <span>{c.flag}</span>
                     </div>
                   </div>
                   {c.progress > 0 && (
                     <div className="mt-4">
-                      <div className="flex justify-between text-[10px] font-bold text-gray-400 mb-1">
+                      <div className="flex justify-between text-[11px] font-bold text-gray-400 mb-1">
                         <span>Progression</span>
                         <span className="text-[#191224]">{c.progress}%</span>
                       </div>
@@ -483,12 +483,12 @@ export default function MissionsSection({ role }: { role: string }) {
                   )}
                   {/* Litige : prime sur la frise et gèle toute mention de versement. */}
                   {c.status === "Litige" && (
-                    <p className="mt-3 rounded-xl bg-[#FEECEB] border border-[#FECACA] px-3 py-2 text-[11.5px] font-semibold text-[#B42318]">
+                    <p className="mt-3 rounded-xl bg-[#FEECEB] border border-[#FECACA] px-3 py-2 text-[13px] font-semibold text-[#B42318]">
                       ⚠ Litige en cours — libération des fonds gelée jusqu&apos;à l&apos;issue de la médiation.
                     </p>
                   )}
                   {c.status === "À vérifier" && (
-                    <p className="mt-3 rounded-xl bg-[#F3F4F6] border border-[#D1D5DB] px-3 py-2 text-[11.5px] text-[#374151]">
+                    <p className="mt-3 rounded-xl bg-[#F3F4F6] border border-[#D1D5DB] px-3 py-2 text-[13px] text-[#374151]">
                       Aucun versement trouvé pour cette mission soldée. Contactez le support pour vérification.
                     </p>
                   )}
@@ -496,13 +496,13 @@ export default function MissionsSection({ role }: { role: string }) {
                   {c.payout && !PAYMENT_STEPS.some((s) => s.key === c.status) && c.status !== "Litige" && <RetentionLine payout={c.payout} />}
                 </div>
                 <div className={`flex gap-2 ${view === "list" ? `${c.deliverablesHref ? "sm:w-[320px]" : "sm:w-[150px]"} shrink-0 mt-2 sm:mt-0` : "mt-4"}`}>
-                  <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
+                  <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[13px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                     Voir
                   </Link>
                   {c.deliverablesHref && (
                     <Link
                       href={c.deliverablesHref}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#4C1D95] hover:bg-[#3B1578] text-white rounded-full px-3 py-2 text-[12px] font-bold transition text-center whitespace-nowrap"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#4C1D95] hover:bg-[#3B1578] text-white rounded-full px-3 py-2 text-[13px] font-bold transition text-center whitespace-nowrap"
                       style={{ textDecoration: "none" }}
                     >
                       <ClipboardList className="w-3.5 h-3.5" aria-hidden /> Gestion des livrables
@@ -525,7 +525,7 @@ export default function MissionsSection({ role }: { role: string }) {
             <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">
               <div className="text-[24px] mb-2">🔍</div>
               <div className="font-bold text-[14px] text-[#191224]">Aucune mission trouvée</div>
-              <div className="text-[12px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
+              <div className="text-[13px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
             </div>
           )}
         </>

@@ -219,9 +219,9 @@ export function LocalisationTab({
             {zones.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-2">
                 {zones.map((zone, i) => (
-                  <li key={zone} className="flex items-center gap-2 rounded-full bg-zinc-50 px-3 py-1.5 text-[13px] text-zinc-700">
+                  <li key={zone} className="flex items-center gap-2 rounded-full bg-zinc-50 px-3 py-1.5 text-[14px] text-zinc-700">
                     {zone}
-                    {i === 0 && <span className="text-[11px] font-semibold text-[#4C1D95]">principale</span>}
+                    {i === 0 && <span className="text-[12px] font-semibold text-[#4C1D95]">principale</span>}
                     <button
                       type="button"
                       onClick={() => setZones(zones.filter((z) => z !== zone))}
@@ -240,8 +240,8 @@ export function LocalisationTab({
         <div className="mt-5 border-t border-zinc-100 pt-4">
           <label className="flex items-start justify-between gap-4 cursor-pointer">
             <span>
-              <span className="block text-[13.5px] font-semibold text-zinc-800">J&apos;interviens aussi à l&apos;international</span>
-              <span className="block text-[12px] font-normal text-zinc-500 mt-0.5">
+              <span className="block text-[14px] font-semibold text-zinc-800">J&apos;interviens aussi à l&apos;international</span>
+              <span className="block text-[13px] font-normal text-zinc-500 mt-0.5">
                 Vos missions peuvent se dérouler dans d&apos;autres pays que votre pays de rattachement.
               </span>
             </span>
@@ -264,7 +264,7 @@ export function LocalisationTab({
 
           {international && (
             <div className="mt-3">
-              <label htmlFor="internationalCountry" className="block text-[12.5px] font-medium text-zinc-700 mb-2">
+              <label htmlFor="internationalCountry" className="block text-[14px] font-medium text-zinc-700 mb-2">
                 Pays d&apos;intervention : partout, ou ajoutez les pays un par un
               </label>
               <div className="flex gap-2">
@@ -305,7 +305,7 @@ export function LocalisationTab({
               {internationalCountries.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pays d'intervention à l'international">
                   {internationalCountries.map((code) => (
-                    <li key={code} className="flex items-center gap-2 rounded-full bg-[#F3EFFC] px-3 py-1.5 text-[13px] font-medium text-[#4C1D95]">
+                    <li key={code} className="flex items-center gap-2 rounded-full bg-[#F3EFFC] px-3 py-1.5 text-[14px] font-medium text-[#4C1D95]">
                       {code === ANYWHERE_INTERNATIONAL ? "🌍" : countryFlag(code)} {internationalLabels([code])[0]}
                       <button
                         type="button"
@@ -320,10 +320,10 @@ export function LocalisationTab({
                 </ul>
               )}
               {internationalCountries.includes(ANYWHERE_INTERNATIONAL) && (
-                <p className="mt-2 text-[12px] text-zinc-500">Couvre tous les pays : ajouter un pays précis remplacera ce choix.</p>
+                <p className="mt-2 text-[13px] text-zinc-500">Couvre tous les pays : ajouter un pays précis remplacera ce choix.</p>
               )}
               {internationalCountries.length === 0 && (
-                <p className="mt-2 text-[12px] text-[#B45309]">
+                <p className="mt-2 text-[13px] text-[#B45309]">
                   Choisissez « Partout à l&apos;international » ou au moins un pays, sinon l&apos;option ne sera pas enregistrée.
                 </p>
               )}
@@ -340,7 +340,7 @@ export function LocalisationTab({
               type="button"
               onClick={() => toggleWorkMode(option.value)}
               aria-pressed={workModes.includes(option.value)}
-              className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
+              className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
                 workModes.includes(option.value)
                   ? "bg-[#4C1D95] border-[#4C1D95] text-white"
                   : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
@@ -367,7 +367,7 @@ export function LocalisationTab({
                 )
               }
               aria-pressed={deplacement.includes(option.value)}
-              className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
+              className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
                 deplacement.includes(option.value)
                   ? "bg-[#4C1D95] border-[#4C1D95] text-white"
                   : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"

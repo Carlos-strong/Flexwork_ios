@@ -239,13 +239,13 @@ export default function ClientProfileForm() {
   // Le message d'enregistrement s'affiche dans cette barre, là où l'utilisateur vient de cliquer.
   const inputClass = "w-full h-11 px-3.5 rounded-lg border border-zinc-300 bg-white text-[14px] text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
   const btnPrimary = "h-11 px-6 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-50";
-  const btnSecondary = "h-10 px-4 rounded-full border border-zinc-300 bg-white text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 transition";
-  const labelClass = "block text-[13px] font-medium text-zinc-700 mb-1.5";
+  const btnSecondary = "h-10 px-4 rounded-full border border-zinc-300 bg-white text-[14px] font-medium text-zinc-700 hover:bg-zinc-50 transition";
+  const labelClass = "block text-[14px] font-medium text-zinc-700 mb-1.5";
   const section = "px-5 py-6 sm:px-8 sm:py-7";
   const sectionTitle = "text-[16px] font-semibold text-zinc-900";
-  const sectionHint = "mt-1 text-[13px] text-zinc-500";
+  const sectionHint = "mt-1 text-[14px] text-zinc-500";
   const alertClass = (ok: boolean) =>
-    `px-4 py-3 rounded-lg text-[13px] font-medium ${ok ? "bg-[#E7F7EF] border border-[#bbf7d0] text-[#047857]" : "bg-red-50 border border-red-200 text-red-700"}`;
+    `px-4 py-3 rounded-lg text-[14px] font-medium ${ok ? "bg-[#E7F7EF] border border-[#bbf7d0] text-[#047857]" : "bg-red-50 border border-red-200 text-red-700"}`;
 
   const completion = data?.completion;
   const isOrganisation = clientType !== "" && clientType !== "particulier";
@@ -254,7 +254,7 @@ export default function ClientProfileForm() {
     <div className="min-h-screen bg-zinc-50 px-4 py-6 sm:py-10">
       <div className="mx-auto fluid-form [--fw:720px]">
         {/* En-tête */}
-        <Link href="/client/dashboard" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 hover:text-zinc-900 transition">
+        <Link href="/client/dashboard" className="inline-flex items-center gap-1.5 text-[14px] font-medium text-zinc-500 hover:text-zinc-900 transition">
           <ArrowLeft className="w-4 h-4" aria-hidden />
           Tableau de bord
         </Link>
@@ -269,7 +269,7 @@ export default function ClientProfileForm() {
               jamais recalculée ici : deux barèmes finiraient par diverger. */}
           {completion && (
             <div className="shrink-0 sm:w-44">
-              <div className="flex items-baseline justify-between text-[12px]">
+              <div className="flex items-baseline justify-between text-[13px]">
                 <span className="font-medium text-zinc-600">Profil complété</span>
                 <span className="font-bold text-[#4C1D95]">{completion.percent} %</span>
               </div>
@@ -280,7 +280,7 @@ export default function ClientProfileForm() {
           )}
         </div>
         {completion && completion.missing.length > 0 && (
-          <p className="mt-3 text-[12px] text-zinc-500">
+          <p className="mt-3 text-[13px] text-zinc-500">
             Il reste à renseigner : {completion.missing.map((m) => m.label.toLowerCase()).join(", ")}.
           </p>
         )}
@@ -305,7 +305,7 @@ export default function ClientProfileForm() {
                   {avatarUploading ? "Envoi..." : identity?.avatarUrl ? "Changer la photo" : "Ajouter une photo"}
                 </button>
                 {identity?.avatarUrl && (
-                  <button type="button" disabled={avatarUploading} onClick={handleAvatarRemove} className="text-[13px] font-medium text-red-600 hover:underline disabled:opacity-50">
+                  <button type="button" disabled={avatarUploading} onClick={handleAvatarRemove} className="text-[14px] font-medium text-red-600 hover:underline disabled:opacity-50">
                     Retirer
                   </button>
                 )}
@@ -318,7 +318,7 @@ export default function ClientProfileForm() {
             <section className={section}>
               <div className="flex items-center justify-between gap-3">
                 <h2 className={sectionTitle}>Informations</h2>
-                <span className="text-[11px] px-2 py-1 rounded-full bg-zinc-100 text-zinc-500 font-medium">Déclaratif</span>
+                <span className="text-[12px] px-2 py-1 rounded-full bg-zinc-100 text-zinc-500 font-medium">Déclaratif</span>
               </div>
               <div className="mt-5 grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 <div>
@@ -397,7 +397,7 @@ export default function ClientProfileForm() {
                         type="button"
                         onClick={() => toggleLanguage(lang)}
                         aria-pressed={active}
-                        className={`h-9 px-3.5 rounded-full text-[13px] font-medium border transition ${
+                        className={`h-9 px-3.5 rounded-full text-[14px] font-medium border transition ${
                           active
                             ? "bg-[#4C1D95] border-[#4C1D95] text-white"
                             : "bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50"

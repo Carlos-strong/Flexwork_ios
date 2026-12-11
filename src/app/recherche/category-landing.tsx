@@ -107,7 +107,7 @@ export function CategoryLanding({
         subtitle={subtitle}
         icons={[...new Set(heroIcons)].slice(0, 3)}
         breadcrumb={
-          <nav aria-label="Fil d'Ariane" className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] text-white/75 backdrop-blur">
+          <nav aria-label="Fil d'Ariane" className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[14px] text-white/75 backdrop-blur">
             <Link href="/" className="transition hover:text-white">Accueil</Link>
             <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden />
             {metier ? (
@@ -352,7 +352,7 @@ function MetierLink({ metier, count, theme }: { metier: LandingMetier; count: nu
       </span>
       <span className="relative min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-[#191224]">{metier.libelle}</span>
-        {count > 0 && <span className="block text-[13px] text-gray-500">{count} compétences</span>}
+        {count > 0 && <span className="block text-[14px] text-gray-500">{count} compétences</span>}
       </span>
       <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gray-50 text-gray-400 transition duration-300 group-hover:bg-[#2A2338] group-hover:text-white">
         <ArrowRight className="w-4 h-4 transition group-hover:translate-x-0.5" aria-hidden />

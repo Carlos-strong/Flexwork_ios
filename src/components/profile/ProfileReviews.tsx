@@ -141,7 +141,7 @@ export function ProfileReviews({
                         disabled={b.count === 0}
                         onClick={() => setNote(active ? null : b.note)}
                         aria-pressed={active}
-                        className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left text-[13px] transition ${
+                        className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left text-[14px] transition ${
                           active ? "bg-[#EFEAF8]" : "hover:bg-[#F6F5FA]"
                         } disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent`}
                       >
@@ -164,7 +164,7 @@ export function ProfileReviews({
                 <p className="text-[15px] font-semibold text-[#191224]">Détail des notes</p>
                 <dl className="mt-3 space-y-2">
                   {subs.map((s) => (
-                    <div key={s.label} className="flex items-center justify-between gap-3 text-[13px]">
+                    <div key={s.label} className="flex items-center justify-between gap-3 text-[14px]">
                       <dt className="text-[#4A4258]">{s.label}</dt>
                       <dd className="flex items-center gap-1 font-semibold text-[#191224]">
                         <span className="text-[#F7C948]" aria-hidden>
@@ -191,18 +191,18 @@ export function ProfileReviews({
               <button
                 type="button"
                 onClick={() => setNote(null)}
-                className="rounded-full bg-[#191224] px-3 py-1 text-[12px] font-semibold text-white"
+                className="rounded-full bg-[#191224] px-3 py-1 text-[13px] font-semibold text-white"
                 aria-label={`Retirer le filtre ${note} étoile${note > 1 ? "s" : ""}`}
               >
                 {note} ★ ✕
               </button>
             )}
-            <label className="ml-auto flex items-center gap-2 text-[13px] text-[#6B6478]">
+            <label className="ml-auto flex items-center gap-2 text-[14px] text-[#6B6478]">
               Trier par
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as Sort)}
-                className="h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-[13px] font-semibold text-[#191224]"
+                className="h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-[14px] font-semibold text-[#191224]"
               >
                 {(Object.keys(SORT_LABELS) as Sort[]).map((s) => (
                   <option key={s} value={s}>
@@ -214,13 +214,13 @@ export function ProfileReviews({
           </div>
 
           {page && (
-            <p className="mt-3 text-[12px] text-[#9A93A8]" aria-live="polite">
+            <p className="mt-3 text-[13px] text-[#9A93A8]" aria-live="polite">
               {page.total === 0
                 ? "Aucun avis ne correspond à ces filtres."
                 : `1–${items.length} sur ${page.total} avis`}
             </p>
           )}
-          {error && <p className="mt-3 text-[13px] text-[#B42318]">Impossible de charger les avis.</p>}
+          {error && <p className="mt-3 text-[14px] text-[#B42318]">Impossible de charger les avis.</p>}
 
           {/* ── Liste ── */}
           <ul className="mt-2 divide-y divide-[#E7E2F0]">
@@ -234,7 +234,7 @@ export function ProfileReviews({
               type="button"
               disabled={loading}
               onClick={() => load(items.length)}
-              className="mt-2 h-10 rounded-lg border border-[#191224] px-4 text-[13px] font-semibold text-[#191224] hover:bg-[#F6F5FA] disabled:opacity-50"
+              className="mt-2 h-10 rounded-lg border border-[#191224] px-4 text-[14px] font-semibold text-[#191224] hover:bg-[#F6F5FA] disabled:opacity-50"
             >
               {loading ? "Chargement…" : "Voir plus d'avis"}
             </button>
@@ -292,12 +292,12 @@ function ReviewCard({ review: a, isLoggedIn, onChange }: { review: Review; isLog
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {a.clientVerifie && (
-              <span className="rounded-full border border-[#4C1D95]/25 bg-[#4C1D95]/5 px-2 py-0.5 text-[11px] font-semibold text-[#4C1D95]">
+              <span className="rounded-full border border-[#4C1D95]/25 bg-[#4C1D95]/5 px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">
                 ✓ Identité vérifiée
               </span>
             )}
             {a.recurrent && (
-              <span className="rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2 py-0.5 text-[11px] font-semibold text-[#3F3850]">
+              <span className="rounded-full border border-[#E7E2F0] bg-[#F6F5FA] px-2 py-0.5 text-[12px] font-semibold text-[#3F3850]">
                 ↻ Collaboration récurrente
               </span>
             )}
@@ -305,7 +305,7 @@ function ReviewCard({ review: a, isLoggedIn, onChange }: { review: Review; isLog
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 text-[13px]">
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 text-[14px]">
         <Stars value={a.note} />
         <span className="font-semibold text-[#191224]">{a.note}</span>
         <span className="text-[#D4CCE3]">·</span>
@@ -337,20 +337,20 @@ function ReviewCard({ review: a, isLoggedIn, onChange }: { review: Review; isLog
         <div className="mt-3 flex flex-wrap items-stretch gap-x-6 gap-y-2 rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] px-4 py-2.5">
           {context.map((c) => (
             <div key={c.label}>
-              <p className="text-[13px] font-semibold text-[#191224]">{c.value}</p>
-              <p className="text-[11px] text-[#9A93A8]">{c.label}</p>
+              <p className="text-[14px] font-semibold text-[#191224]">{c.value}</p>
+              <p className="text-[12px] text-[#9A93A8]">{c.label}</p>
             </div>
           ))}
           {a.metier && (
             <div>
-              <p className="text-[13px] font-semibold text-[#191224]">{a.metier}</p>
-              <p className="text-[11px] text-[#9A93A8]">Métier</p>
+              <p className="text-[14px] font-semibold text-[#191224]">{a.metier}</p>
+              <p className="text-[12px] text-[#9A93A8]">Métier</p>
             </div>
           )}
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[#6B6478]">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-[#6B6478]">
         <span>Cet avis vous a été utile ?</span>
         {a.peutVoter ? (
           <>
@@ -394,7 +394,7 @@ function Toggle({ checked, onChange, disabled, children }: { checked: boolean; o
       aria-checked={checked}
       disabled={disabled && !checked}
       onClick={() => onChange(!checked)}
-      className={`rounded-full border px-3 py-1 text-[12px] font-semibold transition disabled:opacity-50 ${
+      className={`rounded-full border px-3 py-1 text-[13px] font-semibold transition disabled:opacity-50 ${
         checked ? "border-[#191224] bg-[#191224] text-white" : "border-[#E7E2F0] bg-white text-[#3F3850] hover:bg-[#F6F5FA]"
       }`}
     >

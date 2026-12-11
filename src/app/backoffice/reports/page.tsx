@@ -69,7 +69,7 @@ export default function ReportingPage() {
               <span className="text-[20px] leading-none">{e.icon}</span>
               <span className="min-w-0">
                 <span className="block text-[14px] font-semibold text-[#191224]">{e.label} · CSV</span>
-                <span className="mt-0.5 block text-[12px] leading-snug text-[#6B6478]">{e.detail}</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-[#6B6478]">{e.detail}</span>
               </span>
             </a>
           ))}

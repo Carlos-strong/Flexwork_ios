@@ -57,7 +57,7 @@ function TableShell({ children, footer }: { children: React.ReactNode; footer: R
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
       <div className="overflow-x-auto">{children}</div>
-      <div className="px-4 py-2.5 border-t border-[#EFEAF8] text-[12px] text-[#6B6478] flex items-center justify-between gap-3">{footer}</div>
+      <div className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#6B6478] flex items-center justify-between gap-3">{footer}</div>
     </div>
   );
 }
@@ -134,9 +134,9 @@ export function OperationsTable({ onOpenContract, refreshKey }: { onOpenContract
           </>
         }
       >
-        <table className="w-full text-[12.5px] min-w-[860px]">
+        <table className="w-full text-[14px] min-w-[860px]">
           <thead>
-            <tr className="text-[10.5px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
+            <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
               <th className={th}>Transmise</th>
               <th className={th}>Instruction</th>
               <th className={th}>Portée</th>
@@ -163,7 +163,7 @@ export function OperationsTable({ onOpenContract, refreshKey }: { onOpenContract
                     ) : (
                       <span className="text-[#6B6478]">{op.label}</span>
                     )}
-                    {op.jalon && <div className="text-[11px] text-[#9A93A8] truncate">{op.jalon}</div>}
+                    {op.jalon && <div className="text-[12px] text-[#9A93A8] truncate">{op.jalon}</div>}
                   </td>
                   <td className={`py-2 px-3 text-right tabular-nums whitespace-nowrap font-semibold ${t?.sign === 1 ? "text-[#1D4ED8]" : t?.sign === 0 ? "text-[#9A93A8]" : ""}`}>
                     {t?.sign === 1 ? "+" : t?.sign === -1 ? "−" : ""}
@@ -172,7 +172,7 @@ export function OperationsTable({ onOpenContract, refreshKey }: { onOpenContract
                   <td className="py-2 px-3">
                     <Chip tone={OP_STATUS[op.status]?.tone ?? "slate"}>{OP_STATUS[op.status]?.label ?? op.status}</Chip>
                   </td>
-                  <td className="py-2 px-3 font-mono text-[11px] text-[#6B6478] max-w-[220px] truncate" title={op.pspReference ?? undefined}>
+                  <td className="py-2 px-3 font-mono text-[12px] text-[#6B6478] max-w-[220px] truncate" title={op.pspReference ?? undefined}>
                     {op.pspReference ?? "—"}
                   </td>
                   <td className="py-2 px-3 whitespace-nowrap text-[#6B6478] tabular-nums">{dateTime(op.pspConfirmedAt)}</td>
@@ -242,9 +242,9 @@ export function PayablesTable({ onOpenContract, refreshKey }: { onOpenContract: 
           </>
         }
       >
-        <table className="w-full text-[12.5px] min-w-[760px]">
+        <table className="w-full text-[14px] min-w-[760px]">
           <thead>
-            <tr className="text-[10.5px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
+            <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
               <th className={th}>Reconnue</th>
               <th className={th}>Source</th>
               <th className={th}>Mission</th>

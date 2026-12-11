@@ -354,7 +354,7 @@ function TaxonomyCascadeImpl({
 
   if (treeError) {
     return (
-      <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[13px] text-amber-800">
+      <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-800">
         Le catalogue des métiers n&apos;a pas pu être chargé. Rechargez la page pour réessayer.
       </div>
     );
@@ -379,7 +379,7 @@ function TaxonomyCascadeImpl({
           </option>
         ))}
       </select>
-      <p className="text-[11px] text-zinc-400 mt-1">Grande famille du besoin — filtre les catégories.</p>
+      <p className="text-[12px] text-zinc-400 mt-1">Grande famille du besoin — filtre les catégories.</p>
     </div>
   );
   const categorieField = (
@@ -452,13 +452,13 @@ function TaxonomyCascadeImpl({
       <div>
         <div className="flex items-baseline justify-between mb-1.5">
           <span id={competencesLabelId} className={`${labelClass} mb-0`}>{competencesLabel} <span className="text-[#B42318]">*</span></span>
-          <span className={`text-[11px] ${atLimit ? "text-[#6D28D9] font-semibold" : "text-zinc-400"}`}>
+          <span className={`text-[12px] ${atLimit ? "text-[#6D28D9] font-semibold" : "text-zinc-400"}`}>
             {value.competences.length} / {maxCompetences}
           </span>
         </div>
 
         {!value.metierId ? (
-          <p className="text-[12px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
+          <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
             Choisissez un métier pour voir ses compétences.
           </p>
         ) : loadingServices ? (
@@ -471,7 +471,7 @@ function TaxonomyCascadeImpl({
           // Ni puces ni explication laisserait l'utilisateur devant un blanc, à côté d'un
           // compteur qui, lui, affiche un nombre. Un métier sans compétence listée (ou une
           // coupure réseau) doit se lire, pas se deviner.
-          <p className="text-[12px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
+          <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
             Aucune compétence n&apos;est listée pour ce métier. Vos compétences déjà enregistrées sont
             conservées telles quelles.
           </p>
@@ -490,7 +490,7 @@ function TaxonomyCascadeImpl({
                   disabled={blocked}
                   aria-pressed={selected}
                   title={s.description ?? undefined}
-                  className={`h-9 px-4 rounded-full text-[13px] font-medium border transition ${
+                  className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
                     selected
                       ? "bg-[#4C1D95] border-[#4C1D95] text-white"
                       : blocked

@@ -414,10 +414,10 @@ export default function ChronologiePage() {
           <div className="h-1 w-full bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
           <div className="bg-[#191224] text-white px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.2em] text-[#FCD116]">FLEXWORK</p>
-              <p className="text-[13px] text-white/80">Bénin 🇧🇯 · Publication → Clôture</p>
+              <p className="text-[12px] font-bold tracking-[0.2em] text-[#FCD116]">FLEXWORK</p>
+              <p className="text-[14px] text-white/80">Bénin 🇧🇯 · Publication → Clôture</p>
             </div>
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-[12px] font-semibold">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-[13px] font-semibold">
               <FileText size={14} /> {STEPS.length} pages
             </span>
           </div>
@@ -435,21 +435,21 @@ export default function ChronologiePage() {
 
         {/* Pipeline global — phases partagées avec le bandeau de suivi */}
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
-          <p className="text-[11px] font-bold tracking-widest text-[#9A93A8] uppercase mb-3">Pipeline final</p>
+          <p className="text-[12px] font-bold tracking-widest text-[#9A93A8] uppercase mb-3">Pipeline final</p>
           <div className="flex flex-wrap items-center gap-2">
             {MISSION_PHASES.map((p, i) =>
               i === LITIGE_INDEX ? (
-                <span key={p} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed text-[12px] font-semibold bg-[#FEECEB] text-[#B42318] border-[#FECACA]">
+                <span key={p} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dashed text-[13px] font-semibold bg-[#FEECEB] text-[#B42318] border-[#FECACA]">
                   <AlertTriangle size={13} strokeWidth={2.5} /> {p} <span className="font-normal">· branche facultative</span>
                 </span>
               ) : (
-                <span key={p} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E7F7EF] text-[#4C1D95] border border-[#A7F3D0] text-[12px] font-semibold">
+                <span key={p} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E7F7EF] text-[#4C1D95] border border-[#A7F3D0] text-[13px] font-semibold">
                   <Check size={13} strokeWidth={3} /> {p}
                 </span>
               ),
             )}
           </div>
-          <p className="text-[11.5px] text-[#6B6478] mt-3 leading-relaxed">
+          <p className="text-[13px] text-[#6B6478] mt-3 leading-relaxed">
             Mêmes phases que le bandeau de suivi d&apos;une mission. En « Pilotage Jalons », les étapes 13 et 14 se répètent
             pour chaque jalon. Le litige suspend le parcours : il n&apos;en est pas la suite.
           </p>
@@ -472,31 +472,31 @@ export default function ChronologiePage() {
                       <div className="flex flex-col lg:flex-row lg:items-start gap-3 lg:gap-4">
                         {/* Rôle + date */}
                         <div className="lg:w-[150px] lg:shrink-0 flex lg:flex-col items-center lg:items-start gap-2 lg:gap-1">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider ${ROLE_BADGE[step.role] ?? ROLE_BADGE.PUBLIC}`}>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold tracking-wider ${ROLE_BADGE[step.role] ?? ROLE_BADGE.PUBLIC}`}>
                             [{step.role}]
                           </span>
-                          <span className="text-[11px] font-medium text-[#6B6478] tabular-nums">{step.date}</span>
+                          <span className="text-[12px] font-medium text-[#6B6478] tabular-nums">{step.date}</span>
                         </div>
 
                         {/* Contenu principal */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-start gap-2.5 min-w-0">
-                              <span className="text-[11px] font-extrabold text-[#4C1D95] pt-0.5 tabular-nums">#{step.id}</span>
+                              <span className="text-[12px] font-extrabold text-[#4C1D95] pt-0.5 tabular-nums">#{step.id}</span>
                               <div className="min-w-0">
                                 <h3 className="text-[14px] font-bold leading-snug">{step.title}</h3>
-                                <p className="text-[11px] text-[#9A93A8] mt-0.5 font-mono truncate">{step.src.join(" + ")}</p>
+                                <p className="text-[12px] text-[#9A93A8] mt-0.5 font-mono truncate">{step.src.join(" + ")}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className={`hidden sm:inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${STATUS_TONE[step.statusTone]}`}>{step.status}</span>
+                              <span className={`hidden sm:inline-flex px-2.5 py-1 rounded-full text-[12px] font-semibold border ${STATUS_TONE[step.statusTone]}`}>{step.status}</span>
                               <ChevronDown size={16} className={`text-[#9A93A8] transition-transform ${open ? "rotate-180" : ""}`} />
                             </div>
                           </div>
-                          <p className="text-[13px] text-[#3F3850] mt-2 leading-relaxed">{step.description}</p>
+                          <p className="text-[14px] text-[#3F3850] mt-2 leading-relaxed">{step.description}</p>
 
                           {/* Lien de rôle sur mobile */}
-                          <span className={`sm:hidden mt-2 inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold border ${STATUS_TONE[step.statusTone]}`}>{step.status}</span>
+                          <span className={`sm:hidden mt-2 inline-flex px-2.5 py-1 rounded-full text-[12px] font-semibold border ${STATUS_TONE[step.statusTone]}`}>{step.status}</span>
                         </div>
                       </div>
                     </button>
@@ -506,15 +506,15 @@ export default function ChronologiePage() {
                       <div className="border-t border-[#E7E2F0] px-4 lg:px-5 py-4 space-y-4 bg-[#F6F5FA] rounded-b-xl">
                         {/* Routes réelles */}
                         <div>
-                          <p className="text-[11px] font-bold tracking-widest text-[#9A93A8] uppercase mb-2">Pages &amp; fonctionnalités implémentées</p>
+                          <p className="text-[12px] font-bold tracking-widest text-[#9A93A8] uppercase mb-2">Pages &amp; fonctionnalités implémentées</p>
                           <div className="flex flex-wrap gap-2">
                             {step.links.map((l) => {
                               const href = resolveHref(l.href);
                               const resolvable = isResolvable(l.href);
                               if (!resolvable || !href) {
                                 return (
-                                  <span key={l.href} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E7E2F0] text-[12px] font-mono text-[#9A93A8]">
-                                    {l.label} <span className="text-[10px] font-sans">(connectez-vous)</span>
+                                  <span key={l.href} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E7E2F0] text-[13px] font-mono text-[#9A93A8]">
+                                    {l.label} <span className="text-[11px] font-sans">(connectez-vous)</span>
                                   </span>
                                 );
                               }
@@ -522,11 +522,11 @@ export default function ChronologiePage() {
                                 <Link
                                   key={l.href}
                                   href={href}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#4C1D95]/30 hover:border-[#4C1D95] text-[12px] font-mono font-medium text-[#4C1D95] transition-colors"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#4C1D95]/30 hover:border-[#4C1D95] text-[13px] font-mono font-medium text-[#4C1D95] transition-colors"
                                   style={{ textDecoration: "none" }}
                                 >
                                   {l.label} <ExternalLink size={12} />
-                                  {l.note && <span className="font-sans text-[10px] text-[#6B6478]">· {l.note}</span>}
+                                  {l.note && <span className="font-sans text-[11px] text-[#6B6478]">· {l.note}</span>}
                                 </Link>
                               );
                             })}
@@ -534,19 +534,19 @@ export default function ChronologiePage() {
                         </div>
 
                         {/* Détail technique */}
-                        <p className="text-[12.5px] text-[#4A4258] leading-relaxed">{step.detail}</p>
+                        <p className="text-[14px] text-[#4A4258] leading-relaxed">{step.detail}</p>
 
                         {/* Aperçu tableau jalons — étape 04 */}
                         {step.id === "04" && (
                           <div className="rounded-lg border border-[#E7E2F0] overflow-hidden">
-                            <div className="bg-[#191224] text-white px-3 py-2 text-[11px] font-semibold flex items-center justify-between">
+                            <div className="bg-[#191224] text-white px-3 py-2 text-[12px] font-semibold flex items-center justify-between">
                               <span>Aperçu tableau jalons — modèle officiel (Total HT)</span>
-                              <span className="text-[10px] font-mono text-white/60">NON CONTRACTUEL · BROUILLON</span>
+                              <span className="text-[11px] font-mono text-white/60">NON CONTRACTUEL · BROUILLON</span>
                             </div>
                             <div className="overflow-x-auto">
-                              <table className="w-full text-[12px] bg-white">
+                              <table className="w-full text-[13px] bg-white">
                                 <thead>
-                                  <tr className="bg-[#EFEAF8] text-[#4A4258] text-left text-[10px] uppercase tracking-wide">
+                                  <tr className="bg-[#EFEAF8] text-[#4A4258] text-left text-[11px] uppercase tracking-wide">
                                     <th className="px-3 py-2 font-bold">#</th>
                                     <th className="px-3 py-2 font-bold">Description</th>
                                     <th className="px-3 py-2 font-bold text-right">Qté</th>
@@ -569,14 +569,14 @@ export default function ChronologiePage() {
                                 </tbody>
                                 <tfoot>
                                   <tr className="border-t border-[#E7E2F0] bg-[#F6F5FA]">
-                                    <td colSpan={4} className="px-3 py-2 text-[11px] font-bold">Total HT</td>
+                                    <td colSpan={4} className="px-3 py-2 text-[12px] font-bold">Total HT</td>
                                     <td className="px-3 py-2 text-right tabular-nums font-bold text-[#047857]">487 000 XOF</td>
                                     <td className="px-3 py-2" />
                                   </tr>
                                 </tfoot>
                               </table>
                             </div>
-                            <div className="px-3 py-2 bg-[#E7F7EF] text-[11px] text-[#047857] font-semibold border-t border-[#A7F3D0]">
+                            <div className="px-3 py-2 bg-[#E7F7EF] text-[12px] text-[#047857] font-semibold border-t border-[#A7F3D0]">
                               TTC 487 000 XOF · TVA 18% incluse · Délai 4j — généré par <span className="font-mono">src/lib/devis.ts</span> / <span className="font-mono">DevisPanel</span>
                             </div>
                           </div>
@@ -591,15 +591,15 @@ export default function ChronologiePage() {
         </div>
 
         {/* Note de bas de page */}
-        <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 text-[12px] text-[#6B6478] leading-relaxed">
-          <p className="text-[11px] font-bold tracking-widest text-[#9A93A8] uppercase mb-1">Fichiers sources de la maquette VJR</p>
-          <p className="font-mono text-[11px] break-words">
+        <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 text-[13px] text-[#6B6478] leading-relaxed">
+          <p className="text-[12px] font-bold tracking-widest text-[#9A93A8] uppercase mb-1">Fichiers sources de la maquette VJR</p>
+          <p className="font-mono text-[12px] break-words">
             formulaire-publication-missions-vjr · offre-candidature-vjr-mobile-apercu.html · offre-soumise-vue-voir-devis.html ·
             recap-offre-candidature-envoyee-vjr · profil-talent-extrait-vjr · FlexWork_recapoffre · messagerie-vjr-rounds-0-3 ·
             devis-valide-vjr · contrat-draft-vjr · signature-qr-bilaterale-vjr · escrow-paiement-vjr · execution-jalons-vjr ·
             cloture-livraison-avis-vjr
           </p>
-          <p className="mt-2 text-[11.5px]">
+          <p className="mt-2 text-[13px]">
             Les liens <span className="font-mono">/missions/[id]/…</span> pointent vers la première mission accessible de votre
             session (client : vos missions ; prestataire : missions ouvertes). Rôle : {role ?? "visiteur"} · Statut du rendu : carte cliquable.
           </p>

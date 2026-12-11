@@ -28,7 +28,7 @@ export default async function BadgePage({ searchParams }: { searchParams: { retu
         <BackLink href={back.href} label={back.label} />
         <div>
           <h1 className="text-[22px] font-bold text-[#191224]">Badge « Vérifié »</h1>
-          <p className="mt-1 text-[13px] text-zinc-500">
+          <p className="mt-1 text-[14px] text-zinc-500">
             Demande instruite par un administrateur KYC, sur la base de votre diplôme d&apos;État déclaré.
           </p>
         </div>

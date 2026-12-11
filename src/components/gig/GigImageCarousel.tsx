@@ -182,7 +182,7 @@ export function GigImageCarousel({
               />
             ))}
           </div>
-          <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-semibold text-white">
             {index + 1}/{count}
           </span>
           {autoplay && !reducedMotion && (
@@ -194,7 +194,7 @@ export function GigImageCarousel({
                 setUserPaused((p) => !p);
               }}
               aria-label={userPaused ? "Relancer le défilement des photos" : "Mettre en pause le défilement des photos"}
-              className="absolute left-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-[11px] text-white hover:bg-black/70"
+              className="absolute left-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/55 text-[12px] text-white hover:bg-black/70"
             >
               {userPaused ? "▶" : "❚❚"}
             </button>

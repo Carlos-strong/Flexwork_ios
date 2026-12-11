@@ -205,7 +205,7 @@ export default function ProviderProofSubmissionModal({
           <div className="flex gap-3">
             <div className="flex flex-col">
               <h2 className="font-fraunces text-[18px] leading-[22px] font-bold text-gray-900">Soumettre vos preuves</h2>
-              <p className="text-[12px] text-gray-500 mt-1 leading-[14px]">
+              <p className="text-[13px] text-gray-500 mt-1 leading-[14px]">
                 {scopeLabel} -{" "}
                 <span className="font-medium text-gray-700">
                   {count} preuve{count !== 1 ? "s" : ""} soumise{count !== 1 ? "s" : ""}
@@ -216,14 +216,14 @@ export default function ProviderProofSubmissionModal({
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="hidden sm:flex items-center gap-2">
               <div className="relative">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#4C1D95] to-[#8B5CF6] flex items-center justify-center text-[11px] font-bold text-white">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#4C1D95] to-[#8B5CF6] flex items-center justify-center text-[12px] font-bold text-white">
                   {providerInitials}
                 </div>
                 <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-white" />
               </div>
-              <span className="text-[12px] font-medium text-gray-700">{providerName}</span>
+              <span className="text-[13px] font-medium text-gray-700">{providerName}</span>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[#dbeafe] text-[#1D4ED8] text-[11px] font-semibold">{statusLabel}</span>
+            <span className="px-2.5 py-1 rounded-full bg-[#dbeafe] text-[#1D4ED8] text-[12px] font-semibold">{statusLabel}</span>
             <button
               onClick={onClose}
               className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-500"
@@ -237,7 +237,7 @@ export default function ProviderProofSubmissionModal({
         {/* Corps */}
         <div className="overflow-y-auto flex-1 px-5 sm:px-7 py-5 space-y-7">
           {error && (
-            <div className="rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>
+            <div className="rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>
           )}
 
           {SUBMISSION_CATEGORIES.map((cat) => {
@@ -258,7 +258,7 @@ export default function ProviderProofSubmissionModal({
                   <div className="flex items-center gap-2">
                     <span className="text-[16px]">{cat.icon}</span>
                     <span className="text-[14px] font-semibold text-gray-800">{cat.label}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">
+                    <span className="text-[12px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium">
                       {items.length}/{cat.max}
                     </span>
                   </div>
@@ -278,14 +278,14 @@ export default function ProviderProofSubmissionModal({
                   <button
                     onClick={addProof}
                     disabled={busy}
-                    className={"text-[12px] font-medium px-3 py-1.5 rounded-lg transition bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe] disabled:opacity-50 "}
+                    className={"text-[13px] font-medium px-3 py-1.5 rounded-lg transition bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe] disabled:opacity-50 "}
                   >
                     {busy ? "Envoi..." : cat.addLabel}
                   </button>
                 </div>
 
                 {items.length === 0 ? (
-                  <div className="border border-dashed border-gray-200 rounded-xl h-[84px] flex items-center justify-center text-[12px] text-gray-400 bg-white">
+                  <div className="border border-dashed border-gray-200 rounded-xl h-[84px] flex items-center justify-center text-[13px] text-gray-400 bg-white">
                     Aucune preuve {cat.label.toLowerCase()} pour le moment
                   </div>
                 ) : (
@@ -316,7 +316,7 @@ export default function ProviderProofSubmissionModal({
                                     <span className="text-[14px] ml-0.5">▶️</span>
                                   </div>
                                 </div>
-                                <span className="absolute bottom-1.5 right-1.5 text-[10px] bg-black/70 text-white px-1.5 py-0.5 rounded">
+                                <span className="absolute bottom-1.5 right-1.5 text-[11px] bg-black/70 text-white px-1.5 py-0.5 rounded">
                                   Vidéo
                                 </span>
                               </>
@@ -324,14 +324,14 @@ export default function ProviderProofSubmissionModal({
                             {kind === "doc" && (
                               <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-3">
                                 <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-[20px]">📄</div>
-                                <span className="text-[11px] font-medium text-gray-700 truncate max-w-full">{name}</span>
-                                <span className="text-[10px] text-gray-500">{formatSize(proof)}</span>
+                                <span className="text-[12px] font-medium text-gray-700 truncate max-w-full">{name}</span>
+                                <span className="text-[11px] text-gray-500">{formatSize(proof)}</span>
                               </div>
                             )}
                             {kind === "geo" && (
                               <div className="w-full h-full relative bg-[#EFEAF8]">
                                 <div className="absolute inset-0 flex items-center justify-center">
-                                  <div className="bg-white px-2 py-1 rounded-full shadow text-[10px] font-medium">
+                                  <div className="bg-white px-2 py-1 rounded-full shadow text-[11px] font-medium">
                                     📍 {coords ? `${coords.lat.toFixed(4)}N ${coords.lng.toFixed(4)}E` : name}
                                   </div>
                                 </div>
@@ -340,30 +340,30 @@ export default function ProviderProofSubmissionModal({
                             {kind === "autre" && (
                               <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-3 bg-gray-50">
                                 <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-[18px]">📎</div>
-                                <span className="text-[11px] text-gray-600 truncate">{name}</span>
+                                <span className="text-[12px] text-gray-600 truncate">{name}</span>
                               </div>
                             )}
                           </div>
 
                           <div className="px-2.5 py-2">
-                            <div className="text-[11px] text-gray-600 truncate font-medium">{name}</div>
+                            <div className="text-[12px] text-gray-600 truncate font-medium">{name}</div>
                             <div className="flex items-center justify-between mt-0.5">
-                              <span className="text-[11px] text-gray-500">{formatSize(proof)}</span>
-                              <span className="text-[11px] text-gray-400">{formatShortDate(proof.createdAt)}</span>
+                              <span className="text-[12px] text-gray-500">{formatSize(proof)}</span>
+                              <span className="text-[12px] text-gray-400">{formatShortDate(proof.createdAt)}</span>
                             </div>
                           </div>
 
                           <div className="flex w-full h-9 border-t border-gray-100 mt-auto">
                             <button
                               onClick={() => setPreviewing(proof)}
-                              className="w-1/2 bg-[#EFEAF8] hover:bg-gray-200 text-gray-700 text-[13px] font-medium flex items-center justify-center gap-1 transition"
+                              className="w-1/2 bg-[#EFEAF8] hover:bg-gray-200 text-gray-700 text-[14px] font-medium flex items-center justify-center gap-1 transition"
                             >
                               <span>👁️</span> Voir
                             </button>
                             <button
                               onClick={() => setDeleting(proof)}
                               disabled={removingId === proof.id}
-                              className="w-1/2 bg-white hover:bg-red-50 text-[#B42318] text-[13px] font-medium flex items-center justify-center gap-1 border-l border-gray-100 transition disabled:opacity-50"
+                              className="w-1/2 bg-white hover:bg-red-50 text-[#B42318] text-[14px] font-medium flex items-center justify-center gap-1 border-l border-gray-100 transition disabled:opacity-50"
                             >
                               <span>🗑️</span> Supprimer
                             </button>
@@ -384,12 +384,12 @@ export default function ProviderProofSubmissionModal({
                   <span className="text-[14px]">🚀</span>
                   <h3 className="text-[14px] font-bold text-gray-800">Avancement de votre travail</h3>
                 </div>
-                <p className="text-[12px] text-gray-500 mt-1">Indiquez votre progression réelle</p>
+                <p className="text-[13px] text-gray-500 mt-1">Indiquez votre progression réelle</p>
               </div>
 
               <div className="space-y-6">
                 <div>
-                  <label className="text-[13px] font-medium text-gray-700">Taux d&apos;exécution réalisé *</label>
+                  <label className="text-[14px] font-medium text-gray-700">Taux d&apos;exécution réalisé *</label>
                   <div className="mt-3 flex items-center gap-4">
                     <input
                       type="range"
@@ -409,7 +409,7 @@ export default function ProviderProofSubmissionModal({
                       max={100}
                       value={declaredProgress}
                       onChange={(e) => onDeclaredProgressChange(Math.min(100, Math.max(minProgress, parseInt(e.target.value) || 0)))}
-                      className="w-[55px] h-9 border border-gray-200 rounded-lg text-[13px] text-center focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                      className="w-[55px] h-9 border border-gray-200 rounded-lg text-[14px] text-center focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                     />
                   </div>
                   <div className="flex gap-2 mt-3 flex-wrap">
@@ -423,7 +423,7 @@ export default function ProviderProofSubmissionModal({
                           disabled={belowFloor}
                           title={belowFloor ? `Déjà validé par le client à ${minProgress}% — votre déclaration ne peut plus redescendre` : undefined}
                           onClick={() => onDeclaredProgressChange(value)}
-                          className={`px-3 py-1 rounded-full text-[12px] font-medium border transition ${belowFloor ? "bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed line-through" : declaredProgress === value ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white border-gray-200 text-gray-600 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
+                          className={`px-3 py-1 rounded-full text-[13px] font-medium border transition ${belowFloor ? "bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed line-through" : declaredProgress === value ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white border-gray-200 text-gray-600 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
                         >
                           {value}%
                         </button>
@@ -431,30 +431,30 @@ export default function ProviderProofSubmissionModal({
                     })}
                   </div>
                   {minProgress > 0 && (
-                    <p className="mt-2 text-[12px] text-gray-500">
+                    <p className="mt-2 text-[13px] text-gray-500">
                       Minimum {minProgress}% — déjà validé par le client lors d&apos;un point d&apos;étape. Ce tour se déclare entre {minProgress}% et 100%.
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[13px] font-medium text-gray-700">Commentaire / Difficultés rencontrées</label>
+                  <label className="text-[14px] font-medium text-gray-700">Commentaire / Difficultés rencontrées</label>
                   <textarea
                     rows={3}
                     value={comment}
                     onChange={(e) => onCommentChange(e.target.value)}
                     placeholder="Ex. Tableau posé ce jour, câblage 50% réalisé, en attente goulottes zone TGBT, besoin accès local technique..."
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[13px] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] resize-none"
+                    className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[14px] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] resize-none"
                   />
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-2.5">
-                    <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                    <div className="flex items-center gap-2 text-[12px] text-gray-500">
                       <span>📅 {todayLabel}</span>
                       {geoLabel && <span className="px-2 py-0.5 bg-[#ede9fe] text-[#6d28d9] rounded-full">{geoLabel}</span>}
                     </div>
                     <button
                       onClick={onCaptureGeo}
                       disabled={busyCategory === "geolocation"}
-                      className="self-start sm:self-auto text-[12px] font-medium px-3 py-1.5 rounded-lg bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe] disabled:opacity-50"
+                      className="self-start sm:self-auto text-[13px] font-medium px-3 py-1.5 rounded-lg bg-[#ede9fe] text-[#6d28d9] hover:bg-[#ddd6fe] disabled:opacity-50"
                     >
                       📍 Capturer ma position
                     </button>
@@ -467,7 +467,7 @@ export default function ProviderProofSubmissionModal({
                       onChange={(e) => onAttestedChange(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#4C1D95] focus:ring-[#4C1D95]"
                     />
-                    <span className="text-[12px] text-gray-600 leading-[16px] group-hover:text-gray-800">
+                    <span className="text-[13px] text-gray-600 leading-[16px] group-hover:text-gray-800">
                       J&apos;atteste que les preuves soumises sont réelles et prises sur site
                     </span>
                   </label>
@@ -479,7 +479,7 @@ export default function ProviderProofSubmissionModal({
 
         {/* Pied */}
         <div className="px-5 sm:px-7 py-4 border-t border-gray-200 bg-gray-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="text-[12px] text-gray-500 min-w-0">
+          <div className="text-[13px] text-gray-500 min-w-0">
             <div>
               {count}/{total} preuves ajoutées - Taux {declaredProgress}%
             </div>
@@ -495,7 +495,7 @@ export default function ProviderProofSubmissionModal({
             <button
               onClick={() => { showToast("Brouillon enregistré — pas encore envoyé au client"); onSaveDraft(); }}
               title="Conserve vos preuves et votre avancement sans les envoyer : le client ne pourra pas encore les apprécier"
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-full border border-gray-300 bg-white text-gray-700 text-[13px] font-medium hover:bg-gray-50 transition"
+              className="flex-1 sm:flex-none px-4 py-2.5 rounded-full border border-gray-300 bg-white text-gray-700 text-[14px] font-medium hover:bg-gray-50 transition"
             >
               Enregistrer en brouillon
             </button>
@@ -503,7 +503,7 @@ export default function ProviderProofSubmissionModal({
               disabled={!canSubmit}
               title={missing.length > 0 ? `Pour soumettre : ${missing.join(", ")}` : undefined}
               onClick={() => { showToast(`${count} preuves soumises - En attente validation client`); onSubmit(); }}
-              className={`flex-1 sm:flex-none px-5 py-2.5 rounded-full text-[13px] font-semibold flex items-center justify-center gap-1.5 transition ${canSubmit ? "bg-[#4C1D95] text-white hover:brightness-105 shadow-sm" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
+              className={`flex-1 sm:flex-none px-5 py-2.5 rounded-full text-[14px] font-semibold flex items-center justify-center gap-1.5 transition ${canSubmit ? "bg-[#4C1D95] text-white hover:brightness-105 shadow-sm" : "bg-gray-200 text-gray-400 cursor-not-allowed"}`}
             >
               <span>📤</span> {submitting ? "Envoi..." : "Soumettre pour validation"}
             </button>
@@ -521,7 +521,7 @@ export default function ProviderProofSubmissionModal({
             <div className="absolute inset-0 bg-black/70" onClick={() => setPreviewing(null)} />
             <div className="relative bg-white rounded-2xl overflow-hidden max-w-[720px] w-full shadow-2xl">
               <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                <span className="text-[13px] font-medium truncate">{name}</span>
+                <span className="text-[14px] font-medium truncate">{name}</span>
                 <button onClick={() => setPreviewing(null)} className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center" aria-label="Fermer">
                   ✕
                 </button>
@@ -542,7 +542,7 @@ export default function ProviderProofSubmissionModal({
                   <div className="p-10 text-center">
                     <div className="w-20 h-20 mx-auto bg-white rounded-xl flex items-center justify-center text-[32px] mb-3">📄</div>
                     <p className="text-white text-[14px]">{name}</p>
-                    <p className="text-white/60 text-[12px] mt-1">
+                    <p className="text-white/60 text-[13px] mt-1">
                       {formatSize(previewing)} -{" "}
                       {previewing.url ? (
                         <a href={previewing.url} target="_blank" rel="noreferrer" className="underline">
@@ -556,7 +556,7 @@ export default function ProviderProofSubmissionModal({
                 )}
                 {kind === "geo" && (
                   <div className="relative w-full aspect-[4/3] bg-gray-800">
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1.5 rounded-full shadow text-[12px] flex items-center gap-2">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1.5 rounded-full shadow text-[13px] flex items-center gap-2">
                       📍 {coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : name}
                       {coords && (
                         <a
@@ -573,7 +573,7 @@ export default function ProviderProofSubmissionModal({
                 )}
                 {kind === "autre" && <div className="p-10 text-white">Fichier {name}</div>}
               </div>
-              <div className="px-4 py-3 bg-gray-50 text-[11px] text-gray-500 flex justify-between">
+              <div className="px-4 py-3 bg-gray-50 text-[12px] text-gray-500 flex justify-between">
                 <span>{formatSize(previewing)}</span>
                 <span>{formatShortDate(previewing.createdAt)}</span>
               </div>
@@ -609,17 +609,17 @@ export default function ProviderProofSubmissionModal({
                 )}
               </div>
               <div className="flex-1">
-                <h4 className="text-[13px] font-semibold text-gray-800 leading-[16px]">Voulez-vous supprimer cette preuve ?</h4>
-                <p className="text-[11px] text-gray-500 mt-1 truncate">{proofName(deleting)}</p>
+                <h4 className="text-[14px] font-semibold text-gray-800 leading-[16px]">Voulez-vous supprimer cette preuve ?</h4>
+                <p className="text-[12px] text-gray-500 mt-1 truncate">{proofName(deleting)}</p>
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setDeleting(null)} className="px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-[13px] font-medium hover:bg-gray-200">
+              <button onClick={() => setDeleting(null)} className="px-4 py-2 rounded-full bg-gray-100 text-gray-700 text-[14px] font-medium hover:bg-gray-200">
                 Annuler
               </button>
               <button
                 onClick={() => { onRemove(deleting.id); showToast("Preuve supprimée"); setDeleting(null); }}
-                className="px-4 py-2 rounded-full bg-[#B42318] text-white text-[13px] font-medium hover:brightness-105"
+                className="px-4 py-2 rounded-full bg-[#B42318] text-white text-[14px] font-medium hover:brightness-105"
               >
                 Supprimer
               </button>
@@ -630,7 +630,7 @@ export default function ProviderProofSubmissionModal({
 
       {/* Toast */}
       {toast && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-[#4C1D95] text-white text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 animate-[slideUp_0.2s_ease]">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-[#4C1D95] text-white text-[14px] font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 animate-[slideUp_0.2s_ease]">
           <span>✅</span> {toast}
         </div>
       )}

@@ -46,8 +46,8 @@ export function AuthHero() {
                 <span className="text-[#6D28D9]">{f.icon}</span>
               </div>
               <div>
-                <div className="text-[13px] font-semibold">{f.label}</div>
-                <div className="text-[12px] text-white/60 mt-0.5">{f.sub}</div>
+                <div className="text-[14px] font-semibold">{f.label}</div>
+                <div className="text-[13px] text-white/60 mt-0.5">{f.sub}</div>
               </div>
             </div>
           ))}
@@ -59,8 +59,8 @@ export function AuthHero() {
           une filière, et le KYC n'est plus présenté comme une étape d'entrée mais comme la
           condition de la mise en relation — ce qu'il est réellement (§9). */}
       <div className="hidden lg:block relative z-10 mt-8 p-4 rounded-2xl bg-white/[0.04] border border-white/[0.06]">
-        <p className="text-[12px] font-semibold text-white/80 mb-2">Comment ça se passe</p>
-        <ol className="space-y-1.5 text-[12px] text-white/70">
+        <p className="text-[13px] font-semibold text-white/80 mb-2">Comment ça se passe</p>
+        <ol className="space-y-1.5 text-[13px] text-white/70">
           <li>1. Crée ton compte — sans choisir de rôle</li>
           <li>2. Publie une mission, ou propose tes services quand tu veux</li>
           <li>3. Vérifie ton identité (KYC) avant la mise en relation</li>
@@ -68,7 +68,7 @@ export function AuthHero() {
       </div>
 
       {/* Footer */}
-      <div className="hidden lg:flex relative z-10 mt-6 items-center gap-2 text-[12px] text-white/50">
+      <div className="hidden lg:flex relative z-10 mt-6 items-center gap-2 text-[13px] text-white/50">
         <span>© 2026 FlexWork</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement sous séquestre</span>
       </div>
     </div>

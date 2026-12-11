@@ -111,7 +111,7 @@ function Stepper({ stepIndex }: { stepIndex: number }) {
       {CONTRACT_STEPS.map((label, i) => (
         <div
           key={label}
-          className={`shrink-0 px-3 py-1.5 rounded-full border text-[12px] font-semibold whitespace-nowrap ${
+          className={`shrink-0 px-3 py-1.5 rounded-full border text-[13px] font-semibold whitespace-nowrap ${
             i < stepIndex
               ? "bg-[#4C1D95] text-white border-[#4C1D95]"
               : i === stepIndex
@@ -164,8 +164,8 @@ function SignatureCard({
       <div className="flex items-center gap-2.5">
         <Avatar src={party.avatarPath ? `/api/users/${party.id}/avatar` : null} initials={initials(party.firstname, party.lastname)} size={32} />
         <div className="min-w-0">
-          <div className="text-[13px] text-[#4A4258]">{roleLabel}</div>
-          <div className="text-[12px] text-[#6B6478] truncate">{fullNameOf(party) ?? roleLabel}</div>
+          <div className="text-[14px] text-[#4A4258]">{roleLabel}</div>
+          <div className="text-[13px] text-[#6B6478] truncate">{fullNameOf(party) ?? roleLabel}</div>
         </div>
       </div>
       <p className={`mt-2 font-display font-bold text-[17px] ${signedAt ? "text-[#047857]" : "text-[#191224]"}`}>
@@ -184,14 +184,14 @@ function SignatureCard({
             signedDataHash={signatureRecord.signedDataHash}
             size={96}
           />
-          <p className="mt-2 text-[11px] text-[#6B6478]">
+          <p className="mt-2 text-[12px] text-[#6B6478]">
             Signature vérifiable · {new Date(signedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
           </p>
         </div>
       ) : signedAt ? (
         // Signé, mais le détail cryptographique (POST /api/signature/verify) n'est pas
         // encore revenu — évite un QR vide plutôt que d'en fabriquer un.
-        <p className="mt-1 text-[12px] text-[#047857]">✓ Signature enregistrée</p>
+        <p className="mt-1 text-[13px] text-[#047857]">✓ Signature enregistrée</p>
       ) : isSelf ? (
         <>
           <button
@@ -201,10 +201,10 @@ function SignatureCard({
           >
             Signer en tant que {roleLabel}
           </button>
-          {blockedReason && <p className="mt-2 text-[11.5px] text-[#6B6478] text-center">{blockedReason}</p>}
+          {blockedReason && <p className="mt-2 text-[13px] text-[#6B6478] text-center">{blockedReason}</p>}
         </>
       ) : (
-        <p className="mt-1 text-[12px] text-[#6B6478]">{role === "client" ? "Le client contre-signe après le prestataire." : "Le prestataire signe en premier."}</p>
+        <p className="mt-1 text-[13px] text-[#6B6478]">{role === "client" ? "Le client contre-signe après le prestataire." : "Le prestataire signe en premier."}</p>
       )}
     </div>
   );
@@ -394,7 +394,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
     });
   }
 
-  if (contract === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (contract === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   const stepIndex = stepIndexFor(contract, missionStatus);
 
@@ -402,7 +402,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
     return (
       <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
         <div className="fluid-doc [--fw:800px] mx-auto px-4 lg:px-0 py-5">
-          <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap mb-4">
+          <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap mb-4">
             <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
             <span>›</span>
             <span className="text-[#191224] font-medium">Contrat</span>
@@ -410,9 +410,9 @@ export default function ContractPage({ params }: { params: { id: string } }) {
 
           <Stepper stepIndex={stepIndex} />
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h1 className="text-[13px] font-semibold mb-3">Contrat de prestation</h1>
-            <p className="text-[13px] text-[#6B6478] mb-4">Aucun contrat généré pour cette mission — une proposition doit d&apos;abord être acceptée.</p>
-            {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318] mb-4">{error}</div>}
+            <h1 className="text-[14px] font-semibold mb-3">Contrat de prestation</h1>
+            <p className="text-[14px] text-[#6B6478] mb-4">Aucun contrat généré pour cette mission — une proposition doit d&apos;abord être acceptée.</p>
+            {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318] mb-4">{error}</div>}
 
             {/* Mode choisi à la publication : rien à saisir. Le découpage affiché ici est
                 EXACTEMENT celui que le serveur créera (même fonction de dérivation), pas une
@@ -420,32 +420,32 @@ export default function ContractPage({ params }: { params: { id: string } }) {
             {derivedFinancing && (
               <div className="border-t border-[#EFEAF8] pt-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-[13px]">Financement — {derivedFinancing.mode!.label}</strong>
-                  <span className="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-[#F0EAFF] text-[#4C1D95]">
+                  <strong className="text-[14px]">Financement — {derivedFinancing.mode!.label}</strong>
+                  <span className="text-[11px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-[#F0EAFF] text-[#4C1D95]">
                     Choisi à la publication
                   </span>
                 </div>
-                <p className="text-[12.5px] text-[#6B6478] mt-1 leading-relaxed">{derivedFinancing.mode!.definition}</p>
+                <p className="text-[14px] text-[#6B6478] mt-1 leading-relaxed">{derivedFinancing.mode!.definition}</p>
 
                 {derivedFinancing.preview && derivedFinancing.preview.length > 0 ? (
                   <div className="mt-3 rounded-lg border border-[#E7E2F0] overflow-hidden">
                     {derivedFinancing.preview.map((j, i) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between gap-3 px-3 py-2 text-[12.5px] border-b border-[#EFEAF8] last:border-b-0"
+                        className="flex items-center justify-between gap-3 px-3 py-2 text-[14px] border-b border-[#EFEAF8] last:border-b-0"
                       >
                         <span className="text-[#6B6478] shrink-0">#{i + 1}</span>
                         <span className="flex-1 min-w-0 truncate text-[#191224]">{j.titre}</span>
                         <strong className="text-[#047857] shrink-0">{j.montant.toLocaleString("fr-FR")}</strong>
                       </div>
                     ))}
-                    <div className="flex items-center justify-between px-3 py-2 text-[12.5px] bg-[#F6F5FA]">
+                    <div className="flex items-center justify-between px-3 py-2 text-[14px] bg-[#F6F5FA]">
                       <span className="font-semibold">Total</span>
                       <strong>{derivedFinancing.preview.reduce((s, j) => s + j.montant, 0).toLocaleString("fr-FR")}</strong>
                     </div>
                   </div>
                 ) : derivedFinancing.timeTerms ? (
-                  <div className="mt-3 rounded-lg border border-[#E7E2F0] overflow-hidden text-[12.5px]">
+                  <div className="mt-3 rounded-lg border border-[#E7E2F0] overflow-hidden text-[14px]">
                     {[
                       ["Tarif", `${derivedFinancing.timeTerms.rate.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} / ${RATE_UNIT_LABEL[derivedFinancing.timeTerms.rateUnit].one}`],
                       ["Quantité maximale", `${derivedFinancing.timeTerms.maxQuantity.toLocaleString("fr-FR")} ${RATE_UNIT_LABEL[derivedFinancing.timeTerms.rateUnit].many}`],
@@ -462,12 +462,12 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[12px] text-[#6B6478]">
+                  <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[13px] text-[#6B6478]">
                     Paiement unique sur le prix total du contrat — aucun fractionnement.
                   </div>
                 )}
 
-                <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[12px] text-[#6B6478]">
+                <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[13px] text-[#6B6478]">
                   <span className="font-semibold text-[#191224]">Avec ce mode : </span>
                   {derivedFinancing.mode!.family === "temps" ? (
                     <>
@@ -512,7 +512,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
 
             {!derivedFinancing && acceptedMontant !== null && (
               <div className="border-t border-[#EFEAF8] pt-3">
-                <label className="flex items-center gap-2 cursor-pointer text-[13px] font-semibold">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] font-semibold">
                   <input type="checkbox" className="w-auto" checked={useJalons} onChange={(e) => setUseJalons(e.target.checked)} />
                   Fractionner le paiement en jalons (prix total : <span>{acceptedMontant.toLocaleString("fr-FR")}</span>)
                 </label>
@@ -526,35 +526,35 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                           placeholder={`Jalon ${i + 1} — titre`}
                           value={row.titre}
                           onChange={(e) => setJalonRows((rows) => rows.map((r, j) => (j === i ? { ...r, titre: e.target.value } : r)))}
-                          className="flex-[2] h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                          className="flex-[2] h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                         />
                         <input
                           type="number"
                           placeholder="Montant"
                           value={row.montant}
                           onChange={(e) => setJalonRows((rows) => rows.map((r, j) => (j === i ? { ...r, montant: e.target.value } : r)))}
-                          className="flex-1 h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                          className="flex-1 h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                         />
                         {jalonRows.length > 2 && (
-                          <button type="button" onClick={() => setJalonRows((rows) => rows.filter((_, j) => j !== i))} className="h-9 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[13px] hover:bg-[#F6F5FA]">×</button>
+                          <button type="button" onClick={() => setJalonRows((rows) => rows.filter((_, j) => j !== i))} className="h-9 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[14px] hover:bg-[#F6F5FA]">×</button>
                         )}
                       </div>
                     ))}
-                    <button type="button" onClick={() => setJalonRows((rows) => [...rows, { titre: "", montant: "" }])} className="h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[11px] font-medium hover:bg-[#EFEAF8]">
+                    <button type="button" onClick={() => setJalonRows((rows) => [...rows, { titre: "", montant: "" }])} className="h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium hover:bg-[#EFEAF8]">
                       + Ajouter un jalon
                     </button>
-                    <p className={`text-[12.5px] mt-1 ${Math.abs(jalonsTotal - acceptedMontant) < 0.01 ? "text-[#047857]" : "text-[#B42318]"}`}>
+                    <p className={`text-[14px] mt-1 ${Math.abs(jalonsTotal - acceptedMontant) < 0.01 ? "text-[#047857]" : "text-[#B42318]"}`}>
                       Total des jalons : <span>{jalonsTotal.toLocaleString("fr-FR")}</span> / <span>{acceptedMontant.toLocaleString("fr-FR")}</span>
                     </p>
 
-                    <label className="flex items-center gap-2 cursor-pointer text-[12.5px] mt-2">
+                    <label className="flex items-center gap-2 cursor-pointer text-[14px] mt-2">
                       <input type="checkbox" className="w-auto" checked={jalonsSequential} onChange={(e) => setJalonsSequential(e.target.checked)} />
                       Jalons séquentiels — un jalon ne peut être financé que si le précédent est déjà validé par le client
                     </label>
                   </div>
                 )}
 
-                <label className="flex items-center gap-2 cursor-pointer text-[12.5px] mt-3">
+                <label className="flex items-center gap-2 cursor-pointer text-[14px] mt-3">
                   <input type="checkbox" className="w-auto" checked={progressiveFinancing} onChange={(e) => setProgressiveFinancing(e.target.checked)} />
                   Financement progressif — chaque point d&apos;étape confirmé libère aussitôt la part correspondante des fonds, sans attendre la fin {useJalons ? "du jalon" : "de la mission"}
                 </label>
@@ -564,7 +564,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                     options-gestion-jalons.md) ; ce texte évite au client de devoir déduire
                     lui-même le comportement résultant des 6 combinaisons possibles. Figé à la
                     génération du contrat, comme les jalons eux-mêmes — d'où l'avertissement. */}
-                <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[12px] text-[#6B6478]">
+                <div className="mt-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] px-3 py-2.5 text-[13px] text-[#6B6478]">
                   <span className="font-semibold text-[#191224]">Avec ces choix : </span>
                   {useJalons ? (
                     <>
@@ -589,7 +589,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
               </div>
             )}
 
-            <button onClick={generateContract} disabled={!derivedFinancing && useJalons && !jalonsValid} className="mt-4 h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
+            <button onClick={generateContract} disabled={!derivedFinancing && useJalons && !jalonsValid} className="mt-4 h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
               Générer le contrat
             </button>
           </div>
@@ -647,7 +647,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="fluid-doc [--fw:1200px] mx-auto px-4 lg:px-6 py-5 space-y-4">
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap">
           <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">Contrat</span>
@@ -664,7 +664,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
         />
 
         {noInsurance && (
-          <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3.5 text-[13px] text-[#B42318] leading-relaxed">
+          <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3.5 text-[14px] text-[#B42318] leading-relaxed">
             <strong>⚠️ Avertissement :</strong> Ce prestataire n&apos;a déclaré <strong>aucune assurance</strong> de
             responsabilité civile professionnelle. En cas de dommage pendant les travaux, aucune indemnisation par une
             assurance ne sera possible.
@@ -679,7 +679,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
             <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-[16px]">
               ✍️
             </span>
-            <div className="min-w-0 text-[13px] leading-relaxed">
+            <div className="min-w-0 text-[14px] leading-relaxed">
               <p className="font-semibold text-[#191224]">Étape 1/2 — en attente de la signature du prestataire.</p>
               <p className="text-[#4A4258]">
                 Le prestataire signe en premier ; il a été notifié. Vous pourrez contre-signer dès sa signature : vous serez
@@ -690,7 +690,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
         )}
 
         {contract.providerSignedAt && !contract.clientSignedAt && (
-          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[13px] text-[#92400E] leading-relaxed flex items-start gap-2">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[14px] text-[#92400E] leading-relaxed flex items-start gap-2">
             <span className="shrink-0">⏳</span>
             <span>
               <strong>Signature du prestataire reçue.</strong> Le client dispose de 48&nbsp;h pour contre-signer ;
@@ -708,7 +708,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
             missionId={missionId}
             footer={
               <div className="mt-6 space-y-4 text-[14px]">
-              {error && <div className="rounded-2xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
+              {error && <div className="rounded-2xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
               {/* Acceptation — encadré du modèle. */}
               {mySignPending && (
@@ -743,7 +743,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                       <span>J&apos;ai compris et je choisis ce prestataire en pleine connaissance de cause.</span>
                     </label>
                   )}
-                  <p className="pl-8 text-[12.5px] text-[#6B6478]">
+                  <p className="pl-8 text-[14px] text-[#6B6478]">
                     {waitingForProvider
                       ? "Le prestataire signe en premier : votre bouton de signature s'activera dès sa signature."
                       : readyToSign
@@ -796,7 +796,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                 contractId={contract.id}
                 onOpenSigning={() => openSigning("freelancer")}
               />
-              <p className="text-[12px] text-[#6B6478]">
+              <p className="text-[13px] text-[#6B6478]">
                 Le prestataire signe en premier, puis le client contre-signe. Chaque étape a sa date limite (encadré en haut de
                 page) : passé ce délai, la sélection est annulée.
               </p>
@@ -820,7 +820,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   </Link>
                   <Link
                     href={`/missions/${missionId}/escrow`}
-                    className="block text-center text-[12.5px] font-semibold text-[#047857] hover:underline"
+                    className="block text-center text-[14px] font-semibold text-[#047857] hover:underline"
                     style={{ textDecoration: "none" }}
                   >
                     Gérer le paiement sous séquestre
@@ -845,12 +845,12 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   son tableau de bord (la fenêtre de signature se referme). */}
               {isProvider && !cancelled && !!contract.providerSignedAt && !contract.clientSignedAt && (
                 <div className="rounded-2xl bg-[#E7F7EF] p-3">
-                  <p className="text-[13px] font-bold text-[#065F46]">✓ Vous avez signé le contrat</p>
-                  <p className="mt-0.5 text-[12px] text-[#065F46]">En attente de la contre-signature du client : vous serez prévenu.</p>
+                  <p className="text-[14px] font-bold text-[#065F46]">✓ Vous avez signé le contrat</p>
+                  <p className="mt-0.5 text-[13px] text-[#065F46]">En attente de la contre-signature du client : vous serez prévenu.</p>
                   <button
                     type="button"
                     onClick={() => router.push(ROLE_DASHBOARD[userRole ?? ""] ?? "/dashboard")}
-                    className="mt-2 w-full py-2.5 rounded-full bg-[#191224] text-white text-[13px] font-bold hover:bg-black"
+                    className="mt-2 w-full py-2.5 rounded-full bg-[#191224] text-white text-[14px] font-bold hover:bg-black"
                   >
                     Terminer
                   </button>
@@ -858,10 +858,10 @@ export default function ContractPage({ params }: { params: { id: string } }) {
               )}
 
               {bothSigned && isProvider && !isMissionFundingClosed(missionStatus) && (
-                <p className="text-[12.5px] text-[#6B6478]">Les deux signatures sont en place. Le client procède maintenant à la mise sous séquestre du paiement.</p>
+                <p className="text-[14px] text-[#6B6478]">Les deux signatures sont en place. Le client procède maintenant à la mise sous séquestre du paiement.</p>
               )}
               {bothSigned && isMissionFundingClosed(missionStatus) && (
-                <p className="text-[12.5px] text-[#6B6478]">
+                <p className="text-[14px] text-[#6B6478]">
                   {missionStatus === "remboursee"
                     ? "Mission remboursée — le séquestre a été rendu au client, aucun financement n'est attendu."
                     : cancelled
@@ -892,7 +892,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   >
                     <Play className="h-4 w-4" aria-hidden /> Exécuter la mission
                   </button>
-                  <p id="execute-mission-hint" className="text-center text-[11.5px] text-[#9A93A8]">
+                  <p id="execute-mission-hint" className="text-center text-[13px] text-[#9A93A8]">
                     {bothSigned
                       ? "Disponible dès que le client a placé les fonds sous séquestre."
                       : "Disponible après la double signature et la mise sous séquestre des fonds."}

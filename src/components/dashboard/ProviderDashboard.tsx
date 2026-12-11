@@ -81,7 +81,7 @@ function InfoCard({ title, children }: { title: string; children: React.ReactNod
   return (
     <div className="bg-white rounded-[20px] border border-gray-100 overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50"><h3 className="font-semibold text-[14px] text-[#191224]">{title}</h3></div>
-      <div className="px-5 py-4 space-y-2 text-[12px]">{children}</div>
+      <div className="px-5 py-4 space-y-2 text-[13px]">{children}</div>
     </div>
   );
 }
@@ -94,9 +94,9 @@ const FILIERES: Record<ProviderRoleSlug, Filiere> = {
     avatarGradient: "from-[#FCD116] to-[#B42318]",
     Aside: () => (
       <InfoCard title="Modes de devis">
-        <div className="p-3 rounded-xl bg-amber-50"><span className="font-semibold text-amber-800">A — Rapide</span><p className="text-[11px] text-amber-700 mt-1">Prix fixe, sans visite préalable.</p></div>
-        <div className="p-3 rounded-xl bg-blue-50"><span className="font-semibold text-blue-800">B — Standard</span><p className="text-[11px] text-blue-700 mt-1">Visite incluse, devis détaillé.</p></div>
-        <div className="p-3 rounded-xl bg-purple-50"><span className="font-semibold text-purple-800">C — Complexe</span><p className="text-[11px] text-purple-700 mt-1">Gros œuvre, jalons multiples.</p></div>
+        <div className="p-3 rounded-xl bg-amber-50"><span className="font-semibold text-amber-800">A — Rapide</span><p className="text-[12px] text-amber-700 mt-1">Prix fixe, sans visite préalable.</p></div>
+        <div className="p-3 rounded-xl bg-blue-50"><span className="font-semibold text-blue-800">B — Standard</span><p className="text-[12px] text-blue-700 mt-1">Visite incluse, devis détaillé.</p></div>
+        <div className="p-3 rounded-xl bg-purple-50"><span className="font-semibold text-purple-800">C — Complexe</span><p className="text-[12px] text-purple-700 mt-1">Gros œuvre, jalons multiples.</p></div>
       </InfoCard>
     ),
   },
@@ -116,7 +116,7 @@ const FILIERES: Record<ProviderRoleSlug, Filiere> = {
     avatarGradient: "from-[#4C1D95] to-[#191224]",
     Aside: () => (
       <InfoCard title="📸 Pointage GPS">
-        <div className="p-3 rounded-xl bg-green-50"><span className="font-semibold text-green-800">Outil de preuve</span><p className="text-[11px] text-green-700 mt-1">Horodatage arrivée/départ + photo. Preuve entre vous et le client.</p></div>
+        <div className="p-3 rounded-xl bg-green-50"><span className="font-semibold text-green-800">Outil de preuve</span><p className="text-[12px] text-green-700 mt-1">Horodatage arrivée/départ + photo. Preuve entre vous et le client.</p></div>
         <GarantsLines />
       </InfoCard>
     ),
@@ -207,12 +207,12 @@ function ProviderDashboardContent({ slug, nav, currentUserId, summary, footer }:
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-display font-bold text-[18px] text-[#191224]">Missions recommandées</h2>
-              <Link href={missionsHref} className="text-[13px] font-bold text-[#4C1D95] hover:underline">Voir tout →</Link>
+              <Link href={missionsHref} className="text-[14px] font-bold text-[#4C1D95] hover:underline">Voir tout →</Link>
             </div>
             {!summary ? (
-              <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[13px] text-[#9A93A8]">Chargement…</div>
+              <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-8 text-center text-[14px] text-[#9A93A8]">Chargement…</div>
             ) : summary.recommended.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[13px] text-[#6B6478]">Aucune mission ouverte dans ton domaine pour le moment.</div>
+              <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-8 text-center text-[14px] text-[#6B6478]">Aucune mission ouverte dans ton domaine pour le moment.</div>
             ) : (
               <div className={`grid sm:grid-cols-2 gap-3 ${filiere.Aside ? "" : "lg:grid-cols-3"}`}>
                 {summary.recommended.map((m) => (

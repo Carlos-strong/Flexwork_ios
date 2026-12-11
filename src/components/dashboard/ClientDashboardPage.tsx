@@ -178,7 +178,7 @@ export default function ClientDashboardPage({ initialNav = "dashboard", footer }
           actions={<><ClientProfileCompletionButton /><PrimaryLink href="/missions/new"><Plus className="w-5 h-5" aria-hidden /> Créer une annonce</PrimaryLink></>}
         />
         {livraison > 0 && (
-          <Link href="/client/missions" className="mb-4 flex items-center gap-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[13px] font-semibold text-[#B45309]" style={{textDecoration:"none"}}>
+          <Link href="/client/missions" className="mb-4 flex items-center gap-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[14px] font-semibold text-[#B45309]" style={{textDecoration:"none"}}>
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden /> {livraison} livraison{livraison>1?"s":""} à valider — les fonds attendent votre décision.
           </Link>
         )}
@@ -197,12 +197,12 @@ export default function ClientDashboardPage({ initialNav = "dashboard", footer }
         <div className="mb-3"><FilterChips options={[...FILTERS]} value={filter} onChange={(v)=>setFilter(v as Filter)} counts={counts} /></div>
 
         {!summary ? (
-          <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-12 text-center text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="rounded-3xl border border-[#E7E2F0] bg-white px-5 py-12 text-center text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : all.length===0 ? (
           <div className="rounded-3xl border border-dashed border-[#D4CCE3] bg-white px-5 py-12 text-center">
             <FileText className="w-8 h-8 mx-auto text-[#9A93A8]" aria-hidden />
             <p className="mt-2 text-[14px] text-[#6B6478] font-medium">Aucune mission pour l&apos;instant</p>
-            <Link href="/missions/new" className="mt-4 inline-flex px-5 py-2.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-bold items-center gap-1" style={{textDecoration:"none"}}><Plus className="w-4 h-4" aria-hidden /> Créer une annonce</Link>
+            <Link href="/missions/new" className="mt-4 inline-flex px-5 py-2.5 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold items-center gap-1" style={{textDecoration:"none"}}><Plus className="w-4 h-4" aria-hidden /> Créer une annonce</Link>
           </div>
         ) : shown.length===0 ? (
           <p className="p-5 rounded-2xl border border-[#E7E2F0] bg-white text-center text-[14px] text-[#6B6478]">Aucune mission dans ce filtre. <button type="button" className="font-bold underline text-[#191224]" onClick={()=>setFilter("Toutes")}>Tout afficher</button></p>
@@ -213,7 +213,7 @@ export default function ClientDashboardPage({ initialNav = "dashboard", footer }
           </div>
         )}
         {shown.length > CARDS_SHOWN && (
-          <div className="mt-3 text-center"><button type="button" onClick={()=>goTo("missions")} className="text-[13px] font-bold text-[#4C1D95] hover:underline">Voir les {counts[filter]} missions →</button></div>
+          <div className="mt-3 text-center"><button type="button" onClick={()=>goTo("missions")} className="text-[14px] font-bold text-[#4C1D95] hover:underline">Voir les {counts[filter]} missions →</button></div>
         )}
 
         {/* Page volontairement minimale (2026-11-11) : le suivi des candidatures reçues vit sur

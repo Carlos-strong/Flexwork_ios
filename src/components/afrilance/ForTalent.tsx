@@ -33,7 +33,7 @@ export default function ForTalent() {
             <ul className="mt-8 space-y-4">
               {POINTS.map((p) => (
                 <li key={p} className="flex gap-3 text-white/85 leading-relaxed">
-                  <span className="mt-1 w-5 h-5 shrink-0 rounded-full bg-[#6D28D9] grid place-items-center text-[10px] text-white" aria-hidden>✓</span>
+                  <span className="mt-1 w-5 h-5 shrink-0 rounded-full bg-[#6D28D9] grid place-items-center text-[11px] text-white" aria-hidden>✓</span>
                   {p}
                 </li>
               ))}

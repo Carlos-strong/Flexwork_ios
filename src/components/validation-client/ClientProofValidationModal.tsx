@@ -395,19 +395,19 @@ export default function ClientProofValidationModal({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-[16px] font-bold text-gray-900 leading-tight">Apprécier les preuves + Constat</h2>
-                <span className="text-[12px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border">{scopeLabel}</span>
+                <span className="text-[13px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border">{scopeLabel}</span>
               </div>
               <div className="flex items-center gap-2 mt-2.5">
                 <div className="flex -space-x-2">
-                  <div className="w-7 h-7 rounded-full bg-[#e0e7ff] border-2 border-white flex items-center justify-center text-[11px] font-bold text-[#4338ca]">
+                  <div className="w-7 h-7 rounded-full bg-[#e0e7ff] border-2 border-white flex items-center justify-center text-[12px] font-bold text-[#4338ca]">
                     {clientInitials}
                   </div>
-                  <div className="w-7 h-7 rounded-full bg-[#E7F7EF] border-2 border-white flex items-center justify-center text-[11px] font-bold text-[#047857]">
+                  <div className="w-7 h-7 rounded-full bg-[#E7F7EF] border-2 border-white flex items-center justify-center text-[12px] font-bold text-[#047857]">
                     {providerInitials}
                   </div>
                 </div>
-                <span className="text-[12px] text-gray-500">Client {clientName} • Prestataire {providerName}</span>
-                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#FFF6E3] text-[#92400e] border border-[#fde68a]">
+                <span className="text-[13px] text-gray-500">Client {clientName} • Prestataire {providerName}</span>
+                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-[#FFF6E3] text-[#92400e] border border-[#fde68a]">
                   {statusLabel}
                 </span>
               </div>
@@ -424,12 +424,12 @@ export default function ClientProofValidationModal({
           {/* Corps */}
           <div className="overflow-y-auto flex-1 px-5 md:px-6 py-5">
             {error && (
-              <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>
+              <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>
             )}
 
             <div ref={proofsRef} className={`rounded-xl transition-shadow ${activeNudge === "proofs" ? "ring-2 ring-[#F59E0B] ring-offset-4" : ""}`}>
               <div className="flex items-baseline justify-between gap-2 mb-3">
-                <h3 className="text-[13px] font-bold text-gray-700">
+                <h3 className="text-[14px] font-bold text-gray-700">
                   Preuves soumises par {providerName} • {total} preuve(s)
                 </h3>
                 {pendingActionableIds.length > 1 && (
@@ -437,7 +437,7 @@ export default function ClientProofValidationModal({
                     type="button"
                     disabled={saving}
                     onClick={validateAll}
-                    className="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-60"
+                    className="shrink-0 inline-flex items-center gap-1 h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition disabled:opacity-60"
                     title="Valider toutes les preuves encore en attente de ce lot"
                   >
                     ✅ Tout valider ({pendingActionableIds.length})
@@ -457,7 +457,7 @@ export default function ClientProofValidationModal({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCategoryFilter(cat)}
-                        className={`text-[11px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white text-gray-600 border-gray-200 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
+                        className={`text-[12px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white text-gray-600 border-gray-200 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
                       >
                         {cat ? (CATEGORY_LABEL[cat] ?? cat) : "Toutes"} ({count})
                       </button>
@@ -469,12 +469,12 @@ export default function ClientProofValidationModal({
               {revisionOf && corrections.length > 0 && (
                 <div className="mb-4 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <div className="text-[13px] font-semibold text-[#92400E]">Révision de la soumission {revisionOf}</div>
-                    <span className="text-[11.5px] font-semibold text-[#92400E] bg-white border border-[#FDE68A] rounded-full px-2.5 py-0.5">
+                    <div className="text-[14px] font-semibold text-[#92400E]">Révision de la soumission {revisionOf}</div>
+                    <span className="text-[13px] font-semibold text-[#92400E] bg-white border border-[#FDE68A] rounded-full px-2.5 py-0.5">
                       {correctionsDone}/{corrections.length} correction{corrections.length > 1 ? "s" : ""} appréciée{correctionsDone > 1 ? "s" : ""}
                     </span>
                   </div>
-                  <p className="mt-1 text-[12px] text-[#78350F] leading-snug">
+                  <p className="mt-1 text-[13px] text-[#78350F] leading-snug">
                     {providerName} a corrigé {corrections.length > 1 ? `les ${corrections.length} preuves` : "la preuve"} que vous aviez rejetée{corrections.length > 1 ? "s" : ""}.
                     Comparez chaque correction à votre observation, puis validez-la ou rejetez-la à nouveau.
                   </p>
@@ -485,7 +485,7 @@ export default function ClientProofValidationModal({
               )}
 
               {total === 0 ? (
-                <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl text-[12px] text-gray-400">
+                <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl text-[13px] text-gray-400">
                   Aucune preuve à apprécier pour le moment.
                 </div>
               ) : (
@@ -518,30 +518,30 @@ export default function ClientProofValidationModal({
                           >
                             <ProofThumb a={proof} />
                             {proof.category === "geolocation" && coords && (
-                              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-white px-2 py-1 rounded-full shadow text-[10px] font-medium text-[#191224] whitespace-nowrap">
+                              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-white px-2 py-1 rounded-full shadow text-[11px] font-medium text-[#191224] whitespace-nowrap">
                                 📍 {coords.lat.toFixed(4)}N {coords.lng.toFixed(4)}E
                               </span>
                             )}
                             <span className="absolute inset-0 grid place-items-center bg-black/0 group-hover/thumb:bg-black/35 transition-colors">
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#191224] opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-semibold text-[#191224] opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100 transition-opacity">
                                 <Maximize2 className="w-3.5 h-3.5" aria-hidden /> Agrandir
                               </span>
                             </span>
                           </button>
                           <div className="absolute top-2 left-2 flex gap-1">
-                            {pending && <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EFEAF8] text-gray-600 border">En attente</span>}
+                            {pending && <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EFEAF8] text-gray-600 border">En attente</span>}
                             {proof.replacesId && (
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FFF6E3] text-[#92400E] border border-[#FDE68A] font-medium" title="Correction d'une preuve que vous aviez rejetée">
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#FFF6E3] text-[#92400E] border border-[#FDE68A] font-medium" title="Correction d'une preuve que vous aviez rejetée">
                                 Correction
                               </span>
                             )}
                             {validated && (
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#047857] border border-dashed border-[#22c55e]" : "bg-[#E7F7EF] text-[#047857] border border-[#bbf7d0]"}`}>
+                              <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#047857] border border-dashed border-[#22c55e]" : "bg-[#E7F7EF] text-[#047857] border border-[#bbf7d0]"}`}>
                                 {draft ? "Validée · à enregistrer" : "Validée"}
                               </span>
                             )}
                             {rejected && (
-                              <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#B42318] border border-dashed border-[#B42318]" : "bg-[#FEECEB] text-[#B42318] border border-[#fecaca]"}`}>
+                              <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${draft ? "bg-white text-[#B42318] border border-dashed border-[#B42318]" : "bg-[#FEECEB] text-[#B42318] border border-[#fecaca]"}`}>
                                 {draft ? "Rejetée · à enregistrer" : "Rejetée"}
                               </span>
                             )}
@@ -551,15 +551,15 @@ export default function ClientProofValidationModal({
                         </div>
 
                         <div className="p-2.5">
-                          <div className="text-[11px] font-medium text-gray-900 truncate">{name}</div>
-                          <div className="text-[10px] text-gray-500">
+                          <div className="text-[12px] font-medium text-gray-900 truncate">{name}</div>
+                          <div className="text-[11px] text-gray-500">
                             {(formatFileSize(proof.size) ?? (proof.category === "geolocation" ? "Position GPS" : "Note"))} •{" "}
                             {CATEGORY_LABEL[proof.category] ?? proof.category}
                           </div>
                           {rejected && proof.rejectionReason && (
-                            <div className="mt-2 text-[10px] bg-[#FEECEB] border border-[#fecaca] rounded-lg p-1.5 text-[#991b1b]">
+                            <div className="mt-2 text-[11px] bg-[#FEECEB] border border-[#fecaca] rounded-lg p-1.5 text-[#991b1b]">
                               <div className="font-medium">{proof.rejectionReason}</div>
-                              <div className="text-[10px] line-clamp-2 text-gray-600">{proof.rejectionMotif}</div>
+                              <div className="text-[11px] line-clamp-2 text-gray-600">{proof.rejectionMotif}</div>
                             </div>
                           )}
                         </div>
@@ -568,7 +568,7 @@ export default function ClientProofValidationModal({
                           {draft ? (
                             // Décision de BROUILLON : modifiable ou supprimable jusqu'à
                             // « Enregistrer appréciation + constat ».
-                            <div className="flex w-full text-[11.5px] font-medium">
+                            <div className="flex w-full text-[13px] font-medium">
                               <span className={`flex-1 flex items-center justify-center ${validated ? "bg-[#E7F7EF] text-[#047857]" : "bg-[#FEECEB] text-[#B42318]"}`}>
                                 {validated ? "✓ Validée" : "✕ Rejetée"}
                               </span>
@@ -597,29 +597,29 @@ export default function ClientProofValidationModal({
                                 <button
                                   disabled={busy}
                                   onClick={() => validateOne(proof.id)}
-                                  className="w-1/2 bg-[#4C1D95] text-white text-[13px] font-medium flex items-center justify-center gap-1 hover:bg-[#3B1578] transition disabled:opacity-60"
+                                  className="w-1/2 bg-[#4C1D95] text-white text-[14px] font-medium flex items-center justify-center gap-1 hover:bg-[#3B1578] transition disabled:opacity-60"
                                 >
-                                  {busy ? "…" : <><span className="text-[12px]">✅</span> Valider</>}
+                                  {busy ? "…" : <><span className="text-[13px]">✅</span> Valider</>}
                                 </button>
                                 <button
                                   disabled={busy}
                                   onClick={() => openReject(proof)}
-                                  className="w-1/2 bg-white text-[#B42318] text-[13px] font-medium flex items-center justify-center gap-1 hover:bg-[#FEECEB] transition border-l border-gray-100 disabled:opacity-60"
+                                  className="w-1/2 bg-white text-[#B42318] text-[14px] font-medium flex items-center justify-center gap-1 hover:bg-[#FEECEB] transition border-l border-gray-100 disabled:opacity-60"
                                 >
-                                  <span className="text-[12px]">❌</span> Rejeter
+                                  <span className="text-[13px]">❌</span> Rejeter
                                 </button>
                               </>
                             ) : (
-                              <div className="w-full bg-[#F6F5FA] text-gray-500 text-[12px] font-medium flex items-center justify-center">
+                              <div className="w-full bg-[#F6F5FA] text-gray-500 text-[13px] font-medium flex items-center justify-center">
                                 Lot déjà clos
                               </div>
                             )
                           ) : validated ? (
-                            <div className="w-full bg-[#E7F7EF] text-[#047857] text-[12px] font-medium flex items-center justify-center">
+                            <div className="w-full bg-[#E7F7EF] text-[#047857] text-[13px] font-medium flex items-center justify-center">
                               ✓ Validée
                             </div>
                           ) : (
-                            <div className="w-full bg-[#FEECEB] text-[#B42318] text-[11.5px] flex items-center justify-center font-medium">
+                            <div className="w-full bg-[#FEECEB] text-[#B42318] text-[13px] flex items-center justify-center font-medium">
                               Rejetée — correction attendue du prestataire
                             </div>
                           )}
@@ -632,22 +632,22 @@ export default function ClientProofValidationModal({
                     return (
                       <div key={proof.id} className="col-span-2 md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB]/60 p-3">
                         <div className="flex flex-col">
-                          <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#B42318] mb-2">Preuve rejetée · votre observation</div>
+                          <div className="text-[12px] uppercase tracking-wider font-semibold text-[#B42318] mb-2">Preuve rejetée · votre observation</div>
                           <div className="bg-white border border-[#FECACA] rounded-xl overflow-hidden flex flex-col flex-1">
                             <div className="relative aspect-[4/3] w-full bg-gray-100 overflow-hidden opacity-80">
                               <ProofThumb a={original} />
-                              <span className="absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] font-medium">Rejetée</span>
+                              <span className="absolute top-2 left-2 text-[11px] px-2 py-0.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] font-medium">Rejetée</span>
                             </div>
                             <div className="p-2.5 space-y-1">
-                              <div className="text-[11px] font-medium text-gray-900 truncate">{proofName(original)}</div>
-                              <div className="text-[12px] font-semibold text-[#991B1B]">{original.rejectionReason ?? "Preuve non conforme"}</div>
-                              {original.rejectionMotif && <p className="text-[11.5px] text-gray-700 leading-snug">« {original.rejectionMotif} »</p>}
-                              {original.requestNewProof && <p className="text-[10.5px] italic text-[#92400E]">Nouvelle preuve demandée</p>}
+                              <div className="text-[12px] font-medium text-gray-900 truncate">{proofName(original)}</div>
+                              <div className="text-[13px] font-semibold text-[#991B1B]">{original.rejectionReason ?? "Preuve non conforme"}</div>
+                              {original.rejectionMotif && <p className="text-[13px] text-gray-700 leading-snug">« {original.rejectionMotif} »</p>}
+                              {original.requestNewProof && <p className="text-[12px] italic text-[#92400E]">Nouvelle preuve demandée</p>}
                             </div>
                           </div>
                         </div>
                         <div className="flex flex-col">
-                          <div className="text-[10.5px] uppercase tracking-wider font-semibold text-[#047857] mb-2">Correction du prestataire</div>
+                          <div className="text-[12px] uppercase tracking-wider font-semibold text-[#047857] mb-2">Correction du prestataire</div>
                           {card}
                         </div>
                       </div>
@@ -662,11 +662,11 @@ export default function ClientProofValidationModal({
                 <h3 className="text-[14px] font-bold text-gray-800 mb-4">Votre constat sur site</h3>
 
                 <div ref={progressRef} className={`mb-5 rounded-xl transition-shadow ${activeNudge === "progress" ? "ring-2 ring-[#F59E0B] ring-offset-4" : ""}`}>
-                  <label className="text-[13px] font-medium text-gray-700 flex items-center gap-1">
+                  <label className="text-[14px] font-medium text-gray-700 flex items-center gap-1">
                     Taux d&apos;exécution constaté sur site <span className="text-[#B42318]">*</span>
                   </label>
                   {progressNotice && (
-                    <p className="mt-1 text-[12px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">{progressNotice}</p>
+                    <p className="mt-1 text-[13px] text-[#1D4ED8] bg-[#EAF1FF] border border-[#BFDBFE] rounded-lg px-2.5 py-1.5">{progressNotice}</p>
                   )}
                   <div className="mt-3 flex items-center gap-3">
                     <div className="flex-1 relative">
@@ -695,7 +695,7 @@ export default function ClientProofValidationModal({
                         onBlur={commitProgressText}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitProgressText(); } }}
                         aria-label={`Taux constaté, entre ${minProgress} et 100 %`}
-                        className="w-[55px] h-8 border border-gray-200 rounded-lg text-[13px] text-center"
+                        className="w-[55px] h-8 border border-gray-200 rounded-lg text-[14px] text-center"
                       />
                     </div>
                   </div>
@@ -710,7 +710,7 @@ export default function ClientProofValidationModal({
                           disabled={belowFloor}
                           title={belowFloor ? `Déjà validé fermement à ${minProgress}% — le constat ne peut plus redescendre` : undefined}
                           onClick={() => onObservedProgressChange(value)}
-                          className={`text-[11px] px-2.5 py-1 rounded-full border transition ${belowFloor ? "bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed line-through" : observedProgress === value ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white text-gray-600 border-gray-200 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
+                          className={`text-[12px] px-2.5 py-1 rounded-full border transition ${belowFloor ? "bg-gray-100 text-gray-300 border-gray-200 cursor-not-allowed line-through" : observedProgress === value ? "bg-[#4C1D95] text-white border-[#4C1D95]" : "bg-white text-gray-600 border-gray-200 hover:border-[#4C1D95] hover:text-[#4C1D95]"}`}
                         >
                           {value}%
                         </button>
@@ -718,46 +718,46 @@ export default function ClientProofValidationModal({
                     })}
                   </div>
                   {minProgress > 0 && (
-                    <p className="mt-2 text-[11px] text-gray-500">
+                    <p className="mt-2 text-[12px] text-gray-500">
                       Minimum {minProgress}% — déjà validé fermement lors d&apos;un point d&apos;étape précédent. Ce lot se constate entre {minProgress}% et 100%.
                     </p>
                   )}
                 </div>
 
                 <div className="mb-4">
-                  <label className="text-[13px] font-medium text-gray-700">Constat sur le terrain</label>
+                  <label className="text-[14px] font-medium text-gray-700">Constat sur le terrain</label>
                   <textarea
                     rows={3}
                     value={constatText}
                     onChange={(e) => onConstatTextChange(e.target.value)}
                     placeholder="Ex. Visite du 04/09 à 14h - tableau posé, câblage en cours, finitions à prévoir côté local TGBT..."
-                    className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[13px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] placeholder:text-gray-400"
+                    className="mt-2 w-full border border-gray-200 rounded-xl p-3 text-[14px] resize-none focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] placeholder:text-gray-400"
                   />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 mb-5">
-                  <span className="text-[12px] px-2.5 py-1 rounded-full bg-gray-50 border border-gray-200 text-gray-600">📅 {nowLabel}</span>
+                  <span className="text-[13px] px-2.5 py-1 rounded-full bg-gray-50 border border-gray-200 text-gray-600">📅 {nowLabel}</span>
                   <button
                     onClick={() => { onCaptureGeo(); showToast("Position capturée"); }}
                     disabled={constatBusyCategory === "constat_geolocation"}
-                    className="text-[12px] px-3 py-1.5 rounded-full bg-[#ede9fe] text-[#6d28d9] border border-[#ddd6fe] hover:bg-[#ddd6fe] transition disabled:opacity-50"
+                    className="text-[13px] px-3 py-1.5 rounded-full bg-[#ede9fe] text-[#6d28d9] border border-[#ddd6fe] hover:bg-[#ddd6fe] transition disabled:opacity-50"
                   >
                     📍 Capturer ma position
                   </button>
                   {geoLabel && (
-                    <span className="text-[11px] text-gray-600 bg-[#f5f3ff] border border-[#ede9fe] px-2.5 py-1 rounded-full">{geoLabel}</span>
+                    <span className="text-[12px] text-gray-600 bg-[#f5f3ff] border border-[#ede9fe] px-2.5 py-1 rounded-full">{geoLabel}</span>
                   )}
                 </div>
 
                 <div className="mb-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px]">📎</span>
-                      <span className="text-[13px] font-medium text-gray-700">Vos preuves de constat ({constatProofs.length})</span>
+                      <span className="text-[14px]">📎</span>
+                      <span className="text-[14px] font-medium text-gray-700">Vos preuves de constat ({constatProofs.length})</span>
                     </div>
                     <button
                       onClick={() => setConstatOpen(true)}
-                      className="text-[12px] px-3 py-1.5 rounded-full bg-[#ede9fe] text-[#6d28d9] border border-[#ddd6fe] hover:bg-[#ddd6fe] transition flex items-center gap-1"
+                      className="text-[13px] px-3 py-1.5 rounded-full bg-[#ede9fe] text-[#6d28d9] border border-[#ddd6fe] hover:bg-[#ddd6fe] transition flex items-center gap-1"
                     >
                       <span>📷➕</span> Ajouter vos preuves de constat
                     </button>
@@ -769,13 +769,13 @@ export default function ClientProofValidationModal({
                         const name = proofName(proof);
                         return (
                           <div key={proof.id} className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-full pl-1 pr-2 py-1 shadow-sm">
-                            <div className="w-8 h-8 rounded-full bg-[#EFEAF8] flex items-center justify-center text-[10px] font-bold text-gray-600">
+                            <div className="w-8 h-8 rounded-full bg-[#EFEAF8] flex items-center justify-center text-[11px] font-bold text-gray-600">
                               {label[0]}
                             </div>
-                            <span className="text-[11px] max-w-[90px] truncate">{name.slice(0, 14)}…</span>
+                            <span className="text-[12px] max-w-[90px] truncate">{name.slice(0, 14)}…</span>
                             <button
                               onClick={() => onRemoveConstat(proof.id)}
-                              className="w-4 h-4 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-[10px]"
+                              className="w-4 h-4 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-[11px]"
                               aria-label="Retirer"
                             >
                               ✕
@@ -784,13 +784,13 @@ export default function ClientProofValidationModal({
                         );
                       })}
                       {constatProofs.length > 6 && (
-                        <button onClick={() => setConstatOpen(true)} className="text-[11px] text-[#6d28d9] underline">
+                        <button onClick={() => setConstatOpen(true)} className="text-[12px] text-[#6d28d9] underline">
                           Voir toutes ({constatProofs.length})
                         </button>
                       )}
                     </div>
                   ) : (
-                    <div className="mt-3 text-[11px] text-gray-400">Aucune preuve ajoutée — utilisez le bouton violet pour ajouter.</div>
+                    <div className="mt-3 text-[12px] text-gray-400">Aucune preuve ajoutée — utilisez le bouton violet pour ajouter.</div>
                   )}
                 </div>
 
@@ -804,7 +804,7 @@ export default function ClientProofValidationModal({
                     onChange={(e) => onAttestedChange(e.target.checked)}
                     className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#4C1D95] focus:ring-[#4C1D95]"
                   />
-                  <span className="text-[12px] text-gray-600 leading-[1.4]">
+                  <span className="text-[13px] text-gray-600 leading-[1.4]">
                     J&apos;atteste avoir constaté sur site la réalité des travaux et l&apos;exactitude des informations saisies.{" "}
                     <span className="text-[#B42318]">*</span>
                   </span>
@@ -815,7 +815,7 @@ export default function ClientProofValidationModal({
 
           {/* Pied */}
           <div className="shrink-0 px-5 md:px-6 py-4 border-t border-gray-200 bg-[#F6F5FA] flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="text-[12px] text-gray-500">
+            <div className="text-[13px] text-gray-500">
               <div>
                 {appreciated}/{total} preuves appréciées
                 {total > 0 && (
@@ -824,21 +824,21 @@ export default function ClientProofValidationModal({
                 • Taux site {observedProgress}% • {constatProofs.length} preuve(s) constat
               </div>
               {draftCount > 0 && (
-                <div className="mt-0.5 text-[11.5px] text-[#4C1D95] font-medium">
+                <div className="mt-0.5 text-[13px] text-[#4C1D95] font-medium">
                   {draftCount} décision{draftCount > 1 ? "s" : ""} à enregistrer — rien n&apos;est transmis avant « {hasRejection ? "Enregistrer et renvoyer en révision" : saveLabel} ».
                 </div>
               )}
               {blockedReason && (
-                <div className={`mt-1 text-[12px] max-w-[46ch] leading-snug ${activeNudge ? "text-[#B42318] font-semibold" : "text-[#92400E]"}`}>{blockedReason}</div>
+                <div className={`mt-1 text-[13px] max-w-[46ch] leading-snug ${activeNudge ? "text-[#B42318] font-semibold" : "text-[#92400E]"}`}>{blockedReason}</div>
               )}
               {/* L'erreur serveur s'affiche AUSSI ici, à côté du bouton : en haut du corps
                   défilant, elle passait inaperçue et le bouton semblait ne rien faire. */}
               {error && !blockedReason && (
-                <div role="alert" className="mt-1 text-[12px] font-semibold text-[#B42318] max-w-[46ch] leading-snug">{error}</div>
+                <div role="alert" className="mt-1 text-[13px] font-semibold text-[#B42318] max-w-[46ch] leading-snug">{error}</div>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={requestClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[13px] text-gray-700 hover:bg-gray-50">
+              <button onClick={requestClose} className="h-9 px-4 rounded-xl border border-gray-200 bg-white text-[14px] text-gray-700 hover:bg-gray-50">
                 Annuler
               </button>
               <button
@@ -846,7 +846,7 @@ export default function ClientProofValidationModal({
                 aria-disabled={!canSave}
                 title={blockedReason ?? undefined}
                 onClick={handleSave}
-                className={`h-9 px-5 rounded-xl text-[13px] font-medium transition ${canSave ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-[#E9E5F2] text-[#6B6478] hover:bg-[#DDD6FE]"}`}
+                className={`h-9 px-5 rounded-xl text-[14px] font-medium transition ${canSave ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]" : "bg-[#E9E5F2] text-[#6B6478] hover:bg-[#DDD6FE]"}`}
               >
                 {saving
                   ? "Envoi..."
@@ -866,10 +866,10 @@ export default function ClientProofValidationModal({
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40">
           <div className="w-[400px] max-w-[92vw] bg-white rounded-2xl shadow-2xl p-5">
             <h4 className="text-[14px] font-bold text-gray-900">Rejeter la preuve</h4>
-            <p className="text-[12px] text-gray-500 mt-1 truncate">{proofName(rejecting)}</p>
+            <p className="text-[13px] text-gray-500 mt-1 truncate">{proofName(rejecting)}</p>
             <div className="mt-4 space-y-4">
               <div>
-                <span className="text-[12px] font-medium text-gray-700">Raison du rejet *</span>
+                <span className="text-[13px] font-medium text-gray-700">Raison du rejet *</span>
                 {/* Pastilles (2026-11-25) : un clic au lieu d'ouvrir une liste déroulante. */}
                 <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Raison du rejet">
                   {CLIENT_REJECT_REASONS.map((reason) => {
@@ -881,7 +881,7 @@ export default function ClientProofValidationModal({
                         role="radio"
                         aria-checked={active}
                         onClick={() => setRejectForm({ ...rejectForm, reason })}
-                        className={`text-[11.5px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#B42318] text-white border-[#B42318]" : "bg-white text-gray-700 border-gray-200 hover:border-[#B42318] hover:text-[#B42318]"}`}
+                        className={`text-[13px] px-2.5 py-1 rounded-full border transition ${active ? "bg-[#B42318] text-white border-[#B42318]" : "bg-white text-gray-700 border-gray-200 hover:border-[#B42318] hover:text-[#B42318]"}`}
                       >
                         {reason}
                       </button>
@@ -890,7 +890,7 @@ export default function ClientProofValidationModal({
                 </div>
               </div>
               <div>
-                <label className="text-[12px] font-medium text-gray-700">Motif détaillé *</label>
+                <label className="text-[13px] font-medium text-gray-700">Motif détaillé *</label>
                 <textarea
                   rows={3}
                   value={rejectForm.motif}
@@ -899,13 +899,13 @@ export default function ClientProofValidationModal({
                   autoFocus
                   placeholder={rejectForm.reason && rejectForm.reason !== "Autre" ? `Précisez : ${rejectForm.reason.toLowerCase()}…` : "Ex. Photo floue, angle ne montrant pas l'ouvrage…"}
                   maxLength={300}
-                  className={`mt-1 w-full border rounded-xl p-2.5 text-[13px] resize-none focus:outline-none focus:ring-2 transition-colors ${rejectForm.motif.length === 0 ? "border-gray-200 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" : rejectForm.motif.trim().length < 4 ? "border-[#fecaca] bg-[#FEECEB] focus:ring-[#B42318]/20 focus:border-[#B42318]" : "border-[#4C1D95] bg-[#E7F7EF] focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"}`}
+                  className={`mt-1 w-full border rounded-xl p-2.5 text-[14px] resize-none focus:outline-none focus:ring-2 transition-colors ${rejectForm.motif.length === 0 ? "border-gray-200 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" : rejectForm.motif.trim().length < 4 ? "border-[#fecaca] bg-[#FEECEB] focus:ring-[#B42318]/20 focus:border-[#B42318]" : "border-[#4C1D95] bg-[#E7F7EF] focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"}`}
                 />
                 <div className="mt-1.5 flex justify-between items-center">
-                  <span className={`text-[11px] ${rejectForm.motif.trim().length >= 4 ? "text-[#4C1D95] font-medium" : "text-[#B42318]"}`}>
+                  <span className={`text-[12px] ${rejectForm.motif.trim().length >= 4 ? "text-[#4C1D95] font-medium" : "text-[#B42318]"}`}>
                     {rejectForm.motif.trim().length >= 4 ? "✓ Motif suffisant" : "4 caractères minimum"}
                   </span>
-                  <span className="text-[11px] text-gray-400">{rejectForm.motif.length}/300</span>
+                  <span className="text-[12px] text-gray-400">{rejectForm.motif.length}/300</span>
                 </div>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
@@ -915,21 +915,21 @@ export default function ClientProofValidationModal({
                   onChange={(e) => setRejectForm({ ...rejectForm, requestNewProof: e.target.checked })}
                   className="w-4 h-4 rounded border-gray-300 text-[#4C1D95]"
                 />
-                <span className="text-[12px] text-gray-700">Demander une nouvelle preuve au prestataire</span>
+                <span className="text-[13px] text-gray-700">Demander une nouvelle preuve au prestataire</span>
               </label>
               {rejectError && (
-                <div className="rounded-lg border border-[#fecaca] bg-[#FEECEB] px-2.5 py-1.5 text-[12px] text-[#B42318]">{rejectError}</div>
+                <div className="rounded-lg border border-[#fecaca] bg-[#FEECEB] px-2.5 py-1.5 text-[13px] text-[#B42318]">{rejectError}</div>
               )}
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <button disabled={rejectSubmitting} onClick={() => setRejecting(null)} className="h-9 px-4 rounded-xl bg-gray-100 text-[13px] text-gray-700 hover:bg-gray-200 disabled:opacity-60">
+              <button disabled={rejectSubmitting} onClick={() => setRejecting(null)} className="h-9 px-4 rounded-xl bg-gray-100 text-[14px] text-gray-700 hover:bg-gray-200 disabled:opacity-60">
                 Annuler
               </button>
               <button
                 disabled={!rejectValid || rejectSubmitting}
                 onClick={submitReject}
                 title={!rejectForm.reason ? "Choisissez une raison" : !rejectValid ? "Motif : 4 caractères minimum" : "Ctrl/⌘ + Entrée"}
-                className={`h-9 px-4 rounded-xl text-[13px] font-medium transition-colors ${!rejectValid || rejectSubmitting ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-[#B42318] text-white hover:bg-[#991B1B]"}`}
+                className={`h-9 px-4 rounded-xl text-[14px] font-medium transition-colors ${!rejectValid || rejectSubmitting ? "bg-gray-200 text-gray-400 cursor-not-allowed" : "bg-[#B42318] text-white hover:bg-[#991B1B]"}`}
               >
                 {rejectSubmitting ? "Envoi…" : "Rejeter (à enregistrer)"}
               </button>
@@ -945,7 +945,7 @@ export default function ClientProofValidationModal({
             <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
               <div>
                 <h4 className="text-[14px] font-bold text-gray-900">Ajouter vos preuves de constat</h4>
-                <p className="text-[11px] text-gray-500 mt-0.5">Photos / Vidéos / Documents / Géoloc</p>
+                <p className="text-[12px] text-gray-500 mt-0.5">Photos / Vidéos / Documents / Géoloc</p>
               </div>
               <button onClick={() => setConstatOpen(false)} className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center" aria-label="Fermer">
                 ✕
@@ -957,7 +957,7 @@ export default function ClientProofValidationModal({
                 <button
                   key={tab.label}
                   onClick={() => setActiveTab(tab.label)}
-                  className={`text-[12px] px-3 py-1.5 rounded-full border transition ${activeTab === tab.label ? "bg-[#ede9fe] text-[#6d28d9] border-[#ddd6fe]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}
+                  className={`text-[13px] px-3 py-1.5 rounded-full border transition ${activeTab === tab.label ? "bg-[#ede9fe] text-[#6d28d9] border-[#ddd6fe]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}
                 >
                   {tab.label}
                 </button>
@@ -966,7 +966,7 @@ export default function ClientProofValidationModal({
 
             <div className="p-5 overflow-y-auto flex-1">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-[12px] text-gray-600">
+                <span className="text-[13px] text-gray-600">
                   {constatInTab.length} preuve(s) dans {activeTab}
                 </span>
                 {activeTabDef.accept && (
@@ -985,7 +985,7 @@ export default function ClientProofValidationModal({
                 <button
                   disabled={constatBusyCategory === activeTabDef.category}
                   onClick={() => (activeTabDef.accept ? constatInput.current?.click() : onCaptureGeo())}
-                  className="h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[12px] hover:bg-[#3B1578] disabled:opacity-50"
+                  className="h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] hover:bg-[#3B1578] disabled:opacity-50"
                 >
                   {constatBusyCategory === activeTabDef.category ? "Envoi..." : `+ Ajouter ${activeTab}`}
                 </button>
@@ -994,8 +994,8 @@ export default function ClientProofValidationModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {constatInTab.length === 0 ? (
                   <div className="col-span-full py-10 text-center border border-dashed border-gray-200 rounded-xl">
-                    <div className="text-[12px] text-gray-400">Aucune preuve dans {activeTab}</div>
-                    <div className="text-[11px] text-gray-400 mt-1">
+                    <div className="text-[13px] text-gray-400">Aucune preuve dans {activeTab}</div>
+                    <div className="text-[12px] text-gray-400 mt-1">
                       {activeTabDef.accept ? "Cliquez sur Ajouter pour importer un fichier" : "Cliquez sur Ajouter pour capturer votre position"}
                     </div>
                   </div>
@@ -1004,12 +1004,12 @@ export default function ClientProofValidationModal({
                     const name = proofName(proof);
                     return (
                       <div key={proof.id} className="border border-gray-200 rounded-xl p-2.5 flex items-center gap-2.5 bg-white">
-                        <div className="w-10 h-10 rounded-lg bg-[#EFEAF8] flex items-center justify-center text-[11px] font-bold">
+                        <div className="w-10 h-10 rounded-lg bg-[#EFEAF8] flex items-center justify-center text-[12px] font-bold">
                           {activeTab[0]}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[12px] font-medium truncate">{name}</div>
-                          <div className="text-[10px] text-gray-500">
+                          <div className="text-[13px] font-medium truncate">{name}</div>
+                          <div className="text-[11px] text-gray-500">
                             {(formatFileSize(proof.size) ?? "Position GPS")} • {activeTab}
                           </div>
                         </div>
@@ -1017,13 +1017,13 @@ export default function ClientProofValidationModal({
                           <button
                             type="button"
                             onClick={() => setViewer({ source: "constat", index: constatInTab.indexOf(proof) })}
-                            className="h-7 px-2.5 rounded-full bg-gray-50 border text-[11px] hover:bg-gray-100"
+                            className="h-7 px-2.5 rounded-full bg-gray-50 border text-[12px] hover:bg-gray-100"
                           >
                             Voir
                           </button>
                           <button
                             onClick={() => onRemoveConstat(proof.id)}
-                            className="h-7 px-2.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] text-[11px] hover:bg-[#FEECEB]"
+                            className="h-7 px-2.5 rounded-full bg-[#FEECEB] text-[#B42318] border border-[#fecaca] text-[12px] hover:bg-[#FEECEB]"
                           >
                             Supprimer
                           </button>
@@ -1036,7 +1036,7 @@ export default function ClientProofValidationModal({
             </div>
 
             <div className="px-5 py-4 border-t border-gray-200 flex justify-end">
-              <button onClick={() => setConstatOpen(false)} className="h-9 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] hover:bg-[#3B1578]">
+              <button onClick={() => setConstatOpen(false)} className="h-9 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] hover:bg-[#3B1578]">
                 Terminé
               </button>
             </div>
@@ -1064,11 +1064,11 @@ export default function ClientProofValidationModal({
                     const busy = saving || viewerLock;
                     const proof = proofs.find((p) => p.id === a.id);
                     if (!proof) return null;
-                    const btn = "inline-flex items-center gap-1.5 h-10 px-5 rounded-full text-[13px] font-semibold transition disabled:opacity-60";
+                    const btn = "inline-flex items-center gap-1.5 h-10 px-5 rounded-full text-[14px] font-semibold transition disabled:opacity-60";
                     if (isDraft(proof.id)) {
                       return (
                         <>
-                          <span className={`inline-flex items-center h-10 px-5 rounded-full text-white text-[13px] font-semibold ${proof.appreciation === "validee" ? "bg-[#047857]" : "bg-[#B42318]"}`}>
+                          <span className={`inline-flex items-center h-10 px-5 rounded-full text-white text-[14px] font-semibold ${proof.appreciation === "validee" ? "bg-[#047857]" : "bg-[#B42318]"}`}>
                             {proof.appreciation === "validee" ? "✓ Validée" : "✕ Rejetée"} · à enregistrer
                           </span>
                           <button type="button" disabled={busy} onClick={() => removeDraft(proof.id)} className={`${btn} bg-white/10 text-white hover:bg-white/20`}>
@@ -1078,10 +1078,10 @@ export default function ClientProofValidationModal({
                       );
                     }
                     if (proof.appreciation === "rejetee") {
-                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold">Preuve rejetée</span>;
+                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#B42318] text-white text-[14px] font-semibold">Preuve rejetée</span>;
                     }
                     if (proof.appreciation === "validee") {
-                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#047857] text-white text-[13px] font-semibold">✓ Preuve validée</span>;
+                      return <span className="inline-flex items-center h-10 px-5 rounded-full bg-[#047857] text-white text-[14px] font-semibold">✓ Preuve validée</span>;
                     }
                     return (
                       <>
@@ -1126,7 +1126,7 @@ export default function ClientProofValidationModal({
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-[#4C1D95] text-white px-4 py-2.5 rounded-full text-[13px] font-medium shadow-lg flex items-center gap-2">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] bg-[#4C1D95] text-white px-4 py-2.5 rounded-full text-[14px] font-medium shadow-lg flex items-center gap-2">
           <span>✓</span> {toast}
         </div>
       )}

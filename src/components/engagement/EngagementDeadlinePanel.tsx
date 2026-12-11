@@ -96,7 +96,7 @@ export function EngagementDeadlinePanel({
   }
   if (pending) {
     return (
-      <div role="status" className="flex items-start gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-[13px] text-[#78350F]">
+      <div role="status" className="flex items-start gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-[14px] text-[#78350F]">
         <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <div className="leading-relaxed">
           <strong>{pending.label} — avant le {fmt(pending.dueAt)}</strong> ({remaining(pending.dueAt)}).{" "}
@@ -113,7 +113,7 @@ export function EngagementDeadlinePanel({
   const relaunchOpen = !!m.relaunchExpiresAt && new Date(m.relaunchExpiresAt).getTime() > Date.now();
   const canRelaunch = m.defaultKind === "financement";
   return (
-    <div className="space-y-2.5 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-4 text-[13px] text-[#991B1B]">
+    <div className="space-y-2.5 rounded-xl border border-[#FECACA] bg-[#FEECEB] p-4 text-[14px] text-[#991B1B]">
       <p className="leading-relaxed">
         <strong>Sélection annulée automatiquement</strong> : {CANCEL_REASON[m.defaultKind] ?? "une échéance a été dépassée"}.
         {m.defaultParty === "client" && isProvider && " Aucune pénalité pour vous : vous êtes libre de candidater ailleurs."}
@@ -122,13 +122,13 @@ export function EngagementDeadlinePanel({
       </p>
       {canRelaunch && isClient && (
         relaunchOpen ? (
-          <p className="text-[12.5px]">Relance proposée — le prestataire peut l&apos;accepter jusqu&apos;au {fmt(m.relaunchExpiresAt!)}.</p>
+          <p className="text-[14px]">Relance proposée — le prestataire peut l&apos;accepter jusqu&apos;au {fmt(m.relaunchExpiresAt!)}.</p>
         ) : (
           <button
             type="button"
             disabled={busy}
             onClick={() => act("relaunch", "Relance proposée au prestataire.")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#4C1D95] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#3B1578] disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Proposer une relance au prestataire
           </button>
@@ -136,18 +136,18 @@ export function EngagementDeadlinePanel({
       )}
       {canRelaunch && isProvider && relaunchOpen && (
         <div className="space-y-1.5">
-          <p className="text-[12.5px]">Le client propose de relancer la mission. Vous pouvez accepter jusqu&apos;au {fmt(m.relaunchExpiresAt!)} ; il aura alors un nouveau délai pour déposer les fonds.</p>
+          <p className="text-[14px]">Le client propose de relancer la mission. Vous pouvez accepter jusqu&apos;au {fmt(m.relaunchExpiresAt!)} ; il aura alors un nouveau délai pour déposer les fonds.</p>
           <button
             type="button"
             disabled={busy}
             onClick={() => act("relaunch/accept", "Relance acceptée.")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[#065F46] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#065F46] disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Accepter la relance
           </button>
         </div>
       )}
-      {msg && <p className={`text-[12.5px] ${msg.ok ? "text-[#047857]" : "text-[#B42318]"}`}>{msg.text}</p>}
+      {msg && <p className={`text-[14px] ${msg.ok ? "text-[#047857]" : "text-[#B42318]"}`}>{msg.text}</p>}
     </div>
   );
 }

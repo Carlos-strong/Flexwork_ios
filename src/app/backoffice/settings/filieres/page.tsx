@@ -134,7 +134,7 @@ export default function FilieresPage() {
 
       <AdminCard title="Filières par zone" subtitle="FeatureFlag (clé × zone). Chaque bascule est tracée dans le journal d’audit avec son auteur." padded={false}>
         {rows === null ? (
-          <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : rows.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucune filière enregistrée.</AdminEmpty>
@@ -167,14 +167,14 @@ export default function FilieresPage() {
                         <button
                           onClick={() => toggle(f)}
                           disabled={busy === `${f.key}:${f.zone}`}
-                          className={`inline-flex h-8 items-center rounded-lg border px-3 text-[12px] font-semibold disabled:opacity-50 ${
+                          className={`inline-flex h-8 items-center rounded-lg border px-3 text-[13px] font-semibold disabled:opacity-50 ${
                             f.enabled ? "border-[#9FD4B4] bg-[#F0EAFF] text-[#3B1578]" : "border-[#E7E2F0] bg-white text-[#6B6478]"
                           }`}
                         >
                           {f.enabled ? "● Activée" : "○ Désactivée"}
                         </button>
                       ) : (
-                        <span className="text-[12.5px]">{f.enabled ? "● Activée" : "○ Désactivée"}</span>
+                        <span className="text-[14px]">{f.enabled ? "● Activée" : "○ Désactivée"}</span>
                       )}
                     </td>
                   </tr>
@@ -226,7 +226,7 @@ export default function FilieresPage() {
                   <td className={tableCell}>{r.label}</td>
                   <td className={tableCell}>
                     <span
-                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${
                         r.pending ? "border-[#FCD89A] bg-[#FFF6E3] text-[#B45309]" : "border-[#F5C2BE] bg-[#FEECEB] text-[#B42318]"
                       }`}
                     >
@@ -242,7 +242,7 @@ export default function FilieresPage() {
                   <strong>RC Pro propre à la plateforme</strong>
                 </td>
                 <td className={tableCell}>
-                  <span className="inline-flex rounded-full border border-[#F5C2BE] bg-[#FEECEB] px-2.5 py-0.5 text-[11px] font-semibold text-[#B42318]">
+                  <span className="inline-flex rounded-full border border-[#F5C2BE] bg-[#FEECEB] px-2.5 py-0.5 text-[12px] font-semibold text-[#B42318]">
                     À souscrire
                   </span>
                 </td>

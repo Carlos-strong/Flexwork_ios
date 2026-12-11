@@ -94,7 +94,7 @@ export default function ClientValidationWorkspace({
         {estResponsable && <AttendancePanel missionId={missionId} />}
         {/* Même pied que la page « Gestion des livrables » du prestataire. */}
         {!estResponsable && (
-          <Link href="/client/missions" className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+          <Link href="/client/missions" className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
             ← Retour à mes missions
           </Link>
         )}

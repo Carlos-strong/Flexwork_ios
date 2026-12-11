@@ -220,7 +220,7 @@ function VerifyOtpForm() {
           {/* Country flags + tagline */}
           <div className="flex items-center gap-2 mb-4">
             <span className="text-lg">🇧🇯 🇳🇬 🇸🇳 🇨🇮</span>
-            <span className="text-[11px] text-white/50 ml-1">+4 pays</span>
+            <span className="text-[12px] text-white/50 ml-1">+4 pays</span>
           </div>
           <h1 className="text-[26px] md:text-[32px] lg:text-[36px] font-extrabold leading-tight mb-3">
             Un code,<br />
@@ -243,13 +243,13 @@ function VerifyOtpForm() {
             <div key={i} className="p-3 rounded-xl bg-white/[0.04] border border-white/[0.05]">
               <div className="text-[#6D28D9] mb-1">{s.icon}</div>
               <div className="text-[16px] font-bold">{s.value}</div>
-              <div className="text-[10px] text-white/40">{s.label}</div>
+              <div className="text-[11px] text-white/40">{s.label}</div>
             </div>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 mt-6 text-[11px] text-white/25">
+        <div className="relative z-10 mt-6 text-[12px] text-white/25">
           © 2026 FlexWork • Talents vérifiés, zéro arnaque
         </div>
       </div>
@@ -265,33 +265,33 @@ function VerifyOtpForm() {
               <KeyRound className="w-7 h-7 text-[#6D28D9]" />
             </div>
             <h1 className="text-[24px] md:text-[28px] font-bold text-[#191224]">Vérification</h1>
-            <p className="text-[13px] text-zinc-500 mt-1.5">
+            <p className="text-[14px] text-zinc-500 mt-1.5">
               Un code à 6 chiffres a été envoyé à{" "}
               <strong className="text-zinc-700">{identifier}</strong>.
             </p>
             {purpose !== "signup" && (
-              <Link href="/signin" className="inline-flex items-center justify-center gap-1 mt-2 text-[12px] text-[#4C1D95] font-semibold hover:underline">
+              <Link href="/signin" className="inline-flex items-center justify-center gap-1 mt-2 text-[13px] text-[#4C1D95] font-semibold hover:underline">
                 <PencilLine className="w-3.5 h-3.5" /> Modifier l&apos;identifiant
               </Link>
             )}
           </div>
 
           {/* Info hint */}
-          <div className="mb-6 px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/15 text-[12.5px] text-zinc-700 flex items-start gap-2.5">
+          <div className="mb-6 px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/15 text-[14px] text-zinc-700 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-[#4C1D95] shrink-0 mt-0.5" />
             <span>Le code expire dans 5 minutes. Saisis-le ci-dessous pour valider, ou demandes-en un nouveau.</span>
           </div>
 
           {/* Error */}
           {!identifier && (
-            <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+            <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
               Lien incomplet : aucun email n&apos;est indiqué.{" "}
               <Link href="/signin" className="font-semibold underline hover:no-underline">Recommencer la connexion</Link>
             </div>
           )}
 
           {error && (
-            <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+            <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
               {error.message}
               {error.offerSignup && (
                 <p className="mt-2 font-normal">
@@ -305,7 +305,7 @@ function VerifyOtpForm() {
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Code input — six cases, voir commitDigits */}
             <div>
-              <label className="block text-[13px] font-semibold text-zinc-700 mb-2">Code reçu</label>
+              <label className="block text-[14px] font-semibold text-zinc-700 mb-2">Code reçu</label>
               <div className="flex justify-center gap-2">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <input
@@ -328,7 +328,7 @@ function VerifyOtpForm() {
                   />
                 ))}
               </div>
-              <p className="flex items-center justify-center gap-1 mt-2 text-[11px] text-zinc-400">
+              <p className="flex items-center justify-center gap-1 mt-2 text-[12px] text-zinc-400">
                 <span className="text-[#4C1D95]">✓</span> Code à usage unique • Jamais redemandé
               </p>
             </div>
@@ -355,7 +355,7 @@ function VerifyOtpForm() {
                 sans recours pour une simple non-réception. */}
             <div className="text-center pt-1 space-y-1.5">
               {resendMsg && (
-                <p role="status" className={`text-[12.5px] font-medium ${resendMsg.ok ? "text-[#047857]" : "text-red-700"}`}>
+                <p role="status" className={`text-[14px] font-medium ${resendMsg.ok ? "text-[#047857]" : "text-red-700"}`}>
                   {resendMsg.text}
                 </p>
               )}
@@ -363,7 +363,7 @@ function VerifyOtpForm() {
                 type="button"
                 onClick={handleResend}
                 disabled={resending || resendIn > 0 || !identifier}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#4C1D95] hover:underline disabled:text-zinc-400 disabled:no-underline disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#4C1D95] hover:underline disabled:text-zinc-400 disabled:no-underline disabled:cursor-not-allowed"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${resending ? "animate-spin" : ""}`} />
                 {resending
@@ -381,7 +381,7 @@ function VerifyOtpForm() {
               { icon: "👥", label: "Identité vérifiée (KYC)" },
               { icon: "💳", label: "Paiement sous séquestre" },
             ].map((b, i) => (
-              <div key={i} className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+              <div key={i} className="flex items-center gap-1.5 text-[12px] text-zinc-400">
                 <span>{b.icon}</span> {b.label}
               </div>
             ))}
@@ -395,7 +395,7 @@ function VerifyOtpForm() {
               { label: "Conditions", href: "/cgu" },
               { label: "Support", href: "/contact" },
             ].map((l) => (
-              <Link key={l.href} href={l.href} className="text-[11px] text-zinc-400 hover:text-zinc-600">{l.label}</Link>
+              <Link key={l.href} href={l.href} className="text-[12px] text-zinc-400 hover:text-zinc-600">{l.label}</Link>
             ))}
           </div>
         </div>

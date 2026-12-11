@@ -543,7 +543,7 @@ export function ExperienceTab({
     <div className="space-y-5">
       {returnTo && (
         <div
-          className={`rounded-2xl border p-4 text-[13px] ${
+          className={`rounded-2xl border p-4 text-[14px] ${
             autoReturning ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-amber-300 bg-amber-50 text-amber-900"
           }`}
         >
@@ -563,7 +563,7 @@ export function ExperienceTab({
           )}
           <Link
             href={returnTo}
-            className={`mt-3 inline-block rounded-full px-4 py-2 text-[13px] font-semibold text-white ${
+            className={`mt-3 inline-block rounded-full px-4 py-2 text-[14px] font-semibold text-white ${
               autoReturning ? "bg-emerald-600 hover:bg-emerald-700" : "bg-amber-600 hover:bg-amber-700"
             }`}
           >
@@ -591,7 +591,7 @@ export function ExperienceTab({
                   onClick={() => goTo(s.key)}
                   disabled={!reachable}
                   aria-current={active ? "step" : undefined}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[14px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
                     active
                       ? "border-[#4C1D95] bg-[#4C1D95] text-white"
                       : s.done
@@ -601,7 +601,7 @@ export function ExperienceTab({
                 >
                   <span
                     aria-hidden
-                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[12px] font-bold ${
                       active ? "bg-white/20" : s.done ? "bg-[#047857] text-white" : "bg-zinc-100"
                     }`}
                   >
@@ -618,14 +618,14 @@ export function ExperienceTab({
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100" aria-hidden>
           <div className="h-full rounded-full bg-[#4C1D95] transition-all" style={{ width: `${((currentIndex + 1) / steps.length) * 100}%` }} />
         </div>
-        <p className="mt-2 text-[12px] text-zinc-500">
+        <p className="mt-2 text-[13px] text-zinc-500">
           {/* « Expérience · » : distinct du compteur des étapes du profil, affiché au-dessus. */}
           Expérience · étape {currentIndex + 1} sur {steps.length}
         </p>
       </div>
 
       {step === null ? (
-        <div className="rounded-2xl border border-zinc-100 bg-white p-6 text-[13px] text-zinc-400">Chargement…</div>
+        <div className="rounded-2xl border border-zinc-100 bg-white p-6 text-[14px] text-zinc-400">Chargement…</div>
       ) : (
         <>
           {current === "niveau" && (
@@ -663,7 +663,7 @@ export function ExperienceTab({
             </Field>
           </div>
           {levelMsg && (
-            <p role={levelMsg.ok ? "status" : "alert"} className={`text-[13px] ${levelMsg.ok ? "text-emerald-700" : "text-red-600"}`}>
+            <p role={levelMsg.ok ? "status" : "alert"} className={`text-[14px] ${levelMsg.ok ? "text-emerald-700" : "text-red-600"}`}>
               {levelMsg.text}
             </p>
           )}
@@ -678,7 +678,7 @@ export function ExperienceTab({
         {/* Toutes les expériences de la déclaration en vigueur, chacune dans son bandeau. */}
         {experiences.length > 0 && (
           <div className="mb-5">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-zinc-400">
+            <p className="mb-2 text-[13px] font-semibold uppercase tracking-wide text-zinc-400">
               {experiences.length} expérience{experiences.length > 1 ? "s" : ""} déclarée{experiences.length > 1 ? "s" : ""}
             </p>
             <ul className="space-y-2">
@@ -690,24 +690,24 @@ export function ExperienceTab({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[14px] font-semibold text-[#191224]">{xp.role}</p>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                        className={`rounded-full px-2 py-0.5 text-[12px] font-medium ${
                           xp.clientType === "COMPANY" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"
                         }`}
                       >
                         {xp.clientType === "COMPANY" ? "Entreprise" : "Particulier"}
                       </span>
                       {ongoing && (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">En cours</span>
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-700">En cours</span>
                       )}
                     </div>
                     {(xp.clientName || xp.domain || period) && (
-                      <p className="mt-0.5 text-[13px] text-zinc-500">
+                      <p className="mt-0.5 text-[14px] text-zinc-500">
                         {[xp.clientName, xp.domain, period].filter(Boolean).join(" · ")}
                       </p>
                     )}
-                    {xp.description && <p className="mt-1.5 line-clamp-2 text-[13px] text-zinc-600">{xp.description}</p>}
+                    {xp.description && <p className="mt-1.5 line-clamp-2 text-[14px] text-zinc-600">{xp.description}</p>}
                     {(xp.references?.length ?? 0) > 0 && (
-                      <p className="mt-1.5 text-[12px] text-zinc-400">
+                      <p className="mt-1.5 text-[13px] text-zinc-400">
                         Attestée par {xp.references!.map((r) => [r.prenom, r.nom].filter(Boolean).join(" ")).join(", ")}
                       </p>
                     )}
@@ -719,7 +719,7 @@ export function ExperienceTab({
         )}
 
         {experiences.length >= MAX_EXPERIENCES ? (
-          <p className="text-[13px] text-zinc-500">
+          <p className="text-[14px] text-zinc-500">
             Limite de {MAX_EXPERIENCES} expériences atteinte. Pour en modifier la liste, passez par{" "}
             <Link href="/declarations" className="font-medium text-[#4C1D95] underline">
               mes déclarations
@@ -729,7 +729,7 @@ export function ExperienceTab({
         ) : (
         <form onSubmit={addExperience} className="space-y-4">
           {experiences.length > 0 && (
-            <p className="text-[13px] font-semibold text-[#191224]">Ajouter une expérience</p>
+            <p className="text-[14px] font-semibold text-[#191224]">Ajouter une expérience</p>
           )}
           {/* Type de client EN TÊTE : il décide des champs qui suivent. Pour un Particulier,
               employeur et période sont retirés du formulaire (2026-11-07) — un chantier chez un
@@ -780,7 +780,7 @@ export function ExperienceTab({
                     disabled={xpOngoing}
                     invalid={periodInvalid}
                   />
-                  <label className="mt-2 flex items-center gap-2 text-[13px] text-zinc-600">
+                  <label className="mt-2 flex items-center gap-2 text-[14px] text-zinc-600">
                     <input
                       type="checkbox"
                       checked={xpOngoing}
@@ -789,7 +789,7 @@ export function ExperienceTab({
                     />
                     Expérience en cours
                   </label>
-                  {periodInvalid && <p className="mt-1 text-[12px] text-red-600">La fin doit suivre le début.</p>}
+                  {periodInvalid && <p className="mt-1 text-[13px] text-red-600">La fin doit suivre le début.</p>}
                 </div>
               </>
             )}
@@ -808,7 +808,7 @@ export function ExperienceTab({
             {declSaving ? "Enregistrement..." : "Ajouter l'expérience"}
           </button>
           {expMsg && (
-            <p className={`text-[12px] ${expMsg.ok ? "text-emerald-700" : "text-red-600"}`}>{expMsg.text}</p>
+            <p className={`text-[13px] ${expMsg.ok ? "text-emerald-700" : "text-red-600"}`}>{expMsg.text}</p>
           )}
         </form>
         )}
@@ -824,13 +824,13 @@ export function ExperienceTab({
             {diplomas.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 rounded-xl bg-zinc-50 px-4 py-3">
                 <div>
-                  <p className="text-[13px] font-medium text-[#191224]">{d.qualificationName}</p>
-                  <p className="text-[12px] text-zinc-500">
+                  <p className="text-[14px] font-medium text-[#191224]">{d.qualificationName}</p>
+                  <p className="text-[13px] text-zinc-500">
                     {[d.specialty, countryName(d.country) ?? d.institution, d.year].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold ${
                     d.isStateIssued ? "bg-[#4C1D95]/10 text-[#4C1D95]" : "bg-zinc-100 text-zinc-500"
                   }`}
                 >
@@ -842,7 +842,7 @@ export function ExperienceTab({
         )}
 
         <form onSubmit={addDiploma} className="space-y-4">
-          {diplomas.length > 0 && <p className="text-[13px] font-semibold text-[#191224]">Ajouter un diplôme ou une certification</p>}
+          {diplomas.length > 0 && <p className="text-[14px] font-semibold text-[#191224]">Ajouter un diplôme ou une certification</p>}
           {/* `key` : remonté après chaque ajout, le sélecteur repart vide (type, intitulé…). */}
           <QualificationPicker key={declFormKey} metierId={profile?.metierId} mainDomain={profile?.mainDomain} />
           <div className="grid sm:grid-cols-2 gap-4">
@@ -880,7 +880,7 @@ export function ExperienceTab({
             {declSaving ? "Enregistrement..." : "Ajouter ce titre"}
           </button>
           {declMsg && (
-            <p className={`text-[12px] ${declMsg.ok ? "text-emerald-700" : "text-red-600"}`}>{declMsg.text}</p>
+            <p className={`text-[13px] ${declMsg.ok ? "text-emerald-700" : "text-red-600"}`}>{declMsg.text}</p>
           )}
         </form>
       </ProfileCard>
@@ -915,11 +915,11 @@ export function ExperienceTab({
                 ) : (
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-[13px] font-medium text-[#191224]">
+                      <p className="text-[14px] font-medium text-[#191224]">
                         {g.nom}
-                        {g.obligatoire && <span className="ml-2 text-[11px] font-semibold text-[#4C1D95]">Obligatoire</span>}
+                        {g.obligatoire && <span className="ml-2 text-[12px] font-semibold text-[#4C1D95]">Obligatoire</span>}
                       </p>
-                      <p className="text-[12px] text-zinc-500">{g.tel}</p>
+                      <p className="text-[13px] text-zinc-500">{g.tel}</p>
                     </div>
                     <div className="flex shrink-0 gap-3">
                       <button
@@ -929,11 +929,11 @@ export function ExperienceTab({
                           setEditNom(g.nom);
                           setEditTel(g.tel);
                         }}
-                        className="text-[12px] text-zinc-600 hover:underline"
+                        className="text-[13px] text-zinc-600 hover:underline"
                       >
                         Modifier
                       </button>
-                      <button type="button" onClick={() => void deleteGarant(g)} className="text-[12px] text-red-500 hover:underline">
+                      <button type="button" onClick={() => void deleteGarant(g)} className="text-[13px] text-red-500 hover:underline">
                         Supprimer
                       </button>
                     </div>
@@ -959,7 +959,7 @@ export function ExperienceTab({
             </div>
           </form>
         )}
-        {garantMsg && <p className="mt-3 text-[12px] text-red-600">{garantMsg.text}</p>}
+        {garantMsg && <p className="mt-3 text-[13px] text-red-600">{garantMsg.text}</p>}
       </ProfileCard>
           )}
           {current === "validation" && (
@@ -972,7 +972,7 @@ export function ExperienceTab({
                       <div className="flex items-start gap-3">
                         <span
                           aria-hidden
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
                             s.done ? "bg-[#047857] text-white" : s.required ? "bg-red-100 text-red-700" : "bg-zinc-100 text-zinc-500"
                           }`}
                         >
@@ -981,26 +981,26 @@ export function ExperienceTab({
                         <div>
                           <p className="text-[14px] font-medium text-[#191224]">
                             {s.label}
-                            {!s.required && <span className="ml-1.5 text-[12px] font-normal text-zinc-400">facultatif</span>}
+                            {!s.required && <span className="ml-1.5 text-[13px] font-normal text-zinc-400">facultatif</span>}
                           </p>
-                          <p className={`text-[12.5px] ${s.done ? "text-zinc-500" : s.required ? "text-red-600" : "text-zinc-500"}`}>
+                          <p className={`text-[14px] ${s.done ? "text-zinc-500" : s.required ? "text-red-600" : "text-zinc-500"}`}>
                             {s.done ? "Complété." : (s.missing ?? "Non renseigné.")}
                           </p>
                         </div>
                       </div>
-                      <button type="button" onClick={() => goTo(s.key)} className="shrink-0 text-[12.5px] font-medium text-[#4C1D95] hover:underline">
+                      <button type="button" onClick={() => goTo(s.key)} className="shrink-0 text-[14px] font-medium text-[#4C1D95] hover:underline">
                         {s.done ? "Modifier" : "Compléter"}
                       </button>
                     </li>
                   ))}
               </ul>
               {complete ? (
-                <div role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-900">
+                <div role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] text-emerald-900">
                   <p className="font-semibold">Toutes les rubriques obligatoires sont complètes.</p>
                   <p className="mt-0.5">Validez la section pour passer à la suite de votre profil.</p>
                 </div>
               ) : (
-                <div role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
+                <div role="alert" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-900">
                   Complétez les rubriques marquées « ! » pour valider la section.
                 </div>
               )}
@@ -1053,7 +1053,7 @@ export function ExperienceTab({
                   )
                 )}
                 {currentStep.required && !currentStep.done && current !== "niveau" && currentStep.missing && (
-                  <p className="text-[12px] text-zinc-500">{currentStep.missing}</p>
+                  <p className="text-[13px] text-zinc-500">{currentStep.missing}</p>
                 )}
               </div>
             </div>

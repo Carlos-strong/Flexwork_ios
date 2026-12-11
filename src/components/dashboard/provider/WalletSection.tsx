@@ -96,17 +96,17 @@ export default function WalletSection() {
     <div className="space-y-4">
       <div>
         <h1 className="text-[22px] font-bold text-[#191224]">Wallet</h1>
-        <p className="text-[12px] text-zinc-500 mt-0.5">Tes revenus issus des paiements sécurisés.</p>
+        <p className="text-[13px] text-zinc-500 mt-0.5">Tes revenus issus des paiements sécurisés.</p>
       </div>
 
       <div className="bg-[#191224] rounded-[20px] p-6 text-white relative overflow-hidden">
         <div className="absolute top-[-30%] right-[-10%] w-[200px] h-[200px] rounded-full bg-[#6D28D9]/20 blur-[60px]" />
         <div className="relative">
-          <div className="flex items-center gap-2 text-white/60 font-semibold uppercase tracking-widest text-[11px] mb-2">
+          <div className="flex items-center gap-2 text-white/60 font-semibold uppercase tracking-widest text-[12px] mb-2">
             <Wallet className="w-4 h-4" /> Revenus totaux
           </div>
           <div className="text-[32px] md:text-[36px] font-bold tracking-tight">{summary ? formatFCFA(total) : "—"}</div>
-          <div className="text-[12px] text-white/50 mt-1">
+          <div className="text-[13px] text-white/50 mt-1">
             {summary ? `${formatFCFA(month)} reçus ce mois-ci` : "Chargement…"}
           </div>
         </div>
@@ -120,16 +120,16 @@ export default function WalletSection() {
               <div className="flex flex-wrap items-center gap-2">
                 <Landmark className="w-4 h-4 text-[#191224]" aria-hidden />
                 <span className="text-[14px] font-semibold text-[#191224]">Compte de versement</span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${d.badgeClass}`}>{d.badge}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${d.badgeClass}`}>{d.badge}</span>
               </div>
-              <p className="mt-1.5 text-[12px] text-zinc-500 leading-relaxed">{d.text}</p>
+              <p className="mt-1.5 text-[13px] text-zinc-500 leading-relaxed">{d.text}</p>
               {payout.status === "rejete" && payout.refusalReason && (
-                <p className="mt-1 text-[12px] text-red-700">Motif : {payout.refusalReason}</p>
+                <p className="mt-1 text-[13px] text-red-700">Motif : {payout.refusalReason}</p>
               )}
             </div>
             <Link
               href={`/kyc/financier?returnTo=${encodeURIComponent(here)}`}
-              className={`h-10 px-5 shrink-0 rounded-full text-[13px] font-semibold flex items-center justify-center transition ${
+              className={`h-10 px-5 shrink-0 rounded-full text-[14px] font-semibold flex items-center justify-center transition ${
                 d.primary
                   ? "bg-[#4C1D95] text-white hover:bg-[#3B1578]"
                   : "bg-white border border-gray-200 text-[#191224] hover:bg-gray-50"
@@ -147,7 +147,7 @@ export default function WalletSection() {
           calcul que le compte du séquestre de chaque mission. */}
       {escrow && (
         <div className="bg-white rounded-[16px] border border-gray-100 p-4 md:p-5">
-          <div className="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-3">Ce qui t&apos;est dû</div>
+          <div className="text-[12px] uppercase tracking-widest text-zinc-400 font-semibold mb-3">Ce qui t&apos;est dû</div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               { label: "Reconnu dû", value: escrow.owed, hint: "validé, couvert par le séquestre", tone: "text-[#047857]" },
@@ -157,13 +157,13 @@ export default function WalletSection() {
             ].map((t) => (
               <div key={t.label}>
                 <div className={`text-[18px] font-bold tabular-nums ${t.tone}`}>{formatFCFA(t.value)}</div>
-                <div className="text-[12px] font-medium text-zinc-600">{t.label}</div>
-                <div className="text-[11px] text-zinc-400">{t.hint}</div>
+                <div className="text-[13px] font-medium text-zinc-600">{t.label}</div>
+                <div className="text-[12px] text-zinc-400">{t.hint}</div>
               </div>
             ))}
           </div>
           {escrow.awaitingFunding > 0 && (
-            <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[12px] text-amber-900">
+            <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[13px] text-amber-900">
               {formatFCFA(escrow.awaitingFunding)} validés attendent un complément de financement du client : ils te sont dus
               et partiront dès que le séquestre les couvrira.
             </p>
@@ -178,14 +178,14 @@ export default function WalletSection() {
         if (blocked.length === 0) return null;
         return (
           <div role="status" className={`rounded-[16px] border p-4 md:p-5 ${PAYOUT_WARNING.box}`}>
-            <div className={`flex items-center gap-1.5 text-[11px] uppercase tracking-widest font-bold mb-3 ${PAYOUT_WARNING.title}`}>
+            <div className={`flex items-center gap-1.5 text-[12px] uppercase tracking-widest font-bold mb-3 ${PAYOUT_WARNING.title}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> Versements en attente — pourquoi
             </div>
             <ul className="divide-y divide-[#FDE68A]">
               {blocked.map((m) => (
                 <li key={m.id} className="py-2.5 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#191224] truncate">{m.titre}</div>
+                    <div className="text-[14px] font-semibold text-[#191224] truncate">{m.titre}</div>
                     <PayoutBlockers blockers={m.payout!.blockers} compact />
                   </div>
                   {/* Détails dans une fenêtre (2026-11-29) : raisons complètes, qui doit agir, échéance. */}
@@ -193,7 +193,7 @@ export default function WalletSection() {
                     type="button"
                     onClick={() => setDetailsId(m.id)}
                     aria-haspopup="dialog"
-                    className="shrink-0 text-[12px] font-bold text-[#92400E] hover:underline"
+                    className="shrink-0 text-[13px] font-bold text-[#92400E] hover:underline"
                   >
                     Détails →
                   </button>
@@ -206,28 +206,28 @@ export default function WalletSection() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
         <div className="bg-white rounded-[16px] border border-gray-100 p-4">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">
             <ShieldCheck className="w-4 h-4 text-[#047857]" /> Paiement sécurisé
           </div>
-          <p className="text-[12px] text-zinc-500 leading-relaxed">
+          <p className="text-[13px] text-zinc-500 leading-relaxed">
             Les fonds passent par un PSP (séquestre). La plateforme ne détient jamais ton argent.
           </p>
         </div>
         <div className="bg-white rounded-[16px] border border-gray-100 p-4">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">
+          <div className="flex items-center gap-2 text-[12px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">
             <Clock className="w-4 h-4 text-[#6D28D9]" /> Ce mois
           </div>
           <div className="text-[20px] font-bold text-[#191224]">{summary ? formatFCFA(month) : "—"}</div>
-          <div className="text-[12px] text-zinc-400 mt-0.5">reçus sur les 30 derniers jours</div>
+          <div className="text-[13px] text-zinc-400 mt-0.5">reçus sur les 30 derniers jours</div>
         </div>
         <div className="bg-white rounded-[16px] border border-gray-100 p-4">
-          <div className="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Missions terminées</div>
+          <div className="text-[12px] uppercase tracking-widest text-zinc-400 font-semibold mb-1">Missions terminées</div>
           <div className="text-[20px] font-bold text-[#191224]">{summary ? String(completed) : "—"}</div>
-          <div className="text-[12px] text-zinc-400 mt-0.5">validées et clôturées</div>
+          <div className="text-[13px] text-zinc-400 mt-0.5">validées et clôturées</div>
         </div>
       </div>
 
-      <div className="bg-white rounded-[16px] border border-gray-100 p-5 text-[12px] text-zinc-500 leading-relaxed">
+      <div className="bg-white rounded-[16px] border border-gray-100 p-5 text-[13px] text-zinc-500 leading-relaxed">
         💡 <b>Comment ça marche :</b> à la signature du contrat, le client bloque les fonds chez le PSP.
         À la validation du livrable, la plateforme instruit la libération vers ton compte — c&apos;est la
         protection anti-arnaque de FlexWork.

@@ -105,19 +105,19 @@ export default function SigninPage() {
               <span className="text-lg">🇨🇮</span>
             </div>
             <h1 className="text-[24px] md:text-[28px] font-bold text-[#191224]">Connexion</h1>
-            <p className="text-[13px] text-zinc-500 mt-1.5">
+            <p className="text-[14px] text-zinc-500 mt-1.5">
               {loginMethod === "email"
                 ? "Un code de vérification sera envoyé à votre email."
                 : "Un code de vérification sera envoyé par SMS."}
             </p>
-            <p className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0EAFF] border border-[#4C1D95]/15 text-[11.5px] text-[#4C1D95] font-semibold">
+            <p className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0EAFF] border border-[#4C1D95]/15 text-[13px] text-[#4C1D95] font-semibold">
               <Shield className="w-3.5 h-3.5" /> Connexion 100% par code — aucun mot de passe
             </p>
           </div>
 
           {/* Error */}
           {error && (
-            <div className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[13px] text-red-700 font-medium">
+            <div className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
               {error}
             </div>
           )}
@@ -143,14 +143,14 @@ export default function SigninPage() {
                 <button
                   type="button"
                   onClick={() => router.push(currentCallbackUrl() ?? "/dashboard")}
-                  className="h-10 px-4 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578]"
+                  className="h-10 px-4 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578]"
                 >
                   Continuer
                 </button>
                 <button
                   type="button"
                   onClick={() => void logout("/signin")}
-                  className="h-10 px-4 rounded-full border border-zinc-200 bg-white text-[13px] font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="h-10 px-4 rounded-full border border-zinc-200 bg-white text-[14px] font-medium text-zinc-700 hover:bg-zinc-50"
                 >
                   Se déconnecter
                 </button>
@@ -162,7 +162,7 @@ export default function SigninPage() {
             <button
               type="button"
               onClick={() => setLoginMethod("email")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[13px] font-semibold transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[14px] font-semibold transition-all ${
                 loginMethod === "email"
                   ? "bg-white text-[#191224] shadow-sm"
                   : "text-zinc-500 hover:text-zinc-700"
@@ -173,7 +173,7 @@ export default function SigninPage() {
             <button
               type="button"
               onClick={() => setLoginMethod("phone")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[13px] font-semibold transition-all ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-[14px] font-semibold transition-all ${
                 loginMethod === "phone"
                   ? "bg-white text-[#191224] shadow-sm"
                   : "text-zinc-500 hover:text-zinc-700"
@@ -187,7 +187,7 @@ export default function SigninPage() {
             {/* Email input */}
             {loginMethod === "email" && (
               <div className="animate-[fadeIn_150ms_ease-out]">
-                <label htmlFor="signin-email" className="block text-[13px] font-semibold text-zinc-700 mb-2">Adresse email</label>
+                <label htmlFor="signin-email" className="block text-[14px] font-semibold text-zinc-700 mb-2">Adresse email</label>
                 <div className="flex items-center gap-2 p-1.5 rounded-2xl border-2 border-gray-100 bg-white focus-within:border-[#6D28D9] focus-within:shadow-[0_0_0_4px_rgba(109,40,217,0.08)] transition-all">
                   <div className="pl-2.5 shrink-0">
                     <Mail className="w-4 h-4 text-zinc-400" />
@@ -202,7 +202,7 @@ export default function SigninPage() {
                     autoComplete="email"
                   />
                 </div>
-                <p className="flex items-center gap-1 mt-2 text-[11px] text-zinc-400">
+                <p className="flex items-center gap-1 mt-2 text-[12px] text-zinc-400">
                   <span className="text-[#4C1D95]">✓</span> Protégé par chiffrement • Aucun spam
                 </p>
               </div>
@@ -211,14 +211,14 @@ export default function SigninPage() {
             {/* Phone input */}
             {loginMethod === "phone" && (
               <div className="animate-[fadeIn_150ms_ease-out]">
-                <label htmlFor="signin-phone" className="block text-[13px] font-semibold text-zinc-700 mb-2">Numéro de téléphone</label>
+                <label htmlFor="signin-phone" className="block text-[14px] font-semibold text-zinc-700 mb-2">Numéro de téléphone</label>
                 <div className="flex items-center gap-2 p-1.5 rounded-2xl border-2 border-gray-100 bg-white focus-within:border-[#6D28D9] focus-within:shadow-[0_0_0_4px_rgba(109,40,217,0.08)] transition-all">
                   <div className="relative shrink-0">
                     <select
                       aria-label="Indicatif du pays"
                       value={countryCode}
                       onChange={(e) => setCountryCode(e.target.value)}
-                      className="appearance-none bg-gray-50 rounded-lg pl-2.5 pr-7 py-2 text-[12px] font-semibold text-zinc-600 cursor-pointer focus:outline-none"
+                      className="appearance-none bg-gray-50 rounded-lg pl-2.5 pr-7 py-2 text-[13px] font-semibold text-zinc-600 cursor-pointer focus:outline-none"
                     >
                       {COUNTRY_CODES.map((c) => (
                         <option key={c.value} value={c.value}>{c.flag} {c.label}</option>
@@ -236,7 +236,7 @@ export default function SigninPage() {
                     autoComplete="tel"
                   />
                 </div>
-                <p className="flex items-center gap-1 mt-2 text-[11px] text-zinc-400">
+                <p className="flex items-center gap-1 mt-2 text-[12px] text-zinc-400">
                   <span className="text-[#4C1D95]">✓</span> SMS sécurisé • Code à 6 chiffres
                 </p>
               </div>
@@ -261,21 +261,21 @@ export default function SigninPage() {
             {/* Divider */}
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-zinc-200" /></div>
-              <div className="relative flex justify-center"><span className="px-3 bg-[#F6F5FA] text-[12px] text-zinc-400">Ou continuer avec</span></div>
+              <div className="relative flex justify-center"><span className="px-3 bg-[#F6F5FA] text-[13px] text-zinc-400">Ou continuer avec</span></div>
             </div>
 
             {/* Social buttons */}
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" className="h-11 rounded-xl border border-zinc-200 bg-white text-[13px] font-semibold text-zinc-600 hover:bg-gray-50 flex items-center justify-center gap-2">
+              <button type="button" className="h-11 rounded-xl border border-zinc-200 bg-white text-[14px] font-semibold text-zinc-600 hover:bg-gray-50 flex items-center justify-center gap-2">
                 <span className="text-[16px] font-bold text-blue-600">G</span> Google
               </button>
-              <button type="button" className="h-11 rounded-xl border border-zinc-200 bg-white text-[13px] font-semibold text-zinc-600 hover:bg-gray-50 flex items-center justify-center gap-2">
+              <button type="button" className="h-11 rounded-xl border border-zinc-200 bg-white text-[14px] font-semibold text-zinc-600 hover:bg-gray-50 flex items-center justify-center gap-2">
                 <span className="text-[16px] font-bold text-blue-700">f</span> Facebook
               </button>
             </div>
 
             {/* Signup link */}
-            <p className="text-center text-[13px] text-zinc-500 pt-2">
+            <p className="text-center text-[14px] text-zinc-500 pt-2">
               Pas encore de compte ?{" "}
               <Link href={signupHref} className="text-[#4C1D95] font-semibold hover:underline">Créer un compte</Link>
             </p>
@@ -287,7 +287,7 @@ export default function SigninPage() {
               { icon: "👥", label: "Identité vérifiée (KYC)" },
               { icon: "💳", label: "Paiement sous séquestre" },
             ].map((b, i) => (
-              <div key={i} className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+              <div key={i} className="flex items-center gap-1.5 text-[12px] text-zinc-400">
                 <span>{b.icon}</span> {b.label}
               </div>
             ))}
@@ -302,7 +302,7 @@ export default function SigninPage() {
               { label: "Conditions", href: "/cgu" },
               { label: "Support", href: "/contact" },
             ].map((l) => (
-              <Link key={l.href} href={l.href} className="text-[11px] text-zinc-400 hover:text-zinc-600">{l.label}</Link>
+              <Link key={l.href} href={l.href} className="text-[12px] text-zinc-400 hover:text-zinc-600">{l.label}</Link>
             ))}
           </div>
         </div>

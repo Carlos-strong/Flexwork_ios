@@ -315,23 +315,23 @@ export default function MissionDetailPage() {
     requestAnimationFrame(() => document.getElementById("candidater")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft]);
 
-  if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+  if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
   // Visiteur non connecté : l'API répond 401, la mission reste donc nulle — annoncer
   // « Mission introuvable » désignait alors une cause fausse (la mission existe, c'est la
   // session qui manque) et laissait l'utilisateur sans moyen d'aller plus loin. On l'envoie
   // se connecter, avec retour sur cette mission.
   if (!mission && sessionStatus === "unauthenticated") {
     // Venu par « Candidater » : direction la connexion sans étape intermédiaire (effet plus haut).
-    if (wantsToApply) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Redirection vers la connexion...</div>;
-    if (publicMission === undefined) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Chargement...</div>;
+    if (wantsToApply) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Redirection vers la connexion...</div>;
+    if (publicMission === undefined) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
     if (publicMission) return <PublicMissionView mission={publicMission} />;
     // Mission non publique (engagée, clôturée…) : seules ses parties la consultent, connectées.
     return (
       <div className="min-h-screen bg-[#F6F5FA] flex flex-col items-center justify-center gap-3 px-4 text-center">
-        <p className="text-[13px] text-[#6B6478]">Connectez-vous pour consulter cette mission.</p>
+        <p className="text-[14px] text-[#6B6478]">Connectez-vous pour consulter cette mission.</p>
         <Link
           href={`/signin?callbackUrl=${encodeURIComponent(selfHref)}`}
-          className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center"
+          className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center"
           style={{ textDecoration: "none" }}
         >
           Se connecter
@@ -339,7 +339,7 @@ export default function MissionDetailPage() {
       </div>
     );
   }
-  if (!mission) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[13px] text-[#6B6478]">Mission introuvable.</div>;
+  if (!mission) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Mission introuvable.</div>;
 
   // Le CLIENT PROPRIÉTAIRE d'une mission ENGAGÉE (contrat existant, hors brouillon/publiée)
   // voit directement la vue « Validation Client » (vérification des preuves/livrables) dans
@@ -415,7 +415,7 @@ export default function MissionDetailPage() {
         {mission.isContractProvider && !archived && <EngagementDeadlinePanel missionId={mission.id} isClient={false} isProvider />}
 
         {archived && (
-          <div role="status" className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 text-[13px] text-[#3F3850] flex flex-wrap items-center justify-between gap-2">
+          <div role="status" className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 text-[14px] text-[#3F3850] flex flex-wrap items-center justify-between gap-2">
             <span>
               <span className="font-bold text-[#191224]">🗄 Mission clôturée et archivée.</span>{" "}
               Le prestataire a été crédité : cette fiche et son contrat restent consultables en lecture seule.
@@ -432,7 +432,7 @@ export default function MissionDetailPage() {
         )}
 
         {/* Fil d'Ariane */}
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap">
           <Link href={archived ? archivesHref : missionsHref} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>{archived ? "Archives" : "Missions"}</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">{mission.titre}</span>
@@ -449,22 +449,22 @@ export default function MissionDetailPage() {
         <article className="bg-white border border-[#E7E2F0] rounded-3xl overflow-hidden">
           <header className="p-5 lg:p-7 text-white" style={{ background: `linear-gradient(120deg, ${categoryColor(mission.domaine || mission.titre)}, #0f766e)` }}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-bold bg-black/25 px-2.5 py-1 rounded-full">
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-bold bg-black/25 px-2.5 py-1 rounded-full">
                 <span className="w-1.5 h-1.5 rounded-full bg-white" aria-hidden /> {st.label}{mission.domaine ? ` • ${mission.domaine.replace(/[-_]+/g, " ")}` : ""}
               </span>
-              <span className="text-[11px] font-semibold bg-black/20 px-2 py-1 rounded-full">ID #{mission.id.slice(-8).toUpperCase()}</span>
+              <span className="text-[12px] font-semibold bg-black/20 px-2 py-1 rounded-full">ID #{mission.id.slice(-8).toUpperCase()}</span>
             </div>
-            <h1 className="font-display font-extrabold leading-[1.08] mt-3" style={{ fontSize: "clamp(24px, 3.6vw, 40px)" }}>{mission.titre}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-medium text-white/90">
+            <h1 className="font-display font-extrabold leading-[1.08] mt-3" style={{ fontSize: "clamp(24px, 3vw, 34px)" }}>{mission.titre}</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] font-medium text-white/90">
               {(mission.ville || mission.client?.country) && (
                 <span className="inline-flex items-center gap-1"><MapPin className="w-4 h-4" aria-hidden />{[mission.quartier, mission.ville].filter(Boolean).join(", ") || mission.client?.country}</span>
               )}
               <span className="inline-flex items-center gap-1"><Clock className="w-4 h-4" aria-hidden />{mission.contractDelaiJours ?? mission.delaiJours} jour{(mission.contractDelaiJours ?? mission.delaiJours) > 1 ? "s" : ""}{mission.contractDelaiJours ? " (contrat)" : ""}</span>
               <span className="inline-flex items-center gap-1"><Calendar className="w-4 h-4" aria-hidden />Publiée le {new Date(mission.createdAt).toLocaleDateString("fr-FR")}</span>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${mission.riskLevel === "high" ? "bg-[#FEECEB] text-[#B42318]" : mission.riskLevel === "medium" ? "bg-[#FFF6E3] text-[#B45309]" : "bg-white/20 text-white"}`}>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-bold ${mission.riskLevel === "high" ? "bg-[#FEECEB] text-[#B42318]" : mission.riskLevel === "medium" ? "bg-[#FFF6E3] text-[#B45309]" : "bg-white/20 text-white"}`}>
                 Risque {riskLevelLabel(mission.riskLevel).toLowerCase()}
               </span>
-              {mission.insuranceRequired && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEECEB] text-[#B42318]">Assurance obligatoire</span>}
+              {mission.insuranceRequired && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-bold bg-[#FEECEB] text-[#B42318]">Assurance obligatoire</span>}
             </div>
           </header>
 
@@ -475,7 +475,7 @@ export default function MissionDetailPage() {
                 {/* Dès qu'une proposition est acceptée (contrat généré), le montant affiché est le
                     prix CONVENU (montant de la contre-proposition acceptée, figé au contrat), pas le
                     budget initialement publié — synchronisé sur le statut de la mission. */}
-                <div className="text-[12px] text-[#6B6478]">
+                <div className="text-[13px] text-[#6B6478]">
                   {mission.contractPrice
                     ? "Prix convenu (contrat)"
                     : mission.budgetType === "QUOTE" ? "Budget indicatif" : "Budget publié"}
@@ -484,7 +484,7 @@ export default function MissionDetailPage() {
                   {(mission.contractPrice ?? mission.budget).toLocaleString("fr-FR")} {mission.currency === "XOF" ? "FCFA" : mission.currency}
                 </div>
                 {!mission.contractPrice && timeTermsOf(mission) && mission.timeRate && (
-                  <div className="text-[13px] text-[#6B6478] mt-1">
+                  <div className="text-[14px] text-[#6B6478] mt-1">
                     Plafond — {mission.timeRate.toLocaleString("fr-FR")} / {timeTermsOf(mission)!.unit.one} × {timeTermsOf(mission)!.maxQuantity}
                   </div>
                 )}
@@ -492,7 +492,7 @@ export default function MissionDetailPage() {
               {mission.isOwner && mission.status === "publiee" && (
                 <div className="text-right">
                   {proposalsCount !== null && <div className="text-[14px] font-bold text-[#191224]">{proposalsCount} candidature{proposalsCount > 1 ? "s" : ""}</div>}
-                  <Link href={`/missions/${mission.id}/proposals`} className="mt-2 inline-flex px-4 py-2 rounded-full bg-[#4C1D95] text-white text-[13px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+                  <Link href={`/missions/${mission.id}/proposals`} className="mt-2 inline-flex px-4 py-2 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
                     {mission.budgetType === "QUOTE" ? "Voir les devis reçus" : "Voir les candidatures"}
                   </Link>
                 </div>
@@ -501,7 +501,7 @@ export default function MissionDetailPage() {
 
             {/* Engagement : la mission d'UN prestataire retenu sur une annonce (2026-11-10). */}
             {mission.parentMission && (
-              <p className="text-[13px] text-[#4A4258]">
+              <p className="text-[14px] text-[#4A4258]">
                 Engagement issu de l&apos;annonce{" "}
                 <Link href={`/missions/${mission.parentMission.id}`} className="font-semibold text-[#4C1D95] hover:underline">
                   « {mission.parentMission.titre} »
@@ -518,7 +518,7 @@ export default function MissionDetailPage() {
             {/* Conditions publiées */}
             <div>
               <h2 className="font-display font-bold text-[16px] text-[#191224] mb-3">Conditions de la mission</h2>
-              <dl className="grid sm:grid-cols-2 gap-2 text-[13px]">
+              <dl className="grid sm:grid-cols-2 gap-2 text-[14px]">
                 <Condition label="Domaine" value={mission.domaine} />
                 {mission.professionalType && (
                   <Condition label="Recherché" value={`${PROFESSIONAL_TYPE_LABEL[mission.professionalType] ?? mission.professionalType}${mission.requiredLevel ? ` — Niveau ${mission.requiredLevel}` : ""}`} />
@@ -549,7 +549,7 @@ export default function MissionDetailPage() {
               {mission.tags && mission.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {mission.tags.map((tag) => (
-                    <span key={tag} className="inline-flex px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[12px] font-medium">{tag}</span>
+                    <span key={tag} className="inline-flex px-2.5 py-1 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[13px] font-medium">{tag}</span>
                   ))}
                 </div>
               )}
@@ -566,13 +566,13 @@ export default function MissionDetailPage() {
                 />
                 <div className="min-w-0">
                   <div className="font-bold text-[15px] text-[#191224]">{personFullName(mission.client) || "Client"}{mission.isOwner ? " (vous)" : ""}</div>
-                  <div className="text-[13px] text-[#6B6478] flex flex-wrap gap-x-1.5">
+                  <div className="text-[14px] text-[#6B6478] flex flex-wrap gap-x-1.5">
                     {mission.client.kycStatus === "verifie" && <span className="inline-flex items-center gap-1 font-semibold text-[#047857]"><ShieldCheck className="w-3.5 h-3.5" aria-hidden />Identité vérifiée</span>}
                     {mission.client.createdAt && <span>{mission.client.kycStatus === "verifie" ? "• " : ""}Membre depuis {new Date(mission.client.createdAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>}
                   </div>
                   {!mission.isOwner && mission.clientStats?.paymentReliability && (
                     <div
-                      className={`mt-0.5 text-[12px] ${mission.clientStats.paymentReliability === "honores" ? "text-[#047857]" : "text-[#92400E]"}`}
+                      className={`mt-0.5 text-[13px] ${mission.clientStats.paymentReliability === "honores" ? "text-[#047857]" : "text-[#92400E]"}`}
                       title="Sur les 12 derniers mois : sélections annulées faute de contre-signature ou de financement par le client"
                     >
                       {PAYMENT_RELIABILITY_LABEL[mission.clientStats.paymentReliability]}
@@ -593,7 +593,7 @@ export default function MissionDetailPage() {
         {/* Mode devis (QUOTE) */}
         {mission.budgetType === "QUOTE" && !mission.isOwner && !isClient && (myProposal === undefined ? (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <p className="text-[13px] text-[#6B6478]">Chargement de votre candidature...</p>
+            <p className="text-[14px] text-[#6B6478]">Chargement de votre candidature...</p>
           </div>
         ) : (
           <div id="candidater" className="scroll-mt-20">
@@ -616,14 +616,14 @@ export default function MissionDetailPage() {
             revenait sur une mission sans aucune action possible ni explication. */}
         {isClient && !isAdmin && !mission.isOwner && isOpenForApplications(mission) && (
           <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h3 className="text-[13px] font-semibold mb-1">Candidater à cette mission</h3>
-            <p className="text-[13px] text-[#6B6478] mb-3">
+            <h3 className="text-[14px] font-semibold mb-1">Candidater à cette mission</h3>
+            <p className="text-[14px] text-[#6B6478] mb-3">
               Votre compte est en mode client. Ouvrez votre espace prestataire — même compte, aucune nouvelle
               inscription — puis revenez ici pour proposer votre prix.
             </p>
             <Link
               href={`/devenir-prestataire?returnTo=${encodeURIComponent(`/missions/${missionId}?candidater=1`)}`}
-              className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578]"
+              className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center hover:bg-[#3B1578]"
               style={{ textDecoration: "none" }}
             >
               Ouvrir mon espace prestataire
@@ -643,7 +643,7 @@ export default function MissionDetailPage() {
               <HeldProposalSummary mission={mission} draft={heldDraft} />
             ) : (
               <>
-                <h3 className="text-[13px] font-semibold mb-2">Candidater à cette mission</h3>
+                <h3 className="text-[14px] font-semibold mb-2">Candidater à cette mission</h3>
                 <ProposalApplyForm
                   mission={mission}
                   role={role}
@@ -662,25 +662,25 @@ export default function MissionDetailPage() {
         {!mission.isOwner && !isClient && myOffer && (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-[13px] font-semibold">Offre reçue</h3>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[11px] font-semibold border border-[#FDE68A]">
+              <h3 className="text-[14px] font-semibold">Offre reçue</h3>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFF6E3] text-[#D97706] text-[12px] font-semibold border border-[#FDE68A]">
                 {OFFER_STATUS_LABEL[myOffer.status] ?? myOffer.status}
               </span>
             </div>
-            <p className="mt-3 text-[13px] font-semibold text-[#191224]">{myOffer.titre}</p>
-            <div className="mt-2 flex items-center justify-between text-[13px]">
+            <p className="mt-3 text-[14px] font-semibold text-[#191224]">{myOffer.titre}</p>
+            <div className="mt-2 flex items-center justify-between text-[14px]">
               <span className="text-[#6B6478]">Montant proposé</span>
               <strong className="font-fraunces text-[#047857] text-[16px]">{myOffer.montant.toLocaleString("fr-FR")} {myOffer.currency}</strong>
             </div>
-            {myOffer.description && <p className="mt-2 text-[13px] text-[#4A4258] leading-relaxed">{myOffer.description}</p>}
-            <p className="mt-2 text-[11px] text-[#9A93A8]">Envoyée le {new Date(myOffer.sentAt ?? myOffer.createdAt).toLocaleDateString("fr-FR")}</p>
-            {offerRespondError && <div className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEECEB] p-2.5 text-[12px] text-[#B42318]">{offerRespondError}</div>}
+            {myOffer.description && <p className="mt-2 text-[14px] text-[#4A4258] leading-relaxed">{myOffer.description}</p>}
+            <p className="mt-2 text-[12px] text-[#9A93A8]">Envoyée le {new Date(myOffer.sentAt ?? myOffer.createdAt).toLocaleDateString("fr-FR")}</p>
+            {offerRespondError && <div className="mt-2 rounded-lg border border-[#FECACA] bg-[#FEECEB] p-2.5 text-[13px] text-[#B42318]">{offerRespondError}</div>}
             {myOffer.status === "envoyee" && (
               <div className="flex gap-2 mt-3">
-                <button disabled={respondingOffer} onClick={() => respondToOffer("accept")} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50">
+                <button disabled={respondingOffer} onClick={() => respondToOffer("accept")} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] disabled:opacity-50">
                   {respondingOffer ? "…" : "Accepter l'offre"}
                 </button>
-                <button disabled={respondingOffer} onClick={() => respondToOffer("decline")} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
+                <button disabled={respondingOffer} onClick={() => respondToOffer("decline")} className="h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA] disabled:opacity-50">
                   Refuser
                 </button>
               </div>
@@ -731,12 +731,12 @@ export default function MissionDetailPage() {
         <div className="hidden lg:flex items-center flex-wrap gap-2 pt-2">
           <div className="flex items-center gap-2 flex-wrap">
             {ESCROW_ACTIVE_STATUSES.has(mission.status) && mission.isOwner && (
-              <Link href={`/missions/${mission.id}/escrow`} className="inline-flex h-10 px-5 rounded-full bg-[#191224] text-white text-[13px] font-semibold items-center hover:bg-black" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${mission.id}/escrow`} className="inline-flex h-10 px-5 rounded-full bg-[#191224] text-white text-[14px] font-semibold items-center hover:bg-black" style={{ textDecoration: "none" }}>
                 Paiement sous séquestre
               </Link>
             )}
             {mission.status === "cloturee" && (
-              <Link href={`/missions/${mission.id}/reviews`} className="inline-flex h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium items-center hover:bg-[#F6F5FA]" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${mission.id}/reviews`} className="inline-flex h-10 px-5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium items-center hover:bg-[#F6F5FA]" style={{ textDecoration: "none" }}>
                 Donner un avis
               </Link>
             )}
@@ -744,7 +744,7 @@ export default function MissionDetailPage() {
         </div>
 
         <div className="hidden lg:block">
-          <Link href={backHref} className="text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+          <Link href={backHref} className="text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
             ← {backLabel}
           </Link>
         </div>
@@ -780,12 +780,12 @@ export default function MissionDetailPage() {
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E7E2F0] p-3 z-40" style={{ boxShadow: "0 -8px 24px rgba(15,23,42,0.06)" }}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="text-[11px] uppercase tracking-widest text-[#6B6478] font-semibold">{mission.budgetType === "QUOTE" ? "Devis" : "Budget"}</div>
+            <div className="text-[12px] uppercase tracking-widest text-[#6B6478] font-semibold">{mission.budgetType === "QUOTE" ? "Devis" : "Budget"}</div>
             <div className="text-[18px] font-bold text-[#047857] leading-none mt-0.5">
-              {highlightAmount.toLocaleString("fr-FR")} <span className="text-[12px] font-semibold">{mission.currency}</span>
+              {highlightAmount.toLocaleString("fr-FR")} <span className="text-[13px] font-semibold">{mission.currency}</span>
             </div>
           </div>
-          <Link href={backHref} className="h-11 px-6 rounded-xl border border-[#E7E2F0] text-[#6B6478] text-[13px] font-medium inline-flex items-center" style={{ textDecoration: "none" }}>
+          <Link href={backHref} className="h-11 px-6 rounded-xl border border-[#E7E2F0] text-[#6B6478] text-[14px] font-medium inline-flex items-center" style={{ textDecoration: "none" }}>
             {backLabel}
           </Link>
         </div>
@@ -815,7 +815,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
   const engagements = mission.engagements ?? [];
   return (
     <div className="mt-3 space-y-2">
-      <div className="flex flex-wrap gap-2 text-[12px]">
+      <div className="flex flex-wrap gap-2 text-[13px]">
         {deadline && (
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${
@@ -830,7 +830,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
         </span>
       </div>
       {!mission.isOwner && retenus >= places && isOpenForApplications(mission) && (
-        <p className="text-[12px] text-[#6B6478]">
+        <p className="text-[13px] text-[#6B6478]">
           Le client a déjà retenu le nombre de prestataires recherchés. L&apos;annonce reste ouverte jusqu&apos;à sa date limite.
         </p>
       )}
@@ -843,11 +843,11 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
               <li key={e.id}>
                 <Link
                   href={`/missions/${e.id}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#E7E2F0] px-3 py-2 text-[13px] hover:bg-[#F6F5FA]"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[#E7E2F0] px-3 py-2 text-[14px] hover:bg-[#F6F5FA]"
                   style={{ textDecoration: "none" }}
                 >
                   <span className="font-semibold text-[#191224]">{name}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${est.bg} ${est.text}`}>{est.label}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${est.bg} ${est.text}`}>{est.label}</span>
                 </Link>
               </li>
             );
@@ -855,7 +855,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
         </ul>
       )}
       {mission.isOwner && (mission.archivedEngagements ?? 0) > 0 && (
-        <Link href="/client/archives" className="inline-block text-[12px] font-semibold text-[#4C1D95] hover:underline">
+        <Link href="/client/archives" className="inline-block text-[13px] font-semibold text-[#4C1D95] hover:underline">
           {mission.archivedEngagements} mission{(mission.archivedEngagements ?? 0) > 1 ? "s" : ""} clôturée{(mission.archivedEngagements ?? 0) > 1 ? "s" : ""} — voir les Archives →
         </Link>
       )}
@@ -866,7 +866,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
 function Condition({ label, value, title }: { label: string; value: string; title?: string }) {
   return (
     <div className="rounded-xl border border-[#E7E2F0] px-3 py-2.5">
-      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6478]">{label}</dt>
+      <dt className="text-[12px] font-semibold uppercase tracking-wider text-[#6B6478]">{label}</dt>
       <dd className="mt-0.5 text-[#191224] font-medium" title={title}>{value}</dd>
     </div>
   );
@@ -895,8 +895,8 @@ function MissionAside({
       <div className="bg-white border border-[#E7E2F0] rounded-3xl p-5">
         <ShieldCheck className="w-6 h-6 text-[#047857]" aria-hidden />
         <h2 className="font-display font-bold text-[17px] text-[#191224] mt-2">Paiement protégé</h2>
-        <p className="text-[13px] text-[#6B6478] mt-1">Fonds séquestrés avant démarrage. Libération à la validation de chaque jalon.</p>
-        <ul className="mt-3 space-y-2 text-[13px] text-[#191224]">
+        <p className="text-[14px] text-[#6B6478] mt-1">Fonds séquestrés avant démarrage. Libération à la validation de chaque jalon.</p>
+        <ul className="mt-3 space-y-2 text-[14px] text-[#191224]">
           <li>✓ Aucun versement sans validation du client</li>
           <li>✓ Médiation en cas de litige</li>
           <li>✓ Contrat signé par les deux parties</li>
@@ -906,7 +906,7 @@ function MissionAside({
             {pilotageHref && (
               <Link
                 href={pilotageHref}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#191224] text-[13px] font-semibold text-white hover:bg-black transition-colors"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#191224] text-[14px] font-semibold text-white hover:bg-black transition-colors"
                 style={{ textDecoration: "none" }}
               >
                 Accéder au pilotage de la mission →
@@ -915,7 +915,7 @@ function MissionAside({
             {contractHref && (
               <Link
                 href={contractHref}
-                className={`flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-semibold transition-colors ${
+                className={`flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors ${
                   pilotageHref
                     ? "border border-[#E7E2F0] bg-white text-[#191224] hover:border-[#4C1D95] hover:text-[#4C1D95]"
                     : "bg-[#4C1D95] text-white hover:bg-[#3B1578]"
@@ -930,7 +930,7 @@ function MissionAside({
         {mediation && (
           <Link
             href={mediation.href}
-            className="mt-3 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-[#B42318] hover:underline"
+            className="mt-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#B42318] hover:underline"
             style={{ textDecoration: "none" }}
           >
             <Scale className="h-3.5 w-3.5" aria-hidden /> {mediation.label}
@@ -940,17 +940,17 @@ function MissionAside({
       {deadline && (
         <div className="rounded-3xl p-5 text-white bg-[#4C1D95]">
           <div className="font-display font-bold text-[16px]">Date limite : {deadline.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</div>
-          <p className="text-[13px] text-white/85 mt-1.5">
+          <p className="text-[14px] text-white/85 mt-1.5">
             {isOwner
               ? "Comparez les candidatures et retenez un prestataire avant cette date."
               : "Les candidatures sont reçues jusqu'à cette date."}
           </p>
           {isOwner ? (
-            <Link href={`/missions/${mission.id}/proposals`} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[13px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
+            <Link href={`/missions/${mission.id}/proposals`} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
               Comparer les profils
             </Link>
           ) : canApply ? (
-            <a href="#candidater" className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[13px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
+            <a href="#candidater" className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
               Candidater
             </a>
           ) : null}

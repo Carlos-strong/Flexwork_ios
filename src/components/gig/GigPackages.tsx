@@ -76,7 +76,7 @@ export function GigPackages({
         <p className="text-[24px] font-bold text-[#191224]">
           {fmt(fallback.prix)} <span className="text-[14px] font-semibold text-zinc-500">{currency}</span>
         </p>
-        <p className="mt-1 text-[13px] text-zinc-600">Livraison sous {fallback.delaiJours} jour{fallback.delaiJours > 1 ? "s" : ""}</p>
+        <p className="mt-1 text-[14px] text-zinc-600">Livraison sous {fallback.delaiJours} jour{fallback.delaiJours > 1 ? "s" : ""}</p>
         {orderControl(null, fallback.prix)}
       </div>
     );
@@ -100,7 +100,7 @@ export function GigPackages({
             />
             <label
               htmlFor={`${name}-${p.tier}`}
-              className="pointer-events-none flex h-11 items-center justify-center text-[13px] font-semibold text-zinc-500 transition peer-hover:bg-zinc-50 peer-hover:text-[#191224] peer-checked:border-b-2 peer-checked:border-[#191224] peer-checked:text-[#191224] peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#4C1D95]/40"
+              className="pointer-events-none flex h-11 items-center justify-center text-[14px] font-semibold text-zinc-500 transition peer-hover:bg-zinc-50 peer-hover:text-[#191224] peer-checked:border-b-2 peer-checked:border-[#191224] peer-checked:text-[#191224] peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-[#4C1D95]/40"
             >
               {GIG_TIER_LABELS[p.tier]}
             </label>
@@ -112,11 +112,11 @@ export function GigPackages({
           <div className="flex items-baseline justify-between gap-3">
             <p className="text-[15px] font-bold text-[#191224]">{p.titre}</p>
             <p className="text-[22px] font-bold text-[#191224] whitespace-nowrap">
-              {fmt(p.prix)} <span className="text-[13px] font-semibold text-zinc-500">{currency}</span>
+              {fmt(p.prix)} <span className="text-[14px] font-semibold text-zinc-500">{currency}</span>
             </p>
           </div>
           <p className="mt-2 text-[14px] leading-relaxed text-zinc-600 whitespace-pre-line">{p.description}</p>
-          <ul className="mt-4 space-y-1.5 text-[13px] font-medium text-[#191224]">
+          <ul className="mt-4 space-y-1.5 text-[14px] font-medium text-[#191224]">
             <li>⏱ Livraison sous {p.delaiJours} jour{p.delaiJours > 1 ? "s" : ""}</li>
             <li>↻ {p.revisions === 0 ? "Aucune révision" : `${p.revisions} révision${p.revisions > 1 ? "s" : ""}`}</li>
           </ul>

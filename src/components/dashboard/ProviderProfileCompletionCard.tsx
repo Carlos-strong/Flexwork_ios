@@ -94,13 +94,13 @@ function BadgeStatusNotice() {
           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.dot}`}
         />
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[#191224]">{n.title}</p>
-          <p className="text-[12px] text-zinc-600">{n.text}</p>
+          <p className="text-[14px] font-semibold text-[#191224]">{n.title}</p>
+          <p className="text-[13px] text-zinc-600">{n.text}</p>
         </div>
       </div>
       <Link
         href="/badge"
-        className="h-9 px-4 shrink-0 self-start sm:self-auto rounded-full bg-white border border-gray-200 text-[13px] font-medium text-[#191224] flex items-center hover:bg-gray-50"
+        className="h-9 px-4 shrink-0 self-start sm:self-auto rounded-full bg-white border border-gray-200 text-[14px] font-medium text-[#191224] flex items-center hover:bg-gray-50"
         style={{ textDecoration: "none" }}
       >
         {n.cta}
@@ -164,14 +164,14 @@ export function ProviderProfileCompletionCard() {
         </div>
 
         <>
-          <p className="mt-3 text-[12px] font-medium text-zinc-400 uppercase tracking-wider">
+          <p className="mt-3 text-[13px] font-medium text-zinc-400 uppercase tracking-wider">
             Répartition
           </p>
           <ul className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-1">
             {completion.sections.map((section) => (
               <li
                 key={section.key}
-                className="flex items-center justify-between gap-2 text-[12px]"
+                className="flex items-center justify-between gap-2 text-[13px]"
               >
                 <span className="flex items-center gap-2 text-zinc-600">
                   <span aria-hidden>{section.done ? "✅" : "⬜"}</span>
@@ -189,7 +189,7 @@ export function ProviderProfileCompletionCard() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[12px] text-zinc-500">
+          <p className="mt-3 text-[13px] text-zinc-500">
             {completion.missing.length > 0
               ? `Il reste à renseigner : ${completion.missing
                   .slice(0, 4)
@@ -202,7 +202,7 @@ export function ProviderProfileCompletionCard() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             href="/profile"
-            className="h-9 px-4 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold flex items-center hover:brightness-110"
+            className="h-9 px-4 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold flex items-center hover:brightness-110"
             style={{ textDecoration: "none" }}
           >
             Compléter mon profil
@@ -210,7 +210,7 @@ export function ProviderProfileCompletionCard() {
           <button
             type="button"
             onClick={handleDismiss}
-            className="h-9 px-4 rounded-full bg-white border border-gray-200 text-[13px] font-medium text-zinc-600 hover:bg-gray-50"
+            className="h-9 px-4 rounded-full bg-white border border-gray-200 text-[14px] font-medium text-zinc-600 hover:bg-gray-50"
           >
             Plus tard
           </button>

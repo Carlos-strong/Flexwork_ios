@@ -20,7 +20,7 @@ const TONE_CLASS: Record<Tone, string> = {
 
 export function Chip({ tone, children, className = "" }: { tone: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap ${TONE_CLASS[tone]} ${className}`}>
+    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[12px] font-semibold whitespace-nowrap ${TONE_CLASS[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -107,10 +107,10 @@ export const ACTION_ERROR: Record<string, string> = {
 };
 
 export const inputCls =
-  "w-full h-9 px-2.5 rounded-lg border border-[#E7E2F0] bg-white text-[13px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
+  "w-full h-9 px-2.5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
 
 export const selectCls =
-  "h-9 px-2.5 rounded-lg border border-[#E7E2F0] bg-white text-[12.5px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
+  "h-9 px-2.5 rounded-lg border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
 
 // ── Journal des échanges PSP ─────────────────────────────────────────────────────────────────
 export const PSP_EVENT: Record<string, string> = {

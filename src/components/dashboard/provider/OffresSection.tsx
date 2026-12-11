@@ -174,7 +174,7 @@ export default function OffresSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Offres</h1>
-          <p className="text-[13px] text-gray-500 mt-2">Offres formelles, Gigs à prix fixe et commandes reçues.</p>
+          <p className="text-[14px] text-gray-500 mt-2">Offres formelles, Gigs à prix fixe et commandes reçues.</p>
         </div>
       </div>
 
@@ -190,7 +190,7 @@ export default function OffresSection() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
+              className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
             >
               {t.label}
             </button>
@@ -201,10 +201,10 @@ export default function OffresSection() {
       {tab === "offres" && (
         <>
           {feedback && (
-        <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/30 text-[13px] font-medium text-[#065f46]">{feedback}</div>
+        <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/30 text-[14px] font-medium text-[#065f46]">{feedback}</div>
       )}
 
-      <div className="flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[13px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
+      <div className="flex items-center bg-[#F6F5FA] rounded-full px-4 py-2.5 w-full text-[14px] border border-transparent focus-within:border-violet-200 focus-within:bg-white transition">
         <Search className="w-4 h-4 text-gray-400 mr-2" />
         <input
           value={search}
@@ -217,9 +217,9 @@ export default function OffresSection() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
-            <div className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
+            <div className="text-[12px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
             <div className="text-[24px] font-extrabold mt-1 text-[#191224] font-fraunces">{s.value}</div>
-            <div className={`text-[11px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
+            <div className={`text-[12px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
       </div>
@@ -232,7 +232,7 @@ export default function OffresSection() {
               <button
                 key={f.id}
                 onClick={() => setActiveFilter(f.id)}
-                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
+                className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
               >
                 {f.id} <span className={`ml-1 ${active ? "text-white/70" : "text-gray-400"}`}>{f.count}</span>
               </button>
@@ -241,19 +241,19 @@ export default function OffresSection() {
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <div className="bg-white rounded-full p-1 flex border border-gray-100 shadow-sm">
-            <button onClick={() => setView("grid")} title="Grille" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "grid" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>⊞</button>
-            <button onClick={() => setView("list")} title="Liste" className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition ${view === "list" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>☰</button>
+            <button onClick={() => setView("grid")} title="Grille" className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] transition ${view === "grid" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>⊞</button>
+            <button onClick={() => setView("list")} title="Liste" className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] transition ${view === "list" ? "bg-[#191224] text-white" : "text-gray-400 hover:text-gray-700"}`}>☰</button>
           </div>
         </div>
       </div>
 
       {offers === null ? (
-        <div className="bg-white rounded-[20px] p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+        <div className="bg-white rounded-[20px] p-10 text-center text-[14px] text-gray-400">Chargement…</div>
       ) : cards.length === 0 ? (
         <div className="bg-white rounded-[20px] border border-gray-100 p-12 text-center">
           <div className="text-4xl mb-3">🤝</div>
           <p className="text-[14px] text-zinc-500 font-medium">Aucune offre reçue pour l&apos;instant.</p>
-          <p className="text-[12px] text-zinc-400 mt-1">Une offre t&apos;attend ici si un client choisit ta candidature.</p>
+          <p className="text-[13px] text-zinc-400 mt-1">Une offre t&apos;attend ici si un client choisit ta candidature.</p>
         </div>
       ) : (
         <>
@@ -266,13 +266,13 @@ export default function OffresSection() {
                 <div className={view === "list" ? "flex-1 min-w-0" : ""}>
                   <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${STATUS_STYLE[c.status]}`}>{c.status}</span>
-                      <span className="text-[10px] text-gray-400 font-mono">#{c.id.slice(-6).toUpperCase()}</span>
+                      <span className={`rounded-full px-3 py-1 text-[12px] font-bold border ${STATUS_STYLE[c.status]}`}>{c.status}</span>
+                      <span className="text-[11px] text-gray-400 font-mono">#{c.id.slice(-6).toUpperCase()}</span>
                     </div>
-                    <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">{c.time}</span>
+                    <span className="text-[11px] text-gray-400 font-medium whitespace-nowrap">{c.time}</span>
                   </div>
                   <h3 className="font-bold text-[14px] mt-3 leading-snug group-hover:text-[#6D28D9] transition-colors line-clamp-2">{c.titre}</h3>
-                  <div className="text-[12px] text-gray-500 mt-1 flex items-center gap-2">
+                  <div className="text-[13px] text-gray-500 mt-1 flex items-center gap-2">
                     <span className="truncate">{c.missionTitre}</span>
                     <span className="w-1 h-1 bg-gray-300 rounded-full shrink-0" />
                     <span className="font-bold text-[#191224] font-fraunces shrink-0">{c.budget}</span>
@@ -284,7 +284,7 @@ export default function OffresSection() {
                       size={28}
                       gradient="from-[#6D28D9] to-[#B42318]"
                     />
-                    <div className="text-[12px]">
+                    <div className="text-[13px]">
                       <span className="font-semibold text-[#191224]">{c.client}</span> <span>{c.flag}</span>
                     </div>
                   </div>
@@ -295,26 +295,26 @@ export default function OffresSection() {
                       <button
                         onClick={() => respond(c.id, "accept")}
                         disabled={respondingId === c.id}
-                        className="flex-1 bg-[#4C1D95] hover:brightness-110 text-white rounded-full py-2 text-[12px] font-bold transition disabled:opacity-50"
+                        className="flex-1 bg-[#4C1D95] hover:brightness-110 text-white rounded-full py-2 text-[13px] font-bold transition disabled:opacity-50"
                       >
                         {respondingId === c.id ? "…" : "Accepter"}
                       </button>
                       <button
                         onClick={() => respond(c.id, "decline")}
                         disabled={respondingId === c.id}
-                        className="flex-1 bg-[#F6F5FA] hover:bg-gray-100 text-zinc-600 rounded-full py-2 text-[12px] font-bold transition disabled:opacity-50"
+                        className="flex-1 bg-[#F6F5FA] hover:bg-gray-100 text-zinc-600 rounded-full py-2 text-[13px] font-bold transition disabled:opacity-50"
                       >
                         Refuser
                       </button>
                     </div>
                   ) : (
-                    <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
+                    <Link href={c.href} className="flex-1 bg-[#191224] hover:bg-black text-white rounded-full py-2 text-[13px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                       Voir
                     </Link>
                   )}
                   {/* Messagerie unifiée (Messagerie, deep-link ?missionId=) — plus vers
                       /missions/[id]/chat, page dédiée retirée (doublon). */}
-                  <Link href={`${providerUrl(role ?? "", "messages")}?missionId=${c.missionId}`} className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full px-3 py-2 flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 font-medium" style={{ textDecoration: "none" }}>
+                  <Link href={`${providerUrl(role ?? "", "messages")}?missionId=${c.missionId}`} className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full px-3 py-2 flex items-center justify-center gap-1.5 text-[12px] text-zinc-500 font-medium" style={{ textDecoration: "none" }}>
                     <MessageCircle className="w-3.5 h-3.5" /> Message
                   </Link>
                 </div>
@@ -326,13 +326,13 @@ export default function OffresSection() {
             <div className="bg-white rounded-[20px] p-12 text-center border border-dashed border-gray-200">
               <div className="text-[24px] mb-2">🔍</div>
               <div className="font-bold text-[14px] text-[#191224]">Aucune offre trouvée</div>
-              <div className="text-[12px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
+              <div className="text-[13px] text-gray-500 mt-1">Essaie un autre filtre ou mot-clé.</div>
             </div>
           )}
         </>
       )}
 
-      <div className="flex items-center gap-2 text-[12px] text-gray-400">
+      <div className="flex items-center gap-2 text-[13px] text-gray-400">
         <Handshake className="w-4 h-4" /> Accepter une offre lance automatiquement le contrat sécurisé, comme une candidature acceptée.
       </div>
         </>

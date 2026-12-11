@@ -116,7 +116,7 @@ export default function ReviewsPage() {
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="fluid-form [--fw:640px] mx-auto px-4 lg:px-0 py-5 space-y-4">
-        <div className="flex items-center gap-1.5 text-[12px] text-[#6B6478] flex-wrap">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6B6478] flex-wrap">
           <Link href={`/missions/${missionId}`} className="hover:text-[#191224]" style={{ textDecoration: "none" }}>Mission</Link>
           <span>›</span>
           <span className="text-[#191224] font-medium">Avis</span>
@@ -124,14 +124,14 @@ export default function ReviewsPage() {
 
         <h1 className="text-[18px] font-bold">Avis sur la mission</h1>
 
-        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[13px] text-[#B42318]">{error}</div>}
-        {success && <div className="rounded-xl border border-[#A7F3D0] bg-[#E7F7EF] p-3 text-[13px] text-[#047857]">{success}</div>}
+        {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
+        {success && <div className="rounded-xl border border-[#A7F3D0] bg-[#E7F7EF] p-3 text-[14px] text-[#047857]">{success}</div>}
 
         {/* ── Avis existants ── */}
         {reviews && reviews.length > 0 && (
           <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
             <div className="p-4 lg:p-5 border-b border-[#E7E2F0]">
-              <h3 className="text-[13px] font-semibold">{reviews.length} avis</h3>
+              <h3 className="text-[14px] font-semibold">{reviews.length} avis</h3>
             </div>
             <div className="divide-y divide-[#EFEAF8]">
               {reviews.map((r) => (
@@ -142,9 +142,9 @@ export default function ReviewsPage() {
                       {"⭐".repeat(r.note)}
                       <span className="text-[#E7E2F0]">{"☆".repeat(5 - r.note)}</span>
                     </div>
-                    <span className="text-[11px] text-[#9A93A8]">{new Date(r.createdAt).toLocaleDateString("fr-FR")}</span>
+                    <span className="text-[12px] text-[#9A93A8]">{new Date(r.createdAt).toLocaleDateString("fr-FR")}</span>
                   </div>
-                  {r.commentaire && <p className="mt-1.5 text-[13px] text-[#4A4258] leading-relaxed">{r.commentaire}</p>}
+                  {r.commentaire && <p className="mt-1.5 text-[14px] text-[#4A4258] leading-relaxed">{r.commentaire}</p>}
                 </div>
               ))}
             </div>
@@ -154,10 +154,10 @@ export default function ReviewsPage() {
         {/* ── Donner un avis ── */}
         {!myReview && target && (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h3 className="text-[13px] font-semibold mb-3">Noter {target.nom}</h3>
+            <h3 className="text-[14px] font-semibold mb-3">Noter {target.nom}</h3>
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Note (1 à 5) <span className="text-[#B42318]">*</span></label>
+                <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Note (1 à 5) <span className="text-[#B42318]">*</span></label>
                 <div className="flex gap-2">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
@@ -173,7 +173,7 @@ export default function ReviewsPage() {
               </div>
               {sousNotesOuvertes && (
                 <fieldset className="space-y-2 rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] p-3">
-                  <legend className="px-1 text-[12px] font-medium text-[#4A4258]">Détail (facultatif)</legend>
+                  <legend className="px-1 text-[13px] font-medium text-[#4A4258]">Détail (facultatif)</legend>
                   {(
                     [
                       ["noteCommunication", "Communication"],
@@ -182,7 +182,7 @@ export default function ReviewsPage() {
                     ] as const
                   ).map(([key, label]) => (
                     <div key={key} className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[13px] text-[#3F3850]">{label}</span>
+                      <span className="text-[14px] text-[#3F3850]">{label}</span>
                       <div className="flex gap-1" role="radiogroup" aria-label={label}>
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
@@ -203,19 +203,19 @@ export default function ReviewsPage() {
                 </fieldset>
               )}
               <div>
-                <label className="block text-[12px] font-medium text-[#4A4258] mb-1">Commentaire</label>
+                <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Commentaire</label>
                 <textarea
                   rows={3}
                   placeholder="Partagez votre expérience..."
                   value={commentaire}
                   onChange={(e) => setCommentaire(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[13px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E7E2F0] text-[14px] resize-y focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
+                className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50"
               >
                 {submitting ? "Envoi..." : "Publier l'avis"}
               </button>
@@ -223,7 +223,7 @@ export default function ReviewsPage() {
           </div>
         )}
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[13px]" style={{ textDecoration: "none" }}>
+        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
           ← Retour au détail de la mission
         </Link>
       </div>

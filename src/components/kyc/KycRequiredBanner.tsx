@@ -88,19 +88,19 @@ export function KycRequiredBanner({
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold leading-snug text-[#191224]">{title}</p>
-        <p className="mt-0.5 text-[13px] leading-relaxed text-[#4A4258]">{detail}</p>
+        <p className="mt-0.5 text-[14px] leading-relaxed text-[#4A4258]">{detail}</p>
       </div>
       {!inReview && (
         <Link
           href="/kyc"
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#191224] px-4 text-[13px] font-semibold text-white hover:bg-[#191224]"
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#191224] px-4 text-[14px] font-semibold text-white hover:bg-[#191224]"
           style={{ textDecoration: "none" }}
         >
           {rejected ? "Renvoyer mes justificatifs" : "Vérifier mon identité"}
         </Link>
       )}
       {inReview && (
-        <span className="inline-flex h-8 shrink-0 items-center self-start rounded-full border border-[#FDE68A] bg-white px-3 text-[12px] font-semibold text-[#B45309] sm:self-center">
+        <span className="inline-flex h-8 shrink-0 items-center self-start rounded-full border border-[#FDE68A] bg-white px-3 text-[13px] font-semibold text-[#B45309] sm:self-center">
           En cours d&apos;examen
         </span>
       )}

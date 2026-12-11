@@ -40,7 +40,7 @@ export function ClientProfileCompletionButton() {
     >
       <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
       Compléter mon profil
-      <span className="rounded-full bg-white px-2 py-0.5 text-[12px] font-extrabold" aria-hidden>
+      <span className="rounded-full bg-white px-2 py-0.5 text-[13px] font-extrabold" aria-hidden>
         {completion.percent} %
       </span>
     </Link>

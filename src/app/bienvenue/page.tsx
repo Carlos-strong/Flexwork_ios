@@ -82,7 +82,7 @@ export default function BienvenuePage() {
     <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center p-4 md:p-8">
       <div className="w-full max-w-[820px] bg-white border border-[#E7E2F0] rounded-xl p-6 md:p-8">
         <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur FlexWork 👋</h1>
-        <p className="mt-1 text-[13px] text-slate-600">
+        <p className="mt-1 text-[14px] text-slate-600">
           Comment souhaitez-vous utiliser la plateforme ? Votre compte s&apos;ouvre en client — vous pouvez
           ouvrir l&apos;espace prestataire à tout moment, sans créer de second compte.
         </p>
@@ -104,13 +104,13 @@ export default function BienvenuePage() {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-[#191224]">{u.sub}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#191224] text-white">{u.badge}</span>
+                  <span className="text-[13px] font-semibold text-[#191224]">{u.sub}</span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#191224] text-white">{u.badge}</span>
                 </div>
                 <div className="mt-2 text-[14px] font-semibold text-[#191224]">{u.title}</div>
-                <div className="mt-1 text-[11px] text-slate-600">{u.desc}</div>
+                <div className="mt-1 text-[12px] text-slate-600">{u.desc}</div>
                 {selected && (
-                  <div className="mt-3 text-[11px] font-medium text-[#4C1D95]">
+                  <div className="mt-3 text-[12px] font-medium text-[#4C1D95]">
                     ✓ Sélectionné — modifiable dans Paramètres
                   </div>
                 )}
@@ -119,7 +119,7 @@ export default function BienvenuePage() {
           })}
         </div>
 
-        <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[11px] leading-5 text-slate-600">
+        <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-slate-600">
           <span className="font-semibold text-[#191224]">Vous pourrez changer à tout moment.</span> Un seul compte,
           jamais deux : votre espace client et votre espace prestataire vivent sur la même identité vérifiée.
         </div>

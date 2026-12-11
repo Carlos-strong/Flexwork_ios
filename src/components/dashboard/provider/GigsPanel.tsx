@@ -10,7 +10,7 @@ export default function GigsPanel() {
     <div className="space-y-5">
       <div>
         <h2 className="text-[18px] font-extrabold text-[#191224]">Mes services (Gigs)</h2>
-        <p className="text-[13px] text-gray-500 mt-1">
+        <p className="text-[14px] text-gray-500 mt-1">
           Tes prestations à prix fixe, en trois formules. Le client choisit sa formule, signe en premier, tu contre-signes sous 24h.
         </p>
       </div>

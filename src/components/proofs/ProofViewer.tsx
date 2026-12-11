@@ -50,7 +50,7 @@ export const PROOF_KIND_LABEL: Record<ProofKind, string> = {
 };
 
 export function ProofStatusBadge({ appreciation, dark = false }: { appreciation?: string | null; dark?: boolean }) {
-  const base = "inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold whitespace-nowrap border";
+  const base = "inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-semibold whitespace-nowrap border";
   if (appreciation === "validee") return <span className={`${base} bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]`}>✓ Validée</span>;
   if (appreciation === "rejetee") return <span className={`${base} bg-[#FEECEB] text-[#991B1B] border-[#FECACA]`}>✗ Rejetée</span>;
   return (
@@ -188,14 +188,14 @@ export function ProofViewer({
           <FileText className="h-7 w-7" aria-hidden />
         </span>
         <p className="mt-3 break-all text-[14px] font-semibold text-[#191224]">{title}</p>
-        <p className="mt-1 text-[12px] text-[#6B6478]">
+        <p className="mt-1 text-[13px] text-[#6B6478]">
           {[EXT(a.fileName).toUpperCase() || null, size].filter(Boolean).join(" · ") || "Document"}
           {" — "}aperçu non disponible pour ce format.
         </p>
         <a
           href={a.url as string}
           download={a.fileName ?? true}
-          className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4C1D95] px-5 text-[13px] font-bold text-white hover:bg-[#3B1578]"
+          className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4C1D95] px-5 text-[14px] font-bold text-white hover:bg-[#3B1578]"
           style={{ textDecoration: "none" }}
         >
           <Download className="h-4 w-4" aria-hidden /> Télécharger
@@ -208,7 +208,7 @@ export function ProofViewer({
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#E7F7EF] text-[#047857]">
           <MapPin className="h-7 w-7" aria-hidden />
         </span>
-        <p className="mt-3 text-[13px] font-semibold text-[#191224]">Position relevée</p>
+        <p className="mt-3 text-[14px] font-semibold text-[#191224]">Position relevée</p>
         {coords ? (
           <>
             <p className="mt-1 font-mono text-[15px] text-[#191224]">
@@ -218,21 +218,21 @@ export function ProofViewer({
               href={`https://www.google.com/maps?q=${coords.lat},${coords.lng}`}
               target="_blank"
               rel="noreferrer"
-              className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#047857] px-5 text-[13px] font-bold text-white hover:bg-[#065F46]"
+              className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#047857] px-5 text-[14px] font-bold text-white hover:bg-[#065F46]"
               style={{ textDecoration: "none" }}
             >
               Ouvrir dans Google Maps <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
           </>
         ) : (
-          <p className="mt-1 text-[12.5px] text-[#6B6478]">{a.note || "Coordonnées illisibles."}</p>
+          <p className="mt-1 text-[14px] text-[#6B6478]">{a.note || "Coordonnées illisibles."}</p>
         )}
       </div>
     );
   } else {
     stage = (
       <div className="max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6">
-        <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-widest text-[#9A93A8]">
+        <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-widest text-[#9A93A8]">
           <StickyNote className="h-4 w-4" aria-hidden /> Note du prestataire
         </p>
         <p className="mt-3 whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#191224]">{a.note || "(preuve sans contenu lisible)"}</p>
@@ -249,12 +249,12 @@ export function ProofViewer({
     >
       {/* En-tête : position, nature, nom, statut, actions */}
       <div className="flex items-center gap-3 px-3 py-2.5 sm:px-5 border-b border-white/10">
-        <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold tabular-nums">
+        <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[13px] font-semibold tabular-nums">
           {index + 1} / {count}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold">{title}</p>
-          <p className="truncate text-[11.5px] text-white/60">
+          <p className="truncate text-[14px] font-semibold">{title}</p>
+          <p className="truncate text-[13px] text-white/60">
             {PROOF_KIND_LABEL[kind]}
             {size ? ` · ${size}` : ""} · {formatWhen(a.createdAt)}
           </p>
@@ -267,7 +267,7 @@ export function ProofViewer({
             <button type="button" className={iconBtn} onClick={() => setZoom((z) => Math.max(1, z - 0.5))} disabled={zoom <= 1} aria-label="Dézoomer">
               <Minus className="h-4 w-4" />
             </button>
-            <span className="w-10 text-center text-[11.5px] tabular-nums text-white/70">{Math.round(zoom * 100)}%</span>
+            <span className="w-10 text-center text-[13px] tabular-nums text-white/70">{Math.round(zoom * 100)}%</span>
             <button type="button" className={iconBtn} onClick={() => setZoom((z) => Math.min(4, z + 0.5))} disabled={zoom >= 4} aria-label="Zoomer">
               <Plus className="h-4 w-4" />
             </button>
@@ -324,7 +324,7 @@ export function ProofViewer({
 
       {/* Avis du client sur cette preuve */}
       {a.appreciation === "rejetee" && (
-        <div className="mx-3 sm:mx-auto sm:max-w-2xl mb-2 rounded-xl border border-[#F87171]/40 bg-[#7F1D1D]/40 px-3.5 py-2.5 text-[12.5px] text-[#FECACA]">
+        <div className="mx-3 sm:mx-auto sm:max-w-2xl mb-2 rounded-xl border border-[#F87171]/40 bg-[#7F1D1D]/40 px-3.5 py-2.5 text-[14px] text-[#FECACA]">
           <span className="font-semibold text-white">{a.rejectionReason ?? "Preuve non conforme"}</span>
           {a.rejectionMotif && <span className="block mt-0.5 leading-relaxed">{a.rejectionMotif}</span>}
           {a.requestNewProof && <span className="block mt-0.5 italic">Une nouvelle preuve a été demandée.</span>}
@@ -394,7 +394,7 @@ export function ProofThumb({ a, small = false }: { a: HistoryAttachment; small?:
     <span className={`grid h-full w-full place-items-center ${tone}`}>
       <span className="flex flex-col items-center gap-1">
         <Icon className={icon} aria-hidden />
-        {!small && kind === "pdf" && <span className="text-[10px] font-bold tracking-wider">PDF</span>}
+        {!small && kind === "pdf" && <span className="text-[11px] font-bold tracking-wider">PDF</span>}
       </span>
     </span>
   );

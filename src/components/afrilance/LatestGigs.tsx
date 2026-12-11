@@ -55,7 +55,7 @@ export default async function LatestGigs() {
             {gigs.map((g) => (
               <li key={g.id}>
                 <div className="group relative h-full flex flex-col rounded-xl bg-[#F6F5FA] border border-transparent p-5 hover:border-[#6D28D9]/40 hover:bg-white hover:shadow-sm transition">
-                  <span className="self-start rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#191224] truncate max-w-full">{g.domaine}</span>
+                  <span className="self-start rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#191224] truncate max-w-full">{g.domaine}</span>
                   <h3 className="mt-3 text-[17px] font-semibold leading-snug text-[#191224] group-hover:text-[#5B21B6] transition line-clamp-2">
                     {/* La carte ouvre la page PUBLIQUE du service (2026-11-08) — regarder ne demande
                         pas de compte. « Commander » garde le chemin direct vers la commande. */}
@@ -75,22 +75,22 @@ export default async function LatestGigs() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={g.provider.avatarSrc} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
                     ) : (
-                      <span className="w-8 h-8 rounded-full bg-[#191224] text-white text-[11px] font-bold grid place-items-center shrink-0" aria-hidden>
+                      <span className="w-8 h-8 rounded-full bg-[#191224] text-white text-[12px] font-bold grid place-items-center shrink-0" aria-hidden>
                         {g.provider.initials}
                       </span>
                     )}
-                    <span className="text-[13px] font-medium text-[#191224] truncate">{g.provider.name}</span>
+                    <span className="text-[14px] font-medium text-[#191224] truncate">{g.provider.name}</span>
                     {g.provider.country && (
                       <span role="img" aria-label={countryName(g.provider.country) ?? g.provider.country} title={countryName(g.provider.country) ?? g.provider.country} className="text-[16px] leading-none shrink-0">
                         {countryFlag(g.provider.country)}
                       </span>
                     )}
                     {g.provider.badgeVerified && (
-                      <span className="shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">✓ Vérifié</span>
+                      <span className="shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">✓ Vérifié</span>
                     )}
                   </div>
 
-                  <p className="mt-2 text-[13px] text-gray-500">
+                  <p className="mt-2 text-[14px] text-gray-500">
                     Livré sous {g.delaiJours} jour{g.delaiJours > 1 ? 's' : ''}
                     {' · '}
                     <time dateTime={g.createdAt.toISOString()}>{publishedAgo(g.createdAt)}</time>
@@ -99,13 +99,13 @@ export default async function LatestGigs() {
                   </p>
                   <div className="mt-auto pt-4 flex items-center justify-between gap-3">
                     <span className="text-[15px] font-semibold text-[#191224]">
-                      {g.hasPackages && <span className="text-[12px] font-normal text-gray-500">À partir de </span>}
+                      {g.hasPackages && <span className="text-[13px] font-normal text-gray-500">À partir de </span>}
                       {g.prixLabel}
                     </span>
                     <Link
                       href={`/client/offres?gig=${encodeURIComponent(g.id)}`}
                       aria-label={`Commander — ${g.titre}`}
-                      className="relative z-10 shrink-0 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] px-4 py-2 text-[13px] font-semibold text-white transition"
+                      className="relative z-10 shrink-0 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] px-4 py-2 text-[14px] font-semibold text-white transition"
                       style={{ textDecoration: 'none' }}
                     >
                       Commander

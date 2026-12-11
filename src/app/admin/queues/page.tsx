@@ -51,7 +51,7 @@ export default function QueuesPage() {
         readOnly
         actions={
           <>
-            {generatedAt && <span className="text-[11.5px] text-[#9A93A8]">mesuré à {new Date(generatedAt).toLocaleTimeString("fr-FR")}</span>}
+            {generatedAt && <span className="text-[13px] text-[#9A93A8]">mesuré à {new Date(generatedAt).toLocaleTimeString("fr-FR")}</span>}
             <button onClick={load} className={btnSecondary}>
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               {loading ? "Mesure…" : "Mesurer"}
@@ -84,7 +84,7 @@ export default function QueuesPage() {
             {a.severity === "critical" ? "🔴" : "🟠"} {a.title}
             <span className="ml-2 font-normal opacity-75">depuis {new Date(a.firstSeenAt).toLocaleString("fr-FR")}</span>
           </div>
-          <div className="mt-1 whitespace-pre-line text-[12.5px]">{a.detail}</div>
+          <div className="mt-1 whitespace-pre-line text-[14px]">{a.detail}</div>
         </AdminNotice>
       ))}
 
@@ -111,22 +111,22 @@ export default function QueuesPage() {
                     <div className="font-medium">
                       {t.label}
                       {t.movesMoney && (
-                        <span className="ml-2 rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[10.5px] font-semibold text-[#4C1D95]">💶 argent</span>
+                        <span className="ml-2 rounded-full bg-[#F0EAFF] px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">💶 argent</span>
                       )}
                     </div>
-                    <div className="font-mono text-[11px] text-[#9A93A8]">{t.route}</div>
+                    <div className="font-mono text-[12px] text-[#9A93A8]">{t.route}</div>
                   </td>
                   <td className={`${tableCell} max-w-[360px] text-[#6B6478]`}>{t.effect}</td>
                   <td className={`${tableCell} whitespace-nowrap text-[#6B6478]`}>{t.schedule}</td>
                   <td className={`${tableCell} text-right`}>
                     <span className={`text-[16px] font-bold tabular-nums ${t.due > 0 ? "text-[#B45309]" : "text-[#3B1578]"}`}>{t.due}</span>
-                    {t.detail && <div className="text-[11px] text-[#9A93A8]">{t.detail}</div>}
+                    {t.detail && <div className="text-[12px] text-[#9A93A8]">{t.detail}</div>}
                   </td>
                 </tr>
               ))}
               {tasks === null && (
                 <tr>
-                  <td colSpan={4} className="p-5 text-[13px] text-[#9A93A8]">
+                  <td colSpan={4} className="p-5 text-[14px] text-[#9A93A8]">
                     Mesure en cours…
                   </td>
                 </tr>

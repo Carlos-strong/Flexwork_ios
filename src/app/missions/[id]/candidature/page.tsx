@@ -75,22 +75,22 @@ export default function UpdateCandidaturePage() {
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="mx-auto max-w-[720px] px-4 lg:px-6 pt-5 pb-10 space-y-4">
-        <Link href={missionHref} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4C1D95] hover:underline">
+        <Link href={missionHref} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#4C1D95] hover:underline">
           <ArrowLeft aria-hidden className="w-4 h-4" /> Retour à la mission
         </Link>
 
         <div>
           <h1 className="text-[20px] font-bold">Mettre à jour ma candidature</h1>
-          {mission && <p className="mt-1 text-[13px] text-[#6B6478]">Mission : {mission.titre}</p>}
+          {mission && <p className="mt-1 text-[14px] text-[#6B6478]">Mission : {mission.titre}</p>}
         </div>
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
           {loading || mission?.budgetType === "QUOTE" ? (
-            <p className="text-[13px] text-[#6B6478]">Chargement de votre candidature...</p>
+            <p className="text-[14px] text-[#6B6478]">Chargement de votre candidature...</p>
           ) : notice ? (
             <div className="space-y-3">
-              <p className="text-[13px] text-[#4A4258]">{notice}</p>
-              <Link href={missionHref} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold items-center hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+              <p className="text-[14px] text-[#4A4258]">{notice}</p>
+              <Link href={missionHref} className="inline-flex h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold items-center hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
                 Voir la mission
               </Link>
             </div>

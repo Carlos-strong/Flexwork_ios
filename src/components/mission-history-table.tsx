@@ -63,7 +63,7 @@ export function ReadOnlyProofCategories({
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const sorted = [...attachments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   if (sorted.length === 0) {
-    return <p className="text-[12px] text-[#9A93A8] text-center py-3">Aucune preuve dans ce lot.</p>;
+    return <p className="text-[13px] text-[#9A93A8] text-center py-3">Aucune preuve dans ce lot.</p>;
   }
   const counts = {
     validee: sorted.filter((a) => a.appreciation === "validee").length,
@@ -73,7 +73,7 @@ export function ReadOnlyProofCategories({
   return (
     <div>
       {/* Bilan du lot */}
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px]">
         {showStatus && counts.validee > 0 && <span className="rounded-full bg-[#E7F7EF] px-2.5 py-1 font-semibold text-[#047857]">{counts.validee} validée{counts.validee > 1 ? "s" : ""}</span>}
         {showStatus && counts.rejetee > 0 && <span className="rounded-full bg-[#FEECEB] px-2.5 py-1 font-semibold text-[#991B1B]">{counts.rejetee} rejetée{counts.rejetee > 1 ? "s" : ""}</span>}
         {showStatus && counts.attente > 0 && <span className="rounded-full bg-[#EFEAF8] px-2.5 py-1 font-semibold text-[#4A4258]">{counts.attente} en attente</span>}
@@ -104,11 +104,11 @@ export function ReadOnlyProofCategories({
               >
                 <span className={`relative block w-full overflow-hidden bg-[#F6F5FA] ${compact ? "aspect-square" : "aspect-[4/3]"}`}>
                   {kind === "text" ? (
-                    <span className="block h-full w-full bg-[#FFFBF0] p-3 text-[11.5px] leading-snug text-[#4A4258] line-clamp-6 whitespace-pre-wrap">{caption}</span>
+                    <span className="block h-full w-full bg-[#FFFBF0] p-3 text-[13px] leading-snug text-[#4A4258] line-clamp-6 whitespace-pre-wrap">{caption}</span>
                   ) : (
                     <ProofThumb a={a} />
                   )}
-                  <span className="absolute left-2 top-2 grid h-6 min-w-6 place-items-center rounded-full bg-white/90 px-1.5 text-[11px] font-bold text-[#191224] shadow-sm tabular-nums">
+                  <span className="absolute left-2 top-2 grid h-6 min-w-6 place-items-center rounded-full bg-white/90 px-1.5 text-[12px] font-bold text-[#191224] shadow-sm tabular-nums">
                     {i + 1}
                   </span>
                   {showStatus && (
@@ -119,10 +119,10 @@ export function ReadOnlyProofCategories({
                   <span className="absolute inset-0 bg-[#191224]/0 transition group-hover:bg-[#191224]/10" aria-hidden />
                 </span>
                 <span className={`block ${compact ? "px-2 py-1.5" : "px-2.5 py-2"}`}>
-                  <span className={`block font-semibold text-[#191224] ${compact ? "text-[11px]" : "text-[12px]"}`}>{PROOF_KIND_LABEL[kind]}</span>
-                  {!compact && <span className="block truncate text-[11px] text-[#6B6478]">{kind === "text" ? when : `${caption} · ${when}`}</span>}
+                  <span className={`block font-semibold text-[#191224] ${compact ? "text-[12px]" : "text-[13px]"}`}>{PROOF_KIND_LABEL[kind]}</span>
+                  {!compact && <span className="block truncate text-[12px] text-[#6B6478]">{kind === "text" ? when : `${caption} · ${when}`}</span>}
                   {a.appreciation === "rejetee" && (
-                    <span className="mt-1 block truncate text-[11px] font-semibold text-[#B42318]">{a.rejectionReason ?? "Preuve non conforme"}</span>
+                    <span className="mt-1 block truncate text-[12px] font-semibold text-[#B42318]">{a.rejectionReason ?? "Preuve non conforme"}</span>
                   )}
                 </span>
               </button>
@@ -186,7 +186,7 @@ function DetailsLink({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#4C1D95] hover:border-[#4C1D95] hover:bg-[#F0EAFF] transition-colors"
+      className="inline-flex items-center gap-1 rounded-full border border-[#E7E2F0] bg-white px-2.5 py-1 text-[13px] font-semibold text-[#4C1D95] hover:border-[#4C1D95] hover:bg-[#F0EAFF] transition-colors"
       style={{ textDecoration: "none" }}
       title="Voir le suivi et le pilotage de la mission"
     >
@@ -289,7 +289,7 @@ export function RowHistoryTable({
   const SubmitButton = () => (
     <button
       onClick={onSubmit}
-      className="inline-flex items-center gap-1 text-[#6d28d9] text-[11.5px] font-semibold hover:underline whitespace-nowrap"
+      className="inline-flex items-center gap-1 text-[#6d28d9] text-[13px] font-semibold hover:underline whitespace-nowrap"
     >
       <Upload className="w-3 h-3" />
       {submitLabel}
@@ -299,14 +299,14 @@ export function RowHistoryTable({
   if (rows.length === 0 && emptyVersion) {
     const money0 = (v: number) => `${v.toLocaleString("fr-FR")} ${currency}`;
     const pendingBadge = "bg-[#F6F5FA] text-[#6B6478] border border-[#E7E3EF]";
-    const action = canSubmitProofs ? <SubmitButton /> : <span className="text-[#9A93A8] text-[12px]">—</span>;
+    const action = canSubmitProofs ? <SubmitButton /> : <span className="text-[#9A93A8] text-[13px]">—</span>;
     return (
       <div>
         <div className="hidden sm:block">
           <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-            <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[12px]`}>
+            <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
               <thead>
-                <tr className="bg-[#F6F5FA] text-[10.5px] tracking-wide text-[#6B6478] uppercase">
+                <tr className="bg-[#F6F5FA] text-[12px] tracking-wide text-[#6B6478] uppercase">
                   {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}
                   <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Version</th>
                   <th className="hidden md:table-cell text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Type</th>
@@ -326,10 +326,10 @@ export function RowHistoryTable({
                   )}
                   <td className="py-1.5 px-1.5 whitespace-nowrap">
                     <div className="font-mono font-semibold text-[#191224]">{emptyVersion}</div>
-                    <div className="text-[10.5px] text-[#9A93A8] mt-0.5">Première soumission</div>
+                    <div className="text-[12px] text-[#9A93A8] mt-0.5">Première soumission</div>
                   </td>
                   <td className="hidden md:table-cell py-1.5 px-1.5 text-center">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${OPEN_BADGE}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${OPEN_BADGE}`}>
                       {view === "client" ? "Validation" : "Soumission"}
                     </span>
                   </td>
@@ -341,7 +341,7 @@ export function RowHistoryTable({
                     </td>
                   )}
                   <td className="py-1.5 px-1.5 text-center">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${pendingBadge}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${pendingBadge}`}>
                       {view === "client" ? "En attente des preuves" : "À soumettre"}
                     </span>
                   </td>
@@ -354,12 +354,12 @@ export function RowHistoryTable({
         <div className="sm:hidden px-3.5 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              {projectLabel && <ProjectName label={projectLabel} href={projectHref} className="truncate text-[11px] font-medium text-[#6B6478]" />}
-              <div className="font-mono font-semibold text-[#191224] text-[13px]">{emptyVersion}</div>
-              <div className="text-[10.5px] text-[#9A93A8] mt-0.5">Première soumission</div>
+              {projectLabel && <ProjectName label={projectLabel} href={projectHref} className="truncate text-[12px] font-medium text-[#6B6478]" />}
+              <div className="font-mono font-semibold text-[#191224] text-[14px]">{emptyVersion}</div>
+              <div className="text-[12px] text-[#9A93A8] mt-0.5">Première soumission</div>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${pendingBadge}`}>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${pendingBadge}`}>
                 {view === "client" ? "En attente des preuves" : "À soumettre"}
               </span>
               {action}
@@ -367,7 +367,7 @@ export function RowHistoryTable({
           </div>
         </div>
         <div className="bg-[#191224] text-white px-4 py-3 flex flex-wrap items-center gap-3">
-          <span className="text-[11.5px]">
+          <span className="text-[13px]">
             Total jalon <strong>{money0(montant)}</strong> — Validé <strong>0%</strong> {money0(0)} libéré — Reste <strong>100%</strong> {money0(montant)}
           </span>
           <div className="flex-1 min-w-[120px] h-2 rounded-full bg-white/15 overflow-hidden" />
@@ -379,7 +379,7 @@ export function RowHistoryTable({
   if (rows.length === 0) {
     return (
       <div className="py-4 text-center">
-        <p className="text-[12px] text-[#9A93A8]">Aucune preuve ni validation partielle pour l&apos;instant.</p>
+        <p className="text-[13px] text-[#9A93A8]">Aucune preuve ni validation partielle pour l&apos;instant.</p>
         {canSubmitProofs && (
           <div className="mt-2">
             <SubmitButton />
@@ -457,16 +457,16 @@ export function RowHistoryTable({
     );
   const actionClass = (r: HistoryRow) =>
     clientDraft(r)
-      ? "inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] px-2.5 py-0.5 text-[#6B6478] text-[11.5px] font-semibold"
+      ? "inline-flex items-center gap-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] px-2.5 py-0.5 text-[#6B6478] text-[13px] font-semibold"
       : providerResumeDraft(r)
-      ? "inline-flex items-center gap-1 rounded-full bg-[#4C1D95] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#3B1578]"
+      ? "inline-flex items-center gap-1 rounded-full bg-[#4C1D95] px-2.5 py-0.5 text-white text-[13px] font-semibold hover:bg-[#3B1578]"
       : providerToRevise(r)
-      ? "inline-flex items-center gap-1 rounded-full bg-[#B42318] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#991B1B]"
+      ? "inline-flex items-center gap-1 rounded-full bg-[#B42318] px-2.5 py-0.5 text-white text-[13px] font-semibold hover:bg-[#991B1B]"
       : clientToReview(r)
-      ? "inline-flex items-center gap-1 rounded-full bg-[#C2410C] px-2.5 py-0.5 text-white text-[11.5px] font-semibold hover:bg-[#9A3412]"
+      ? "inline-flex items-center gap-1 rounded-full bg-[#C2410C] px-2.5 py-0.5 text-white text-[13px] font-semibold hover:bg-[#9A3412]"
       : awaitingClient(r) || clientAwaitingProvider(r)
-        ? "inline-flex items-center gap-1 rounded-full bg-[#FFF6E3] border border-[#FDE68A] px-2.5 py-0.5 text-[#92400E] text-[11.5px] font-semibold hover:bg-[#FDEFC8]"
-        : "inline-flex items-center gap-1 text-[#1D4ED8] text-[12px] font-semibold hover:underline";
+        ? "inline-flex items-center gap-1 rounded-full bg-[#FFF6E3] border border-[#FDE68A] px-2.5 py-0.5 text-[#92400E] text-[13px] font-semibold hover:bg-[#FDEFC8]"
+        : "inline-flex items-center gap-1 text-[#1D4ED8] text-[13px] font-semibold hover:underline";
   const actionTitle = (r: HistoryRow) =>
     providerResumeDraft(r)
       ? "Brouillon : preuves déposées mais pas encore soumises — continuer pour compléter et envoyer au client"
@@ -499,9 +499,9 @@ export function RowHistoryTable({
           propre zone si besoin — jamais le bandeau ci-dessous, toujours pleine largeur. */}
       <div className="hidden sm:block">
       <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-        <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[12px]`}>
+        <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
         <thead>
-          <tr className="bg-[#F6F5FA] text-[10.5px] tracking-wide text-[#6B6478] uppercase">
+          <tr className="bg-[#F6F5FA] text-[12px] tracking-wide text-[#6B6478] uppercase">
             {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}
             <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Version</th>
             <th className="hidden md:table-cell text-center font-semibold py-1.5 px-1.5 whitespace-nowrap">Type</th>
@@ -528,10 +528,10 @@ export function RowHistoryTable({
                 )}
                 <td className="py-1.5 px-1.5 whitespace-nowrap" title={`Par ${r.by}`}>
                   <div className="font-mono font-semibold text-[#191224]">{r.version}</div>
-                  <div className="text-[10.5px] text-[#9A93A8] mt-0.5">{when}</div>
+                  <div className="text-[12px] text-[#9A93A8] mt-0.5">{when}</div>
                 </td>
                 <td className="hidden md:table-cell py-1.5 px-1.5 text-center">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${badgeClass}`}>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${badgeClass}`}>
                     {typeLabel}
                   </span>
                 </td>
@@ -541,7 +541,7 @@ export function RowHistoryTable({
                     <button
                       type="button"
                       onClick={() => openBatch(r)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[11.5px] font-semibold text-[#4C1D95] hover:bg-[#E4D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[13px] font-semibold text-[#4C1D95] hover:bg-[#E4D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4C1D95]/40 transition-colors"
                       title="Ouvrir les preuves soumises de cette version"
                     >
                       <Images className="w-3.5 h-3.5" aria-hidden /> {r.proofsLabel}
@@ -560,7 +560,7 @@ export function RowHistoryTable({
                   {/* Sur une ligne "preuve", le badge passe automatiquement de "Envoyée" à
                       "Validé" ou "Rejeté" selon l'issue de ce lot précis (r.outcome) — pas
                       d'action manuelle requise. Une ligne "validation" reste "Confirmé". */}
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${badgeClass}`}>
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${badgeClass}`}>
                     {statutLabel}
                   </span>
                 </td>
@@ -579,7 +579,7 @@ export function RowHistoryTable({
                         {actionLabel(r)}
                       </button>
                     ) : (
-                      !(isLast && canSubmitProofs) && <span className="text-[#9A93A8] text-[12px]">—</span>
+                      !(isLast && canSubmitProofs) && <span className="text-[#9A93A8] text-[13px]">—</span>
                     )}
                     {isLast && canSubmitProofs && <SubmitButton />}
                   </div>
@@ -601,17 +601,17 @@ export function RowHistoryTable({
           const when = new Date(r.createdAt).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
           const { statutLabel, badgeClass } = getRowTypeStatus(r, isLast, view, currentStatus, reviewOpenedAt);
           const badge = (label: string) => (
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-medium whitespace-nowrap ${badgeClass}`}>{label}</span>
+            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${badgeClass}`}>{label}</span>
           );
           return (
             <div key={r.id} className="px-3.5 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   {projectLabel && (
-                    <ProjectName label={projectLabel} href={projectHref} className="truncate text-[11px] font-medium text-[#6B6478]" />
+                    <ProjectName label={projectLabel} href={projectHref} className="truncate text-[12px] font-medium text-[#6B6478]" />
                   )}
-                  <div className="font-mono font-semibold text-[#191224] text-[13px]">{r.version}</div>
-                  <div className="text-[10.5px] text-[#9A93A8] mt-0.5">{when}</div>
+                  <div className="font-mono font-semibold text-[#191224] text-[14px]">{r.version}</div>
+                  <div className="text-[12px] text-[#9A93A8] mt-0.5">{when}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   {/* TYPE masqué en mobile — seul le Statut reste dans la carte. */}
@@ -629,8 +629,8 @@ export function RowHistoryTable({
                 </div>
               </div>
               {/* PREUVES masquées en mobile — seul le % de progression validée reste affiché. */}
-              <div className="mt-2.5 rounded-lg bg-[#F6F5FA] border border-[#EFEAF8] px-2.5 py-1.5 flex items-center justify-between text-[12px]">
-                <span className="text-[10px] uppercase tracking-wider text-[#6B6478] font-semibold">% partielle</span>
+              <div className="mt-2.5 rounded-lg bg-[#F6F5FA] border border-[#EFEAF8] px-2.5 py-1.5 flex items-center justify-between text-[13px]">
+                <span className="text-[11px] uppercase tracking-wider text-[#6B6478] font-semibold">% partielle</span>
                 <span className="text-[#191224] font-bold">{r.percentPartial}%</span>
               </div>
               {detailsHref && (
@@ -645,7 +645,7 @@ export function RowHistoryTable({
 
       {/* Bandeau récapitulatif — Total jalon / Validé / Reste, avec barre de progression. */}
       <div className="bg-[#191224] text-white px-4 py-3 flex flex-wrap items-center gap-3">
-        <span className="text-[11.5px]">
+        <span className="text-[13px]">
           Total jalon <strong>{money(montant)}</strong> — Validé <strong>{totalPercent}%</strong> {money(totalMontantCumulative)} libéré — Reste{" "}
           <strong>{remainingPercent}%</strong> {money(remainingMontant)}
         </span>
@@ -678,7 +678,7 @@ export function AmountProgressBar({
       <div className="mt-3 flex items-center gap-3 flex-wrap">
         <span className="text-[15px] font-bold text-[#191224] whitespace-nowrap">{montant.toLocaleString("fr-FR")} {currency}</span>
         {currency === "XOF" && (
-          <span className="px-2 py-0.5 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[11px] font-medium whitespace-nowrap">
+          <span className="px-2 py-0.5 rounded-full bg-[#EFEAF8] text-[#6B6478] text-[12px] font-medium whitespace-nowrap">
             ≈ {xofToEur(montant).toLocaleString("fr-FR")} €
           </span>
         )}
@@ -693,11 +693,11 @@ export function AmountProgressBar({
             }}
           />
         </div>
-        <span className="text-[13px] font-bold text-[#191224] whitespace-nowrap">{totalPercent}%</span>
+        <span className="text-[14px] font-bold text-[#191224] whitespace-nowrap">{totalPercent}%</span>
       </div>
 
       {totalPercent > 0 && (
-        <div className="mt-1.5 flex items-center gap-4 flex-wrap text-[10.5px] text-[#6B6478]">
+        <div className="mt-1.5 flex items-center gap-4 flex-wrap text-[12px] text-[#6B6478]">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#4C1D95] inline-block shrink-0" />
             0–{firmPercent}% validé ferme

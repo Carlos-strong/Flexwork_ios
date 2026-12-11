@@ -33,7 +33,7 @@ export function PayoutBlockers({ blockers, compact = false, title = "Pourquoi le
         {blockers.map((b) => {
           const { Icon } = tone(b);
           return (
-            <li key={b.code} className={`flex items-start gap-1 text-[11.5px] leading-snug ${PAYOUT_WARNING.text} ${b.yours ? "font-bold" : "font-medium"}`} title={b.detail}>
+            <li key={b.code} className={`flex items-start gap-1 text-[13px] leading-snug ${PAYOUT_WARNING.text} ${b.yours ? "font-bold" : "font-medium"}`} title={b.detail}>
               <Icon className="w-3 h-3 mt-[2px] shrink-0" aria-hidden />
               <span>{b.label}</span>
             </li>
@@ -45,25 +45,25 @@ export function PayoutBlockers({ blockers, compact = false, title = "Pourquoi le
 
   return (
     <section aria-label={title} className="space-y-2">
-      <h2 className="text-[13px] font-bold text-[#191224]">{title}</h2>
+      <h2 className="text-[14px] font-bold text-[#191224]">{title}</h2>
       <ul className="space-y-2">
         {blockers.map((b) => {
           const { box, Icon } = tone(b);
           return (
-            <li key={b.code} className={`rounded-xl border px-3.5 py-3 text-[13px] leading-relaxed ${box}`}>
+            <li key={b.code} className={`rounded-xl border px-3.5 py-3 text-[14px] leading-relaxed ${box}`}>
               <div className="flex items-start gap-2">
                 <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">
                     {b.label}
-                    {b.yours && <span className="ml-2 rounded-full bg-white/70 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide">À vous</span>}
+                    {b.yours && <span className="ml-2 rounded-full bg-white/70 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide">À vous</span>}
                   </p>
                   <p className="mt-0.5">{b.detail}</p>
                 </div>
                 {b.action && (
                   <Link
                     href={b.action.href}
-                    className="shrink-0 self-center inline-flex items-center h-8 px-3 rounded-full bg-[#191224] text-white text-[12px] font-bold hover:bg-black whitespace-nowrap"
+                    className="shrink-0 self-center inline-flex items-center h-8 px-3 rounded-full bg-[#191224] text-white text-[13px] font-bold hover:bg-black whitespace-nowrap"
                     style={{ textDecoration: "none" }}
                   >
                     {b.action.label}
@@ -83,7 +83,7 @@ export function PayoutBlockersBanner({ blockers, className = "" }: { blockers: P
   if (!blockers || blockers.length === 0) return null;
   return (
     <div role="status" className={`rounded-2xl border px-3.5 py-2.5 ${PAYOUT_WARNING.box} ${className}`}>
-      <div className={`flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-widest ${PAYOUT_WARNING.title}`}>
+      <div className={`flex items-center gap-1 text-[12px] font-bold uppercase tracking-widest ${PAYOUT_WARNING.title}`}>
         <AlertTriangle className="w-3 h-3" aria-hidden /> Versement — en attente
       </div>
       <PayoutBlockers blockers={blockers} compact />
@@ -135,7 +135,7 @@ export function PayoutBlockersModal({
             <h2 id="payout-modal-title" className={`text-[15px] font-bold ${PAYOUT_WARNING.title}`}>
               Versement en attente — pourquoi ?
             </h2>
-            <p className="mt-0.5 truncate text-[12.5px] text-[#6B6478]" title={title}>{title}</p>
+            <p className="mt-0.5 truncate text-[14px] text-[#6B6478]" title={title}>{title}</p>
           </div>
           <button
             ref={closeRef}
@@ -154,7 +154,7 @@ export function PayoutBlockersModal({
           {missionHref && (
             <Link
               href={missionHref}
-              className="inline-flex h-9 items-center rounded-full border border-[#E7E2F0] bg-white px-4 text-[13px] font-bold text-[#191224] hover:border-[#4C1D95]"
+              className="inline-flex h-9 items-center rounded-full border border-[#E7E2F0] bg-white px-4 text-[14px] font-bold text-[#191224] hover:border-[#4C1D95]"
               style={{ textDecoration: "none" }}
             >
               Ouvrir la mission
@@ -163,7 +163,7 @@ export function PayoutBlockersModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 items-center rounded-full bg-[#191224] px-4 text-[13px] font-bold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#191224] px-4 text-[14px] font-bold text-white hover:bg-black"
           >
             Fermer
           </button>

@@ -212,7 +212,7 @@ export function DomainesTab({
         {/* Le métier courant sert de repli si la cascade n'est pas retouchée. */}
         <input type="hidden" value={mainDomain} readOnly />
         {mainDomain && !taxonomy.metierLabel && (
-          <p className="mb-3 text-[12px] text-zinc-500">
+          <p className="mb-3 text-[13px] text-zinc-500">
             Métier enregistré : <span className="font-medium text-[#191224]">{mainDomain}</span>. Resélectionnez-le
             ci-dessous pour le modifier ou choisir vos compétences.
           </p>
@@ -221,7 +221,7 @@ export function DomainesTab({
           value={taxonomy}
           onChange={updateTaxonomy}
           inputClass={inputClass}
-          labelClass="block text-[13px] font-medium text-zinc-700 mb-1.5"
+          labelClass="block text-[14px] font-medium text-zinc-700 mb-1.5"
           competencesLabel="Compétences déclarées"
           maxCompetences={MAX_COMPETENCES}
           onCatalogueCompetences={setCatalogueCompetences}
@@ -230,8 +230,8 @@ export function DomainesTab({
 
         {insuranceRequired && (
           <div role="note" className="mt-4 rounded-xl border border-amber-200 bg-[#FFF6E3] p-3.5">
-            <p className="text-[13px] font-semibold text-amber-900">🚨 Assurance obligatoire pour ce métier</p>
-            <p className="mt-1 text-[12px] leading-5 text-zinc-700">
+            <p className="text-[14px] font-semibold text-amber-900">🚨 Assurance obligatoire pour ce métier</p>
+            <p className="mt-1 text-[13px] leading-5 text-zinc-700">
               Ce métier est classé à risque élevé. Une assurance RC Pro effective sera exigée{" "}
               <span className="font-medium">avant de candidater</span> et{" "}
               <span className="font-medium">avant tout séquestre</span> : sans elle, la candidature est
@@ -271,7 +271,7 @@ export function DomainesTab({
             Ajouter
           </button>
         </div>
-        <p className="mt-1 text-[11px] text-zinc-400">
+        <p className="mt-1 text-[12px] text-zinc-400">
           {competences.length} / {MAX_COMPETENCES} compétences déclarées au total
         </p>
         {addedCompetences.length > 0 && (
@@ -282,7 +282,7 @@ export function DomainesTab({
                   type="button"
                   onClick={() => removeCompetence(value)}
                   title="Retirer cette compétence"
-                  className="h-9 px-3 rounded-full text-[13px] font-medium border border-[#4C1D95] bg-[#4C1D95] text-white"
+                  className="h-9 px-3 rounded-full text-[14px] font-medium border border-[#4C1D95] bg-[#4C1D95] text-white"
                 >
                   {value} ✕
                 </button>

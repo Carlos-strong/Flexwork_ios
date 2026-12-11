@@ -110,7 +110,7 @@ export default function ContratsPage() {
 
       <AdminCard padded={false}>
         {items === null ? (
-          <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
+          <div className="p-5 text-[14px] text-[#9A93A8]">Chargement…</div>
         ) : list.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucun contrat ne correspond.</AdminEmpty>
@@ -135,7 +135,7 @@ export default function ContratsPage() {
                     <tr key={c.id}>
                       <td className={tableCell}>
                         <div className="font-medium">{c.mission.titre}</div>
-                        <div className="text-[11px] text-[#9A93A8]">
+                        <div className="text-[12px] text-[#9A93A8]">
                           {c.mission.status} · {c.jalons > 0 ? `${c.jalons} jalon${c.jalons > 1 ? "s" : ""}` : "sans jalon"}
                           {c.openMediation && <span className="ml-1.5 font-semibold text-[#B45309]">· ⚖️ litige</span>}
                         </div>
@@ -143,13 +143,13 @@ export default function ContratsPage() {
                       <td className={`${tableCell} text-[#6B6478]`}>{c.client}</td>
                       <td className={`${tableCell} text-[#6B6478]`}>{c.provider}</td>
                       <td className={tableCell}>
-                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${sig.cls}`}>{sig.label}</span>
+                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-semibold ${sig.cls}`}>{sig.label}</span>
                       </td>
                       <td className={`${tableCell} text-right tabular-nums`}>
                         {c.balance ? (
                           <>
                             {formatXof(c.balance.held)}
-                            <div className="text-[11px] text-[#9A93A8]">
+                            <div className="text-[12px] text-[#9A93A8]">
                               sur {formatXof(c.balance.contractual)}
                               {c.balance.fundingPending ? " · financement en attente" : ""}
                             </div>

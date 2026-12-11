@@ -97,7 +97,7 @@ const CONTRAT_FILTER_TO_BUCKET: Record<string, ContratBucket> = { "en-cours": "e
 // rien à changer.
 export default function DevisContratsSection({ viewer }: { viewer: "client" | "provider" }) {
   return (
-    <Suspense fallback={<div className="page-width text-[13px] text-gray-400">Chargement…</div>}>
+    <Suspense fallback={<div className="page-width text-[14px] text-gray-400">Chargement…</div>}>
       <DevisContratsSectionInner viewer={viewer} />
     </Suspense>
   );
@@ -176,7 +176,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
     <div className="page-width space-y-6">
       <div>
         <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Devis & Contrats</h1>
-        <p className="text-[13px] text-gray-500 mt-2">Tous tes devis en négociation et tes contrats signés, au même endroit.</p>
+        <p className="text-[14px] text-gray-500 mt-2">Tous tes devis en négociation et tes contrats signés, au même endroit.</p>
       </div>
 
       <div className="bg-white rounded-[16px] p-2 flex gap-2 overflow-x-auto border border-gray-100 shadow-sm w-fit max-w-full">
@@ -191,7 +191,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             <button
               key={t.id}
               onClick={() => goTo(t.id, "tous")}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
+              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${active ? "bg-[#191224] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
             >
               <t.Icon className="w-3.5 h-3.5" /> {t.label}
             </button>
@@ -206,7 +206,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             <button
               key={f.id}
               onClick={() => goTo(tab, f.id)}
-              className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold transition ${active ? "bg-[#6D28D9] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
+              className={`whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold transition ${active ? "bg-[#6D28D9] text-white shadow" : "bg-[#F6F5FA] text-gray-600 hover:bg-gray-100"}`}
             >
               {f.label} {typeof f.count === "number" && <span className={active ? "text-white/70" : "text-gray-400"}>{f.count}</span>}
             </button>
@@ -214,7 +214,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
         })}
         <Link
           href={archivesHref}
-          className="whitespace-nowrap rounded-full px-4 py-[7px] text-[12px] font-bold bg-[#F6F5FA] text-gray-600 hover:bg-gray-100 inline-flex items-center gap-1"
+          className="whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-bold bg-[#F6F5FA] text-gray-600 hover:bg-gray-100 inline-flex items-center gap-1"
           style={{ textDecoration: "none" }}
           title="Devis et contrats des missions définitivement clôturées"
         >
@@ -225,7 +225,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
       {/* Arrivée depuis « Envoyer ma candidature » sans identité vérifiée (?envoi=en-attente) :
           la candidature n'est PAS partie chez le client — on le dit en premier, avec la suite. */}
       {heldItem && (
-        <div role="alert" className="rounded-[16px] border border-amber-300 bg-amber-50 p-4 text-[13px] text-amber-900">
+        <div role="alert" className="rounded-[16px] border border-amber-300 bg-amber-50 p-4 text-[14px] text-amber-900">
           <p className="flex items-center gap-2 font-semibold">
             <AlertTriangle aria-hidden className="w-4 h-4 shrink-0" />
             Votre candidature à « {heldItem.missionTitre} » n&apos;a pas été envoyée au client.
@@ -235,10 +235,10 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             partira automatiquement dès la validation de votre identité. Vous pouvez la modifier d&apos;ici là.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={devisHref(heldItem)} className="inline-flex items-center gap-1.5 rounded-full bg-[#191224] px-4 py-2 text-[12px] font-bold text-white hover:bg-black" style={{ textDecoration: "none" }}>
+            <Link href={devisHref(heldItem)} className="inline-flex items-center gap-1.5 rounded-full bg-[#191224] px-4 py-2 text-[13px] font-bold text-white hover:bg-black" style={{ textDecoration: "none" }}>
               <Pencil aria-hidden className="w-3.5 h-3.5" /> Modifier la candidature
             </Link>
-            <Link href="/kyc" className="inline-flex items-center rounded-full border border-amber-400 bg-white px-4 py-2 text-[12px] font-bold text-amber-900 hover:bg-amber-100" style={{ textDecoration: "none" }}>
+            <Link href="/kyc" className="inline-flex items-center rounded-full border border-amber-400 bg-white px-4 py-2 text-[13px] font-bold text-amber-900 hover:bg-amber-100" style={{ textDecoration: "none" }}>
               Vérifier mon identité
             </Link>
           </div>
@@ -246,7 +246,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
       )}
 
       {data === null ? (
-        <div className="bg-white rounded-[20px] border border-gray-100 p-10 text-center text-[13px] text-gray-400">Chargement…</div>
+        <div className="bg-white rounded-[20px] border border-gray-100 p-10 text-center text-[14px] text-gray-400">Chargement…</div>
       ) : tab === "devis" ? (
         filteredDevis.length === 0 ? (
           <EmptyState icon="📄" title="Aucun devis pour ce filtre." />
@@ -265,26 +265,26 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
                         bucket reste « négociation » (filtres/compteurs inchangés) mais la
                         ligne annonce l'action attendue, comme les autres vues de candidature. */}
                     {d.pending ? (
-                      <span className="rounded-full px-3 py-1 text-[11px] font-bold border bg-amber-50 text-amber-800 border-amber-300">Non envoyée</span>
+                      <span className="rounded-full px-3 py-1 text-[12px] font-bold border bg-amber-50 text-amber-800 border-amber-300">Non envoyée</span>
                     ) : (
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${d.revisionPending ? REVISION_REQUESTED_BADGE : DEVIS_BUCKET_STYLE[d.bucket]}`}>
+                      <span className={`rounded-full px-3 py-1 text-[12px] font-bold border ${d.revisionPending ? REVISION_REQUESTED_BADGE : DEVIS_BUCKET_STYLE[d.bucket]}`}>
                         {d.revisionPending ? REVISION_REQUESTED_LABEL : DEVIS_BUCKET_LABEL[d.bucket]}
                       </span>
                     )}
                     {d.pending ? (
-                      <span className="text-[11px] text-gray-500">{d.kind === "devis" ? "Devis" : "Candidature"}</span>
+                      <span className="text-[12px] text-gray-500">{d.kind === "devis" ? "Devis" : "Candidature"}</span>
                     ) : (
-                      <span className="text-[10px] text-gray-400 font-mono">#DEV-{d.id.slice(-6).toUpperCase()}</span>
+                      <span className="text-[11px] text-gray-400 font-mono">#DEV-{d.id.slice(-6).toUpperCase()}</span>
                     )}
                   </div>
                   <h3 className="font-bold text-[14px] mt-2 leading-snug">{d.missionTitre}</h3>
-                  <div className="text-[12px] text-gray-500 mt-1 flex items-center gap-2">
+                  <div className="text-[13px] text-gray-500 mt-1 flex items-center gap-2">
                     <span>{viewer === "client" ? "Prestataire" : "Client"} : {d.counterpartName}</span>
                     <span className="w-1 h-1 bg-gray-300 rounded-full shrink-0" />
                     <span className="font-bold text-[#191224] shrink-0">{d.montant.toLocaleString("fr-FR")} {d.currency}</span>
                   </div>
                   {d.pending && (
-                    <p className="mt-1.5 text-[12px] text-amber-800">
+                    <p className="mt-1.5 text-[13px] text-amber-800">
                       {d.lastError
                         ? `Envoi automatique refusé : ${d.lastError}. Corrigez-la puis envoyez-la.`
                         : "Pas encore envoyée au client : elle partira automatiquement dès la vérification de votre identité."}
@@ -303,14 +303,14 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Ouvrir le devis définitif en PDF"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-[12px] font-bold text-[#191224] transition"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white hover:bg-gray-50 px-4 py-2 text-[13px] font-bold text-[#191224] transition"
                       style={{ textDecoration: "none" }}
                     >
                       <Download className="w-3.5 h-3.5" />
                       PDF
                     </a>
                   )}
-                  <Link href={devisHref(d)} className="inline-flex items-center gap-1.5 bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
+                  <Link href={devisHref(d)} className="inline-flex items-center gap-1.5 bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[13px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                     {d.pending ? (
                       <>
                         <Pencil aria-hidden className="w-3.5 h-3.5" /> Modifier
@@ -332,20 +332,20 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             <div key={c.id} className="bg-white rounded-[20px] p-5 border border-gray-100 hover:shadow-lg hover:border-violet-100 transition-all flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`rounded-full px-3 py-1 text-[11px] font-bold border ${CONTRAT_BUCKET_STYLE[c.bucket]}`}>{CONTRAT_BUCKET_LABEL[c.bucket]}</span>
-                  <span className="text-[10px] text-gray-400 font-mono">#CTR-{c.id.slice(-6).toUpperCase()}</span>
-                  {c.jalonsCount > 0 && <span className="text-[10px] text-gray-400">{c.jalonsCount} jalon{c.jalonsCount > 1 ? "s" : ""}</span>}
+                  <span className={`rounded-full px-3 py-1 text-[12px] font-bold border ${CONTRAT_BUCKET_STYLE[c.bucket]}`}>{CONTRAT_BUCKET_LABEL[c.bucket]}</span>
+                  <span className="text-[11px] text-gray-400 font-mono">#CTR-{c.id.slice(-6).toUpperCase()}</span>
+                  {c.jalonsCount > 0 && <span className="text-[11px] text-gray-400">{c.jalonsCount} jalon{c.jalonsCount > 1 ? "s" : ""}</span>}
                 </div>
                 <h3 className="font-bold text-[14px] mt-2 leading-snug">{c.missionTitre}</h3>
-                <div className="text-[12px] text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
+                <div className="text-[13px] text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
                   <span>{viewer === "client" ? "Prestataire" : "Client"} : {c.counterpartName}</span>
                   <span className="w-1 h-1 bg-gray-300 rounded-full shrink-0" />
                   <span className="font-bold text-[#191224] shrink-0">{c.montant.toLocaleString("fr-FR")} {c.currency}</span>
                   <span className="w-1 h-1 bg-gray-300 rounded-full shrink-0" />
-                  <span className="font-mono text-[11px] text-gray-400">{c.hash.slice(0, 10)}…</span>
+                  <span className="font-mono text-[12px] text-gray-400">{c.hash.slice(0, 10)}…</span>
                 </div>
               </div>
-              <Link href={`/missions/${c.missionId}/contract`} className="shrink-0 bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[12px] font-bold transition text-center" style={{ textDecoration: "none" }}>
+              <Link href={`/missions/${c.missionId}/contract`} className="shrink-0 bg-[#191224] hover:bg-black text-white rounded-full px-5 py-2 text-[13px] font-bold transition text-center" style={{ textDecoration: "none" }}>
                 Voir
               </Link>
             </div>
