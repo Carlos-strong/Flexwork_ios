@@ -13,8 +13,34 @@ import {
   tableCell,
   tableHead,
 } from "@/components/admin/admin-ui";
+import { DEFAULT_FLAG_ZONE, FEATURE_FLAG_CATALOG, catalogEntry } from "@/lib/feature-flag-catalog";
 
 type FeatureFlagEntry = { id: string; key: string; zone: string; enabled: boolean; note: string | null; updatedAt: string };
+
+/** Une ligne de l'écran : filière connue du code ou déjà en base — `stored` faux si jamais enregistrée. */
+type FlagRow = { key: string; zone: string; enabled: boolean; note: string | null; stored: boolean };
+
+/**
+ * Lignes affichées : chaque filière du catalogue, pour chaque zone connue (zone par défaut +
+ * zones déjà présentes en base), même sans ligne en base — sinon l'écran restait vide et l'admin
+ * devait deviner la clé exacte pour lever, par ex., « montage PSP non activé ». S'y ajoutent les
+ * filières déclarées à la main hors catalogue.
+ */
+function buildRows(flags: FeatureFlagEntry[]): FlagRow[] {
+  const zones = [...new Set([DEFAULT_FLAG_ZONE, ...flags.map((f) => f.zone)])].sort();
+  const byId = new Map(flags.map((f) => [`${f.key}:${f.zone}`, f]));
+  const rows: FlagRow[] = [];
+  for (const entry of FEATURE_FLAG_CATALOG) {
+    for (const zone of zones) {
+      const f = byId.get(`${entry.key}:${zone}`);
+      rows.push({ key: entry.key, zone, enabled: f?.enabled ?? false, note: f?.note ?? null, stored: !!f });
+    }
+  }
+  for (const f of flags) {
+    if (!catalogEntry(f.key)) rows.push({ key: f.key, zone: f.zone, enabled: f.enabled, note: f.note, stored: true });
+  }
+  return rows;
+}
 
 /**
  * Suivi des prérequis juridiques bloquants — repris de l'ancien écran « Prérequis ».
@@ -65,10 +91,25 @@ export default function FilieresPage() {
       setFeedback({ ok: false, text: "La filière n’a pas pu être mise à jour." });
       return false;
     }
-    setFeedback({ ok: true, text: `${key} (${zone}) : ${enabled ? "activée" : "désactivée"}. Le geste est journalisé.` });
+    setFeedback({ ok: true, text: `${catalogEntry(key)?.label ?? key} (${zone}) : ${enabled ? "activée" : "désactivée"}. Le geste est journalisé.` });
     load();
     return true;
   }
+
+  // L'activation engage la plateforme sur un prérequis juridique : on le rappelle avant d'ouvrir.
+  function toggle(row: FlagRow) {
+    if (!row.enabled) {
+      const entry = catalogEntry(row.key);
+      const message = [
+        `Activer « ${entry?.label ?? row.key} » pour la zone ${row.zone} ?`,
+        entry ? `\n${entry.effect}\n\nÀ ne faire qu'une fois levé le ${entry.prerequisite.charAt(0).toLowerCase()}${entry.prerequisite.slice(1)}` : "",
+      ].join("");
+      if (!window.confirm(message)) return;
+    }
+    save(row.key, row.zone, !row.enabled, row.note ?? undefined);
+  }
+
+  const rows = flags === null ? null : buildRows(flags);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -92,9 +133,9 @@ export default function FilieresPage() {
       {feedback && <AdminNotice tone={feedback.ok ? "green" : "red"}>{feedback.text}</AdminNotice>}
 
       <AdminCard title="Filières par zone" subtitle="FeatureFlag (clé × zone). Chaque bascule est tracée dans le journal d’audit avec son auteur." padded={false}>
-        {flags === null ? (
+        {rows === null ? (
           <div className="p-5 text-[13px] text-[#9A93A8]">Chargement…</div>
-        ) : flags.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="p-5">
             <AdminEmpty>Aucune filière enregistrée.</AdminEmpty>
           </div>
@@ -103,22 +144,28 @@ export default function FilieresPage() {
             <table className="w-full">
               <thead className="border-b border-[#E7E2F0] bg-[#F6F5FA]">
                 <tr>
-                  <th className={tableHead}>Clé</th>
+                  <th className={tableHead}>Filière</th>
                   <th className={tableHead}>Zone</th>
                   <th className={tableHead}>Note</th>
                   <th className={tableHead}>État</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E7E2F0]">
-                {flags.map((f) => (
-                  <tr key={f.id}>
-                    <td className={`${tableCell} font-mono text-[12px]`}>{f.key}</td>
+                {rows.map((f) => {
+                  const entry = catalogEntry(f.key);
+                  return (
+                  <tr key={`${f.key}:${f.zone}`}>
+                    <td className={tableCell}>
+                      {entry && <div className="font-semibold">{entry.label}</div>}
+                      <div className="font-mono text-[12px] text-[#6B6478]">{f.key}</div>
+                      {entry && <div className="mt-1 text-[12px] text-[#9A93A8] max-w-md">{entry.effect}</div>}
+                    </td>
                     <td className={tableCell}>{f.zone}</td>
-                    <td className={`${tableCell} text-[#6B6478]`}>{f.note ?? "—"}</td>
+                    <td className={`${tableCell} text-[#6B6478]`}>{f.note ?? (f.stored ? "—" : "Jamais activée")}</td>
                     <td className={tableCell}>
                       {canAct ? (
                         <button
-                          onClick={() => save(f.key, f.zone, !f.enabled, f.note ?? undefined)}
+                          onClick={() => toggle(f)}
                           disabled={busy === `${f.key}:${f.zone}`}
                           className={`inline-flex h-8 items-center rounded-lg border px-3 text-[12px] font-semibold disabled:opacity-50 ${
                             f.enabled ? "border-[#9FD4B4] bg-[#F0EAFF] text-[#3B1578]" : "border-[#E7E2F0] bg-white text-[#6B6478]"
@@ -131,7 +178,8 @@ export default function FilieresPage() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -139,9 +187,14 @@ export default function FilieresPage() {
       </AdminCard>
 
       {canAct && (
-        <AdminCard title="Déclarer une filière" subtitle="Créée désactivée : l’ouvrir est un second geste.">
+        <AdminCard title="Déclarer une filière" subtitle="Pour une nouvelle zone ou une clé hors catalogue. Créée désactivée : l’ouvrir est un second geste.">
           <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_120px_1.4fr_auto]">
-            <input className={inputBase} placeholder="Clé (ex. signature_electronique)" value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} />
+            <input className={inputBase} list="feature-flag-keys" placeholder="Clé (ex. psp_montage_valide)" value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} />
+            <datalist id="feature-flag-keys">
+              {FEATURE_FLAG_CATALOG.map((e) => (
+                <option key={e.key} value={e.key}>{e.label}</option>
+              ))}
+            </datalist>
             <input className={inputBase} placeholder="Zone" value={draft.zone} onChange={(e) => setDraft({ ...draft, zone: e.target.value })} />
             <input className={inputBase} placeholder="Note (prérequis, partenaire…)" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
             <button type="submit" className={btnPrimary}>
