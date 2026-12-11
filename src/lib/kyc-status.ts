@@ -13,10 +13,6 @@ export function isIdentityDocType(type: string): boolean {
   return (KYC_DOC_TYPES as readonly string[]).includes(type);
 }
 
-export function isPayoutDocType(type: string): boolean {
-  return (PAYOUT_DOC_TYPES as readonly string[]).includes(type);
-}
-
 // Dérive l'état global de validation KYC du compte (user.kycStatus) à partir de l'état réel
 // de ses documents — "synchroniser l'état de la validation KYC du compte par rapport aux
 // états des comptes créés". Utilisé par la décision par document, la décision de dossier et

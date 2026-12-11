@@ -31,13 +31,6 @@ export function PrimaryLink({ href, children }: { href: string; children: ReactN
     </Link>
   );
 }
-export function OutlineLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className={`${pill} px-4 py-3 text-[14px] bg-white border border-[#E7E2F0] text-[#191224] hover:border-[#4C1D95] hover:text-[#4C1D95]`} style={{ textDecoration: "none" }}>
-      {children}
-    </Link>
-  );
-}
 
 export function StatTile({ icon, value, label, sub, onClick }: { icon: ReactNode; value: ReactNode; label: string; sub?: ReactNode; onClick?: () => void }) {
   const body = (
