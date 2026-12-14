@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Sora } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { UserIdentityProvider } from "@/components/user-identity";
@@ -10,16 +10,20 @@ import { CountryFlagPolyfill } from "@/components/CountryFlagPolyfill";
 
 // Polices du modèle UI/UX « Marketplace Escrow » (2026-11-11) : IBM Plex Sans pour le texte,
 // Sora pour les titres et les montants clés (classes .font-display / .font-fraunces, globals.css).
-const body = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Hébergées dans src/app/fonts (version variable, sous-ensemble latin) plutôt que via
+// next/font/google : sous Turbopack, Next 14.2 ne résout pas l'URL Google d'IBM Plex Sans
+// (« next/font/google queries have exactly one entry ») et toutes les pages répondaient 500.
+// Bonus : le build ne dépend plus du réseau.
+const body = localFont({
+  src: "./fonts/ibm-plex-sans-latin.woff2",
+  weight: "400 700",
   variable: "--font-body",
   display: "swap",
 });
 
-const display = Sora({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+const display = localFont({
+  src: "./fonts/sora-latin.woff2",
+  weight: "400 800",
   variable: "--font-display",
   display: "swap",
 });
