@@ -620,9 +620,12 @@ describe("G10 — la médiation instruit le bon montant et rend la mission à so
       },
     });
     await prisma.mission.update({ where: { id: missionId }, data: { status: "livrable_soumis" } });
+    // Jalon livré : seul un jalon engagé et non validé est contestable (2026-12-14).
+    await prisma.jalon.updateMany({ where: { contractId }, data: { status: "livrable_soumis" } });
 
     authAs(clientId);
-    const res = await mediationOpenPost(postReq({ reason: "Désaccord sur la finition" }), {
+    // Litige par jalon (2026-12-14) : sur un contrat à jalons, le jalon visé est requis.
+    const res = await mediationOpenPost(postReq({ reason: "Désaccord sur la finition", jalonId: jalonIds[0] }), {
       params: Promise.resolve({ id: missionId }),
     });
     expect(res.status).toBe(200);
@@ -641,8 +644,10 @@ describe("G10 — la médiation instruit le bon montant et rend la mission à so
     const missionId = await createMission("J1", 200000);
     const { contractId, jalonIds } = await createSignedContract(missionId, 0, [200000]);
     await prisma.mission.update({ where: { id: missionId }, data: { status: "livrable_soumis" } });
+    // Jalon livré : seul un jalon engagé et non validé est contestable (2026-12-14).
+    await prisma.jalon.updateMany({ where: { contractId }, data: { status: "livrable_soumis" } });
     authAs(clientId);
-    expect((await mediationOpenPost(postReq({ reason: "Désaccord de fond" }), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
+    expect((await mediationOpenPost(postReq({ reason: "Désaccord de fond", jalonId: jalonIds[0] }), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
     const mediation = await prisma.mediation.findFirstOrThrow({ where: { contractId } });
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("mediation_ouverte");
 
@@ -660,10 +665,12 @@ describe("G10 — la médiation instruit le bon montant et rend la mission à so
 
   it("un accord libère le montant de la RÉSOLUTION, borné par le solde séquestré", async () => {
     const missionId = await createMission("J1", 200000);
-    const { contractId } = await createSignedContract(missionId, 0, [200000]);
+    const { contractId, jalonIds } = await createSignedContract(missionId, 0, [200000]);
     await prisma.mission.update({ where: { id: missionId }, data: { status: "livrable_soumis" } });
+    // Jalon livré : seul un jalon engagé et non validé est contestable (2026-12-14).
+    await prisma.jalon.updateMany({ where: { contractId }, data: { status: "livrable_soumis" } });
     authAs(clientId);
-    expect((await mediationOpenPost(postReq({ reason: "Litige sur le périmètre" }), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
+    expect((await mediationOpenPost(postReq({ reason: "Litige sur le périmètre", jalonId: jalonIds[0] }), { params: Promise.resolve({ id: missionId }) })).status).toBe(200);
     const mediation = await prisma.mediation.findFirstOrThrow({ where: { contractId } });
 
     authAs(adminId);

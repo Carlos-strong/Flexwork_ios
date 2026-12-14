@@ -8,7 +8,7 @@ import { kycBlockFor } from "@/lib/kyc-policy";
 
 // Phase 4 : le client RETIENT un prestataire sur son annonce (2026-11-10) — un engagement est
 // créé pour lui (src/lib/accept-proposal.ts), dans la limite des places recherchées. L'annonce
-// reste ouverte jusqu'à sa date limite ; les autres candidatures ne sont pas refusées. Le contrat
+// reste ouverte tant qu'il reste des places (fermée dès la dernière place pourvue, src/lib/annonce-close.ts). Le contrat
 // de l'ENGAGEMENT est généré dans la foulée (2026-11-25, `contractGenerated`) et attend la
 // signature du prestataire ; à défaut, la page contrat garde la génération manuelle (US-402).
 //

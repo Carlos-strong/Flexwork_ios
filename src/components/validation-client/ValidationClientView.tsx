@@ -68,7 +68,7 @@ import { parseLatLng } from "@/lib/proof-format";
 import { initialsFromName } from "@/lib/initials";
 import { personFullName } from "@/lib/person-name";
 import { tacitReleaseDate } from "@/lib/tacit-acceptance-rules";
-import { canOpenMediation } from "@/lib/mediation-rules";
+import { canOpenMediation, canOpenMediationAtStatus } from "@/lib/mediation-rules";
 
 type Mission = {
   id: string; titre: string; budget: number; currency: string; status: string; isOwner: boolean;
@@ -1194,11 +1194,28 @@ export function ValidationClientView({
                         immédiatement les fonds.
                       </p>
                       <Link
-                        href={`/missions/${missionId}/mediation`}
+                        href={row.scope.kind === "jalon" ? `/missions/${missionId}/mediation?jalon=${row.scope.jalonId}` : `/missions/${missionId}/mediation`}
                         className="inline-flex items-center px-3 py-1.5 rounded-full border border-[#B42318] text-[#B42318] text-[13px] font-semibold hover:bg-[#FEECEB] whitespace-nowrap"
                         style={{ textDecoration: "none" }}
                       >
                         Ouvrir un litige
+                      </Link>
+                    </div>
+                  )}
+                  {/* Jalon validé (2026-12-14) : plus de litige possible sur lui — corrections à
+                      l'amiable dans la messagerie, ou avenant réclamé par le prestataire. */}
+                  {!estResponsable && row.scope.kind === "jalon" && (row.status === "valide" || row.status === "libere") && canOpenMediationAtStatus(mission?.status ?? "") && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[13px] text-[#6B6478] max-w-[520px]">
+                        Jalon validé : aucun litige n&apos;est plus possible. D&apos;autres corrections se demandent à l&apos;amiable ; le
+                        prestataire peut proposer un avenant.
+                      </p>
+                      <Link
+                        href={`/missions/${missionId}/mediation?jalon=${row.scope.jalonId}#jalons-valides`}
+                        className="inline-flex items-center px-3 py-1.5 rounded-full border border-[#4C1D95] text-[#4C1D95] text-[13px] font-semibold hover:bg-[#F3EEFB] whitespace-nowrap"
+                        style={{ textDecoration: "none" }}
+                      >
+                        Corrections ou avenant
                       </Link>
                     </div>
                   )}

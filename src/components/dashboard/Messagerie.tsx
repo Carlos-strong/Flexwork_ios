@@ -59,6 +59,8 @@ type Message = {
 
 type ApiConversation = {
   missionId: string;
+  /** Messages reçus non lus (notifications `message_recu` non lues, GET /api/messages). */
+  unreadCount?: number;
   mission: { titre: string; budget: number; currency: string; status: string };
   interlocutor: { id: string; name: string; role: string; country: string } | null;
   lastMessage: { content: string; createdAt: string; sent: boolean; type?: string; fileName?: string | null } | null;
@@ -119,7 +121,7 @@ function mapConversation(c: ApiConversation, i: number): Conversation {
         : c.lastMessage.content
       : "",
     time: c.lastMessage ? agoOf(c.lastMessage.createdAt) : "",
-    unread: c.lastMessage && !c.lastMessage.sent ? 1 : 0,
+    unread: c.unreadCount ?? 0,
     online: false,
     role: c.interlocutor?.role ?? "",
     location: c.interlocutor?.country ?? "",
@@ -242,6 +244,10 @@ export default function Messagerie({ currentUserId }: { currentUserId: string })
               : undefined,
           }))
         );
+        // Le fil ouvert est lu (le GET l'a marqué lu côté serveur) : la bulle de non-lus de la
+        // conversation et le compteur de la barre latérale disparaissent aussitôt (2026-12-14).
+        setConversations((prev) => prev.map((c) => (c.id === activeId && c.unread > 0 ? { ...c, unread: 0 } : c)));
+        refreshBadges();
       })
       .catch(() => {});
     return () => { cancelled = true; };

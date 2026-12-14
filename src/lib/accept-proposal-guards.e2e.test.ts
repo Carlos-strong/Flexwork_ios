@@ -101,7 +101,7 @@ describe("accept — KYC du client", () => {
 });
 
 describe("accept — annonce, places et engagements (2026-11-10)", () => {
-  it("1 prestataire recherché : un engagement, l'annonce reste ouverte, l'autre candidature reste en lice", async () => {
+  it("1 prestataire recherché : un engagement, l'annonce est fermée aussitôt, l'autre candidature est refusée", async () => {
     const { missionId, proposalIds } = await missionAvecCandidatures("AP Etat", [presta[2], presta[3]]);
     authAs(clientId);
     const first = await acceptPost(postReq(), atProposal(missionId, proposalIds[0]));
@@ -109,13 +109,15 @@ describe("accept — annonce, places et engagements (2026-11-10)", () => {
     const { engagementId } = await first.json();
     expect(await prisma.mission.findUniqueOrThrow({ where: { id: engagementId } })).toMatchObject({ parentMissionId: missionId, status: "contrat_genere" });
     expect(await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[0] } })).toMatchObject({ missionId: engagementId, status: "acceptee" });
-    expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("publiee");
-    // Retenir ne refuse plus les autres : refus à l'échéance seulement.
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[1] } })).status).toBe("envoyee");
+    // Places pourvues (2026-12-14, src/lib/annonce-close.ts) : l'annonce est fermée sans attendre
+    // sa date limite, et les candidatures non retenues sont refusées.
+    const annonce = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
+    expect(annonce.status).toBe("annonce_close");
+    expect(annonce.dateExpiration!.getTime()).toBeLessThanOrEqual(Date.now());
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[1] } })).status).toBe("refusee");
 
     const second = await acceptPost(postReq(), atProposal(missionId, proposalIds[1]));
     expect(second.status).toBe(409);
-    expect((await second.json()).error).toBe("places_full");
   }, LONG);
 
   it("acceptations simultanées sur une seule place : une seule aboutit", async () => {
@@ -131,16 +133,21 @@ describe("accept — annonce, places et engagements (2026-11-10)", () => {
     await prisma.mission.update({ where: { id: missionId }, data: { maxCandidatures: 2 } });
     authAs(clientId);
     const a = await (await acceptPost(postReq(), atProposal(missionId, proposalIds[0]))).json();
-    const b = await (await acceptPost(postReq(), atProposal(missionId, proposalIds[1]))).json();
-    expect(a.engagementId).not.toBe(b.engagementId);
-    const third = await acceptPost(postReq(), atProposal(missionId, proposalIds[2]));
-    expect(third.status).toBe(409);
-    expect((await third.json()).error).toBe("places_full");
+    // Une place reste libre : l'annonce reste ouverte.
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("publiee");
     // Le prestataire retenu ne peut pas recandidater sur l'annonce.
     authAs(presta[0]);
     const again = await proposalPost(postReq({ montant: 80_000 }), at(missionId));
     expect(again.status).toBe(409);
     expect((await again.json()).error).toBe("already_applied");
+    authAs(clientId);
+    const b = await (await acceptPost(postReq(), atProposal(missionId, proposalIds[1]))).json();
+    expect(a.engagementId).not.toBe(b.engagementId);
+    // Deuxième et dernière place pourvue : fermeture automatique.
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("annonce_close");
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[2] } })).status).toBe("refusee");
+    const third = await acceptPost(postReq(), atProposal(missionId, proposalIds[2]));
+    expect(third.status).toBe(409);
   }, LONG);
 
   it("annonce échue : plus de sélection possible", async () => {

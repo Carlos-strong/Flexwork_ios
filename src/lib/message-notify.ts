@@ -130,3 +130,23 @@ export async function markConversationNotificationsRead(userId: string, missionI
     data: { readAt: new Date() },
   });
 }
+
+/**
+ * Messages reçus non lus d'une conversation (2026-12-14) : notifications `message_recu` encore
+ * non lues. Une notification est créée par message reçu, et passe à lue à l'ouverture du fil
+ * (markConversationNotificationsRead) ou de la cloche — c'est ce qui éteint les bulles.
+ */
+export async function unreadMessageCount(userId: string, missionId: string): Promise<number> {
+  return prisma.notification.count({ where: { userId, missionId, type: MESSAGE_RECEIVED, readAt: null } });
+}
+
+/** Même compteur, pour plusieurs conversations d'un coup (liste de la messagerie). */
+export async function unreadMessageCounts(userId: string, missionIds: string[]): Promise<Map<string, number>> {
+  if (missionIds.length === 0) return new Map();
+  const rows = await prisma.notification.groupBy({
+    by: ["missionId"],
+    where: { userId, missionId: { in: missionIds }, type: MESSAGE_RECEIVED, readAt: null },
+    _count: { _all: true },
+  });
+  return new Map(rows.flatMap((r) => (r.missionId ? [[r.missionId, r._count._all] as const] : [])));
+}

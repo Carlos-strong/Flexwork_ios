@@ -135,9 +135,9 @@ describe("devis détaillé — le prestataire fixe le modèle de paiement", () =
     await expectOk(await devisValidatePost(postReq(), atProposal(missionId, proposal.id)), "validation du devis");
 
     const res = await devis(presta.garde, missionId, { financingModeKey: "F2" });
-    // L'annonce reste ouverte (2026-11-10), mais le prestataire y est déjà retenu.
+    // Seule place pourvue : l'annonce est fermée (2026-12-14, src/lib/annonce-close.ts).
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("already_applied");
+    expect((await res.json()).error).toBe("mission_not_open");
     expect(await modeDuDevis(proposal.id)).toBe("J3");
   });
 

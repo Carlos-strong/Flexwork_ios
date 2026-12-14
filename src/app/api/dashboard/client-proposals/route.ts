@@ -1,4 +1,4 @@
-import { archivedMissionIds, ARCHIVED_STATUS, isArchived } from "@/lib/mission-archive";
+import { archivedMissionIds } from "@/lib/mission-archive";
 import { PROVIDER_COUNTRY_SELECT, withProviderCountry } from "@/lib/provider-country";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
@@ -18,19 +18,17 @@ export async function GET() {
   }
   const userId = (session.user as typeof session.user & { id: string }).id;
 
-  // Archivage (2026-11-29, src/lib/mission-archive.ts) : les candidatures d'une mission
-  // définitivement clôturée — ou d'une annonce dont tous les retenus le sont — quittent la liste.
-  // Exception (2026-11-30) : le prestataire RETENU sur une mission clôturée reste affiché tant que
-  // le client ne l'a pas archivé lui-même (bouton « Archiver », clientArchivedAt).
+  // Archivage AUTOMATIQUE (2026-11-29, src/lib/mission-archive.ts) : les candidatures d'une
+  // mission définitivement clôturée — ou d'une annonce dont tous les retenus le sont — quittent la
+  // liste. Depuis le 2026-12-14, le prestataire RETENU d'une mission clôturée part lui aussi
+  // d'office aux Archives : une mission clôturée côté client comme côté prestataire est archivée
+  // sans geste manuel (l'ancien bouton « Archiver » n'a plus rien à archiver).
   const ownMissions = await prisma.mission.findMany({ where: { clientId: userId }, select: { id: true, status: true, parentMissionId: true } });
   const archived = [...archivedMissionIds(ownMissions)];
   const proposals = await prisma.missionProposal.findMany({
     where: {
       mission: { clientId: userId },
-      OR: [
-        { missionId: { notIn: archived } },
-        { mission: { status: ARCHIVED_STATUS }, status: { in: ["acceptee", "devis_valide"] }, clientArchivedAt: null },
-      ],
+      missionId: { notIn: archived },
     },
     include: {
       provider: { select: { id: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },
@@ -68,8 +66,8 @@ export async function GET() {
       ...p,
       // Drapeau = pays d'intervention du prestataire (src/lib/provider-country.ts).
       provider: withProviderCountry(p.provider),
-      // Prestataire d'une mission clôturée : le client peut l'archiver (Actions › Archiver).
-      archivable: isArchived(p.mission.status) && (p.status === "acceptee" || p.status === "devis_valide"),
+      // Archivage automatique (2026-12-14) : plus aucune ligne à archiver à la main.
+      archivable: false,
       mission: { ...p.mission, workValidated: done.has(p.missionId) },
     })),
   });

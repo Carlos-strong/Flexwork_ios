@@ -831,7 +831,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
       </div>
       {!mission.isOwner && retenus >= places && isOpenForApplications(mission) && (
         <p className="text-[13px] text-[#6B6478]">
-          Le client a déjà retenu le nombre de prestataires recherchés. L&apos;annonce reste ouverte jusqu&apos;à sa date limite.
+          Le client a déjà retenu le nombre de prestataires recherchés : l&apos;annonce est close aux candidatures.
         </p>
       )}
       {mission.isOwner && engagements.length > 0 && (

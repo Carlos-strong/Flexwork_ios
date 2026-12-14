@@ -1,11 +1,10 @@
-import type { ProposalStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
-import { closeMissionDrafts } from "@/lib/proposal-drafts-close";
+import { closeAnnonce } from "@/lib/annonce-close";
 import { processEngagementDeadlines, sendDeadlineReminders } from "@/lib/engagement-deadlines";
 import { refundExpiredOrder, PROVIDER_SIGN_DEADLINE_MS } from "@/lib/gig-expiry";
 import { deleteStoredFile } from "@/lib/storage";
-import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, RESERVE_DAYS, reserveUntil } from "@/lib/mission-expiry";
+import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, reserveUntil } from "@/lib/mission-expiry";
 
 // ---------------------------------------------------------------------------
 // Tâches d'expiration et de purge (2026-10-01) — extraites des routes /api/cron/* pour être
@@ -49,49 +48,12 @@ export async function closeExpiredAnnonces(now: Date = new Date()): Promise<{ cl
   });
   let closed = 0;
   let refused = 0;
+  // Logique de clôture partagée avec la fermeture « places pourvues » (src/lib/annonce-close.ts).
   for (const a of annonces) {
-    const open = { missionId: a.id, status: { in: ["envoyee", "en_negociation"] as ProposalStatus[] } };
-    const losers = await prisma.missionProposal.findMany({ where: open, select: { providerId: true } });
-    const reserve = await prisma.missionProposal.findMany({ where: { missionId: a.id, status: "preselectionnee" }, select: { providerId: true } });
-    const res = await prisma.$transaction(async (tx) => {
-      const m = await tx.mission.updateMany({ where: { id: a.id, status: "publiee" }, data: { status: "annonce_close" } });
-      if (m.count === 0) return null; // déjà close par un passage concurrent
-      const r = await tx.missionProposal.updateMany({
-        where: open,
-        data: { status: "refusee", revisionRequestedAt: null, revisionRequestMessage: null },
-      });
-      return r.count;
-    });
+    const res = await closeAnnonce(a, "expired", now);
     if (res === null) continue;
     closed += 1;
     refused += res;
-    await Promise.allSettled([
-      ...losers.map((l) =>
-        notifyMissionUser({
-          missionId: a.id,
-          userId: l.providerId,
-          type: "candidature_refusee",
-          message: `La période de candidature de « ${a.titre} » est terminée : votre candidature n'a pas été retenue.`,
-          email: {
-            subject: `Candidature non retenue — ${a.titre}`,
-            text: `La période de candidature de la mission « ${a.titre} » est terminée et votre candidature n'a pas été retenue. D'autres missions de votre domaine vous attendent sur FlexWork.`,
-          },
-        })
-      ),
-      ...reserve.map((r) =>
-        notifyMissionUser({
-          missionId: a.id,
-          userId: r.providerId,
-          type: "candidature_reserve",
-          message: `« ${a.titre} » : votre candidature est placée en liste de réserve pendant ${RESERVE_DAYS} jours. Le client pourra vous retenir si une place se libère.`,
-          email: {
-            subject: `En liste de réserve — ${a.titre}`,
-            text: `La période de candidature de « ${a.titre} » est terminée. Le client vous a présélectionné : votre candidature reste en réserve pendant ${RESERVE_DAYS} jours et pourra être retenue si un prestataire se désiste. Vous restez libre de candidater à d'autres missions.`,
-          },
-        })
-      ),
-    ]);
-    await closeMissionDrafts(a.id, "expired");
   }
   return { closed, refused };
 }

@@ -15,7 +15,12 @@ import { prisma } from "@/lib/db";
 import { signPrivateFileToken } from "@/lib/storage";
 import { containsLeakageAttempt } from "@/lib/leakage-detection";
 import { requireMissionParty } from "@/lib/resource-guard";
-import { notifyNewMessage, markConversationNotificationsRead } from "@/lib/message-notify";
+import {
+  notifyNewMessage,
+  markConversationNotificationsRead,
+  unreadMessageCount,
+  unreadMessageCounts,
+} from "@/lib/message-notify";
 import { z } from "zod";
 import { personFullName } from "@/lib/person-name";
 
@@ -39,9 +44,14 @@ export async function GET(req: Request) {
     if (!guard.ok) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
+    // `peek=1` (2026-12-14) : lecture SANS marquer lu — la bulle flottante fermée vérifie s'il
+    // y a du nouveau sans prétendre que l'utilisateur l'a lu. Renvoie seulement le compteur.
+    if (searchParams.get("peek") === "1") {
+      return NextResponse.json({ unreadCount: await unreadMessageCount(userId, missionId) });
+    }
     // Ouvrir le fil vaut lecture : les notifications de messagerie de cette conversation
     // passent à lues, ce qui réarme l'e-mail pour le prochain message (voir la cadence
-    // documentée dans src/lib/message-notify.ts).
+    // documentée dans src/lib/message-notify.ts) et éteint les bulles de non-lus.
     await markConversationNotificationsRead(userId, missionId);
 
     const messages = await prisma.message.findMany({
@@ -104,6 +114,10 @@ export async function GET(req: Request) {
       orderBy: { updatedAt: "desc" },
     });
 
+    // Non-lus RÉELS (2026-12-14) : messages reçus dont la notification n'est pas encore lue —
+    // l'ouverture du fil les marque lus. Avant, « non lu » voulait dire « le dernier message vient
+    // de l'autre » : la bulle restait allumée même après lecture.
+    const unread = await unreadMessageCounts(userId, missions.map((m) => m.id));
     const conversations = missions.map((m) => {
       // Prendre le premier prestataire qui a candidaté comme interlocuteur
       // (en production, on voudrait celui dont la proposition est acceptée)
@@ -115,6 +129,7 @@ export async function GET(req: Request) {
 
       return {
         missionId: m.id,
+        unreadCount: unread.get(m.id) ?? 0,
         mission: { titre: m.titre, budget: m.budget, currency: m.currency, status: m.status },
         interlocutor: provider
           ? {
@@ -160,6 +175,7 @@ export async function GET(req: Request) {
     orderBy: { createdAt: "desc" },
   });
 
+  const unread = await unreadMessageCounts(userId, proposals.map((p) => p.mission.id));
   const conversations = proposals.map((p) => {
     const m = p.mission;
     const client = m.client;
@@ -167,6 +183,7 @@ export async function GET(req: Request) {
 
     return {
       missionId: m.id,
+      unreadCount: unread.get(m.id) ?? 0,
       mission: { titre: m.titre, budget: m.budget, currency: m.currency, status: m.status },
       interlocutor: {
         id: client.id,

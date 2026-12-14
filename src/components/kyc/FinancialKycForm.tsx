@@ -99,6 +99,8 @@ export function FinancialKycForm() {
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean; href?: string } | null>(null);
+  // Pop-up de validation (2026-12-14) : confirme l'envoi du dossier dès la soumission réussie.
+  const [submittedPopup, setSubmittedPopup] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Recharge le dossier et repositionne le formulaire sur les valeurs ENREGISTRÉES.
@@ -258,6 +260,7 @@ export function FinancialKycForm() {
           ? { text: "Aucune modification : votre dossier enregistré est identique.", ok: true }
           : { text: "Dossier envoyé. Un administrateur KYC va vérifier votre compte de versement.", ok: true },
       );
+      if (!data.unchanged) setSubmittedPopup(true);
       return;
     }
     const data = await res.json().catch(() => ({}));
@@ -340,6 +343,7 @@ export function FinancialKycForm() {
 
   return (
     <div className="space-y-5">
+      {submittedPopup && <SubmittedPopup onClose={() => setSubmittedPopup(false)} />}
       <div className="bg-white rounded-[20px] border border-gray-100 p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-[15px] font-semibold text-[#191224]">Compte de versement</h2>
@@ -657,6 +661,67 @@ export function FinancialKycForm() {
           Les paiements passent par Mobile Money — MTN, Moov ou Celtiis. La plateforme ne demande pas d&apos;IBAN : les
           versements sont adressés à l&apos;opérateur, et le compte doit être contrôlé avant le premier paiement.
         </p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Pop-up de validation affichée après la soumission du formulaire de vérification financière
+ * (2026-12-14). Le dossier est reçu et passe en instruction : l'utilisateur sait qu'il n'a plus
+ * rien à faire et quand il sera prévenu. Retour vers la page d'origine (`?returnTo=`) s'il y en a une.
+ */
+function SubmittedPopup({ onClose }: { onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  useEffect(() => {
+    closeRef.current?.focus();
+    const r = new URLSearchParams(window.location.search).get("returnTo");
+    // Chemin interne uniquement (même règle que safeCallbackUrl côté serveur).
+    if (r && r.startsWith("/") && !r.startsWith("//")) setReturnTo(r);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kyc-financier-ok-title"
+        className="w-full max-w-[420px] rounded-[20px] bg-white p-6 text-center shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-[24px] text-emerald-600" aria-hidden>
+          ✓
+        </div>
+        <h2 id="kyc-financier-ok-title" className="mt-3 text-[17px] font-bold text-[#191224]">
+          Dossier envoyé avec succès
+        </h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">
+          Votre vérification financière a bien été soumise. Un administrateur va contrôler votre compte de versement
+          Mobile Money ; vous serez notifié dès qu&apos;il sera validé.
+        </p>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="h-10 rounded-full bg-[#4C1D95] px-5 text-[14px] font-semibold text-white hover:bg-[#3B1578]"
+          >
+            Compris
+          </button>
+          {returnTo && (
+            <Link
+              href={returnTo}
+              className="inline-flex h-10 items-center justify-center rounded-full border border-zinc-200 px-5 text-[14px] font-semibold text-[#191224] hover:bg-zinc-50"
+              style={{ textDecoration: "none" }}
+            >
+              Revenir à la page précédente
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );

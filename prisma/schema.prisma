@@ -166,6 +166,7 @@ model User {
 
   mediationsOuvertes   Mediation[] @relation("MediationOpenedBy")
   mediationsInstruites Mediation[] @relation("MediationAdmin")
+  avenantsDemandes     Avenant[]   @relation("AvenantRequestedBy")
 
   acknowledgementsClient ClientAcknowledgement[] @relation("AcknowledgementClient")
 
@@ -567,26 +568,26 @@ model Profile {
   // Onglet 4 — Localisation. Modes de travail et zones couvertes s'ajoutent au trio
   // zonePays/zoneVille/zoneRayonKm déjà présent ; `availability` est la disponibilité
   // déclarée, jamais un engagement (le profil ne bloque rien, §9).
-  workModes     WorkMode[]
-  coverageZones String[]
+  workModes              WorkMode[]
+  coverageZones          String[]
   // Pays où le prestataire accepte AUSSI d'intervenir, en plus de `zonePays` (2026-12-10).
   // Vide = pas d'intervention à l'international. Codes ISO de src/lib/countries.ts.
-  internationalCountries String[] @default([])
-  availability  Availability?
+  internationalCountries String[]      @default([])
+  availability           Availability?
   // ── Champs alignés sur le formulaire prestataire du modèle (2026-09-23) ───────────────
   // `overview` est le SECOND texte long, distinct de `description` : le modèle demande une
   // bio courte (≥ 100 caractères) pour les cartes ET un développement (≥ 500) pour le profil
   // abouti. Un seul champ ne peut pas servir les deux — court partout, il ne dit rien sur la
   // page ; long partout, il noie les cartes où on le tronque.
-  overview      String?
+  overview               String?
   // Complément de `zoneVille` : le quartier précise la zone à l'échelle où les interventions
   // se situent réellement — on ne traverse pas une ville pour un dépannage.
-  quartier      String?
+  quartier               String?
   // Moyens de déplacement déclarés (moto / voiture / à pied). Même convention que
   // `workModes` et `coverageZones` : une liste de valeurs DÉCLARATIVES, jamais un droit.
-  deplacement   String[]
+  deplacement            String[]
   // Canal de contact préféré. Valeurs dans src/lib/provider-options.ts, comme `tarifUnite`.
-  modeContact   String?
+  modeContact            String?
 
   // Onglet 5 — Configuration. Devise de facturation, pendant prestataire de
   // `ClientProfile.currency`. Défaut XOF : la zone couverte par la plateforme.
@@ -610,6 +611,7 @@ model Profile {
   @@unique([userId, label])
   @@index([userId])
   @@index([mainDomain])
+  @@index([metierId])
 }
 
 // Pièce jointe déposée AVANT que la mission existe (2026-09-23) — cahier des charges, plans,
@@ -1177,7 +1179,7 @@ model MissionProposal {
   // Archivage MANUEL par le client (2026-11-30) : le prestataire retenu sur une mission
   // clôturée reste dans « Propositions reçues » jusqu'à ce que le client l'archive lui-même
   // (POST /api/dashboard/client-proposals/[id]/archive). Nul = encore affiché.
-  clientArchivedAt       DateTime?
+  clientArchivedAt DateTime?
 
   // Pas de `updatedAt` : l'historique des changements de devis est déjà porté par
   // DevisRevision (append-only) — inutile de le dupliquer ici.
@@ -1487,6 +1489,7 @@ model PrestationContract {
   spotTimeTerms    SpotTimeTerms?
   attendances      Attendance[]
   mediations       Mediation[]
+  avenants         Avenant[]
   checkInEvents    CheckInEvent[]
   jalons           Jalon[]
   signatures       ContractSignature[]
@@ -1494,7 +1497,6 @@ model PrestationContract {
 
   @@index([missionId])
   @@index([siteManagerId])
-
   @@index([retentionDueAt])
 }
 
@@ -1590,6 +1592,9 @@ model Jalon {
   attachments         MissionAttachment[]
   progressCheckpoints ProgressCheckpoint[]
   progressRejections  ProgressRejection[]
+  mediations          Mediation[]
+  avenantsSource      Avenant[]            @relation("AvenantSourceJalon")
+  avenantCree         Avenant?             @relation("AvenantCreatedJalon")
 
   @@unique([contractId, ordre])
   @@index([contractId, status])
@@ -2081,6 +2086,11 @@ model Mediation {
   // refusée ou ouverte par erreur gelait la mission DÉFINITIVEMENT (plus aucun point d'étape,
   // validation ni libération possible — canDecideDeliverable n'accepte que `livrable_soumis`).
   previousStatus      MissionStatus?
+  // Jalon visé par le litige (2026-12-14). Sur un contrat à jalons, un litige porte sur UN jalon
+  // non encore validé : un jalon validé par le client n'est plus contestable (voir
+  // src/lib/mediation-rules.ts). Null sur un contrat sans jalon et pour les médiations antérieures.
+  jalonId             String?
+  jalon               Jalon?             @relation(fields: [jalonId], references: [id], onDelete: SetNull)
   clientAccepted      Boolean?
   providerAccepted    Boolean?
   outcome             MediationOutcome   @default(en_cours)
@@ -2095,6 +2105,50 @@ model Mediation {
   closedAt            DateTime?
 
   @@index([contractId, outcome])
+}
+
+// ---------------------------------------------------------------------------
+// Avenant (2026-12-14) — un jalon VALIDÉ n'est plus contestable par un litige. Des travaux
+// supplémentaires sur ce jalon passent :
+//   - soit par une révision à l'amiable dans la messagerie (corrections demandées par le client,
+//     sans effet financier) ;
+//   - soit, si le PRESTATAIRE le réclame, par un avenant : il propose un jalon complémentaire
+//     (titre, montant, délai) que le client accepte ou refuse. Accepté, l'avenant ajoute un
+//     jalon `en_attente` au contrat, financé et suivi comme les autres. Règles :
+//     src/lib/avenant-rules.ts.
+// ---------------------------------------------------------------------------
+
+enum AvenantStatus {
+  propose
+  accepte
+  refuse
+}
+
+model Avenant {
+  id             String             @id @default(cuid())
+  contractId     String
+  contract       PrestationContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  // Jalon validé à l'origine de la demande.
+  sourceJalonId  String?
+  sourceJalon    Jalon?             @relation("AvenantSourceJalon", fields: [sourceJalonId], references: [id], onDelete: SetNull)
+  requestedById  String
+  requestedBy    User               @relation("AvenantRequestedBy", fields: [requestedById], references: [id], onDelete: Cascade)
+  numero         Int
+  titre          String
+  description    String
+  montant        Float
+  delaiJours     Int?
+  status         AvenantStatus      @default(propose)
+  responseNote   String?
+  respondedAt    DateTime?
+  // Jalon ajouté au contrat par l'acceptation.
+  createdJalonId String?            @unique
+  createdJalon   Jalon?             @relation("AvenantCreatedJalon", fields: [createdJalonId], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([contractId, numero])
+  @@index([contractId, status])
 }
 
 // ---------------------------------------------------------------------------

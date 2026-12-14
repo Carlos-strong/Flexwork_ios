@@ -57,8 +57,8 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
   const proposalsHref = `/missions/${m.id}/proposals`;
   const lieu = m.mode === "distance" ? MODE_LABEL.distance : [m.ville, countryName(m.pays) ?? m.pays].filter(Boolean).join(", ") || MODE_LABEL[m.mode];
   // `maxCandidatures` = prestataires RECHERCHÉS (src/lib/mission-expiry.ts), pas un plafond de
-  // candidatures. Toutes les places prises, l'annonce reste ouverte jusqu'à sa date limite :
-  // on le signale, sans retirer « Candidater » (même règle que la fiche /missions/[id]).
+  // candidatures. Toutes les places prises, l'annonce est fermée automatiquement (2026-12-14,
+  // src/lib/annonce-close.ts) ; ce message ne couvre que l'instant qui précède la fermeture.
   const places = placesRecherchees({ maxCandidatures: m.maxCandidatures });
   // `prestatairesRetenus` d'abord : la liste `engagements` du client ne porte plus les engagements
   // archivés (src/lib/mission-archive.ts), dont la place reste pourtant pourvue.
@@ -246,7 +246,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 <div>
                   {placesFull && (
                     <p className="mb-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[14px] text-[#B45309]">
-                      Le client a déjà retenu le nombre de prestataires recherchés. L&apos;annonce reste ouverte jusqu&apos;à sa date limite.
+                      Le client a déjà retenu le nombre de prestataires recherchés : l&apos;annonce est close aux candidatures.
                     </p>
                   )}
                   <a href={applyHref} className="flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-[#4C1D95] text-white text-[15px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>

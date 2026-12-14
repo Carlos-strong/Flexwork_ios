@@ -43,8 +43,8 @@ export async function POST(
 
   // Valider le devis RETIENT le prestataire (2026-11-10) : son engagement est créé, dans la
   // limite des places recherchées — même logique que l'acceptation d'un prix
-  // (src/lib/accept-proposal.ts). L'annonce reste ouverte jusqu'à sa date limite, et les autres
-  // devis ne sont plus écartés sur-le-champ : ils le seront à l'échéance s'ils ne sont pas retenus.
+  // (src/lib/accept-proposal.ts). L'annonce reste ouverte tant qu'il reste des places, et les autres
+  // devis ne sont écartés qu'à sa fermeture (dernière place pourvue ou échéance, src/lib/annonce-close.ts).
   const result = await retainProposal({
     annonceId: missionId,
     proposalId,

@@ -8,9 +8,9 @@
 // exactement les appels d'AcceptFixedPrice / ValidateDevis (src/components/devis/devis-panel.tsx),
 // avec la même suite : l'engagement créé pour ce prestataire s'ouvre sur son étape contrat.
 //
-// Ce que dit le pied de page est ce que fait le serveur (src/lib/accept-proposal.ts) : retenir
-// un prestataire ne ferme pas l'annonce. Les autres candidatures restent ouvertes jusqu'à la
-// date limite, et celles qui ne sont pas retenues sont refusées à la clôture — on n'écrit donc
+// Ce que dit le pied de page est ce que fait le serveur (src/lib/accept-proposal.ts) : tant qu'il
+// reste des places, l'annonce reste ouverte ; le choix qui remplit la DERNIÈRE place la ferme
+// aussitôt (2026-12-14) et les candidatures non retenues sont refusées — on n'écrit donc
 // « Non retenu » que si ce choix remplit la dernière place.
 
 import { useEffect, useState } from "react";
@@ -160,7 +160,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
             {others.length === 0
               ? "Ce prestataire ouvrira avec vous l'étape contrat."
               : lastPlace
-                ? "Une fois confirmé, les autres candidats ne pourront plus être retenus : ils passeront en « Non retenu » à la clôture de l'annonce."
+                ? "Une fois confirmé, les autres candidats ne pourront plus être retenus : l'annonce sera fermée aussitôt et ils passeront en « Non retenu » (les présélectionnés restent en réserve)."
                 : `Une fois confirmé, il vous restera ${placesLeft - 1} place${placesLeft - 1 > 1 ? "s" : ""} : les autres candidats restent en lice jusqu'à la date limite.`}
           </p>
         </section>

@@ -30,3 +30,39 @@ export function canOpenMediationAtStatus(status: string): boolean {
 export function canOpenMediation(status: string, workValidated: boolean | null | undefined): boolean {
   return canOpenMediationAtStatus(status) && !workValidated;
 }
+
+// ── Litige par jalon (2026-12-14) ─────────────────────────────────────────────────────────
+//
+// Sur un contrat à jalons, un litige porte sur UN jalon. Un jalon VALIDÉ par le client (statut
+// `valide` : versement transmis ; `libere` : versement confirmé) n'est plus contestable : la
+// validation vaut acceptation de ce jalon. Des corrections supplémentaires passent alors par une
+// révision à l'amiable dans la messagerie ou, si le prestataire le réclame, par un avenant
+// (src/lib/avenant-rules.ts).
+//
+// Seul un jalon ENGAGÉ et non validé est contestable : financé (`fonds_sous_sequestre`), livré
+// (`livrable_soumis`) ou renvoyé en correction (`rejete`). Un jalon `en_attente` n'a ni fonds à
+// geler ni travail livré.
+
+export const VALIDATED_JALON_STATUSES = ["valide", "libere"] as const;
+export const MEDIABLE_JALON_STATUSES = ["fonds_sous_sequestre", "livrable_soumis", "rejete"] as const;
+
+export function isJalonValidated(j: { status: string; clientValidatedAt?: Date | string | null }): boolean {
+  return (VALIDATED_JALON_STATUSES as readonly string[]).includes(j.status) || !!j.clientValidatedAt;
+}
+
+export function isJalonMediable(j: { status: string; clientValidatedAt?: Date | string | null }): boolean {
+  return (MEDIABLE_JALON_STATUSES as readonly string[]).includes(j.status) && !j.clientValidatedAt;
+}
+
+/**
+ * Médiation recevable compte tenu des jalons : sans jalon, la règle de la mission seule
+ * s'applique ; avec jalons, il en faut au moins un encore contestable.
+ */
+export function canOpenMediationWithJalons(
+  status: string,
+  workValidated: boolean | null | undefined,
+  jalons: { status: string; clientValidatedAt?: Date | string | null }[],
+): boolean {
+  if (!canOpenMediation(status, workValidated)) return false;
+  return jalons.length === 0 || jalons.some(isJalonMediable);
+}

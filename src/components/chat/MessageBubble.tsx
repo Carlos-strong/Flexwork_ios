@@ -5,6 +5,7 @@ import { Phone, Video } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import CallPanel from "@/components/chat/CallPanel";
 import { useWebRTC } from "@/lib/webrtc/useWebRTC";
+import { refreshBadges } from "@/lib/badge-sync";
 
 type Props = {
   missionId: string;
@@ -74,6 +75,8 @@ export function MessageBubble({ missionId, currentUserId, interlocutorId, interl
     toggleVideo,
   } = useWebRTC(currentUserId);
 
+  // Charger le fil vaut lecture (GET /api/messages?missionId=… marque les messages lus) : la
+  // pastille s'éteint et les compteurs de la barre latérale sont resynchronisés (2026-12-14).
   const loadThread = useCallback(() => {
     setLoadingThread(true);
     fetch(`/api/messages?missionId=${missionId}`)
@@ -81,15 +84,28 @@ export function MessageBubble({ missionId, currentUserId, interlocutorId, interl
       .then((d) => {
         const messages: ThreadMessage[] = d?.messages ?? [];
         setThread(messages);
-        const last = messages[messages.length - 1];
-        setHasUnread(!!last && !last.sent);
+        setHasUnread(false);
+        refreshBadges();
       })
       .catch(() => {})
       .finally(() => setLoadingThread(false));
   }, [missionId]);
 
-  // Vérifie les messages non lus même bulle fermée (badge sur le bouton flottant).
-  useEffect(() => { loadThread(); }, [loadThread]);
+  // Bulle fermée : vérifie s'il y a des messages non lus SANS les marquer lus (`peek`), et
+  // recommence toutes les 30 s pour capter les nouveaux messages. Avant, la pastille suivait
+  // « le dernier message vient de l'autre » et ne disparaissait jamais après lecture.
+  const peekUnread = useCallback(() => {
+    fetch(`/api/messages?missionId=${missionId}&peek=1`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setHasUnread((d?.unreadCount ?? 0) > 0))
+      .catch(() => {});
+  }, [missionId]);
+  useEffect(() => {
+    if (open) return;
+    peekUnread();
+    const t = setInterval(peekUnread, 30_000);
+    return () => clearInterval(t);
+  }, [open, peekUnread]);
 
   // Recharge le fil à l'ouverture — capte les messages reçus pendant que la bulle était fermée.
   useEffect(() => { if (open) loadThread(); }, [open, loadThread]);

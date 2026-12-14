@@ -6,7 +6,7 @@ import { realtimeConnected } from "@/lib/realtime/client";
 
 type Mode = "client" | "prestataire";
 
-type Conversation = { lastMessage?: { sent?: boolean } | null };
+type Conversation = { unreadCount?: number };
 
 /**
  * Badges du sidebar pilotés par les ÉVÉNEMENTS réels (au lieu de compteurs statiques) :
@@ -34,13 +34,14 @@ export function useSidebarBadges(mode: Mode | null): Record<string, number> {
     if (mode === null) return;
     const next: Record<string, number> = {};
 
-    // Messages non lus (conversations dont le dernier message est un message reçu).
+    // Conversations ayant des messages reçus non lus (2026-12-14) : compteur serveur, remis à
+    // zéro dès l'ouverture du fil — la bulle disparaît après lecture.
     try {
       const r = await fetchDedupe("/api/messages");
       if (r.ok) {
         const d = await r.json();
         next.messages = (d.conversations ?? []).filter(
-          (c: Conversation) => c.lastMessage && !c.lastMessage.sent,
+          (c: Conversation) => (c.unreadCount ?? 0) > 0,
         ).length;
       }
     } catch {

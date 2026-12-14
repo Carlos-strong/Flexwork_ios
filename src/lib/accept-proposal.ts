@@ -4,6 +4,7 @@ import { notifyMissionUser } from "@/lib/mission-notify";
 import { generateContract } from "@/lib/generate-contract";
 import { isOpenForApplications, isReserveOpen, PLACE_TAKING_ENGAGEMENT, placesRecherchees } from "@/lib/mission-expiry";
 import { exceedsFixedBudget } from "@/lib/fixed-budget";
+import { closeAnnonce } from "@/lib/annonce-close";
 
 // Retenir un prestataire sur une annonce (2026-11-10) — logique partagée par :
 //   - POST /api/missions/[id]/proposals/[proposalId]/accept (prix fixe / au temps) ;
@@ -17,9 +18,11 @@ import { exceedsFixedBudget } from "@/lib/fixed-budget";
 // suit le parcours de toujours — contrat, signature, séquestre, livrable, avis — avec ce seul
 // prestataire. Le contrat, le séquestre et les avis restent donc « un par mission », inchangés.
 //
-// L'annonce, elle, n'est PAS fermée par ce choix : elle reçoit des candidatures jusqu'à sa date
-// limite, et les candidatures non retenues ne sont refusées qu'à l'échéance
-// (closeExpiredAnnonces, src/lib/scheduled-tasks.ts). Avant (jusqu'au 2026-11-10), accepter
+// L'annonce reste ouverte tant qu'il reste des places. Dès que le client a retenu autant de
+// prestataires qu'il en cherchait (2026-12-14), elle est FERMÉE automatiquement et retirée des
+// annonces ouvertes, même avant sa date limite : les candidatures non retenues sont refusées et
+// la réserve est constituée (closeAnnonce, src/lib/annonce-close.ts). Sinon, elle se ferme à
+// l'échéance (closeExpiredAnnonces, src/lib/scheduled-tasks.ts). Avant (jusqu'au 2026-11-10), accepter
 // une candidature passait la mission elle-même dans le parcours contrat et refusait toutes les
 // autres sur-le-champ.
 
@@ -94,6 +97,8 @@ export async function retainProposal(opts: {
   const to = opts.to ?? "acceptee";
 
   let engagementId: string;
+  // Dernière place pourvue par cette sélection : l'annonce se ferme (2026-12-14).
+  const filled: { annonce: { id: string; titre: string } | null } = { annonce: null };
   try {
     engagementId = await prisma.$transaction(async (tx) => {
       // Verrou sur l'annonce : deux sélections simultanées ne dépassent pas les places.
@@ -140,12 +145,16 @@ export async function retainProposal(opts: {
           data: attachments.map(({ id: _id, createdAt: _c, missionId: _m, ...a }) => ({ ...a, missionId: engagement.id })),
         });
       }
+      if (retained + 1 >= placesRecherchees(annonce)) filled.annonce = { id: annonce.id, titre: annonce.titre };
       return engagement.id;
     });
   } catch (e) {
     if (e instanceof RetainRefused) return { ok: false, error: e.code };
     throw e;
   }
+  // Hors transaction : la clôture notifie les candidats non retenus. Sans effet sur une annonce
+  // déjà close (sélection depuis la réserve).
+  if (filled.annonce) await closeAnnonce(filled.annonce, "filled");
   return { ok: true, engagementId };
 }
 

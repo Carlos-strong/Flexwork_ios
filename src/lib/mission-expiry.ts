@@ -6,8 +6,9 @@ import type { Prisma } from "@prisma/client";
 //   - le client choisit une DURÉE de publication (PUBLICATION_DURATIONS) ; la date limite de
 //     candidature est calculée à la publication EFFECTIVE (une mission retenue en brouillon
 //     faute de KYC garde toute sa durée une fois publiée) ;
-//   - seule cette date ferme l'annonce aux candidatures : retenir des prestataires ne la ferme
-//     pas, et le nombre de candidatures reçues n'est plus plafonné ;
+//   - cette date ferme l'annonce aux candidatures ; elle se ferme AUSSI dès que toutes les places
+//     sont pourvues (2026-12-14, src/lib/annonce-close.ts), même avant la date limite. Le nombre
+//     de candidatures reçues n'est pas plafonné ;
 //   - le client retient jusqu'à `maxCandidatures` prestataires (le nombre RECHERCHÉ, 1 par
 //     défaut) ; chacun obtient un engagement (src/lib/accept-proposal.ts) ;
 //   - à l'échéance, l'annonce passe à `annonce_close` (closeExpiredAnnonces,

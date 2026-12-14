@@ -186,7 +186,7 @@ describe("Cycle de vie complet d'une mission (création → clôture)", () => {
     expect(proposal.montant).toBe(BUDGET);
   });
 
-  it("E3 — le client retient le prestataire : un engagement est créé, l'annonce reste ouverte", async () => {
+  it("E3 — le client retient le prestataire : un engagement est créé, l'annonce (une place) est fermée", async () => {
     authAs(clientId);
     const res = await acceptPost(postReq({}), {
       params: Promise.resolve({ id: missionId, proposalId }),
@@ -195,7 +195,8 @@ describe("Cycle de vie complet d'une mission (création → clôture)", () => {
     const annonceId = missionId;
     // Le parcours se poursuit sur l'ENGAGEMENT du prestataire retenu (2026-11-10).
     missionId = (await res.json()).engagementId;
-    expect((await prisma.mission.findUniqueOrThrow({ where: { id: annonceId } })).status).toBe("publiee");
+    // Seule place pourvue : fermeture automatique de l'annonce (2026-12-14, src/lib/annonce-close.ts).
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: annonceId } })).status).toBe("annonce_close");
 
     const mission = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
     expect(mission.status).toBe("proposition_acceptee");

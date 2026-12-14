@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, Scale, ShieldCheck, Star } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
-import { canOpenMediation } from "@/lib/mediation-rules";
+import { canOpenMediation, canOpenMediationAtStatus } from "@/lib/mediation-rules";
 import { canReviewAtStatus } from "@/lib/review-rules";
 import { MISSION_PHASES, LITIGE_INDEX } from "@/lib/mission-phases";
 import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
@@ -367,6 +367,9 @@ export default function MissionTracker({
     // Plus de litige après la validation à 100 % (src/lib/mediation-rules.ts canOpenMediation).
     if (canOpenMediation(mission.status, mission.workValidated)) {
       actions.push({ href: `/missions/${mission.id}/mediation`, label: "Signaler un désaccord — médiation", tone: "neutral" });
+    } else if (mission.workValidated && canOpenMediationAtStatus(mission.status)) {
+      // Travail validé : plus de litige, mais corrections à l'amiable ou avenant (2026-12-14).
+      actions.push({ href: `/missions/${mission.id}/mediation#jalons-valides`, label: "Corrections ou avenant", tone: "neutral" });
     }
   }
   const actionClass = {

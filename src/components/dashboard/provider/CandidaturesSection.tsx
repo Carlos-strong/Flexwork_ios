@@ -94,6 +94,32 @@ function proposalStatus(p: Proposal): CandidatureStatus {
 
 type Group = "a_envoyer" | ProposalTracking["group"];
 
+// Statut de gestion de la candidature (2026-12-14) : trois états seulement, ceux que le tableau
+// de bord des candidatures gère.
+//  - Ouverte : pas encore tranchée (à envoyer, en attente du client, en discussion) ;
+//  - Retenue : le client l'a retenue, elle est devenue une mission ;
+//  - Fermée  : refusée, négociation close, annonce fermée (places pourvues ou échéance), ou
+//              mission terminée et clôturée.
+type Lifecycle = "ouverte" | "retenue" | "fermee";
+
+const LIFECYCLE_LABEL: Record<Lifecycle, string> = { ouverte: "Ouverte", retenue: "Retenue", fermee: "Fermée" };
+const LIFECYCLE_STYLE: Record<Lifecycle, string> = {
+  ouverte: "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
+  retenue: "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
+  fermee: "bg-[#F3F4F6] text-[#4B5563] border-[#E5E7EB]",
+};
+
+function lifecycleOf(group: Group, missionStatus?: string): Lifecycle {
+  if (group === "close") return "fermee";
+  if (group === "retenue") return missionStatus === "cloturee" || missionStatus === "annulee" ? "fermee" : "retenue";
+  return "ouverte";
+}
+
+/** Contrat signé par les deux parties : la candidature retenue se pilote depuis la mission. */
+function contractFullySigned(p: Proposal): boolean {
+  return !!p.mission.contract?.clientSignedAt && !!p.mission.contract?.providerSignedAt;
+}
+
 // Le tableau n'affiche que le statut de chaque candidature (plus de frise d'étapes, 2026-12-10).
 type Track = {
   group: Group;
@@ -138,18 +164,19 @@ type Row = {
   missionId: string;
   /** Candidature pas encore envoyée (brouillon serveur). */
   draft: Draft | null;
+  lifecycle: Lifecycle;
+  /** Retenue ET contrat signé des deux côtés : « Voir » et « Voir la mission » laissent place à « Missions ». */
+  signed: boolean;
 };
 
 const FILTER_ALL = "Toutes";
 const FILTER_ACTION = "Action requise";
-const FILTERS: { id: string; group?: Group }[] = [
+const FILTERS: { id: string; lifecycle?: Lifecycle }[] = [
   { id: FILTER_ALL },
   { id: FILTER_ACTION },
-  { id: "À envoyer", group: "a_envoyer" },
-  { id: "En attente", group: "en_attente" },
-  { id: "En discussion", group: "en_discussion" },
-  { id: "Acceptées", group: "retenue" },
-  { id: "Closes", group: "close" },
+  { id: "Ouvertes", lifecycle: "ouverte" },
+  { id: "Retenues", lifecycle: "retenue" },
+  { id: "Fermées", lifecycle: "fermee" },
 ];
 
 // Ordre de traitement : à faire d'abord, puis le reste par avancement ; les plus récentes d'abord.
@@ -256,6 +283,8 @@ export default function CandidaturesSection() {
         dateMs: new Date(p.createdAt).getTime(),
         missionId: p.mission.id,
         draft: null,
+        lifecycle: lifecycleOf(t.group, p.mission.status),
+        signed: (p.status === "acceptee" || p.status === "devis_valide") && contractFullySigned(p),
       };
     });
     const held: Row[] = drafts
@@ -274,27 +303,28 @@ export default function CandidaturesSection() {
           missionId: d.mission.id,
           draft: d,
         }))
+        .map((r) => ({ ...r, lifecycle: lifecycleOf(r.track.group), signed: false }))
       : [];
     const rank = (r: Row) => (r.track.actionRequired ? 0 : GROUP_RANK[r.track.group]);
     return [...held, ...sent].sort((a, b) => rank(a) - rank(b) || b.dateMs - a.dateMs);
   }, [proposals, drafts]);
 
   const count = (f: (typeof FILTERS)[number]) =>
-    f.id === FILTER_ALL ? rows.length : f.id === FILTER_ACTION ? rows.filter((r) => r.track.actionRequired).length : rows.filter((r) => r.track.group === f.group).length;
+    f.id === FILTER_ALL ? rows.length : f.id === FILTER_ACTION ? rows.filter((r) => r.track.actionRequired).length : rows.filter((r) => r.lifecycle === f.lifecycle).length;
 
-  const groupCount = (g: Group) => rows.filter((r) => r.track.group === g).length;
+  const lifecycleCount = (l: Lifecycle) => rows.filter((r) => r.lifecycle === l).length;
   const statCards = [
-    { label: "Total", value: rows.length, sub: "candidatures", color: "border-gray-800", text: "" },
+    { label: "Ouvertes", value: lifecycleCount("ouverte"), sub: "à envoyer, en attente ou en discussion", color: "border-[#1D4ED8]", text: "text-[#1D4ED8]" },
+    { label: "Retenues", value: lifecycleCount("retenue"), sub: "→ suivies dans Mes missions", color: "border-[#047857]", text: "text-[#047857]" },
+    { label: "Fermées", value: lifecycleCount("fermee"), sub: "refusées, closes ou terminées", color: "border-gray-400", text: "" },
     { label: "Action requise", value: count(FILTERS[1]), sub: "à traiter de ton côté", color: "border-[#C2410C]", text: "text-[#C2410C]" },
-    { label: "En cours", value: groupCount("a_envoyer") + groupCount("en_attente") + groupCount("en_discussion"), sub: "à envoyer, en attente ou en discussion", color: "border-[#6D28D9]", text: "text-[#6D28D9]" },
-    { label: "Acceptées", value: groupCount("retenue"), sub: "→ suivies dans Mes missions", color: "border-[#047857]", text: "text-[#047857]" },
   ];
 
   const filter = FILTERS.find((f) => f.id === activeFilter) ?? FILTERS[0];
   const q = search.trim().toLowerCase();
   const filtered = rows.filter((r) => {
     const okSearch = !q || r.titre.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || r.client.toLowerCase().includes(q) || r.ref.toLowerCase().includes(q);
-    const okFilter = filter.id === FILTER_ALL ? true : filter.id === FILTER_ACTION ? r.track.actionRequired : r.track.group === filter.group;
+    const okFilter = filter.id === FILTER_ALL ? true : filter.id === FILTER_ACTION ? r.track.actionRequired : r.lifecycle === filter.lifecycle;
     return okSearch && okFilter;
   });
 
@@ -386,11 +416,12 @@ export default function CandidaturesSection() {
         </div>
       ) : (
         <div className="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-[14px]">
+          <table className="w-full min-w-[960px] text-left text-[14px]">
             <thead>
               <tr className="border-b border-gray-100 text-[12px] font-bold uppercase tracking-widest text-gray-400">
                 <th scope="col" className="px-4 py-3">Mission · client</th>
                 <th scope="col" className="px-4 py-3">Montant · date</th>
+                <th scope="col" className="px-4 py-3">Candidature</th>
                 <th scope="col" className="px-4 py-3">Statut</th>
                 <th scope="col" className="px-4 py-3">Prochaine étape</th>
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
@@ -400,10 +431,10 @@ export default function CandidaturesSection() {
               {filtered.map((r) => {
                 const urgent = r.track.actionRequired;
                 const accepted = r.track.group === "retenue";
-                const closed = r.track.group === "close";
+                const closed = r.lifecycle === "fermee";
                 const d = r.draft;
                 const error = d && rowError?.id === d.id ? rowError : null;
-                const titleHref = d ? `/missions/${r.missionId}` : `/missions/${r.missionId}/proposals`;
+                const titleHref = d ? `/missions/${r.missionId}` : r.signed ? `/missions/${r.missionId}/deliverable` : `/missions/${r.missionId}/proposals`;
                 return (
                   <tr key={r.key} className={`border-b border-gray-50 last:border-0 align-top ${urgent ? "bg-[#FFF8F4]" : closed ? "opacity-70" : ""} hover:bg-[#FAF9FD]`}>
                     <td className="px-4 py-3 max-w-[260px]">
@@ -429,6 +460,9 @@ export default function CandidaturesSection() {
                       <div className="mt-1 text-[12px] text-gray-400">
                         {r.dateLabel} le {r.date}
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-bold ${LIFECYCLE_STYLE[r.lifecycle]}`}>{LIFECYCLE_LABEL[r.lifecycle]}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-bold ${STATUS_STYLE[r.status]}`}>{r.status}</span>
@@ -492,6 +526,27 @@ export default function CandidaturesSection() {
                             >
                               <Trash2 className="w-4 h-4" aria-hidden />
                             </button>
+                          </>
+                        ) : r.signed ? (
+                          <>
+                            {/* Contrat signé des deux côtés (2026-12-14) : un seul accès, vers la gestion
+                                des livrables et le suivi de la mission jusqu'à 100 % livré. */}
+                            <Link
+                              href={`/missions/${r.missionId}/deliverable`}
+                              className="rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap transition bg-[#6D28D9] hover:bg-[#5B21B6] text-white"
+                              style={{ textDecoration: "none" }}
+                            >
+                              Missions
+                            </Link>
+                            <Link
+                              href={`${messagesHref}?missionId=${r.missionId}`}
+                              title="Messagerie"
+                              aria-label={`Messagerie — ${r.titre}`}
+                              className="bg-[#F6F5FA] hover:bg-gray-100 rounded-full p-2 flex items-center justify-center"
+                              style={{ textDecoration: "none" }}
+                            >
+                              <MessageCircle className="w-4 h-4 text-zinc-500" />
+                            </Link>
                           </>
                         ) : (
                           <>

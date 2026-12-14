@@ -18,7 +18,6 @@ import { POST as devisRejectPost } from "@/app/api/missions/[id]/proposals/[prop
 import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
 import { acceptProposal } from "@/lib/accept-proposal";
 import { prisma } from "@/lib/db";
-import { closeExpiredAnnonces } from "@/lib/scheduled-tasks";
 
 let clientId = "";
 let providerAId = "";
@@ -109,12 +108,10 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
     expect(retenue.status).toBe("devis_valide");
     expect(retenue.revisionRequestedAt).toBeNull();
 
-    // Retenir un prestataire ne ferme plus l'annonce (2026-11-10) : l'autre devis reste en lice
-    // jusqu'à l'échéance. C'est À LA CLÔTURE qu'il est refusé — et nettoyé : le cas qui
+    // La seule place est pourvue : l'annonce est fermée aussitôt (2026-12-14,
+    // src/lib/annonce-close.ts) et l'autre devis est refusé — et nettoyé : le cas qui
     // produisait le pire affichage était une candidature écartée encore marquée « Révision
     // demandée ».
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } })).status).toBe("en_negociation");
-    await expireAndClose(mission.id);
     const ecartee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } });
     expect(ecartee.status).toBe("refusee");
     expect(ecartee.revisionRequestedAt).toBeNull();
@@ -131,17 +128,10 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
     expect(retenue.status).toBe("acceptee");
     expect(retenue.revisionRequestedAt).toBeNull();
 
-    // Refusée et nettoyée à la clôture de l'annonce seulement (2026-11-10).
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } })).status).toBe("envoyee");
-    await expireAndClose(mission.id);
+    // Refusée et nettoyée dès que la dernière place est pourvue (2026-12-14).
     const ecartee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } });
     expect(ecartee.status).toBe("refusee");
     expect(ecartee.revisionRequestedAt).toBeNull();
   });
 });
 
-/** Échéance franchie puis passage de la tâche de clôture des annonces. */
-async function expireAndClose(missionId: string) {
-  await prisma.mission.update({ where: { id: missionId }, data: { dateExpiration: new Date(Date.now() - 60_000) } });
-  await closeExpiredAnnonces();
-}

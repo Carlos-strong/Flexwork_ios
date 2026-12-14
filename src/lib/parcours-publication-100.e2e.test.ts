@@ -236,7 +236,8 @@ async function parcours(P: string, providerId: string, providerCert: string, opt
   const engagementId = (await acc.json()).engagementId as string;
   check(P, "acceptation", "un engagement distinct est créé", !!engagementId && engagementId !== annonceId, "id ≠ annonce", engagementId);
   const parent = await prisma.mission.findUniqueOrThrow({ where: { id: annonceId } });
-  check(P, "acceptation", "l'annonce reste ouverte aux autres candidats", parent.status === "publiee", "publiee", parent.status);
+  // Seule place pourvue : l'annonce est fermée aussitôt (2026-12-14, src/lib/annonce-close.ts).
+  check(P, "acceptation", "l'annonce est fermée, sa seule place étant pourvue", parent.status === "annonce_close", "annonce_close", parent.status);
 
   // 4. Contrat + signatures (prestataire d'abord)
   let contract = await prisma.prestationContract.findUnique({ where: { missionId: engagementId } });
