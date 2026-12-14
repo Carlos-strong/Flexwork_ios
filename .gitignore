@@ -58,3 +58,7 @@ next-env.d.ts
 
 # Pages web enregistrées
 *.webarchive
+
+# réglages locaux Claude Code
+/.claude/settings.local.json
+/.claude/scheduled_tasks.lock

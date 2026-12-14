@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isProposalEngaged, isGigOrderEngaged } from "./messaging-visibility";
+import { isProposalEngaged } from "./messaging-visibility";
 
 describe("isProposalEngaged", () => {
   it("ouvre la discussion dès la candidature soumise", () => {
@@ -24,19 +24,5 @@ describe("isProposalEngaged", () => {
   it("reste fermée sur un statut inconnu (défaut sûr)", () => {
     expect(isProposalEngaged("")).toBe(false);
     expect(isProposalEngaged("brouillon")).toBe(false);
-  });
-});
-
-describe("isGigOrderEngaged", () => {
-  it("ouvre la discussion dès la commande créée", () => {
-    expect(isGigOrderEngaged("created")).toBe(true);
-    expect(isGigOrderEngaged("client_signed")).toBe(true);
-    expect(isGigOrderEngaged("active")).toBe(true);
-    expect(isGigOrderEngaged("completed")).toBe(true);
-  });
-
-  it("la ferme sur une commande morte", () => {
-    expect(isGigOrderEngaged("cancelled")).toBe(false);
-    expect(isGigOrderEngaged("refunded")).toBe(false);
   });
 });

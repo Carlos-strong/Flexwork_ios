@@ -110,9 +110,3 @@ export function nextAction(
   }
   return null;
 }
-
-/** Résumé « 1 contrat à signer · 1 en cours » des phases des engagements. */
-export function phaseSummary(phases: Phase[]): { phase: Phase; count: number }[] {
-  const order: Phase[] = ["a_valider", "litige", "contrat", "financement", "en_cours", "garantie", "terminee", "remboursee"];
-  return order.map((phase) => ({ phase, count: phases.filter((p) => p === phase).length })).filter((x) => x.count > 0);
-}

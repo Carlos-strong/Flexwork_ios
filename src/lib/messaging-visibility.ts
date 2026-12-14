@@ -1,4 +1,4 @@
-import type { ProposalStatus, GigOrderStatus } from "@prisma/client";
+import type { ProposalStatus } from "@prisma/client";
 
 // Visibilité de la bulle de messagerie (src/components/chat/MessageBubble.tsx).
 //
@@ -23,18 +23,4 @@ const ENGAGED_PROPOSAL_STATUSES: ProposalStatus[] = [
 
 export function isProposalEngaged(status: string): boolean {
   return (ENGAGED_PROPOSAL_STATUSES as string[]).includes(status);
-}
-
-// Pendant Gig. Le modèle Gig n'a PAS de phase de négociation (prix ferme, achat direct) :
-// l'équivalent du « passage en négociation » est la création de la commande, moment où les
-// deux parties deviennent liées. Une commande annulée ou remboursée éteint la relation.
-const ENGAGED_GIG_ORDER_STATUSES: GigOrderStatus[] = [
-  "created",
-  "client_signed",
-  "active",
-  "completed",
-];
-
-export function isGigOrderEngaged(status: string): boolean {
-  return (ENGAGED_GIG_ORDER_STATUSES as string[]).includes(status);
 }

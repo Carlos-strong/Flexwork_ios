@@ -10,12 +10,3 @@
 export function assertNoSelfDealing(clientId: string, providerId: string): boolean {
   return clientId !== providerId;
 }
-
-// Invariant de lecture : si les deux faces sont vraies sur une même mission, une donnée
-// invalide existe déjà en base — aucune décision d'autorisation n'est sûre au-dessus.
-// Sous mono-rôle ces deux branches sont mutuellement exclusives ; sous dual-role un même
-// utilisateur peut satisfaire les deux (le garde requireMissionParty l'autoriserait
-// doublement, et isClient/isProvider deviendraient ambigus au lieu d'être faux).
-export function assertPartyExclusive(isClient: boolean, isProvider: boolean): boolean {
-  return !(isClient && isProvider);
-}

@@ -22,10 +22,6 @@ export const IN_FLIGHT_STATUSES: PspOperationStatus[] = ["pending", "confirmed"]
 // qu'elle lui a bien été payée.
 export const PROVIDER_PAYOUT_TYPES: EscrowInstructionType[] = ["release", "retention_release"];
 
-export function isProviderPayout(instructionType: string): boolean {
-  return (PROVIDER_PAYOUT_TYPES as string[]).includes(instructionType);
-}
-
 // ── Règle de solde séquestré ───────────────────────────────────────────────────────────────
 // Combien reste-t-il réellement au séquestre, à partir des cumuls d'instructions ?
 //

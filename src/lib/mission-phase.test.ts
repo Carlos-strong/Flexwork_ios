@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextAction, phaseOf, phaseSummary } from "./mission-phase";
+import { nextAction, phaseOf } from "./mission-phase";
 
 describe("phaseOf", () => {
   it("traduit les statuts en étapes de suivi", () => {
@@ -34,14 +34,5 @@ describe("nextAction", () => {
   it("contrat à signer et séquestre à financer mènent à leur page", () => {
     expect(nextAction({ id: "m", phase: "contrat", pendingCandidatures: 0 }, [])?.href).toBe("/missions/m/contract");
     expect(nextAction({ id: "m", phase: "financement", pendingCandidatures: 0 }, [])?.href).toBe("/missions/m/escrow");
-  });
-});
-
-describe("phaseSummary", () => {
-  it("compte les engagements par phase, les plus urgentes d'abord", () => {
-    expect(phaseSummary(["en_cours", "contrat", "en_cours"])).toEqual([
-      { phase: "contrat", count: 1 },
-      { phase: "en_cours", count: 2 },
-    ]);
   });
 });

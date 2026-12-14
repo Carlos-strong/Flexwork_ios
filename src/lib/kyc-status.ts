@@ -4,11 +4,6 @@ import type { KycDocStatus } from "@prisma/client";
 // /kyc, la file admin et la synchronisation d'état (scripts/sync-kyc-status.ts).
 export const KYC_DOC_TYPES = ["piece_identite_recto", "piece_identite_verso", "selfie", "selfie_avec_piece"] as const;
 
-// Types du dossier FINANCIER (2026-09-23). Rangés dans la même table `KycDocument` — même
-// bucket privé, même URL signée, même écran d'instruction admin — mais ils ne comptent PAS
-// dans l'état d'identité du compte. C'est tout l'objet de la séparation ci-dessous.
-export const PAYOUT_DOC_TYPES = ["justificatif_domicile"] as const;
-
 export function isIdentityDocType(type: string): boolean {
   return (KYC_DOC_TYPES as readonly string[]).includes(type);
 }

@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { netHeldAmount, isProviderPayout, PROVIDER_PAYOUT_TYPES } from "@/lib/escrow-instructions";
+import { netHeldAmount } from "@/lib/escrow-instructions";
 
 describe("netHeldAmount — ce qui reste réellement au séquestre", () => {
   it("aucun mouvement : rien au séquestre", () => {
@@ -123,19 +123,5 @@ describe("asymétrie entrant / sortant — le statut ne se lit pas pareil selon 
         { instructionType: "refund", status: "pending", amount: 150_000 },
       ])
     ).toBe(0);
-  });
-});
-
-describe("isProviderPayout — qui reçoit l'argent qui sort", () => {
-  it("les deux types de versement au prestataire sont reconnus", () => {
-    for (const type of PROVIDER_PAYOUT_TYPES) {
-      expect(isProviderPayout(type)).toBe(true);
-    }
-  });
-
-  it("un remboursement sort du séquestre mais ne va PAS au prestataire", () => {
-    expect(isProviderPayout("refund")).toBe(false);
-    expect(isProviderPayout("hold")).toBe(false);
-    expect(isProviderPayout("freeze")).toBe(false);
   });
 });

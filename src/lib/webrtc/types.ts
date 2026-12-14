@@ -20,13 +20,6 @@ export type RTCPeerMessage = {
   type: "offer" | "answer";
   sdp: string;
 };
-
-export type WebRTCSignal = {
-  type: SignalType;
-  from: string;
-  payload: RTCPeerMessage | RTCIceCandidatePayload | null;
-};
-
 // Configuration STUN/TURN
 export const RTC_CONFIG: RTCConfiguration = {
   iceServers: [
