@@ -135,8 +135,10 @@ describe("utilisateurs — liste et suspension", () => {
     }
   });
 
-  it("réserve la suspension à la modération", async () => {
-    for (const role of ["kyc", "superviseur", "mediation"] as AdminRole[]) {
+  // Le superviseur partage ce geste depuis le 2026-12-15 (décision produit) — couvert par
+  // src/lib/admin-account-management.e2e.test.ts.
+  it("ferme la suspension au KYC et à la médiation", async () => {
+    for (const role of ["kyc", "mediation"] as AdminRole[]) {
       as(admins[role]!);
       const res = await setUserStatus(post({ status: "suspended", justification: "Tentative hors pouvoir." }), { params: Promise.resolve({ id: citizenId }) });
       expect(res.status, role).toBe(403);

@@ -59,6 +59,7 @@ export async function GET(req: Request) {
         isAdmin: true,
         adminRole: true,
         country: true,
+        city: true,
         createdAt: true,
       },
     }),

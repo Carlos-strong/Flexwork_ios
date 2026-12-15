@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, UserPlus } from "lucide-react";
-import { useCanActIn } from "@/components/admin/admin-role-context";
+import { useAdminRole, useCanActIn } from "@/components/admin/admin-role-context";
+import { DeleteAccountModal, EditAccountModal } from "@/components/admin/user-account-modals";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 import {
   AdminCard,
@@ -33,6 +34,7 @@ type UserRow = {
   isAdmin: boolean;
   adminRole: string | null;
   country: string | null;
+  city: string | null;
   createdAt: string;
 };
 
@@ -75,13 +77,23 @@ const FILTERS: { id: string; label: string; query: string }[] = [
 /**
  * Utilisateurs — rubrique de flexwork_job, sous séparation des pouvoirs.
  *
- * Tous les rôles qui voient cet écran lisent la même liste. Un seul y agit : la Modération,
- * qui suspend (ou réactive) un compte sur signalement, motif obligatoire. Le KYC et le
- * superviseur n'ont pas le bouton — ils ne le verraient que pour récolter un 403.
+ * Tous les rôles qui voient cet écran lisent la même liste. La Modération suspend (ou réactive)
+ * un compte utilisateur sur signalement, motif obligatoire. Depuis le 2026-12-15, le superviseur
+ * partage la suspension, l'étend aux administrateurs hors superviseur, et seul il modifie et
+ * supprime un compte (src/lib/admin-account-management.ts). Le KYC ne fait que lire : il n'a pas
+ * les boutons — il ne les verrait que pour récolter un 403.
  */
 export default function UtilisateursPage() {
   const canAct = useCanActIn("utilisateurs");
   const canCreate = useCanActIn("utilisateurs", "utilisateurs-creer");
+  // Le superviseur gère aussi les comptes admin (hors superviseur), et seul il modifie et
+  // supprime ; la Modération suspend les seuls comptes utilisateurs (2026-12-15).
+  const isSuperviseur = useAdminRole() === "superviseur";
+  const canSuspend = (u: UserRow) =>
+    canAct && u.status !== "banned" && (isSuperviseur ? u.adminRole !== "superviseur" : !u.isAdmin);
+  const canManage = (u: UserRow) => isSuperviseur && u.adminRole !== "superviseur";
+  const [editing, setEditing] = useState<UserRow | null>(null);
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
 
   const [data, setData] = useState<Payload | null>(null);
   const [q, setQ] = useState("");
@@ -124,6 +136,7 @@ export default function UtilisateursPage() {
       const err = await res.json().catch(() => ({}));
       const messages: Record<string, string> = {
         cannot_target_admin: "Un compte administrateur ne se suspend pas depuis cet écran.",
+        cannot_target_superviseur: "Un compte superviseur ne se suspend pas depuis l’interface.",
         cannot_target_self: "Vous ne pouvez pas agir sur votre propre compte.",
         banned_account: "Ce compte est banni : il ne relève plus de la suspension.",
       };
@@ -262,11 +275,23 @@ export default function UtilisateursPage() {
                         </span>
                       </td>
                       <td className={`${tableCell} text-right`}>
-                        {canAct && !u.isAdmin && u.status !== "banned" && (
-                          <button onClick={() => setTarget(u)} className={u.status === "active" ? btnDanger : btnSecondary}>
-                            {u.status === "active" ? "Suspendre" : "Réactiver"}
-                          </button>
-                        )}
+                        <div className="flex justify-end gap-2">
+                          {canManage(u) && (
+                            <button onClick={() => setEditing(u)} className={btnSecondary}>
+                              Modifier
+                            </button>
+                          )}
+                          {canSuspend(u) && (
+                            <button onClick={() => setTarget(u)} className={u.status === "active" ? btnDanger : btnSecondary}>
+                              {u.status === "active" ? "Suspendre" : "Réactiver"}
+                            </button>
+                          )}
+                          {canManage(u) && (
+                            <button onClick={() => setDeleting(u)} className={btnDanger}>
+                              Supprimer
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -276,6 +301,34 @@ export default function UtilisateursPage() {
           </div>
         )}
       </AdminCard>
+
+      {editing && (
+        <EditAccountModal
+          user={editing}
+          onClose={() => setEditing(null)}
+          onDone={(text) => {
+            setFeedback({ ok: true, text });
+            setEditing(null);
+            load();
+          }}
+        />
+      )}
+
+      {deleting && (
+        <DeleteAccountModal
+          user={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={(text) => {
+            setFeedback({ ok: true, text });
+            setDeleting(null);
+            load();
+          }}
+          onSuspendInstead={() => {
+            if (deleting.status === "active") setTarget(deleting);
+            setDeleting(null);
+          }}
+        />
+      )}
 
       {target && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={() => setTarget(null)}>

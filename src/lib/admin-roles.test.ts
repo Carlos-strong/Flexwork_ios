@@ -78,10 +78,18 @@ const CONTRACT: {
   module: string;
   sub?: string;
   reads?: { route: string; method: Method; roles?: AdminRole[] }[];
-  acts?: { route: string; method: Method }[];
+  /** `roles` : geste plus étroit que la rubrique (sous-ensemble de ses acteurs), déclaré ici. */
+  acts?: { route: string; method: Method; roles?: AdminRole[] }[];
 }[] = [
   { module: "utilisateurs", reads: [{ route: "users", method: "GET" }], acts: [{ route: "users/[id]/status", method: "POST" }] },
   { module: "utilisateurs", sub: "utilisateurs-creer", acts: [{ route: "users", method: "POST" }] },
+  {
+    module: "utilisateurs",
+    acts: [
+      { route: "users/[id]/account", method: "PATCH", roles: ["superviseur"] },
+      { route: "users/[id]/account", method: "DELETE", roles: ["superviseur"] },
+    ],
+  },
   {
     module: "kyc",
     reads: [
@@ -199,7 +207,9 @@ describe("registre ↔ gardes d'API", () => {
         const guard = guardOf(a.route, a.method);
         expect(guard, `aucune garde trouvée`).not.toBeNull();
         expect(guard, `garde générique requireAdmin() : ouverte à tous les rôles`).not.toBe("*");
-        expect(sorted(guard as AdminRole[])).toEqual(sorted(actors(c.module, c.sub)));
+        const acting = actors(c.module, c.sub);
+        if (a.roles) for (const r of a.roles) expect(acting, `${r} n'agit pas dans ${c.module}`).toContain(r);
+        expect(sorted(guard as AdminRole[])).toEqual(sorted(a.roles ?? acting));
       });
     }
   }
@@ -255,9 +265,10 @@ describe("règles du registre", () => {
     expect(ADMIN_MODULES.map((m) => m.id)).toContain("contenu");
   });
 
-  it("seul le superviseur crée des comptes, sans gagner le geste de suspension", () => {
+  it("seul le superviseur crée des comptes ; il gère la liste avec la Modération, le KYC la lit", () => {
     expect(actors("utilisateurs", "utilisateurs-creer")).toEqual(["superviseur"]);
-    expect(canActInModule("utilisateurs", "superviseur")).toBe(false);
+    expect(sorted(actors("utilisateurs"))).toEqual(["moderation", "superviseur"]);
+    expect(canActInModule("utilisateurs", "kyc")).toBe(false);
     for (const role of ["kyc", "moderation"] as AdminRole[]) {
       expect(canOpenPath(role, "/admin/utilisateurs/nouveau"), role).toBe(false);
       expect(canOpenPath(role, "/admin/utilisateurs"), role).toBe(true);
@@ -277,8 +288,10 @@ describe("règles du registre", () => {
     }
   });
 
+  // Les comptes (« utilisateurs ») en sont sortis le 2026-12-15 : le superviseur les crée,
+  // modifie, suspend et supprime (décision produit). Il n'instruit toujours aucun DOSSIER.
   it("le superviseur n'agit sur aucun dossier de personne ni sur l'argent", () => {
-    for (const id of ["utilisateurs", "kyc", "validation", "litiges", "contrats", "paiements", "signalements", "taxonomie", "contenu"]) {
+    for (const id of ["kyc", "validation", "litiges", "contrats", "paiements", "signalements", "taxonomie", "contenu"]) {
       expect(canActInModule(id, "superviseur"), id).toBe(false);
     }
   });
@@ -286,12 +299,20 @@ describe("règles du registre", () => {
   it("chaque geste a au plus un rôle titulaire", () => {
     // Les Dashboards n'offrent aucun geste : ils renvoient vers la rubrique qui le détient.
     const GESTURELESS = new Set(["dashboard", "bo-dashboard"]);
+    // Exceptions DÉCIDÉES, une par une. Suspension d'un compte : partagée Modération + superviseur
+    // (décision produit du 2026-12-15, src/app/api/admin/users/[id]/status/route.ts).
+    const SHARED: Record<string, string[]> = { "utilisateurs › utilisateurs-liste": ["moderation", "superviseur"] };
     for (const m of ADMIN_MODULES) {
       if (GESTURELESS.has(m.id)) continue;
       const scopes = m.children?.some((c) => c.roles || c.readOnly) ? m.children.map((c) => c.id) : [undefined];
       for (const sub of scopes) {
         const acting = ADMIN_ROLES.filter((r) => canActInModule(m.id, r, sub));
-        expect(acting.length, `${m.id}${sub ? ` › ${sub}` : ""} : ${acting.join(", ")}`).toBeLessThanOrEqual(1);
+        const scope = `${m.id}${sub ? ` › ${sub}` : ""}`;
+        if (SHARED[scope]) {
+          expect(sorted(acting), scope).toEqual(sorted(SHARED[scope] as AdminRole[]));
+          continue;
+        }
+        expect(acting.length, `${scope} : ${acting.join(", ")}`).toBeLessThanOrEqual(1);
       }
     }
   });

@@ -53,26 +53,37 @@ export function accountKindLabel(kind: AccountKind): string {
 }
 
 // Mêmes normalisations que l'inscription (signupSchema) : l'e-mail et le téléphone doivent avoir
-// la forme que cherchent la demande de code et la détection des doublons.
-export const createAccountSchema = z
-  .object({
-    kind: z.enum(ACCOUNT_KINDS),
-    email: z.string().trim().toLowerCase().email(),
-    // Saisie en double pour les comptes ADMIN (2026-12-15) : une faute de frappe y crée un pouvoir
-    // dont les codes de connexion partent chez un inconnu — c'est arrivé une fois (« devfullsatck32 »).
-    emailConfirmation: z.string().trim().toLowerCase().optional(),
-    tel: z.string().trim().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().min(8).max(20)),
-    firstname: z.string().trim().min(1).max(80),
-    lastname: z.string().trim().min(1).max(80),
-    country: z.string().trim().min(2).max(56),
-    city: z.string().trim().max(80).optional().transform((v) => v || undefined),
-    // Justification au journal d'audit, comme toute action d'administration (US-801).
-    justification: z.string().trim().min(10).max(500),
-  })
-  .refine((v) => !adminRoleOfKind(v.kind) || v.emailConfirmation === v.email, {
-    path: ["emailConfirmation"],
-    message: "email_mismatch",
-  });
+// la forme que cherchent la demande de code et la détection des doublons. Partagés par la
+// création et la modification (src/lib/admin-account-management.ts).
+export const accountFieldsSchema = z.object({
+  kind: z.enum(ACCOUNT_KINDS),
+  email: z.string().trim().toLowerCase().email(),
+  // Saisie en double pour les comptes ADMIN (2026-12-15) : une faute de frappe y crée un pouvoir
+  // dont les codes de connexion partent chez un inconnu — c'est arrivé une fois (« devfullsatck32 »).
+  emailConfirmation: z.string().trim().toLowerCase().optional(),
+  tel: z.string().trim().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().min(8).max(20)),
+  firstname: z.string().trim().min(1).max(80),
+  lastname: z.string().trim().min(1).max(80),
+  country: z.string().trim().min(2).max(56),
+  city: z.string().trim().max(80).optional().transform((v) => v || undefined),
+  // Justification au journal d'audit, comme toute action d'administration (US-801).
+  justification: z.string().trim().min(10).max(500),
+});
+
+export const createAccountSchema = accountFieldsSchema.refine(
+  (v) => !adminRoleOfKind(v.kind) || v.emailConfirmation === v.email,
+  { path: ["emailConfirmation"], message: "email_mismatch" },
+);
+
+/** Champs du modèle User qui découlent du type de compte. */
+export function kindFields(kind: AccountKind): Pick<Prisma.UserCreateInput, "role" | "isAdmin" | "adminRole" | "isProvider"> {
+  const adminRole = adminRoleOfKind(kind);
+  // Même convention que scripts/create-admin.ts : un administrateur est un compte « client »
+  // portant isAdmin — il n'a ni filière ni espace prestataire.
+  if (adminRole) return { role: "client", isAdmin: true, adminRole, isProvider: false };
+  const role = kind as UserRole;
+  return { role, isAdmin: false, adminRole: null, isProvider: PROVIDER_ROLES.includes(role) };
+}
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 
@@ -87,15 +98,9 @@ export function createdUserData(input: CreateAccountInput, now: Date): Prisma.Us
     kycStatus: "verifie" as const,
   };
 
-  const adminRole = adminRoleOfKind(input.kind);
-  // Même convention que scripts/create-admin.ts : un administrateur est un compte « client »
-  // portant isAdmin — il n'a ni filière ni espace prestataire.
-  if (adminRole) return { ...base, role: "client", isAdmin: true, adminRole };
-
-  const role = input.kind as UserRole;
-  if (PROVIDER_ROLES.includes(role)) {
-    // Espace prestataire ouvert d'emblée, comme le fait /api/profile/become-provider.
-    return { ...base, role, isProvider: true, providerActivatedAt: now };
-  }
-  return { ...base, role };
+  const fields = kindFields(input.kind);
+  // Espace prestataire ouvert d'emblée, comme le fait /api/profile/become-provider.
+  if (fields.isProvider) return { ...base, ...fields, providerActivatedAt: now };
+  if (fields.isAdmin) return { ...base, role: fields.role, isAdmin: true, adminRole: fields.adminRole };
+  return { ...base, role: fields.role };
 }

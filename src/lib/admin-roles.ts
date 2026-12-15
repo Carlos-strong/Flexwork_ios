@@ -143,8 +143,10 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     icon: "👥",
     // §13 : la suspension appartient à la Modération (« suspend pour fausse déclaration »).
     // Le KYC lit la liste pour retrouver un compte ; il n'y suspend personne.
+    // Le superviseur y AGIT depuis le 2026-12-15 (décision produit) : il partage la suspension
+    // avec la Modération, et lui seul modifie et supprime un compte (src/lib/admin-account-management.ts).
     roles: ["moderation", "kyc", "superviseur"],
-    readOnly: ["kyc", "superviseur"],
+    readOnly: ["kyc"],
     hint: "Comptes, statut d'identité, suspension motivée.",
     children: [
       { id: "utilisateurs-liste", label: "Comptes", href: "/admin/utilisateurs", hint: "Liste, statut d'identité, suspension." },
