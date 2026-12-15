@@ -31,7 +31,7 @@ export default function CommentCaMarchePage() {
       <section className="page-shell py-12 lg:py-16 space-y-12">
         <div>
           <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-6">Côté client</h2>
-          <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2">
             {ETAPES_CLIENT.map((e) => (
               <div key={e.n} className="flex gap-4 bg-white border border-[#E7E2F0] rounded-2xl p-5">
                 <span className="h-10 w-10 shrink-0 rounded-full bg-[#4C1D95] text-white grid place-items-center font-extrabold">{e.n}</span>
@@ -46,7 +46,7 @@ export default function CommentCaMarchePage() {
 
         <div>
           <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-6">Côté prestataire</h2>
-          <div className="space-y-4">
+          <div className="grid gap-4 lg:grid-cols-2">
             {ETAPES_PRESTATAIRE.map((e) => (
               <div key={e.n} className="flex gap-4 bg-white border border-[#E7E2F0] rounded-2xl p-5">
                 <span className="h-10 w-10 shrink-0 rounded-full bg-[#191224] text-white grid place-items-center font-extrabold">{e.n}</span>

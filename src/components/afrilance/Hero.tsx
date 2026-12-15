@@ -29,7 +29,7 @@ export default async function Hero() {
       : 'Plateforme en cours de lancement',
     stats.averageRating != null
       ? `${stats.averageRating.toFixed(1)}/5 de satisfaction • ${stats.reviewCount.toLocaleString('fr-FR')} avis`
-      : 'Paiement sous séquestre, libéré à la validation',
+      : 'Paiement protégé, libéré à la validation',
   ]
 
   return (

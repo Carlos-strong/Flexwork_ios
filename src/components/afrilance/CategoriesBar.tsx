@@ -20,7 +20,10 @@ export default async function CategoriesBar() {
   return (
     <div className="border-b border-gray-100 bg-white">
       <div className="nav-shell">
-        <div className="flex items-center gap-4 lg:gap-5 overflow-x-auto scrollbar-hide py-3 text-sm font-medium whitespace-nowrap">
+        {/* Les catégories défilent dans leur propre zone ; « Voir plus » reste toujours visible
+            à droite (il était coupé quand la colonne est plus étroite que la liste). */}
+        <div className="flex items-center gap-4 py-3 text-sm font-medium whitespace-nowrap">
+          <div className="flex min-w-0 flex-1 items-center gap-4 lg:gap-5 overflow-x-auto scrollbar-hide">
           {items.map((c) => (
             <Link
               key={c.label}
@@ -32,8 +35,9 @@ export default async function CategoriesBar() {
               {c.label}
             </Link>
           ))}
+          </div>
           {section.ctaText && (
-            <Link href={section.ctaLink ?? '/recherche'} className="ml-auto hidden lg:block text-[#6D28D9] font-bold hover:underline">
+            <Link href={section.ctaLink ?? '/recherche'} className="shrink-0 hidden lg:block text-[#6D28D9] font-bold hover:underline">
               {section.ctaText}
             </Link>
           )}
