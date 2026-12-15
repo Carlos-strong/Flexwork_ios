@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { RefreshCw, UserPlus } from "lucide-react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 import {
@@ -80,6 +81,7 @@ const FILTERS: { id: string; label: string; query: string }[] = [
  */
 export default function UtilisateursPage() {
   const canAct = useCanActIn("utilisateurs");
+  const canCreate = useCanActIn("utilisateurs", "utilisateurs-creer");
 
   const [data, setData] = useState<Payload | null>(null);
   const [q, setQ] = useState("");
@@ -150,10 +152,18 @@ export default function UtilisateursPage() {
         subtitle="Comptes, statut d’identité, suspension motivée. La plateforme ne supprime pas un compte : elle le suspend, et la trace reste."
         readOnly={!canAct}
         actions={
-          <button onClick={load} className={btnSecondary}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            {loading ? "Actualisation…" : "Actualiser"}
-          </button>
+          <>
+            {canCreate && (
+              <Link href="/admin/utilisateurs/nouveau" className={btnPrimary}>
+                <UserPlus size={14} />
+                Créer un compte
+              </Link>
+            )}
+            <button onClick={load} className={btnSecondary}>
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              {loading ? "Actualisation…" : "Actualiser"}
+            </button>
+          </>
         }
       />
 

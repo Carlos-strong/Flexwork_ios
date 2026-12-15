@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import type { KycStatus, Prisma, UserStatus } from "@prisma/client";
+import { Prisma, type KycStatus, type UserStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { requireAnyAdminRole } from "@/lib/adminGuard";
+import { requireAdminRole, requireAnyAdminRole } from "@/lib/adminGuard";
+import { accountKindLabel, createAccountSchema, createdUserData } from "@/lib/admin-account-creation";
+import { queueMail } from "@/lib/mail-queue";
 
 export const dynamic = "force-dynamic";
 
@@ -73,4 +75,67 @@ export async function GET(req: Request) {
       kyc: Object.fromEntries(byKyc.map((r) => [r.kycStatus, r._count._all])),
     },
   });
+}
+
+/**
+ * Création d'un compte par le superviseur (2026-12-15) — règles dans src/lib/admin-account-creation.ts.
+ *
+ * Tout type utilisateur, et les administrateurs KYC / Modération / Médiation / Éditeur du site.
+ * Jamais un superviseur : le schéma ne connaît pas ce type. Le compte et sa ligne d'audit sont
+ * écrits dans la même transaction — une création sans trace n'existe pas.
+ */
+export async function POST(req: Request) {
+  const guard = await requireAdminRole("superviseur");
+  if ("error" in guard) return NextResponse.json({ error: guard.error }, { status: guard.status });
+
+  const parsed = createAccountSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten().fieldErrors }, { status: 400 });
+  }
+  const input = parsed.data;
+
+  const existing = await prisma.user.findFirst({
+    where: { OR: [{ email: input.email }, { tel: input.tel }] },
+    select: { email: true },
+  });
+  if (existing) {
+    return NextResponse.json({ error: existing.email === input.email ? "email_taken" : "tel_taken" }, { status: 409 });
+  }
+
+  let user: { id: string; email: string };
+  try {
+    user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({ data: createdUserData(input, new Date()), select: { id: true, email: true } });
+      await tx.adminAuditLog.create({
+        data: {
+          adminId: guard.user.id,
+          action: "user_created",
+          targetType: "User",
+          targetId: created.id,
+          justification: `[${accountKindLabel(input.kind)}] ${input.justification}`,
+        },
+      });
+      return created;
+    });
+  } catch (err) {
+    // Course entre la vérification ci-dessus et la création : même réponse que le doublon.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ error: "account_already_exists" }, { status: 409 });
+    }
+    throw err;
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  await queueMail({
+    kind: "account_created",
+    to: user.email,
+    subject: "Votre compte Flexwork a été créé",
+    text:
+      `Bonjour ${input.firstname},\n\n` +
+      `Un compte Flexwork (${accountKindLabel(input.kind)}) a été créé pour vous.\n` +
+      `Connectez-vous sur ${appUrl}/signin avec cette adresse e-mail : un code de connexion vous sera envoyé.\n\n` +
+      `L'équipe Flexwork`,
+  });
+
+  return NextResponse.json({ id: user.id, email: user.email, kind: input.kind }, { status: 201 });
 }

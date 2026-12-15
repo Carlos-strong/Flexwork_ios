@@ -81,6 +81,7 @@ const CONTRACT: {
   acts?: { route: string; method: Method }[];
 }[] = [
   { module: "utilisateurs", reads: [{ route: "users", method: "GET" }], acts: [{ route: "users/[id]/status", method: "POST" }] },
+  { module: "utilisateurs", sub: "utilisateurs-creer", acts: [{ route: "users", method: "POST" }] },
   {
     module: "kyc",
     reads: [
@@ -252,6 +253,16 @@ describe("règles du registre", () => {
     const hrefs = ADMIN_MODULES.flatMap((m) => [m.href, ...(m.children ?? []).map((c) => c.href)]);
     for (const h of [...job, ...kycChildren]) expect(hrefs, h).toContain(h);
     expect(ADMIN_MODULES.map((m) => m.id)).toContain("contenu");
+  });
+
+  it("seul le superviseur crée des comptes, sans gagner le geste de suspension", () => {
+    expect(actors("utilisateurs", "utilisateurs-creer")).toEqual(["superviseur"]);
+    expect(canActInModule("utilisateurs", "superviseur")).toBe(false);
+    for (const role of ["kyc", "moderation"] as AdminRole[]) {
+      expect(canOpenPath(role, "/admin/utilisateurs/nouveau"), role).toBe(false);
+      expect(canOpenPath(role, "/admin/utilisateurs"), role).toBe(true);
+    }
+    expect(canOpenPath("superviseur", "/admin/utilisateurs/nouveau")).toBe(true);
   });
 
   it("chaque rôle a au moins une rubrique et un accueil qu'il peut ouvrir", () => {

@@ -146,6 +146,21 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     roles: ["moderation", "kyc", "superviseur"],
     readOnly: ["kyc", "superviseur"],
     hint: "Comptes, statut d'identité, suspension motivée.",
+    children: [
+      { id: "utilisateurs-liste", label: "Comptes", href: "/admin/utilisateurs", hint: "Liste, statut d'identité, suspension." },
+      // Création de comptes (2026-12-15, décision produit) : le superviseur reste en lecture sur la
+      // liste — il ne suspend personne — mais AGIT dans cette sous-rubrique. Tous les types
+      // utilisateur, et les quatre pouvoirs admin qu'il ne détient pas ; jamais un superviseur
+      // (src/lib/admin-account-creation.ts).
+      {
+        id: "utilisateurs-creer",
+        label: "Créer un compte",
+        href: "/admin/utilisateurs/nouveau",
+        hint: "Utilisateurs et administrateurs, hors superviseur.",
+        roles: ["superviseur"],
+        readOnly: [],
+      },
+    ],
   },
   {
     id: "kyc",
