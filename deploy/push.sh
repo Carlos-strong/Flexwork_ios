@@ -14,7 +14,7 @@ rsync -az --delete \
   --exclude 'storage/' --exclude '.env' --exclude '.env.*' \
   --exclude 'playwright-report/' --exclude 'test-results/' --exclude '.playwright-mcp/' \
   --exclude 'mailpit' --exclude 'mailpit.exe' --exclude 'deploy/backups/' \
-  --exclude 'tsconfig.tsbuildinfo' \
+  --exclude 'tsconfig.tsbuildinfo' --exclude '.claude/' \
   ./ "${TARGET}:${REMOTE_DIR}/"
 
 ssh "$TARGET" "cd ${REMOTE_DIR} && docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build && docker image prune -f"
