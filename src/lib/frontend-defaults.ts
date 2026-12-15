@@ -39,7 +39,7 @@ export type DefaultSection = {
 // segment encadré de `**` reçoit le dégradé orange. Une seule chaîne éditable plutôt que trois
 // champs de schéma pour une mise en forme qui n'existe qu'à cet endroit ; un titre sans `**`
 // s'affiche simplement sans segment coloré.
-export const HERO_TITLE = "Trouve le bon\n**talent africain,**\ntout de suite ✨";
+export const HERO_TITLE = "Trouvez le bon\n**talent africain,**\ntout de suite ✨";
 
 export const DEFAULT_SECTIONS: DefaultSection[] = [
   {
@@ -47,7 +47,7 @@ export const DEFAULT_SECTIONS: DefaultSection[] = [
     label: "Héros (accueil)",
     title: HERO_TITLE,
     subtitle:
-      "Experts digitaux, artisans et professionnels du bâtiment. Identité vérifiée, contrat signé, paiement sous séquestre en FCFA.",
+      "Experts digitaux, artisans et professionnels du bâtiment. Identité vérifiée, contrat signé, paiement protégé en FCFA.",
     items: [],
   },
   {

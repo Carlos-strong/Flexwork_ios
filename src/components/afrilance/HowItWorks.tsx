@@ -19,7 +19,7 @@ export default function HowItWorks() {
         <div className="relative aspect-[4/3] lg:aspect-[4/5] rounded-2xl overflow-hidden">
           <Image
             src="/images/african_designer_studio.webp"
-            alt=""
+            alt="Une designer travaille dans son atelier"
             fill
             sizes="(max-width: 1024px) 100vw, 560px"
             className="object-cover"

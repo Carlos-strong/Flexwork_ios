@@ -1,5 +1,6 @@
 import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
+import { Delais } from "@/components/public/Delais";
 
 export function generateMetadata() {
   return frontendPageMetadata("/confiance", "Confiance & sécurité — Jobkito");
@@ -33,6 +34,10 @@ export default function ConfiancePage() {
               <p className="text-sm text-[#6B6478] leading-relaxed">{p.d}</p>
             </div>
           ))}
+        </div>
+
+        <div className="mt-10">
+          <Delais />
         </div>
 
         <div className="mt-10 bg-[#191224] text-white rounded-2xl p-6 lg:p-8">

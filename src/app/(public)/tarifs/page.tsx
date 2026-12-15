@@ -19,7 +19,7 @@ export default function TarifsPage() {
     <>
       <PageHero
         badge="Tarifs"
-        title="Des tarifs clairs, sans frais cachés"
+        title="Des tarifs clairs"
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-8">

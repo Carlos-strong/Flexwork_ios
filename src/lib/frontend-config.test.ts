@@ -92,7 +92,7 @@ describe("réglages", () => {
 describe("titre de héros", () => {
   it("sépare les lignes et le segment mis en dégradé", () => {
     expect(parseHeroTitle(HERO_TITLE)).toEqual([
-      [{ text: "Trouve le bon", highlight: false }],
+      [{ text: "Trouvez le bon", highlight: false }],
       [{ text: "talent africain,", highlight: true }],
       [{ text: "tout de suite ✨", highlight: false }],
     ]);

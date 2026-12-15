@@ -43,7 +43,7 @@ export default async function Hero() {
               définition. `priority` : c'est l'élément LCP de la page. */}
           <Image
             src="/images/lagos_developer_coworking.webp"
-            alt=""
+            alt="Un développeur travaille sur son ordinateur dans un espace de coworking"
             fill
             priority
             sizes="100vw"

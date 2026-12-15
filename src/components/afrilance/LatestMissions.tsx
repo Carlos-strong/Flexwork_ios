@@ -20,7 +20,8 @@ import MissionCard from './MissionCard'
 export default async function LatestMissions() {
   const [missions, config] = await Promise.all([getLatestMissions(6), getPublishedFrontendConfig()])
   const section = resolveSection(config, 'latest_missions')
-  if (!section) return null
+  // Vide : la section est masquée plutôt que d'afficher une vitrine sans contenu (audit 2026-12-15).
+  if (!section || missions.length === 0) return null
 
   return (
     <section className="py-12 lg:py-16 bg-white">
@@ -32,35 +33,20 @@ export default async function LatestMissions() {
           <h2 className="text-[30px] md:text-[40px] leading-[1.1] font-semibold text-[#191224]">
             {section.title ?? 'Dernières missions publiées'}
           </h2>
-          {missions.length > 0 && section.ctaText && (
+          {section.ctaText && (
             <Link href={section.ctaLink ?? '/missions'} className="text-base font-semibold text-[#5B21B6] hover:underline">
               {section.ctaText}
             </Link>
           )}
         </div>
 
-        {missions.length === 0 ? (
-          <div className="bg-[#F6F5FA] rounded-2xl p-8 lg:p-12 text-center">
-            <p className="text-xl font-medium text-[#191224]">Aucune mission ouverte pour l&apos;instant</p>
-            <p className="mt-2 text-gray-600 max-w-prose mx-auto">
-              Décrivez votre besoin : les prestataires du métier sont prévenus dès la publication.
-            </p>
-            <Link
-              href="/missions/new"
-              className="inline-block mt-6 bg-[#6D28D9] hover:bg-[#5B21B6] text-white px-6 py-3 rounded-full font-semibold transition"
-            >
-              Publier une mission
-            </Link>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
+        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
             {missions.map((m) => (
               <li key={m.id}>
                 <MissionCard m={m} />
               </li>
             ))}
           </ul>
-        )}
       </div>
     </section>
   )

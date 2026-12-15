@@ -1,5 +1,6 @@
 import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
+import { Delais } from "@/components/public/Delais";
 
 export function generateMetadata() {
   return frontendPageMetadata("/comment-ca-marche", "Comment ça marche — Jobkito");
@@ -57,6 +58,8 @@ export default function CommentCaMarchePage() {
             ))}
           </div>
         </div>
+
+        <Delais />
 
         <div className="bg-[#4C1D95]/5 border border-[#4C1D95]/20 rounded-2xl p-6">
           <h2 className="font-bold text-[#191224] mb-2">En cas de désaccord ?</h2>

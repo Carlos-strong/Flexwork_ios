@@ -19,7 +19,7 @@ export default function ForTalent() {
           <div className="relative aspect-[16/10] lg:aspect-auto lg:min-h-[440px]">
             <Image
               src="/images/ankara_video_editor.webp"
-              alt=""
+              alt="Un monteur vidéo au travail devant son écran"
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"

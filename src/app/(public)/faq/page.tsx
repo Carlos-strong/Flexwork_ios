@@ -20,7 +20,11 @@ const FAQ = [
   },
   {
     q: "Et si le client ne répond pas après la livraison ?",
-    a: "Sans réponse sous 7 jours (par défaut), le travail est accepté et le prestataire est payé.",
+    a: "Sans réponse sous 7 jours, le travail est accepté et le prestataire est payé.",
+  },
+  {
+    q: "Quels sont les délais ?",
+    a: "Signature : 48 h pour chaque partie. Dépôt de l'argent : 72 h après les signatures. Validation du travail : 7 jours.",
   },
   {
     q: "Et en cas de litige ?",

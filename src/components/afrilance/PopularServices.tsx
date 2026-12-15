@@ -2,7 +2,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { getPublishedFrontendConfig, resolveSection } from '@/lib/frontend-config'
 import { rankedLandingItems } from '@/lib/landing-activity'
-import HorizontalCarousel from '@/components/afrilance/HorizontalCarousel'
 
 // Vignettes de services. `sublabel` porte le DOMAINE visé par la recherche, distinct du
 // `label` affiché : la vignette « Design & Identité » ouvre la recherche sur « Design ».
@@ -16,7 +15,9 @@ export default async function PopularServices() {
   const section = resolveSection(config, 'popular_services')
   if (!section || section.items.length === 0) return null
   // Domaines classés par missions et prestations publiées, actifs ajoutés (landing-activity.ts).
-  const items = await rankedLandingItems(section.items, (s) => s.sublabel ?? s.label)
+  // Quatre blocs fixes, les plus actifs d'abord (audit 2026-12-15 : le carrousel défilant
+  // était peu lisible et sans texte sur ses commandes).
+  const items = (await rankedLandingItems(section.items, (s) => s.sublabel ?? s.label)).slice(0, 4)
 
   return (
     <section className="py-12 lg:py-16 bg-white">
@@ -29,10 +30,7 @@ export default async function PopularServices() {
             </Link>
           )}
         </div>
-        {/* Diapositives qui défilent à l'horizontale, sur tous les écrans (2026-11-08) : le
-            carrousel avance seul, s'arrête au survol, au focus et au toucher, et propose
-            Pause et flèches. Les vignettes restent rendues ici, côté serveur. */}
-        <HorizontalCarousel label={section.title ?? 'Services populaires'}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-5">
           {items.map((s) => (
             <Link
               key={s.label}
@@ -47,7 +45,7 @@ export default async function PopularServices() {
                   src={s.imageUrl}
                   alt=""
                   fill
-                  sizes="(max-width: 640px) 62vw, (max-width: 768px) 42vw, 300px"
+                  sizes="(max-width: 1024px) 50vw, 320px"
                   className="object-cover group-hover:scale-105 transition duration-700"
                 />
               ) : s.imageUrl ? (
@@ -67,7 +65,7 @@ export default async function PopularServices() {
               </div>
             </Link>
           ))}
-        </HorizontalCarousel>
+        </div>
       </div>
     </section>
   )

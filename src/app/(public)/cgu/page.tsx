@@ -50,7 +50,7 @@ export default function CguPage() {
       <PageHero
         badge="Conditions générales"
         title="Conditions générales d'utilisation"
-        subtitle="Le cadre contractuel de la mise en relation. Ce document décrit le modèle retenu ; la version finale engageante doit être validée par un avocat."
+        subtitle="Dernière mise à jour : 15 décembre 2026."
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-5">
@@ -60,10 +60,8 @@ export default function CguPage() {
             <p className="text-sm text-[#6B6478] leading-relaxed">{s.d}</p>
           </div>
         ))}
-        <p className="text-xs text-[#9A93A8]">
-          Version de référence : modèle v3.1 (intermédiaire pur). Document à valider juridiquement avant mise en
-          production (prérequis n° 1 et 3 de l&apos;état consolidé).
-        </p>
+        {/* Texte toujours à faire valider par un avocat avant le lancement public. La note qui le
+            disait était visible de tous : elle a été retirée de la page (audit 2026-12-15). */}
       </section>
     </>
   );
