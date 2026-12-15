@@ -21,7 +21,7 @@ async function main() {
       tel: "+22900000000",
       role: "client",
       firstname: "Admin",
-      lastname: "FlexWork",
+      lastname: "Jobkito",
       country: "BJ",
       city: "Cotonou",
       isAdmin: true,
