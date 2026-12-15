@@ -418,7 +418,7 @@ export default function MissionDetailPage() {
           <div role="status" className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 text-[14px] text-[#3F3850] flex flex-wrap items-center justify-between gap-2">
             <span>
               <span className="font-bold text-[#191224]">🗄 Mission clôturée et archivée.</span>{" "}
-              Le prestataire a été crédité : cette fiche et son contrat restent consultables en lecture seule.
+              Le prestataire a été payé. Fiche et contrat en lecture seule.
             </span>
             <span className="flex flex-wrap items-center gap-3">
               <Link href={`/missions/${mission.id}/reviews`} className="font-semibold text-[#4C1D95] hover:underline" style={{ textDecoration: "none" }}>
@@ -618,8 +618,7 @@ export default function MissionDetailPage() {
           <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
             <h3 className="text-[14px] font-semibold mb-1">Candidater à cette mission</h3>
             <p className="text-[14px] text-[#6B6478] mb-3">
-              Votre compte est en mode client. Ouvrez votre espace prestataire — même compte, aucune nouvelle
-              inscription — puis revenez ici pour proposer votre prix.
+              Ouvrez votre espace prestataire (même compte), puis revenez proposer votre prix.
             </p>
             <Link
               href={`/devenir-prestataire?returnTo=${encodeURIComponent(`/missions/${missionId}?candidater=1`)}`}
@@ -831,7 +830,7 @@ function AnnonceFacts({ mission }: { mission: MissionDetail }) {
       </div>
       {!mission.isOwner && retenus >= places && isOpenForApplications(mission) && (
         <p className="text-[13px] text-[#6B6478]">
-          Le client a déjà retenu le nombre de prestataires recherchés : l&apos;annonce est close aux candidatures.
+          Le client a trouvé ses prestataires : candidatures closes.
         </p>
       )}
       {mission.isOwner && engagements.length > 0 && (

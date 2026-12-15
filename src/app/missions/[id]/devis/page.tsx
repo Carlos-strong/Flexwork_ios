@@ -519,8 +519,7 @@ export default function OffreCandidaturePage() {
               <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2 mb-4">
                 <p className="font-semibold">Devis enregistré — en attente de la vérification de votre identité.</p>
                 <p>
-                  Il sera envoyé automatiquement au client dès que votre identité sera vérifiée : vous n&apos;aurez rien à
-                  refaire. D&apos;ici là, vous pouvez le modifier ci-dessous puis cliquer « Mettre à jour mon devis ».
+                  Il partira au client dès que votre identité sera vérifiée. Vous pouvez encore le modifier.
                 </p>
                 <Link href="/kyc" className="inline-block font-semibold underline">Vérifier mon identité</Link>
               </div>
@@ -533,7 +532,7 @@ export default function OffreCandidaturePage() {
             {blockedByProfile && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-2 mb-4">
                 <p className="font-semibold">{blockedByProfile}</p>
-                <p>Votre devis a été enregistré comme brouillon sur cet appareil — complétez votre profil, puis revenez ici.</p>
+                <p>Devis gardé en brouillon. Complétez votre profil, puis revenez.</p>
                 <Link href={`/profile?returnTo=${encodeURIComponent(`/missions/${missionId}/devis`)}`} className="inline-block rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700" style={{ textDecoration: "none" }}>
                   Compléter mon profil
                 </Link>
@@ -559,7 +558,7 @@ export default function OffreCandidaturePage() {
                 <p className="text-[14px] text-[#92400E] mt-1 leading-relaxed whitespace-pre-wrap">
                   {myProposal.revisionRequestMessage?.trim()
                     ? `« ${myProposal.revisionRequestMessage.trim()} »`
-                    : "Aucune précision n'a été jointe à la demande — ajustez votre devis puis resoumettez-le."}
+                    : "Ajustez votre devis puis renvoyez-le."}
                 </p>
               </div>
             )}
@@ -727,8 +726,7 @@ export default function OffreCandidaturePage() {
                   <p className="mt-1.5 text-[12px] leading-4 text-[#B45309] bg-[#FFF6E3] border border-[#FDE68A] rounded-lg px-2.5 py-2">
                     {/* Voir `formatDateSaisie` en tête de fichier pour le motif : une date de
                         calendrier ne passe jamais par `new Date(...)`. */}
-                    La date de début de votre brouillon ({formatDateSaisie(expiredDateDebut)}) est passée
-                    et n&apos;a pas été reprise. Choisissez une nouvelle date avant de soumettre votre devis.
+                    La date de début de votre brouillon ({formatDateSaisie(expiredDateDebut)}) est passée. Choisissez une nouvelle date.
                   </p>
                 )}
               </div>
@@ -793,7 +791,7 @@ export default function OffreCandidaturePage() {
               </div>
             </Link>
             <div className="mt-3 p-2.5 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0] text-[13px] text-[#4A4258]">
-              Paiement sécurisé via escrow — les fonds ne sont libérés qu&apos;après validation du livrable.
+              Vous êtes payé dès que le client valide le travail.
             </div>
           </div>
 

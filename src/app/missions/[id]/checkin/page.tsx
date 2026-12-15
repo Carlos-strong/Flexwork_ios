@@ -86,8 +86,7 @@ export default function CheckinPage({ params }: { params: { id: string } }) {
           </div>
 
           <div className="rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3 text-[14px] text-[#4A4258] leading-relaxed">
-            <strong className="text-[#191224]">Outil optionnel.</strong> Ce pointage sert de preuve de présence entre vous et le client. Flexwork
-            ne consulte, n&apos;agrège et n&apos;utilise jamais ces données pour une décision.
+            <strong className="text-[#191224]">Outil optionnel.</strong> Il prouve votre présence au client. Nous ne l&apos;utilisons jamais.
           </div>
 
           {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
@@ -95,8 +94,7 @@ export default function CheckinPage({ params }: { params: { id: string } }) {
           {active === false && !optedIn && (
             <div>
               <p className="mb-3 text-[14px] text-[#6B6478] leading-relaxed">
-                Le pointage n&apos;est pas encore actif — activez votre consentement. Il ne s&apos;activera réellement
-                qu&apos;une fois l&apos;autre partie également consentante, sans aucune conséquence si elle refuse.
+                Activez le pointage. Il démarre quand l&apos;autre partie l&apos;active aussi.
               </p>
               <button onClick={handleOptIn} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors">
                 Activer le pointage de mon côté
@@ -147,9 +145,7 @@ export default function CheckinPage({ params }: { params: { id: string } }) {
         </div>
 
         <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[13px] text-[#92400E] leading-relaxed">
-          <strong>Protection des données :</strong> Ces horodatages sont conservés pendant la durée de la mission + 7
-          jours, puis purgés automatiquement. Aucun admin Flexwork n&apos;y a accès. Ils ne sont utilisés dans aucun
-          score, classement ou décision de litige.
+          <strong>Protection des données :</strong> Gardé jusqu&apos;à 7 jours après la mission, puis effacé. Personne chez nous n&apos;y a accès.
         </div>
 
         <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>

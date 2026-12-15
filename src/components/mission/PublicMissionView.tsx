@@ -232,8 +232,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
 
               {!isOwner && (
                 <p className="rounded-2xl bg-[#F6F5FA] px-4 py-3 text-[14px] leading-relaxed text-[#6B6478]">
-                  Le cahier des charges, les documents joints et l&apos;identité du client sont communiqués aux prestataires
-                  connectés qui candidatent.
+                  Connectez-vous pour voir le détail et les documents.
                 </p>
               )}
 
@@ -246,7 +245,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 <div>
                   {placesFull && (
                     <p className="mb-2 rounded-2xl bg-[#FFF6E3] px-4 py-3 text-[14px] text-[#B45309]">
-                      Le client a déjà retenu le nombre de prestataires recherchés : l&apos;annonce est close aux candidatures.
+                      Le client a trouvé ses prestataires : candidatures closes.
                     </p>
                   )}
                   <a href={applyHref} className="flex items-center justify-center gap-2 w-full py-3.5 rounded-full bg-[#4C1D95] text-white text-[15px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>

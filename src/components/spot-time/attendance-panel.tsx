@@ -386,8 +386,7 @@ export function AttendancePanel({
 
       {data.closed ? (
         <div className="mb-3 rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3 text-[14px] text-[#4A4258] leading-relaxed">
-          <strong className="text-[#191224]">Chantier clôturé.</strong> Plus aucune présence ne peut être déclarée ; le
-          solde non consommé du plafond a été restitué au client.
+          <strong className="text-[#191224]">Chantier clôturé.</strong> Le reste de l&apos;argent a été rendu au client.
         </div>
       ) : data.suspended ? (
         <div className="mb-3 rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
@@ -395,9 +394,8 @@ export function AttendancePanel({
         </div>
       ) : (
         <p className="text-[13px] text-[#6B6478] leading-relaxed mb-3">
-          Un relevé ne paie rien par lui-même : il doit être constaté par{" "}
-          {role === "site_manager" ? "vous" : "le client ou le responsable de chantier"}. C&apos;est cette
-          validation, et elle seule, qui libère les fonds du séquestre.
+          Une présence est payée seulement une fois validée par{" "}
+          {role === "site_manager" ? "vous" : "le client ou le responsable de chantier"}. 
         </p>
       )}
 
@@ -441,8 +439,7 @@ export function AttendancePanel({
           en OPR strict, rien ne se valide sans sa vérification. */}
       {role === "client" && actif && opr && !data.siteManagerDesignated && (
         <div className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
-          <strong>Aucun responsable de chantier désigné.</strong> En vérification OPR, les relevés doivent être
-          vérifiés par lui avant que vous puissiez les valider. Désignez-le dans la carte « Responsable chantier ».
+          <strong>Aucun responsable de chantier désigné.</strong> Désignez-le dans la carte « Responsable chantier » pour valider les présences.
         </div>
       )}
       {estTravailleur && actif && (
@@ -683,9 +680,9 @@ export function AttendancePanel({
                   )}
                   <p className="text-[13px] text-[#4A4258] tabular-nums">
                     {ouverte.kind === "reject"
-                      ? "Rien ne sera versé ; le prestataire pourra corriger et redéclarer cette période."
+                      ? "Rien n'est versé. Le prestataire pourra corriger."
                       : ouverte.kind === "verify"
-                        ? `Aucun versement : le relevé (${preview.toLocaleString("fr-FR")} ${d}) est transmis au client, qui le validera définitivement.`
+                        ? `Transmis au client pour validation (${preview.toLocaleString("fr-FR")} ${d}).`
                         : ouverte.kind === "dispute"
                           ? `${preview.toLocaleString("fr-FR")} ${d} libérés, ${attendanceAmount(terms, Math.max(0, baseQuantite - previewQty)).toLocaleString("fr-FR")} ${d} gelés en attendant l'arbitrage.`
                           : `${preview.toLocaleString("fr-FR")} ${d} seront libérés au prestataire.`}
@@ -726,8 +723,7 @@ export function AttendancePanel({
                 <div className="mt-2 rounded-lg border border-[#FDE68A] bg-[#FFF6E3] p-2.5">
                   <p className="text-[13px] text-[#92400E] leading-relaxed">
                     <strong>Part contestée gelée au séquestre.</strong>{" "}
-                    {unite((opr ? (item.verifiedQuantity ?? 0) : item.declaredQuantity) - (item.approvedQuantity ?? 0), terms.rateUnit)} en attente d&apos;arbitrage —
-                    ces fonds ne sont ni versés, ni rendus.
+                    {unite((opr ? (item.verifiedQuantity ?? 0) : item.declaredQuantity) - (item.approvedQuantity ?? 0), terms.rateUnit)} en attente de décision.
                   </p>
                   {peutValider && (
                     <div className="flex gap-2 mt-2">

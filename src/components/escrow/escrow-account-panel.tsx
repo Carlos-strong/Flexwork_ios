@@ -204,8 +204,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
       {/* La distinction que tout le reste sert. Énoncée en une phrase, à l'endroit où les
           chiffres pourraient laisser croire le contraire. */}
       <p className="text-[13px] text-[#6B6478] leading-relaxed mb-3">
-        Financer n&apos;est pas payer : les fonds restent séquestrés chez le prestataire de paiement agréé
-        jusqu&apos;à validation. {estClient ? "Ils ne sont versés qu'à ce moment-là." : "Ils vous sont versés à ce moment-là."}
+        L&apos;argent reste bloqué jusqu&apos;à la validation. {estClient ? "Ils ne sont versés qu'à ce moment-là." : "Ils vous sont versés à ce moment-là."}
       </p>
 
       <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-2 divide-y divide-[#E7E2F0]">
@@ -280,8 +279,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
           <p className="text-[14px] text-[#92400E] leading-relaxed">
             <strong>Financement complémentaire requis : {need.missing.toLocaleString("fr-FR")} {d}.</strong>{" "}
             {need.due.toLocaleString("fr-FR")} {d} sont reconnus dus au prestataire, et le séquestre n&apos;en couvre
-            que {need.available.toLocaleString("fr-FR")}. Aucun versement partiel n&apos;est effectué : le paiement
-            attend que le séquestre couvre l&apos;intégralité du montant dû.
+            que {need.available.toLocaleString("fr-FR")}. Le paiement attend que tout soit couvert.
           </p>
           {estClient && !need.pendingHold && (
             <RechargeAction onRecharge={recharger} submitting={submitting} label={`Compléter le séquestre (${need.missing.toLocaleString("fr-FR")} ${d})`} />

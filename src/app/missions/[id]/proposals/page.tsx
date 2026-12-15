@@ -215,7 +215,7 @@ export default function ProposalsPage() {
                 <div>
                   <h1 className="text-[18px] lg:text-[20px] font-bold leading-tight">{missionMeta.titre}</h1>
                   <p className="text-[13px] text-[#6B6478] mt-1">
-                    Votre candidature envoyée le {new Date(mine.createdAt).toLocaleDateString("fr-FR")} — suivez la négociation et répondez aux demandes de révision.
+                    Votre candidature envoyée le {new Date(mine.createdAt).toLocaleDateString("fr-FR")} 
                   </p>
                 </div>
                 <span className={`px-2.5 py-1 rounded-full text-[12px] font-semibold ${statusBadgeFor(mine)}`}>{statusLabelFor(mine)}</span>
@@ -801,15 +801,15 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
       <p className="mt-2 text-[13px] text-[#6B6478]">
         {meta.status === "expiree_sans_attribution"
           ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
-            ? `Expirée sans attribution : la sélection a été annulée faute de signature ou de financement dans le délai. Jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, retenez un candidat de votre réserve, ou republiez l'annonce.`
-            : "Expirée sans attribution : la réserve est close, vous pouvez republier l'annonce."
+            ? `Sélection annulée (contrat non signé ou non payé à temps). Jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, choisissez un candidat de votre réserve ou republiez.`
+            : "Annonce expirée. Vous pouvez la republier."
           : meta.status === "annonce_close"
           ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
-            ? `Candidatures closes. Votre réserve (candidats shortlistés) reste mobilisable jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : en cas de désistement, retenez l'un d'eux sans republier.`
+            ? `Candidatures closes. Votre réserve reste disponible jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : en cas de désistement.`
             : "Candidatures closes."
           : full
-            ? "Vous avez retenu le nombre de prestataires recherchés. Les autres candidatures seront refusées à la clôture de l'annonce."
-            : `Vous pouvez retenir encore ${left} prestataire${left > 1 ? "s" : ""}. Les candidatures non retenues seront refusées à la clôture de l'annonce.`}
+            ? "Vous avez trouvé vos prestataires."
+            : `Vous pouvez retenir encore ${left} prestataire${left > 1 ? "s" : ""}.`}
       </p>
       {/* Republication pré-remplie (2026-11-27, src/lib/mission-republish.ts). */}
       {isClosedAnnonceStatus(meta.status) && full === false && (
@@ -823,7 +823,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
       )}
       {meta.status === "publiee" && (
         <p className="mt-1 text-[13px] text-[#4C1D95]">
-          ⭐ Shortlistez vos favoris : à la clôture, ils formeront votre liste de réserve pour remplacer un prestataire qui se désisterait.
+          ⭐ Mettez vos favoris de côté : ils remplaceront un prestataire qui se désiste.
         </p>
       )}
       {/* Les prestataires retenus s'affichent en cartes sous l'en-tête, chacune avec son bouton

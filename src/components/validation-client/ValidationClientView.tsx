@@ -1182,7 +1182,7 @@ export function ValidationClientView({
                         </div>
                         <div>
                           {days > 0 ? `Dans ${days} jour${days > 1 ? "s" : ""}. ` : "Échéance atteinte. "}
-                          Sans réponse de votre part, les fonds sont versés au prestataire.
+                          Sans réponse, le prestataire est payé.
                         </div>
                       </div>
                     );
@@ -1190,8 +1190,7 @@ export function ValidationClientView({
                   {!estResponsable && row.canDecide && canOpenMediation(mission?.status ?? "", mission?.workValidated) && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[13px] text-[#6B6478] max-w-[520px]">
-                        Une demande de modifications relance le délai de revue à la prochaine livraison. Un litige gèle
-                        immédiatement les fonds.
+                        Un litige bloque l&apos;argent tout de suite.
                       </p>
                       <Link
                         href={row.scope.kind === "jalon" ? `/missions/${missionId}/mediation?jalon=${row.scope.jalonId}` : `/missions/${missionId}/mediation`}
@@ -1207,8 +1206,7 @@ export function ValidationClientView({
                   {!estResponsable && row.scope.kind === "jalon" && (row.status === "valide" || row.status === "libere") && canOpenMediationAtStatus(mission?.status ?? "") && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[13px] text-[#6B6478] max-w-[520px]">
-                        Jalon validé : aucun litige n&apos;est plus possible. D&apos;autres corrections se demandent à l&apos;amiable ; le
-                        prestataire peut proposer un avenant.
+                        Étape validée : plus de litige possible. Pour d&apos;autres corrections, entendez-vous avec le prestataire.
                       </p>
                       <Link
                         href={`/missions/${missionId}/mediation?jalon=${row.scope.jalonId}#jalons-valides`}
@@ -1241,7 +1239,7 @@ export function ValidationClientView({
                           {p.requestNewProof && <p className="mt-0.5 italic">Nouvelle preuve demandée au prestataire.</p>}
                         </div>
                       ))}
-                      <p className="text-[12px] text-[#92400E]">Le prestataire a été informé ; vous serez prévenu dès qu&apos;il soumettra une version corrigée.</p>
+                      <p className="text-[12px] text-[#92400E]">Le prestataire est prévenu. Vous le serez à sa prochaine version.</p>
                     </div>
                   )}
                 </div>

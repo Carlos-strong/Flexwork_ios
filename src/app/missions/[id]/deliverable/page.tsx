@@ -905,8 +905,7 @@ export default function DeliverablePage() {
                           Brouillon — {draftCount} preuve{draftCount > 1 ? "s" : ""} déposée{draftCount > 1 ? "s" : ""}, pas encore
                           envoyée{draftCount > 1 ? "s" : ""} au client.
                         </span>{" "}
-                        Cliquez sur « Continuer la soumission », indiquez votre avancement, cochez l&apos;attestation puis
-                        « Soumettre pour validation ».
+                        Cliquez sur « Continuer la soumission » pour les envoyer.
                       </div>
                     )}
                     {row.rejectionNote && <div className="text-[13px] text-[#B42318]">Motif : {row.rejectionNote}</div>}

@@ -432,7 +432,7 @@ export default function ProviderProofSubmissionModal({
                   </div>
                   {minProgress > 0 && (
                     <p className="mt-2 text-[13px] text-gray-500">
-                      Minimum {minProgress}% — déjà validé par le client lors d&apos;un point d&apos;étape. Ce tour se déclare entre {minProgress}% et 100%.
+                      Minimum {minProgress}% — déjà validé par le client. Ce tour se déclare entre {minProgress}% et 100%.
                     </p>
                   )}
                 </div>

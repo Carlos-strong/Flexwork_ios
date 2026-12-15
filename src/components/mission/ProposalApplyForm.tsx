@@ -262,8 +262,7 @@ export function ProposalApplyForm({
         <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-2 mb-3">
           <p className="font-semibold">Candidature enregistrée — en attente de la vérification de votre identité.</p>
           <p>
-            Elle sera envoyée automatiquement au client dès que votre identité sera vérifiée : vous n&apos;aurez rien
-            à refaire. D&apos;ici là, vous pouvez la modifier ci-dessous puis cliquer « Mettre à jour ma candidature ».
+            Elle partira au client dès que votre identité sera vérifiée. Vous pouvez encore la modifier.
           </p>
           <Link href="/kyc" className="inline-block font-semibold underline">Vérifier mon identité</Link>
         </div>
@@ -279,8 +278,7 @@ export function ProposalApplyForm({
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 space-y-2 mb-3">
           <p className="font-semibold">{blockedByProfile}</p>
           <p>
-            Votre candidature a été enregistrée comme brouillon sur cet appareil — complétez votre profil, puis
-            revenez sur cette page pour la retrouver telle quelle et la valider.
+            Candidature gardée en brouillon. Complétez votre profil, puis revenez.
           </p>
           <Link
             href={`/profile?returnTo=${encodeURIComponent(`/missions/${missionId}`)}`}
@@ -323,8 +321,8 @@ export function ProposalApplyForm({
             {timeTerms && (
               <p className="text-[12px] text-[#6B6478] mt-1 tabular-nums">
                 {Number(applyAmount) > 0
-                  ? `Plafond du contrat : ${Math.round(Number(applyAmount) * timeTerms.maxQuantity).toLocaleString("fr-FR")} ${mission.currency} (${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum). Seul le temps constaté vous sera versé.`
-                  : `Mission au temps : ${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum. Le client séquestre le plafond avant le démarrage.`}
+                  ? `Plafond du contrat : ${Math.round(Number(applyAmount) * timeTerms.maxQuantity).toLocaleString("fr-FR")} ${mission.currency} (${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum). Payé au temps réel.`
+                  : `Mission au temps : ${timeTerms.maxQuantity} ${timeTerms.unit.many} maximum. Le client dépose le plafond avant le début.`}
               </p>
             )}
           </div>

@@ -888,7 +888,7 @@ export function ActionFailureNotice({ failure }: { failure: ActionFailure }) {
         <>
           {failure.kyc.status === "en_attente" && (
             <p className="mt-1 text-[13px] text-[#7F1D1D]">
-              Si vous avez déjà envoyé vos justificatifs, ils sont en cours d&apos;examen : vous pourrez accepter dès leur validation.
+              Vos documents sont peut-être déjà en cours d&apos;examen.
             </p>
           )}
           <Link

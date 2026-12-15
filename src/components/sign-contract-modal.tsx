@@ -257,8 +257,7 @@ export function SignContractModal({
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                   <p className="font-medium">Générer un nouveau certificat</p>
                   <p className="mt-1 text-xs text-amber-800">
-                    Une passphrase oubliée ne peut pas être récupérée. Un nouveau certificat va remplacer
-                    l&apos;actuel, qui sera révoqué. Vos signatures déjà apposées restent valides et vérifiables.
+                    Un nouveau certificat remplacera l&apos;ancien. Vos signatures passées restent valides.
                   </p>
                 </div>
               )}
@@ -308,8 +307,7 @@ export function SignContractModal({
 
               {!resetting && (
                 <p className="text-sm text-gray-600">
-                  Vous devez d&apos;abord générer un certificat numérique pour signer vos contrats.
-                  Choisissez une passphrase qui vous sera demandée à chaque signature.
+                  Créez un mot de passe de signature. Il vous sera demandé à chaque contrat.
                 </p>
               )}
 
@@ -452,8 +450,7 @@ export function SignContractModal({
               />
 
               <p className="text-xs text-gray-500 text-center">
-                Ce QR code contient les informations vérifiables de votre signature.
-                Conservez-le comme preuve d&apos;engagement.
+                Gardez ce QR code : il prouve votre signature.
               </p>
               {doneHint && (
                 <p className="w-full rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800 text-center">{doneHint}</p>

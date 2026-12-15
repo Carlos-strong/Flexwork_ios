@@ -315,8 +315,8 @@ export function FundingCheckout({
         {!SANDBOX ? (
           <p className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-3.5 py-3 text-[14px] text-[#4A4258]">
             {method === "card"
-              ? "Vos informations de carte sont saisies chez notre prestataire de paiement agréé — jamais sur Flexwork."
-              : `Vous confirmerez le débit sur votre téléphone${payer ? ` (${formatTel(payer.tel)})` : ""}, auprès de votre opérateur Mobile Money.`}
+              ? "Votre carte est saisie chez l'opérateur de paiement, jamais chez nous."
+              : `Vous confirmerez sur votre téléphone${payer ? ` (${formatTel(payer.tel)})` : ""}.`}
           </p>
         ) : method === "mobile_money" ? (
           <div className="grid sm:grid-cols-[180px_1fr] gap-3">
@@ -392,7 +392,7 @@ export function FundingCheckout({
 
         {SANDBOX && (
           <p className="text-[12px] text-[#9A93A8]">
-            Environnement de test : aucun débit réel. Les informations saisies restent dans votre navigateur et ne sont envoyées à aucun serveur.
+            Mode test : aucun débit réel.
           </p>
         )}
 
@@ -412,8 +412,8 @@ export function FundingCheckout({
           {busy ? "Paiement en cours…" : payerReady || payer === undefined ? `Payer ${money(amount)}` : "Paiement bloqué — compte à vérifier"}
         </button>
         <p className="text-center text-[13px] text-[#6B6478]">
-          Les fonds sont séquestrés chez notre prestataire de paiement agréé et libérés au prestataire uniquement à la validation
-          {perJalon ? " de chaque jalon" : " du livrable"}. Flexwork n&apos;est pas bénéficiaire de ce paiement.
+          L&apos;argent est bloqué chez l&apos;opérateur et versé au prestataire à la validation
+          {perJalon ? " de chaque jalon" : " du livrable"}. 
         </p>
       </div>
     </form>

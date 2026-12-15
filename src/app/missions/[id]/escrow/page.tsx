@@ -109,8 +109,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
           </div>
 
           <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8] leading-relaxed">
-            <strong>Flexwork ne détient jamais les fonds.</strong> Votre paiement est séquestré chez notre prestataire
-            de paiement agréé. Les fonds ne seront libérés au prestataire que sur validation de la livraison{usesJalons ? ", jalon par jalon" : " ou acceptation tacite après 7 jours"}.
+            <strong>Votre argent est bloqué chez un opérateur agréé.</strong> Le prestataire est payé après validation{usesJalons ? ", jalon par jalon" : " (ou sans réponse de votre part sous 7 jours)"}.
           </div>
 
           <div className="rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 space-y-2">
@@ -124,7 +123,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
 
           {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
-          {!mission.isOwner && <p className="text-[14px] text-[#6B6478]">Seul le client peut déclencher les mouvements d&apos;escrow.</p>}
+          {!mission.isOwner && <p className="text-[14px] text-[#6B6478]">Seul le client gère le paiement.</p>}
         </div>
 
         {/* Financement par jalon (Financer/Scinder) — section distincte : la décision sur un
@@ -133,9 +132,8 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
         {usesJalons && totalRetentionAmount(jalons, retentionRate) > 0 && (
           <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[14px] text-[#92400E] leading-relaxed">
             <strong>Retenue de garantie — {Math.round(retentionRate * 100)} % par jalon.</strong>{" "}
-            À la validation de chaque jalon, {Math.round(retentionRate * 100)} % de son montant restent au séquestre.
-            La retenue cumulée, soit {totalRetentionAmount(jalons, retentionRate).toLocaleString("fr-FR")} {mission.currency},
-            est versée au prestataire en une seule fois une fois tous les jalons validés.
+            Ce montant est gardé à chaque étape. Le total, soit {totalRetentionAmount(jalons, retentionRate).toLocaleString("fr-FR")} {mission.currency},
+            est versé à la fin.
           </div>
         )}
 
@@ -186,7 +184,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
         {/* Production : HOLD créé à la contre-signature, confirmé par le PSP agréé (webhook). */}
         {!usesJalons && mission.isOwner && !funded && mission.escrowHoldStatus === "pending" && !mission.escrowHoldReference && (
           <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
-            <strong>Paiement en cours d&apos;autorisation.</strong> Confirmez-le auprès de votre moyen de paiement ; il ne sera pas débité une seconde fois.
+            <strong>Paiement en cours d&apos;autorisation.</strong> Confirmez-le sur votre téléphone. Vous ne serez pas débité deux fois.
           </div>
         )}
 
@@ -215,8 +213,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
           <div className="relative w-full max-w-[480px] bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
             <h3 className="text-[14px] font-semibold mb-2">Scinder le jalon « {splittingJalon.titre} »</h3>
             <p className="text-[14px] text-[#6B6478] mb-3 leading-relaxed">
-              Répartissez le montant de <strong className="text-[#191224]">{splittingJalon.montant.toLocaleString("fr-FR")} {mission.currency}</strong> entre
-              au moins 2 sous-jalons. La somme doit rester exactement égale (le total du contrat signé ne change jamais).
+              Répartissez le montant de <strong className="text-[#191224]">{splittingJalon.montant.toLocaleString("fr-FR")} {mission.currency}</strong> en 2 parts ou plus. Le total ne change pas.
             </p>
             <div className="space-y-2">
               {splitRows.map((row, i) => (

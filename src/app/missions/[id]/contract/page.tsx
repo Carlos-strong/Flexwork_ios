@@ -471,18 +471,17 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   <span className="font-semibold text-[#191224]">Avec ce mode : </span>
                   {derivedFinancing.mode!.family === "temps" ? (
                     <>
-                      le plafond sera séquestré une seule fois avant le démarrage ; chaque relevé de présence que vous
-                      constaterez en libérera la part, et le solde non consommé vous sera restitué à la clôture du chantier.
+                      vous déposez le plafond une fois. Chaque présence validée est payée, le reste vous revient à la fin.
                     </>
                   ) : derivedFinancing.mode!.usesJalons ? (
                     <>
-                      chaque jalon sera financé, soumis et validé indépendamment,{" "}
+                      chaque étape est payée et validée séparément,{" "}
                       {derivedFinancing.mode!.sequential
-                        ? "dans l'ordre où ils apparaissent"
+                        ? "dans l'ordre"
                         : "dans n'importe quel ordre"}
                       , et {derivedFinancing.mode!.progressive
-                        ? "chacun sera payé progressivement, au fil de ses points d'étape validés."
-                        : "chacun sera payé en une seule fois, une fois entièrement validé à 100%."}
+                        ? "payée au fil de l'avancement."
+                        : "payée une fois terminée à 100 %."}
                       {/* Sans cette branche, un mode à retenue de garantie (J4) héritait mot
                           pour mot de la phrase de J1 — « chacun sera payé en une seule fois »
                           — alors que seuls 95 % de chaque jalon sont versés à sa validation.
@@ -491,18 +490,16 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                       {derivedFinancing.mode!.retentionRate > 0 && (
                         <>
                           {" "}
-                          Sur chaque jalon, {Math.round(derivedFinancing.mode!.retentionRate * 100)} % resteront
-                          au séquestre au titre de la retenue de garantie ; la retenue cumulée sera versée en une
-                          seule fois une fois TOUS les jalons validés.
+                          Sur chaque jalon, {Math.round(derivedFinancing.mode!.retentionRate * 100)} % sont retenus en garantie, versés quand toutes les étapes sont validées.
                         </>
                       )}
                     </>
                   ) : (
                     <>
-                      un seul paiement sera séquestré pour la mission entière, et{" "}
+                      un seul paiement pour toute la mission,{" "}
                       {derivedFinancing.mode!.progressive
-                        ? "chaque point d'étape validé en libérera aussitôt la part correspondante."
-                        : "il sera libéré en une seule fois, une fois la mission entièrement validée à 100%."}
+                        ? "versé au fil de l'avancement."
+                        : "versé quand la mission est terminée à 100 %."}
                     </>
                   )}{" "}
                   Ce choix est définitif une fois le contrat généré.
@@ -568,20 +565,20 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                   <span className="font-semibold text-[#191224]">Avec ces choix : </span>
                   {useJalons ? (
                     <>
-                      chaque jalon sera financé, soumis et validé indépendamment,{" "}
+                      chaque étape est payée et validée séparément,{" "}
                       {jalonsSequential
-                        ? "dans l'ordre où ils apparaissent (impossible de financer un jalon avant que le précédent soit validé)"
+                        ? "dans l'ordre (une étape après l'autre)"
                         : "dans n'importe quel ordre"}
                       , et {progressiveFinancing
-                        ? "chacun sera payé progressivement, au fil de ses points d'étape validés."
-                        : "chacun sera payé en une seule fois, une fois entièrement validé à 100%."}
+                        ? "payée au fil de l'avancement."
+                        : "payée une fois terminée à 100 %."}
                     </>
                   ) : (
                     <>
-                      un seul paiement sera séquestré pour la mission entière, et{" "}
+                      un seul paiement pour toute la mission,{" "}
                       {progressiveFinancing
-                        ? "chaque point d'étape validé en libérera aussitôt la part correspondante, sans attendre la fin de la mission."
-                        : "il sera libéré en une seule fois, une fois la mission entièrement validée à 100%."}
+                        ? "versé au fil de l'avancement."
+                        : "versé quand la mission est terminée à 100 %."}
                     </>
                   )}{" "}
                   Ce choix est définitif une fois le contrat généré.
@@ -665,9 +662,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
 
         {noInsurance && (
           <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3.5 text-[14px] text-[#B42318] leading-relaxed">
-            <strong>⚠️ Avertissement :</strong> Ce prestataire n&apos;a déclaré <strong>aucune assurance</strong> de
-            responsabilité civile professionnelle. En cas de dommage pendant les travaux, aucune indemnisation par une
-            assurance ne sera possible.
+            <strong>⚠️ Pas d&apos;assurance déclarée.</strong> En cas de dommage, aucune assurance ne paiera.
           </div>
         )}
 
@@ -682,8 +677,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
             <div className="min-w-0 text-[14px] leading-relaxed">
               <p className="font-semibold text-[#191224]">Étape 1/2 — en attente de la signature du prestataire.</p>
               <p className="text-[#4A4258]">
-                Le prestataire signe en premier ; il a été notifié. Vous pourrez contre-signer dès sa signature : vous serez
-                prévenu et cette page se mettra à jour d&apos;elle-même.
+                Il a été prévenu. Vous signerez juste après lui.
               </p>
             </div>
           </div>
@@ -693,8 +687,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
           <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[14px] text-[#92400E] leading-relaxed flex items-start gap-2">
             <span className="shrink-0">⏳</span>
             <span>
-              <strong>Signature du prestataire reçue.</strong> Le client dispose de 48&nbsp;h pour contre-signer ;
-              passé ce délai, le contrat sera annulé sans pénalité et le prestataire devra signer à nouveau.
+              <strong>Signature du prestataire reçue.</strong> Le client a 48&nbsp;h pour signer, sinon le contrat est annulé.
             </span>
           </div>
         )}
@@ -797,8 +790,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
                 onOpenSigning={() => openSigning("freelancer")}
               />
               <p className="text-[13px] text-[#6B6478]">
-                Le prestataire signe en premier, puis le client contre-signe. Chaque étape a sa date limite (encadré en haut de
-                page) : passé ce délai, la sélection est annulée.
+                Le prestataire signe, puis le client. Après la date limite, la sélection est annulée.
               </p>
 
               {/* Financement : client seulement, après la double signature. Mission close ou
@@ -858,7 +850,7 @@ export default function ContractPage({ params }: { params: { id: string } }) {
               )}
 
               {bothSigned && isProvider && !isMissionFundingClosed(missionStatus) && (
-                <p className="text-[14px] text-[#6B6478]">Les deux signatures sont en place. Le client procède maintenant à la mise sous séquestre du paiement.</p>
+                <p className="text-[14px] text-[#6B6478]">Contrat signé. Le client doit maintenant déposer le paiement.</p>
               )}
               {bothSigned && isMissionFundingClosed(missionStatus) && (
                 <p className="text-[14px] text-[#6B6478]">

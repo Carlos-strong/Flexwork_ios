@@ -476,7 +476,7 @@ export default function ClientProofValidationModal({
                   </div>
                   <p className="mt-1 text-[13px] text-[#78350F] leading-snug">
                     {providerName} a corrigé {corrections.length > 1 ? `les ${corrections.length} preuves` : "la preuve"} que vous aviez rejetée{corrections.length > 1 ? "s" : ""}.
-                    Comparez chaque correction à votre observation, puis validez-la ou rejetez-la à nouveau.
+                    Validez ou rejetez chaque correction.
                   </p>
                   <div className="mt-2 h-1.5 rounded-full bg-[#FDE68A]/60 overflow-hidden">
                     <div className="h-full rounded-full bg-[#D97706] transition-all" style={{ width: `${corrections.length ? (correctionsDone / corrections.length) * 100 : 0}%` }} />
@@ -719,7 +719,7 @@ export default function ClientProofValidationModal({
                   </div>
                   {minProgress > 0 && (
                     <p className="mt-2 text-[12px] text-gray-500">
-                      Minimum {minProgress}% — déjà validé fermement lors d&apos;un point d&apos;étape précédent. Ce lot se constate entre {minProgress}% et 100%.
+                      Minimum {minProgress}% — déjà validé. Ce lot se constate entre {minProgress}% et 100%.
                     </p>
                   )}
                 </div>
