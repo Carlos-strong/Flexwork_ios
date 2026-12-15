@@ -1,17 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BadgeCheck, Briefcase, FileSignature, ShieldCheck, Sparkles, Store } from "lucide-react";
-import type { CSSProperties } from "react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
-// Panneau gauche de /signin (2026-11-28) — collage animé de cartes produit sur fond à motif :
-// logo en haut, cartes au centre, titre en bas à gauche.
-// - Grande carte : diaporama « story » de 3 métiers (15 s), barre de progression synchronisée.
-// - Photos : zoom lent (Ken Burns) ; cartes inclinées qui dérivent ; notifications qui apparaissent.
-// Animations dans globals.css (préfixe fw-), coupées si l'utilisateur réduit les animations.
-// Chaque carte illustre un fait réel du produit (service, jalons, séquestre, contrat signé,
-// identité vérifiée) — aucun chiffre de volume ni note inventée, même règle que le Hero de l'accueil.
-// Sous lg, seul le logo reste : le collage repousserait le formulaire sous la ligne de
+// Panneau gauche de /signin — logo, titre, et un seul diaporama « story » de 3 métiers (15 s)
+// avec barre de progression synchronisée et zoom lent (2026-12-15 : les autres cartes du
+// collage ont été retirées). Animations dans globals.css (préfixe fw-), coupées si
+// l'utilisateur réduit les animations. Sous lg, seul le logo reste : le collage repousserait le formulaire sous la ligne de
 // flottaison (audit 2026-10-02).
 
 const SLIDES = [
@@ -19,9 +14,6 @@ const SLIDES = [
   { src: "/images/ankara_video_editor.webp", label: "Montage vidéo", pos: "object-[55%_center]" },
   { src: "/images/african_designer_studio.webp", label: "Design & identité", pos: "object-[45%_center]" },
 ];
-
-const rot = (deg: number, delay = 0): CSSProperties =>
-  ({ "--fw-rot": `${deg}deg`, animationDelay: `${delay}s` }) as CSSProperties;
 
 export function SigninHero() {
   return (
@@ -52,34 +44,20 @@ export function SigninHero() {
           .
         </p>
         <p className="mt-3 text-[14px] text-[#6B6478] max-w-[380px] xl:max-w-[290px]">
-          Identité vérifiée, contrat signé, paiement Mobile Money sous séquestre en FCFA.
+          Identité vérifiée, contrat signé, paiement Mobile Money protégé.
         </p>
       </div>
 
-      {/* Collage — décoratif, masqué aux lecteurs d'écran */}
-      {/* lg : sous le titre, dans la hauteur restante. xl+ : à droite du titre sur toute la hauteur
-          du panneau (~85 %), proportions de la maquette de référence. Le collage garde son ratio
-          (container queries : cqw/cqh). */}
+      {/* Diaporama — décoratif, masqué aux lecteurs d'écran. lg : sous le titre, dans la hauteur
+          restante. xl+ : à droite du titre (~85 % de la hauteur). Ratio gardé (cqw/cqh). */}
       <div aria-hidden="true" className="hidden lg:flex relative z-10 flex-1 min-h-0 mt-9 items-center justify-center pointer-events-none select-none [container-type:size] xl:absolute xl:inset-0 xl:mt-0 xl:z-0 xl:justify-end xl:pr-[7%]">
-        <div className="relative w-[min(96cqw,calc(100cqh*520/540),700px)] xl:w-[min(58cqw,calc(84cqh*520/540))] aspect-[520/540]">
-          {/* Carte service (arrière gauche, inclinée) */}
-          <div className="fw-drift absolute left-[-4%] top-[16%] w-[42%] aspect-[4/5] z-10" style={rot(-7, 0.4)}>
-            <div className="relative w-full h-full rounded-[22px] overflow-hidden border-4 border-white shadow-[0_20px_40px_-18px_rgba(25,18,36,0.4)]">
-              <Image src="/images/services/design-identite.webp" alt="" fill sizes="220px" className="object-cover fw-kenburns" />
-              <div className="absolute inset-x-0 top-0 p-2.5 pb-8 bg-gradient-to-b from-black/50 to-transparent flex justify-start">
-                <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-[#4C1D95]">
-                  <Store className="w-3 h-3" /> Service
-                </span>
-              </div>
-            </div>
-          </div>
-
+        <div className="relative w-[min(96cqw,calc(100cqh*4/5),560px)] xl:w-[min(46cqw,calc(84cqh*4/5))] aspect-[4/5]">
           {/* Grande carte mission : diaporama « story » */}
-          <div className="absolute left-[32%] top-0 w-[63%] h-[86%] z-20 rotate-[3deg]">
+          <div className="absolute inset-0 z-20 rotate-[2deg]">
             <div className="relative w-full h-full rounded-[28px] overflow-hidden bg-[#191224] shadow-[0_34px_70px_-26px_rgba(76,29,149,0.55)]">
               {SLIDES.map((s, i) => (
                 <div key={s.src} className="fw-slide absolute inset-0" style={{ animationDelay: `${i * 5}s` }}>
-                  <Image src={s.src} alt="" fill sizes="320px" className={`object-cover fw-kenburns ${s.pos}`} />
+                  <Image src={s.src} alt="" fill sizes="(min-width: 1280px) 520px, 600px" className={`object-cover fw-kenburns ${s.pos}`} />
                   <span className="absolute top-[4.6rem] left-4 rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold text-[#191224] shadow">
                     {s.label}
                   </span>
@@ -95,63 +73,9 @@ export function SigninHero() {
                 ))}
               </div>
               <span className="absolute top-9 left-4 inline-flex items-center gap-1.5 rounded-full border-2 border-white/90 bg-black/20 backdrop-blur-sm px-3 py-1 text-[13px] font-semibold text-white">
-                <ShieldCheck className="w-3.5 h-3.5" /> Séquestre
+                <ShieldCheck className="w-3.5 h-3.5" /> Paiement protégé
               </span>
             </div>
-          </div>
-
-          {/* Notification « contrat signé » */}
-          <div className="fw-pop-in absolute left-[12%] top-[-7%] z-30">
-            <div className="flex items-center gap-2.5 rounded-2xl bg-white/95 backdrop-blur px-3 py-2.5 shadow-[0_16px_36px_-14px_rgba(25,18,36,0.35)] border border-[#E7E2F0]">
-              <span className="w-8 h-8 rounded-xl bg-[#F0EAFF] flex items-center justify-center">
-                <FileSignature className="w-4 h-4 text-[#6D28D9]" />
-              </span>
-              <span className="leading-tight">
-                <span className="block text-[13px] font-semibold text-[#191224]">Contrat signé</span>
-                <span className="block text-[12px] text-[#6B6478]">par les deux parties</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Carte mission (avant, inclinée) */}
-          <div className="fw-drift absolute left-[14%] top-[50%] w-[40%] z-30" style={rot(4, 1.2)}>
-            <div className="rounded-[20px] bg-white p-3 shadow-[0_24px_48px_-20px_rgba(25,18,36,0.45)] border border-[#E7E2F0]">
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="w-7 h-7 rounded-lg bg-[#191224] flex items-center justify-center">
-                  <Briefcase className="w-4 h-4 text-white" />
-                </span>
-                <span className="rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">Ouverte</span>
-              </div>
-              <div className="relative aspect-[4/3] rounded-xl overflow-hidden">
-                <Image src="/images/services/developpement-web.webp" alt="" fill sizes="200px" className="object-cover fw-kenburns" />
-              </div>
-              <div className="mt-3 h-2.5 w-[85%] rounded-full bg-[#EFEAF8]" />
-              <div className="mt-2 h-2.5 w-[55%] rounded-full bg-[#EFEAF8]" />
-            </div>
-          </div>
-
-          {/* Notification « jalon validé » */}
-          <div className="fw-pop-in absolute right-[-6%] top-[42%] z-30" style={{ animationDelay: "3.5s" }}>
-            <div className="flex items-center gap-2.5 rounded-2xl bg-[#047857] px-3 py-2.5 text-white shadow-[0_16px_36px_-12px_rgba(4,120,87,0.6)]">
-              <BadgeCheck className="w-5 h-5" />
-              <span className="leading-tight">
-                <span className="block text-[13px] font-semibold">Jalon validé</span>
-                <span className="block text-[12px] text-white/75">Fonds libérés</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Avatar prestataire vérifié — anneau tournant */}
-          <div className="absolute left-[68%] top-[70%] z-40 w-[28%] aspect-square">
-            <div className="fw-spin absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,#6D28D9,#10B981,#FCD116,#6D28D9)]" />
-            <div className="absolute inset-[5px] rounded-full bg-white p-[4px] shadow-[0_20px_40px_-16px_rgba(76,29,149,0.5)]">
-              <div className="relative w-full h-full rounded-full overflow-hidden">
-                <Image src="/images/services/marketing-digital.webp" alt="" fill sizes="160px" className="object-cover fw-kenburns" />
-              </div>
-            </div>
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#047857] shadow-md border border-[#E7F7EF]">
-              <BadgeCheck className="w-3.5 h-3.5" /> Identité vérifiée
-            </span>
           </div>
         </div>
       </div>
