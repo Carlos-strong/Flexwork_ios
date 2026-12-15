@@ -71,8 +71,11 @@ deploy/push.sh root@IP_DU_VPS    # rsync + rebuild + migrations + redémarrage
 
 ## 7. Ajouter un domaine plus tard
 
-1. Enregistrement DNS `A` : `app.exemple.com` → IP du VPS.
-2. Dans `.env.production` : `SITE_ADDRESS="app.exemple.com"` et
+1. Enregistrement DNS `A` : `app.exemple.com` → IP du VPS. Attendre qu'il réponde
+   (`dig +short app.exemple.com`) avant l'étape 2 : sinon Caddy n'obtient pas de certificat
+   et le site n'est plus joignable, même par l'IP.
+2. Dans `.env.production` : `SITE_ADDRESS="app.exemple.com"` (plusieurs noms séparés par des
+   virgules, ex. `"exemple.com, www.exemple.com"`) et
    `NEXT_PUBLIC_APP_URL="https://app.exemple.com"`.
 3. `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`
    — Caddy obtient le certificat Let's Encrypt tout seul.

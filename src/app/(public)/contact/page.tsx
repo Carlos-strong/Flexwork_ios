@@ -8,7 +8,7 @@ export function generateMetadata() {
 const CANAUX = [
   { t: "Support client", d: "questions@flexwork.bj", icon: "✉️" },
   { t: "WhatsApp", d: "+229 01 00 00 00 00", icon: "💬" },
-  { t: "Signalement", d: "Un comportement suspect ou une fausse déclaration ? Utilisez la page Signalement.", icon: "🚩", href: "/signalement" },
+  { t: "Signalement", d: "Signaler un abus", icon: "🚩", href: "/signalement" },
 ];
 
 export default function ContactPage() {
@@ -17,7 +17,7 @@ export default function ContactPage() {
       <PageHero
         badge="Contact"
         title="Une question ? Parlons-en."
-        subtitle="Notre équipe basée à Cotonou vous répond. Pour un litige en cours, passez d'abord par la médiation de votre mission."
+        subtitle="Pour un litige, passez par la médiation de votre mission."
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-6">

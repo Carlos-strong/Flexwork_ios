@@ -6,17 +6,17 @@ export function generateMetadata() {
 }
 
 const ETAPES_CLIENT = [
-  { n: "1", t: "Publiez une mission", d: "Décrivez votre besoin, fixez le budget et le délai. Votre identité est vérifiée (KYC) avant publication." },
-  { n: "2", t: "Recevez des candidatures", d: "Des prestataires qualifiés candidate à prix fixe ou par devis détaillé. Comparez les offres librement." },
-  { n: "3", t: "Contrat + séquestre", d: "Choisissez un prestataire, signez le contrat généré automatiquement, puis financez le séquestre via Mobile Money." },
-  { n: "4", t: "Travaux & libération", d: "Le prestataire livre. Validez le résultat : les fonds sont libérés. Pas de réaction ? L'acceptation tacite libère après le délai contractuel." },
+  { n: "1", t: "Publiez une mission", d: "Votre besoin, votre budget, votre délai." },
+  { n: "2", t: "Comparez les offres", d: "Des prestataires vérifiés vous répondent." },
+  { n: "3", t: "Signez et payez en sécurité", d: "Vous signez le contrat et versez l'argent sur un compte bloqué (Mobile Money)." },
+  { n: "4", t: "Validez le travail", d: "L'argent est versé au prestataire quand vous validez." },
 ];
 
 const ETAPES_PRESTATAIRE = [
-  { n: "1", t: "Complétez votre profil", d: "Filière, domaine, tarifs, zone d'intervention — et vos déclarations d'assurance et de qualifications (affichées honnêtement comme non vérifiées)." },
-  { n: "2", t: "Candidatez", d: "Répondez aux missions publiées, en prix fixe ou par devis BTP détaillé (jalons, délai, main d'œuvre)." },
-  { n: "3", t: "Signez & commencez", d: "Une fois sélectionné, signez le contrat : les fonds sont sécurisés chez le PSP agréé, vous pouvez commencer." },
-  { n: "4", t: "Livrez & soyez payé", d: "Soumettez vos livrables, faites valider, et recevez le paiement libéré par le séquestre." },
+  { n: "1", t: "Créez votre profil", d: "Métier, tarifs, zone de travail." },
+  { n: "2", t: "Répondez aux missions", d: "Prix fixe ou devis détaillé." },
+  { n: "3", t: "Signez et commencez", d: "L'argent du client est déjà bloqué pour vous." },
+  { n: "4", t: "Livrez et soyez payé", d: "Le client valide, vous recevez le paiement." },
 ];
 
 export default function CommentCaMarchePage() {
@@ -24,8 +24,7 @@ export default function CommentCaMarchePage() {
     <>
       <PageHero
         badge="Comment ça marche"
-        title="De la mission au paiement, en quatre étapes"
-        subtitle="Un cycle unique et transparent, partagé par les deux parties — pas de surprise, pas de double flux."
+        title="De la mission au paiement, en 4 étapes"
       />
 
       <section className="page-shell py-12 lg:py-16 space-y-12">
@@ -62,9 +61,7 @@ export default function CommentCaMarchePage() {
         <div className="bg-[#4C1D95]/5 border border-[#4C1D95]/20 rounded-2xl p-6">
           <h2 className="font-bold text-[#191224] mb-2">En cas de désaccord ?</h2>
           <p className="text-sm text-[#4A4258] leading-relaxed">
-            Le client peut contester dans le délai contractuel : les fonds sont gelés et une <strong>médiation facultative</strong> est
-            proposée. Si aucun accord n&apos;est trouvé, les parties saisissent la juridiction compétente — la plateforme ne
-            tranche pas.
+            L&apos;argent reste bloqué et nous proposons une médiation. Sans accord, le litige va devant le tribunal.
           </p>
         </div>
       </section>

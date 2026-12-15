@@ -6,30 +6,12 @@ export function generateMetadata() {
 }
 
 const PILIERS = [
-  {
-    t: "Identité vérifiée",
-    d: "Chaque compte passe un contrôle d'identité réel : pièce d'identité recto/verso + selfie. Sans identification, pas de publication ni de candidature possible.",
-  },
-  {
-    t: "Fonds jamais détenus par la plateforme",
-    d: "Le paiement est placé sous séquestre chez un prestataire de paiement agréé (Mobile Money). La plateforme transmet des instructions, elle ne détient jamais votre argent et n'apparaît jamais comme bénéficiaire.",
-  },
-  {
-    t: "Déclarations affichées honnêtement",
-    d: "Assurance et qualifications sont déclarées par le prestataire et affichées comme non vérifiées par FlexWork. Nous ne fabriquons pas de fausse confiance.",
-  },
-  {
-    t: "Risque élevé : assurance obligatoire",
-    d: "Sur les missions à risque physique élevé (électricité, travail en hauteur, gros œuvre, engins), une assurance effective est exigée — sans tolérance.",
-  },
-  {
-    t: "Âge minimum légal",
-    d: "Les filières chantier exigent 18 ans minimum, contrôlé par la plateforme à partir de la pièce d'identité (pas d'une simple déclaration).",
-  },
-  {
-    t: "Traçabilité inviolable",
-    d: "Déclarations, contrats et actions d'administration sont chaînés par empreinte numérique et journalisés — toute modification rétroactive serait détectable.",
-  },
+  { t: "Identité vérifiée", d: "Pièce d'identité et selfie pour chaque compte." },
+  { t: "Argent protégé", d: "Bloqué chez un opérateur de paiement agréé, jamais chez nous." },
+  { t: "Infos honnêtes", d: "Assurances et diplômes déclarés sont signalés « non vérifiés »." },
+  { t: "Assurance sur les travaux à risque", d: "Obligatoire pour l'électricité, la hauteur, le gros œuvre et les engins." },
+  { t: "18 ans minimum sur les chantiers", d: "Vérifié sur la pièce d'identité." },
+  { t: "Tout est tracé", d: "Contrats et actions enregistrés, impossibles à modifier en douce." },
 ];
 
 export default function ConfiancePage() {
@@ -37,8 +19,7 @@ export default function ConfiancePage() {
     <>
       <PageHero
         badge="Confiance & sécurité"
-        title="Nous savons qui est en face de vous — et votre argent est protégé"
-        subtitle="La confiance ne se décrète pas : elle se construit sur des mécanismes concrets. Voici exactement ce que FlexWork fait, et ce qu'elle ne fait pas."
+        title="Des personnes vérifiées, un argent protégé"
       />
 
       <section className="page-shell py-12 lg:py-16">
@@ -55,12 +36,12 @@ export default function ConfiancePage() {
         </div>
 
         <div className="mt-10 bg-[#191224] text-white rounded-2xl p-6 lg:p-8">
-          <h2 className="text-lg font-bold mb-3">Ce que FlexWork ne fait pas</h2>
+          <h2 className="text-lg font-bold mb-3">Ce que nous ne faisons pas</h2>
           <ul className="space-y-2 text-sm text-white/80">
-            <li>• Elle ne certifie pas les compétences — les qualifications restent des déclarations du prestataire.</li>
-            <li>• Elle ne garantit pas le résultat d&apos;une mission.</li>
-            <li>• Elle ne tranche pas les litiges — elle propose une médiation facultative.</li>
-            <li>• Elle ne détient jamais les fonds.</li>
+            <li>• Certifier les compétences.</li>
+            <li>• Garantir le résultat d&apos;une mission.</li>
+            <li>• Juger les litiges (nous proposons une médiation).</li>
+            <li>• Garder votre argent.</li>
           </ul>
         </div>
       </section>

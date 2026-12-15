@@ -7,36 +7,36 @@ export function generateMetadata() {
 
 const FAQ = [
   {
-    q: "Mes fonds sont-ils en sécurité ?",
-    a: "Oui. Le montant de la mission est placé sous séquestre chez un prestataire de paiement agréé (Mobile Money). FlexWork ne détient jamais les fonds et ne les libère que selon les conditions du contrat signé entre vous et le prestataire.",
+    q: "Mon argent est-il en sécurité ?",
+    a: "Oui. Il est bloqué chez un opérateur de paiement agréé, jamais chez nous. Il est versé au prestataire selon le contrat.",
   },
   {
     q: "L'identité est-elle vraiment vérifiée ?",
-    a: "Oui. Chaque utilisateur doit faire vérifier son identité (pièce d'identité recto/verso + selfie) avant de publier une mission ou de candidater. C'est la seule vérification effective de la plateforme.",
+    a: "Oui. Pièce d'identité et selfie, avant de publier ou de répondre à une mission.",
   },
   {
     q: "Les compétences et assurances sont-elles vérifiées ?",
-    a: "Non, et nous l'affichons clairement. Les qualifications, l'expérience et l'assurance sont déclarées par le prestataire et marquées « non vérifiées par FlexWork ». Sur les missions à risque élevé, une assurance effective est toutefois exigée sans tolérance.",
+    a: "Non. Elles sont déclarées par le prestataire et affichées « non vérifiées ». Pour les travaux à risque, une vraie assurance est obligatoire.",
   },
   {
-    q: "Que se passe-t-il si le client ne réagit pas après la livraison ?",
-    a: "Le contrat prévoit une acceptation tacite : après le délai contractuel (7 jours par défaut) sans contestation, les fonds sont libérés au prestataire. Cette clause protège le prestataire d'un client passif.",
+    q: "Et si le client ne répond pas après la livraison ?",
+    a: "Sans réponse sous 7 jours (par défaut), le travail est accepté et le prestataire est payé.",
   },
   {
     q: "Et en cas de litige ?",
-    a: "Le client peut contester dans le délai : les fonds sont gelés et une médiation facultative est proposée. Si aucun accord n'est trouvé, les parties peuvent saisir la juridiction compétente.",
+    a: "L'argent reste bloqué et nous proposons une médiation. Sans accord, le litige va devant le tribunal.",
   },
   {
     q: "Y a-t-il un âge minimum ?",
-    a: "Oui, 18 ans minimum pour les filières chantier (artisan, manœuvre, entreprise), contrôlé par la plateforme à partir de la pièce d'identité — pas d'une simple déclaration.",
+    a: "Oui, 18 ans pour les métiers du chantier. Vérifié sur la pièce d'identité.",
   },
   {
-    q: "Quels moyens de paiement sont acceptés ?",
-    a: "Le Mobile Money, via un prestataire de paiement agréé : MTN MoMo, Moov Money, Orange Money et FedaPay. Toutes les transactions sont en FCFA (XOF).",
+    q: "Comment payer ?",
+    a: "Par Mobile Money (MTN MoMo, Moov Money, Orange Money, FedaPay), en FCFA.",
   },
   {
-    q: "Combien coûte le service ?",
-    a: "La création de compte et la candidature sont gratuites. FlexWork ne prélève aucune commission sur les certifications qu'elle rend obligatoires. Les frais applicables aux missions sont indiqués sur la page Tarifs.",
+    q: "Combien ça coûte ?",
+    a: "Créer un compte et répondre aux missions est gratuit. Le détail est sur la page Tarifs.",
   },
 ];
 
@@ -46,7 +46,6 @@ export default function FaqPage() {
       <PageHero
         badge="FAQ"
         title="Questions fréquentes"
-        subtitle="Les réponses claires aux questions que tout le monde se pose — sans jargon."
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-4">

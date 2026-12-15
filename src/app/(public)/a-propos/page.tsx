@@ -6,11 +6,11 @@ export function generateMetadata() {
 }
 
 const PROFILS = [
-  { nom: "Client", desc: "Publie une mission, compare les candidatures et paie en toute sécurité via le séquestre." },
-  { nom: "Prestataire indépendant", desc: "Vous travaillez à votre compte : développement, design, data, cybersécurité, marketing, conseil — à distance ou en hybride." },
-  { nom: "Entreprise", desc: "Vous engagez une structure : études, suivi de chantier, expertise technique et corps d'état, avec une équipe." },
-  { nom: "Artisan", desc: "Plomberie, électricité, maçonnerie, menuiserie, carrelage — les métiers du chantier." },
-  { nom: "Manœuvre", desc: "Aide manutention, déchargement, préparation de chantier — avec certification HSE." },
+  { nom: "Client", desc: "Publie une mission et paie en sécurité." },
+  { nom: "Prestataire indépendant", desc: "Web, design, data, marketing, conseil…" },
+  { nom: "Entreprise", desc: "Études, suivi de chantier, travaux en équipe." },
+  { nom: "Artisan", desc: "Plomberie, électricité, maçonnerie, menuiserie…" },
+  { nom: "Manœuvre", desc: "Manutention et préparation de chantier." },
 ];
 
 export default function AProposPage() {
@@ -18,37 +18,33 @@ export default function AProposPage() {
     <>
       <PageHero
         badge="À propos"
-        title="La place de marché des talents vérifiés en Afrique de l'Ouest"
-        subtitle="FlexWork met en relation des clients et des prestataires au Bénin et en Afrique de l'Ouest. Nous vérifions l'identité, nous sécurisons le paiement — et nous affichons honnêtement ce que nous ne vérifions pas."
+        title="Des talents vérifiés en Afrique de l'Ouest"
+        subtitle="Nous mettons en relation clients et prestataires. Nous vérifions les identités et protégeons les paiements."
       />
 
       <section className="page-shell py-12 lg:py-16 space-y-10">
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 lg:p-8">
-          <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-3">Notre position : un intermédiaire neutre</h2>
+          <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-3">Notre rôle</h2>
           <p className="text-[15px] text-[#4A4258] leading-relaxed">
-            FlexWork ne réalise aucun travaux, ne garantit aucun résultat et n&apos;est partie à aucun contrat de
-            prestation. Notre rôle est de <strong>mettre en relation</strong>, puis de sécuriser ce qui l&apos;est à notre niveau :
+            Nous mettons en relation. Nous ne réalisons pas les travaux et ne garantissons pas le résultat.
           </p>
           <ul className="mt-4 space-y-3">
             {[
-              ["Identité vérifiée", "Chaque utilisateur passe un contrôle d'identité (KYC : pièce recto/verso, selfie)."],
-              ["Paiement séquestre", "Les fonds sont détenus par un prestataire de paiement agréé, jamais par la plateforme, et libérés selon les conditions du contrat."],
-              ["Déclarations honnêtes", "Assurance et qualifications sont déclarées par le prestataire et affichées comme non vérifiées — jamais présentées comme certifiées."],
-              ["Médiation facilitée", "En cas de désaccord, la plateforme propose une médiation facultative ; elle ne tranche pas le litige."],
+              ["Identité vérifiée", "pour chaque utilisateur."],
+              ["Argent protégé", "chez un opérateur agréé, jamais chez nous."],
+              ["Infos honnêtes", "ce qui n'est pas vérifié est signalé."],
+              ["Médiation", "proposée en cas de désaccord."],
             ].map(([t, d]) => (
               <li key={t} className="flex gap-3">
                 <span className="mt-1.5 h-2 w-2 rounded-full bg-[#4C1D95] shrink-0" />
-                <span className="text-[15px] text-[#4A4258]"><strong className="text-[#191224]">{t}</strong> — {d}</span>
+                <span className="text-[15px] text-[#4A4258]"><strong className="text-[#191224]">{t}</strong> : {d}</span>
               </li>
             ))}
           </ul>
-          <blockquote className="mt-6 border-l-4 border-[#4C1D95] bg-[#4C1D95]/5 rounded-r-lg p-4 text-[15px] font-medium text-[#191224]">
-            « Nous savons qui est en face de vous, et votre argent est protégé jusqu&apos;à ce que le travail soit fait. »
-          </blockquote>
         </div>
 
         <div>
-          <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-5">Cinq profils, un seul marché</h2>
+          <h2 className="text-xl lg:text-2xl font-bold text-[#191224] mb-5">Pour qui ?</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {PROFILS.map((p) => (
               <div key={p.nom} className="bg-white border border-[#E7E2F0] rounded-2xl p-5">
@@ -59,7 +55,7 @@ export default function AProposPage() {
             <div className="bg-[#4C1D95] border border-[#4C1D95] rounded-2xl p-5 text-white">
               <h3 className="font-bold mb-1">Et vous ?</h3>
               <p className="text-sm text-white/90 leading-relaxed">
-                Créez un compte gratuitement et rejoignez la place de marché — côté client ou côté prestataire.
+                Créez votre compte gratuit.
               </p>
             </div>
           </div>

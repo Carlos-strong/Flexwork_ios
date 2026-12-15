@@ -65,12 +65,12 @@ type FinancingModeOption = {
 // phrase, et aucun texte ne peut se désynchroniser du comportement réel.
 function paymentCadence(m: FinancingModeOption): string {
   if (m.family === "temps") {
-    return "Vous séquestrez le plafond une seule fois : chaque période constatée y est prélevée, et le solde non consommé vous revient à la clôture.";
+    return "Vous déposez le plafond une fois. Le reste vous revient à la fin.";
   }
   if (!m.usesJalons) return "Vous payez une seule fois, à la signature du contrat.";
   return m.fundingGranularity === "upfront"
-    ? "Vous payez une seule fois : le total est séquestré d'emblée, et chaque poste validé y est prélevé."
-    : "Vous financez chaque jalon séparément, au fur et à mesure de leur avancement.";
+    ? "Vous payez le total une seule fois, au départ."
+    : "Vous payez chaque étape au fur et à mesure.";
 }
 
 const PROFESSIONAL_TYPES = [
@@ -624,7 +624,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         <p className="text-[12px] text-zinc-400 mt-1">
           {effectiveSecteur === "digital"
             ? "Secteur Digital : seuls un prestataire indépendant ou une entreprise peuvent être ciblés."
-            : "Cible le type de professionnel, sans définir le secteur ni exclure les autres profils."}
+            : "Le type de professionnel recherché."}
         </p>
       </div>
     ),
@@ -725,19 +725,16 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {abandons.suspendedUntil ? (
               <>
                 <strong>Publication suspendue jusqu&apos;au {new Date(abandons.suspendedUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</strong>{" "}
-                Plusieurs sélections ont été annulées faute de contre-signature ou de financement. Le support examine votre compte ;
-                vous pouvez le contacter pour contester un abandon. Vous pouvez préparer un brouillon en attendant.
+                Trop de sélections annulées. Contactez le support pour contester. Vous pouvez préparer un brouillon.
               </>
             ) : abandons.prefundingRequired ? (
               <>
-                <strong>Financement immédiat exigé.</strong> Plusieurs sélections récentes n&apos;ont pas été finalisées : une fois le
-                contrat signé, vous disposerez de {abandons.fundingHours ?? 2} heures pour déposer les fonds sous séquestre, faute de quoi
-                la sélection sera annulée. Chaque mission financée et menée à terme efface un abandon.
+                <strong>Paiement rapide exigé.</strong> Après la signature, vous aurez {abandons.fundingHours ?? 2} h pour déposer
+                l&apos;argent, sinon la sélection sera annulée.
               </>
             ) : (
               <>
-                <strong>Des sélections récentes n&apos;ont pas été finalisées</strong> (contrat non contre-signé ou fonds non déposés
-                dans le délai). Une fois un prestataire retenu, signez et financez dans les délais : chaque mission financée et menée à
+                <strong>Des sélections n&apos;ont pas abouti.</strong> Pensez à signer et payer à temps : chaque mission menée à
                 terme efface un abandon.
               </>
             )}
@@ -788,8 +785,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
         {kycVerified === false && (
           <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-900">
-            Votre identité n&apos;est pas encore vérifiée : vous pouvez publier votre mission et recevoir des candidatures.
-            La vérification sera exigée avant de retenir un prestataire, de signer le contrat et de verser les fonds.
+            Vous pouvez publier sans vérification. Elle sera demandée avant de choisir un prestataire.
           </div>
         )}
 
@@ -915,8 +911,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   ))}
                 </select>
                 <p className="text-[12px] text-zinc-400 mt-1">
-                  Les candidatures sont reçues pendant cette durée, à compter de la publication. Seule cette date clôt l&apos;annonce ;
-                  les candidatures non retenues sont alors refusées.
+                  Après cette durée, l&apos;annonce se ferme.
                 </p>
               </div>
               <div>
@@ -1079,10 +1074,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     className={inputClass}
                   />
                   <p className="text-[12px] text-zinc-500 mt-1">
-                    Il doit avoir un compte « Responsable chantier ». Vous pourrez aussi le désigner après la
-                    signature, mais <strong>avant de financer le séquestre</strong> : aucun paiement ne peut être
-                    sécurisé tant qu&apos;aucun responsable n&apos;est désigné. Un remplacement reste possible ensuite ; il
-                    est tracé au contrat et notifié au prestataire.
+                    Il doit avoir un compte « Responsable chantier ». Vous pouvez le désigner plus tard,
+                    mais <strong>avant le paiement</strong>.
                   </p>
                 </div>
               )}
@@ -1154,7 +1147,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   </div>
                 </div>
                 <p className="text-[12px] text-zinc-500">
-                  Calculé : tarif × quantité maximale. Seul le temps réellement constaté sera versé, le solde vous revient.
+                  Tarif × quantité max. Vous ne payez que le temps réel.
                 </p>
 
                 {/* Mode de pointage — comment les relevés de présence seront validés. Posé ici
@@ -1203,7 +1196,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   </div>
                 </div>
                 <p className="text-[12px] text-zinc-500">
-                  La fourchette est indicative : elle oriente les propositions sans engager de prix.
+                  Indicatif, sans engagement.
                 </p>
               </div>
             )}
@@ -1258,9 +1251,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">Défini par le devis</span>
                   </div>
                   <p className="text-[13px] text-zinc-600">
-                    Chaque prestataire indique dans son devis s&apos;il sera payé en une fois (prix fixe) ou
-                    jalon par jalon. Vous comparez les devis reçus et validez ce modèle en acceptant celui
-                    qui vous convient — il sera ensuite figé dans le contrat.
+                    Chaque prestataire le précise dans son devis. Vous choisissez en acceptant un devis.
                   </p>
                 </div>
               )}
@@ -1348,8 +1339,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             </Recap>
 
             <div className="text-[13px] text-zinc-500 border-t border-zinc-100 pt-4">
-              Publier rend la mission visible par les prestataires du métier choisi. Un brouillon reste privé et
-              modifiable.
+              Publiée, la mission est visible des prestataires. Un brouillon reste privé.
             </div>
           </div>
         )}

@@ -6,12 +6,12 @@ export function generateMetadata() {
 }
 
 const LIGNES = [
-  { item: "Création de compte", detail: "Client et prestataire", prix: "Gratuit" },
-  { item: "Candidature / devis", detail: "Répondre à une mission", prix: "Gratuit" },
-  { item: "Séquestre Mobile Money", detail: "Fonds détenus par le PSP agréé, libérés selon le contrat", prix: "Selon le PSP" },
-  { item: "Certifications obligatoires", detail: "Aucune commission sur une certification que FlexWork rend obligatoire (règle d'équité)", prix: "0 %" },
-  { item: "Assurance à la mission (risque élevé)", detail: "Couverture ponctuelle souscrite au moment de la réservation pour électricité, hauteur, gros œuvre, engins", prix: "≈ 2 % du montant" },
-  { item: "Commission sur les missions", detail: "Modèle de rémunération en cours d'arbitrage — la plateforme ne détient pas les fonds", prix: "À définir" },
+  { item: "Créer un compte", detail: "Client ou prestataire", prix: "Gratuit" },
+  { item: "Répondre à une mission", detail: "Candidature ou devis", prix: "Gratuit" },
+  { item: "Paiement sécurisé", detail: "Frais de l'opérateur Mobile Money", prix: "Selon l'opérateur" },
+  { item: "Certifications obligatoires", detail: "Aucune commission", prix: "0 %" },
+  { item: "Assurance travaux à risque", detail: "Électricité, hauteur, gros œuvre, engins", prix: "≈ 2 % du montant" },
+  { item: "Commission sur les missions", detail: "Bientôt publiée ici", prix: "À définir" },
 ];
 
 export default function TarifsPage() {
@@ -19,8 +19,7 @@ export default function TarifsPage() {
     <>
       <PageHero
         badge="Tarifs"
-        title="Une grille simple et transparente"
-        subtitle="Ce que coûte réellement l'utilisation de FlexWork. Aucun frais caché, aucune commission sur ce que nous rendons obligatoire."
+        title="Des tarifs clairs, sans frais cachés"
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-8">
@@ -45,16 +44,6 @@ export default function TarifsPage() {
               </tbody>
             </table>
           </div>
-        </div>
-
-        <div className="bg-[#4C1D95]/5 border border-[#4C1D95]/20 rounded-2xl p-6">
-          <h2 className="font-bold text-[#191224] mb-2">Pourquoi cette grille ?</h2>
-          <p className="text-sm text-[#4A4258] leading-relaxed">
-            Une règle d&apos;équité guide nos tarifs : <strong>nous ne prélevons jamais de commission sur ce que nous rendons
-            obligatoire</strong>. Le séquestre et l&apos;assurance à la mission protègent les deux parties, la plateforme ne
-            monétise pas la protection qu&apos;elle impose. Les frais définitifs applicables aux missions seront publiés ici
-            après arbitrage.
-          </p>
         </div>
       </section>
     </>

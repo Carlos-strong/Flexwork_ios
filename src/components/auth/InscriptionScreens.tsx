@@ -160,8 +160,7 @@ export function InscriptionScreens() {
           </h1>
 
           <p className="mt-3 text-[14px] leading-6 text-zinc-600">
-            Un compte unique : vous commencez en client, et vous ouvrez votre espace prestataire
-            quand vous voulez — sans créer de second compte, sans repartir de zéro.
+            Un seul compte, client et prestataire.
           </p>
 
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
@@ -329,8 +328,7 @@ export function InscriptionScreens() {
               {showsProEmailNudge && (
                 <div className="mt-2 rounded-lg bg-[#FFF6E3] border border-amber-200 p-2.5 text-[12px] flex items-start justify-between gap-2">
                   <span className="text-zinc-700">
-                    ⚠️ Une adresse professionnelle inspire davantage confiance aux donneurs d&apos;ordre.
-                    Vous pouvez continuer avec celle-ci.
+                    Conseil : une adresse pro inspire plus confiance.
                   </span>
                   <button
                     type="button"
@@ -342,7 +340,7 @@ export function InscriptionScreens() {
                 </div>
               )}
               {isPublicEmail && publicEmailAccepted && (
-                <p className="mt-2 text-[12px] text-[#4C1D95]">✓ Adresse acceptée — vous pourrez la changer plus tard.</p>
+                <p className="mt-2 text-[12px] text-[#4C1D95]">✓ Adresse acceptée.</p>
               )}
             </div>
           </div>
@@ -384,16 +382,16 @@ export function InscriptionScreens() {
         <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-zinc-600">
           <div className="font-semibold text-[#191224]">Ce qui suit</div>
           <ul className="mt-1 list-disc ml-4 space-y-0.5">
-            <li>Un code à 6 chiffres part par email — étape 2/2, il expire en 5 minutes.</li>
-            <li>Le compte s&apos;ouvre en client : publier une mission ne demande rien de plus.</li>
+            <li>Vous recevrez un code par e-mail (valable 5 min).</li>
+            <li>Vous commencez en client.</li>
             <li>Pour proposer vos services, vous compléterez votre profil progressivement.</li>
-            <li>La vérification d&apos;identité n&apos;est exigée que pour candidater ou publier.</li>
+            <li>Vérification d&apos;identité demandée plus tard.</li>
           </ul>
         </div>
 
         <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[12px] text-zinc-400">
           <Shield className="w-3.5 h-3.5 text-[#4C1D95]" />
-          Paiement sécurisé par séquestre — les fonds ne sont libérés qu&apos;après validation
+          Paiement libéré après validation du travail
         </div>
       </div>
     </div>

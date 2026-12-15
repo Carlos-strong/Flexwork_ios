@@ -8,7 +8,7 @@ export function PageHero({
 }: {
   badge: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }) {
   return (
     <section className="bg-white border-b border-[#E7E2F0]">
@@ -19,9 +19,11 @@ export function PageHero({
         <h1 className="text-3xl lg:text-4xl font-extrabold text-[#191224] tracking-tight">
           {title}
         </h1>
-        <p className="mt-3 text-[15px] lg:text-base text-[#6B6478] max-w-2xl leading-relaxed">
-          {subtitle}
-        </p>
+        {subtitle && (
+          <p className="mt-3 text-[15px] lg:text-base text-[#6B6478] max-w-2xl leading-relaxed">
+            {subtitle}
+          </p>
+        )}
       </div>
     </section>
   );
