@@ -24,7 +24,7 @@ function escapeHtml(value: string): string {
 // événement ne parte sans e-mail, sans imposer à chaque appelant de rédiger un gabarit.
 function defaultEmail(type: string, message: string): NotifyEmail {
   return {
-    subject: `Flexwork — ${notificationLabel(type)}`,
+    subject: `Jobkito — ${notificationLabel(type)}`,
     text: message,
     html: `<p>${escapeHtml(message)}</p>`,
   };

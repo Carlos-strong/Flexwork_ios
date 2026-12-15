@@ -91,7 +91,7 @@ export function ContractDocumentView({ model, missionId, footer }: { model: Cont
     <article className="min-w-0 overflow-hidden rounded-3xl border border-[#E7E2F0] bg-white text-[#17211E]">
       <div className="px-5 py-6 lg:px-8 lg:py-8">
         <div className="flex items-center justify-between gap-3 border-b-2 border-[#0F5C4D] pb-2.5">
-          <span className="text-[17px] font-bold tracking-[.01em] text-[#0F5C4D]">Flexwork</span>
+          <span className="text-[17px] font-bold tracking-[.01em] text-[#0F5C4D]">Jobkito</span>
           <div className="flex items-center gap-1">
             <span className="mr-2 text-[13px] text-[#5B6663]">
               Référence <b className="font-semibold tracking-wider text-[#17211E]">{model.reference}</b>

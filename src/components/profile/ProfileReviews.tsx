@@ -115,7 +115,7 @@ export function ProfileReviews({
 
       {reviewCount === 0 ? (
         <p className="mt-2 text-[14px] text-[#6B6478]">
-          Pas encore d&apos;avis. Les avis viennent des clients, à la fin d&apos;une mission menée sur Flexwork.
+          Pas encore d&apos;avis. Les avis viennent des clients, à la fin d&apos;une mission menée sur Jobkito.
         </p>
       ) : (
         <>

@@ -7,7 +7,7 @@ import { serializeGig } from "@/lib/gig-serialize";
 import { subRatingAverages } from "@/lib/review-display";
 
 // US-304 (Phase 3) : profil affiché en trois blocs strictement séparés — « Vérifié par
-// Flexwork » (identité uniquement), « Déclaré par le prestataire (non vérifié) »,
+// Jobkito » (identité uniquement), « Déclaré par le prestataire (non vérifié) »,
 // « Activité sur la plateforme » (faits d'usage constatés, pas des déclarations).
 //
 // Ouverte aux VISITEURS (2026-09-09), mais pour les seuls profils déjà listés publiquement —
@@ -131,11 +131,11 @@ export async function GET(
       // 404 inutile sur /api/users/[id]/avatar.
       avatarPath: user.avatarPath,
     },
-    // Bloc 1 — Vérifié par Flexwork : identité uniquement, jamais rien d'autre.
+    // Bloc 1 — Vérifié par Jobkito : identité uniquement, jamais rien d'autre.
     verifie: {
       identiteVerifiee: user.kycStatus === "verifie",
       // Badge « Vérifié » (2026-11-08) : accordé par l'Admin KYC après examen d'un diplôme
-      // d'État, POUR le métier du profil. Une vérification faite par Flexwork, comme l'identité.
+      // d'État, POUR le métier du profil. Une vérification faite par Jobkito, comme l'identité.
       badgeMetier: profile?.badgeStatus === "accorde" ? profile.mainDomain : null,
     },
     // Bloc 2 — Déclaré par le prestataire (non vérifié).
@@ -206,7 +206,7 @@ export async function GET(
           }
         : null,
       qualification: qualification ? { label: qualification.label } : null,
-      mention: "Ces informations sont déclarées par le prestataire. Flexwork ne les a pas vérifiées.",
+      mention: "Ces informations sont déclarées par le prestataire. Jobkito ne les a pas vérifiées.",
     },
     // Bloc 3 — Activité sur la plateforme : faits d'usage constatés, pas des déclarations.
     activite: {

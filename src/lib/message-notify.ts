@@ -85,7 +85,7 @@ export async function notifyNewMessage(params: {
             ? false
             : {
                 subject: `Nouveau message de ${senderName} — ${missionTitre}`,
-                text: `${senderName} vous a envoyé un message concernant la mission « ${missionTitre} » :\n\n${extrait}\n\nConnectez-vous à Flexwork pour répondre.`,
+                text: `${senderName} vous a envoyé un message concernant la mission « ${missionTitre} » :\n\n${extrait}\n\nConnectez-vous à Jobkito pour répondre.`,
               },
         })
       );

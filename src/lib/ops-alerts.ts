@@ -84,7 +84,7 @@ export function notifierFromEnv(env: Record<string, string | undefined> = proces
     }
     for (const to of emails) {
       try {
-        await deliverMail({ to, subject: `[Flexwork] ${subject}`, text });
+        await deliverMail({ to, subject: `[Jobkito] ${subject}`, text });
       } catch (error) {
         console.error(`[alertes] e-mail à ${to} impossible`, error);
       }

@@ -1,7 +1,7 @@
 /**
  * Tests E2E du workflow réel « contrat + signature numérique + QR ».
  *
- * Ce fichier teste le workflow EFFECTIVEMENT implémenté dans Flexwork, de bout en bout,
+ * Ce fichier teste le workflow EFFECTIVEMENT implémenté dans Jobkito, de bout en bout,
  * en appelant les vrais route handlers Next.js (avec mock de `auth()`) puis en vérifiant
  * l'état en base (Prisma) et les fonctions d'intégrité du service de signature.
  *

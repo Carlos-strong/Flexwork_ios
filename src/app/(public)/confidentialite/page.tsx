@@ -2,7 +2,7 @@ import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
 
 export function generateMetadata() {
-  return frontendPageMetadata("/confidentialite", "Confidentialité — FlexWork");
+  return frontendPageMetadata("/confidentialite", "Confidentialité — Jobkito");
 }
 
 export default function ConfidentialitePage() {

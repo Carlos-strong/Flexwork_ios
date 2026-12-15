@@ -14,7 +14,7 @@ import { openMissionCategories, searchOpenMissions } from "@/lib/latest-missions
 // lien. Les cartes sont celles de l'accueil (MissionCard) : candidater exige la connexion, la
 // fiche s'en charge.
 
-export const metadata: Metadata = { title: "Missions ouvertes — FlexWork" };
+export const metadata: Metadata = { title: "Missions ouvertes — Jobkito" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const param = (sp: SearchParams, key: string) => {

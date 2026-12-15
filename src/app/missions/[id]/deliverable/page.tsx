@@ -132,7 +132,7 @@ function openProofsSince(attachments: Attachment[], decisions: { createdAt: stri
 // déplié inline comme la version précédente) : titre + montant + statut, les 5 catégories,
 // bouton bas dynamique gris/vert selon présence d'au moins une preuve. Une mission sans jalon
 // est traitée comme une ligne unique #01 (même écran, même logique). Style harmonisé sur la
-// palette Flexwork (#0f172a/#E2E8F0/#008751) — seuls les accents "+ Ajouter"/preuve gardent
+// palette Jobkito (#0f172a/#E2E8F0/#008751) — seuls les accents "+ Ajouter"/preuve gardent
 // le violet de la maquette (#6d28d9/#ede9fe), qui les distingue visuellement des actions
 // principales du reste de l'app (toujours vertes) : ce sont des actions secondaires
 // d'accumulation, pas l'action de soumission finale elle-même.

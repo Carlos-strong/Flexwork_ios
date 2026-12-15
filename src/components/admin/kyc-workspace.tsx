@@ -305,7 +305,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
         )}
 
         <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] text-[#6B6478] leading-relaxed">
-          <strong className="text-[#191224]">Seule vérification effective de Flexwork.</strong> Max 30 validations/heure. Motif obligatoire
+          <strong className="text-[#191224]">Seule vérification effective de Jobkito.</strong> Max 30 validations/heure. Motif obligatoire
           uniquement en cas de rejet. La date de naissance saisie ici est la seule donnée d&apos;âge faisant foi (A13), obligatoire pour
           valider une filière chantier.
           Les rejets requièrent une <strong className="text-[#191224]">double validation</strong>.

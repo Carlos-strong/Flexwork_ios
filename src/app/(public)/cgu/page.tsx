@@ -2,13 +2,13 @@ import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
 
 export function generateMetadata() {
-  return frontendPageMetadata("/cgu", "Conditions générales — FlexWork");
+  return frontendPageMetadata("/cgu", "Conditions générales — Jobkito");
 }
 
 const SECTIONS = [
   {
     t: "1. Nature du service",
-    d: "FlexWork est une plateforme de mise en relation entre clients et prestataires. Elle ne réalise aucun travaux, ne garantit aucun résultat et n'est partie à aucun contrat de prestation conclu entre un client et un prestataire.",
+    d: "Jobkito est une plateforme de mise en relation entre clients et prestataires. Elle ne réalise aucun travaux, ne garantit aucun résultat et n'est partie à aucun contrat de prestation conclu entre un client et un prestataire.",
   },
   {
     t: "2. Comptes et identité",
@@ -16,7 +16,7 @@ const SECTIONS = [
   },
   {
     t: "3. Déclarations des prestataires",
-    d: "Assurance, qualifications, expérience et niveau sont déclarés par le prestataire. FlexWork ne les vérifie pas et les affiche comme non vérifiées. Le prestataire garantit l'exactitude de ses déclarations ; toute fausse déclaration engage sa responsabilité et peut entraîner la suspension du compte.",
+    d: "Assurance, qualifications, expérience et niveau sont déclarés par le prestataire. Jobkito ne les vérifie pas et les affiche comme non vérifiées. Le prestataire garantit l'exactitude de ses déclarations ; toute fausse déclaration engage sa responsabilité et peut entraîner la suspension du compte.",
   },
   {
     t: "4. Paiement séquestre",
@@ -24,7 +24,7 @@ const SECTIONS = [
   },
   {
     t: "5. Non-garantie du résultat",
-    d: "FlexWork ne garantit pas l'exécution ni la qualité des travaux. La responsabilité de l'exécution incombe au prestataire ; celle de la description du besoin et de l'accès au site incombe au client.",
+    d: "Jobkito ne garantit pas l'exécution ni la qualité des travaux. La responsabilité de l'exécution incombe au prestataire ; celle de la description du besoin et de l'accès au site incombe au client.",
   },
   {
     t: "6. Litiges et médiation",
@@ -32,11 +32,11 @@ const SECTIONS = [
   },
   {
     t: "7. Responsabilité de la plateforme",
-    d: "FlexWork s'engage sur le fonctionnement du service et la fidélité de l'affichage des déclarations. Sa responsabilité est limitée dans les conditions prévues par la loi, et ne couvre pas les dommages résultant de l'exécution d'une mission.",
+    d: "Jobkito s'engage sur le fonctionnement du service et la fidélité de l'affichage des déclarations. Sa responsabilité est limitée dans les conditions prévues par la loi, et ne couvre pas les dommages résultant de l'exécution d'une mission.",
   },
   {
     t: "8. Résiliation et suspension",
-    d: "Vous pouvez cesser d'utiliser le service à tout moment. FlexWork peut suspendre un compte en cas de violation des présentes conditions, de fraude avérée ou de comportement dangereux pour la communauté.",
+    d: "Vous pouvez cesser d'utiliser le service à tout moment. Jobkito peut suspendre un compte en cas de violation des présentes conditions, de fraude avérée ou de comportement dangereux pour la communauté.",
   },
   {
     t: "9. Droit applicable",

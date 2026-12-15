@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminGate } from "@/components/admin/admin-gate";
 
-export const metadata: Metadata = { title: "Back Office — FlexWork" };
+export const metadata: Metadata = { title: "Back Office — Jobkito" };
 
 /** Espace « Back Office » — même porte que `/admin` : aucun des deux n'est laissé ouvert. */
 export default function BackOfficeLayout({ children }: { children: React.ReactNode }) {

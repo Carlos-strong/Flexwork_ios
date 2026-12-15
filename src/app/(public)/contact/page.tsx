@@ -2,12 +2,15 @@ import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
 
 export function generateMetadata() {
-  return frontendPageMetadata("/contact", "Contact — FlexWork");
+  return frontendPageMetadata("/contact", "Contact — Jobkito");
 }
 
+// WhatsApp : numéro béninois à 10 chiffres (format 2024), lien wa.me sans « + » ni espaces.
+const WHATSAPP_AFFICHE = "+229 01 96 15 86 16";
+const WHATSAPP_LIEN = "https://wa.me/2290196158616";
+
 const CANAUX = [
-  { t: "Support client", d: "questions@flexwork.bj", icon: "✉️" },
-  { t: "WhatsApp", d: "+229 01 00 00 00 00", icon: "💬" },
+  { t: "WhatsApp", d: WHATSAPP_AFFICHE, icon: "💬", href: WHATSAPP_LIEN },
   { t: "Signalement", d: "Signaler un abus", icon: "🚩", href: "/signalement" },
 ];
 
@@ -21,7 +24,7 @@ export default function ContactPage() {
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-6">
-        <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           {CANAUX.map((c) => (
             <div key={c.t} className="bg-white border border-[#E7E2F0] rounded-2xl p-5">
               <div className="text-2xl mb-2">{c.icon}</div>
@@ -36,17 +39,17 @@ export default function ContactPage() {
         </div>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 lg:p-8">
-          <h2 className="font-bold text-[#191224] mb-4">Envoyer un message</h2>
-          <form className="space-y-4" action="mailto:questions@flexwork.bj" method="post" encType="text/plain">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <input required name="nom" placeholder="Votre nom" className="h-11 px-4 rounded-lg border border-[#E7E2F0] text-sm outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" />
-              <input required type="email" name="email" placeholder="Votre e-mail" className="h-11 px-4 rounded-lg border border-[#E7E2F0] text-sm outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" />
-            </div>
-            <textarea required name="message" rows={5} placeholder="Votre message" className="w-full p-4 rounded-lg border border-[#E7E2F0] text-sm outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]" />
-            <button type="submit" className="h-11 px-6 rounded-full bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] transition">
-              Envoyer
-            </button>
-          </form>
+          <h2 className="font-bold text-[#191224] mb-2">Écrivez-nous</h2>
+          <p className="text-sm text-[#6B6478] mb-4">Nous répondons sur WhatsApp.</p>
+          <a
+            href={WHATSAPP_LIEN}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center h-11 px-6 rounded-full bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] transition"
+            style={{ textDecoration: "none" }}
+          >
+            Ouvrir WhatsApp
+          </a>
         </div>
       </section>
     </>

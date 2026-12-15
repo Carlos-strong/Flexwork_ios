@@ -3,7 +3,7 @@ import { isAllowed, storeFromEnv } from "@/lib/rate-limit";
 
 // Prérequis production complets (proxy, multi-instance, limites) : voir DEPLOYMENT-PRODUCTION.md
 
-// Couche C1 — périmètre (« Modèle de sécurité Flexwork ») : filtrage avant exécution.
+// Couche C1 — périmètre (« Modèle de sécurité Jobkito ») : filtrage avant exécution.
 // C'était la seule couche entièrement absente du projet (aucun middleware.ts avant ce
 // fichier) — sans elle, une faille d'autorisation (F-01/F-02) cesse d'être ponctuelle et
 // devient une extraction massive par simple énumération d'identifiants.

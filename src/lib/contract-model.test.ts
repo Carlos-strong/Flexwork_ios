@@ -19,7 +19,7 @@ const base: ContractSnapshot = {
   clauseResiliation: "Résiliation.",
   clauseResponsabilite: "Responsabilité.",
   clauseDroitApplicable: "Le présent contrat est soumis au droit béninois.",
-  clausePlateformeNonPartie: "Flexwork n'est pas partie au présent contrat.",
+  clausePlateformeNonPartie: "Jobkito n'est pas partie au présent contrat.",
   clauseMediationFacultative: true,
   client: { name: "Rubens Flores", email: "r@x.bj", tel: "+22901", city: "Cotonou", country: "BJ" },
   provider: { name: "Gires Ronald", email: "g@x.bj", tel: "+22902", city: "Cotonou", country: "BJ", role: "expert_digital" },
@@ -74,7 +74,7 @@ describe("modèle de document du contrat", () => {
     if (decl.kind !== "decl") throw new Error("déclarations attendues");
     expect(decl.items).toEqual([
       { label: "Assurance", value: "Aucune assurance déclarée par ce prestataire" },
-      { label: "Qualification", value: "Aucune qualification déclarée — non vérifiée par Flexwork" },
+      { label: "Qualification", value: "Aucune qualification déclarée — non vérifiée par Jobkito" },
     ]);
     expect(art(11).blocks[1].kind).toBe("p");
   });

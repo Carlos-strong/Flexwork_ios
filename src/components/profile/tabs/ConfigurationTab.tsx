@@ -36,7 +36,7 @@ export function ConfigurationTab({
   const [currency, setCurrency] = useState(profile?.currency ?? "XOF");
   const [tarifUnite, setTarifUnite] = useState(profile?.tarifUnite ?? "");
   // Canal de contact préféré. C'est une PRÉFÉRENCE, pas une autorisation : aucun numéro ni
-  // email n'est exposé au client par ce réglage. « Via FlexWork uniquement » reste la valeur
+  // email n'est exposé au client par ce réglage. « Via Jobkito uniquement » reste la valeur
   // la plus sûre, et la seule qui n'ouvre rien du tout.
   const [modeContact, setModeContact] = useState(profile?.modeContact ?? "");
   const [indicativeRate, setIndicativeRate] = useState(

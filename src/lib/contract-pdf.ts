@@ -116,7 +116,7 @@ class ContractPdf {
     if (this.y - h < MB) this.newPage();
   }
   private footer(p: PDFPage, i: number) {
-    const left = this.safe(`Flexwork · Contrat ${this.m.reference} · ${this.m.objet}`);
+    const left = this.safe(`Jobkito · Contrat ${this.m.reference} · ${this.m.objet}`);
     p.drawText(left, { x: MX, y: 26, size: 7.2, font: this.f.regular, color: MUTED, maxWidth: CW - 90 });
     const right = `Page ${i + 1} sur ${this.pages.length}`;
     p.drawText(right, { x: PAGE_W - MX - this.f.regular.widthOfTextAtSize(right, 7.2), y: 26, size: 7.2, font: this.f.regular, color: MUTED });
@@ -212,7 +212,7 @@ class ContractPdf {
   // ── En-tête ──
   private header() {
     const top = this.y;
-    this.text("Flexwork", MX, top - 13, 13, { font: this.f.bold, color: TEAL });
+    this.text("Jobkito", MX, top - 13, 13, { font: this.f.bold, color: TEAL });
     const refB = this.m.reference;
     const bw = this.w(refB, 8.6, this.f.bold);
     const lab = "Référence ";
@@ -548,7 +548,7 @@ function qrMatrix(payload: string | null): QrMatrix | null {
 export async function renderContractPdf(m: ContractDocumentModel, qr: { client: string | null; provider: string | null }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Contrat de prestation de services — ${m.reference}`);
-  pdf.setAuthor("Flexwork");
+  pdf.setAuthor("Jobkito");
   pdf.setSubject(`Mission : ${m.objet}`);
   const [regular, bold] = await Promise.all([pdf.embedFont(StandardFonts.Helvetica), pdf.embedFont(StandardFonts.HelveticaBold)]);
   new ContractPdf(pdf, { regular, bold }, m, { client: qrMatrix(qr.client), provider: qrMatrix(qr.provider) }).render();

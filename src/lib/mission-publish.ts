@@ -78,7 +78,7 @@ export async function announcePublication(
         message: `Un client a publié la mission « ${mission.titre} » depuis votre profil, dans votre domaine « ${mission.domaine} ». Vous êtes invité à candidater.`,
         email: {
           subject: `Invitation à candidater — ${mission.titre}`,
-          text: `Un client a publié la mission « ${mission.titre} » depuis votre profil Flexwork, dans votre domaine « ${mission.domaine} ». Connectez-vous pour la consulter et candidater.`,
+          text: `Un client a publié la mission « ${mission.titre} » depuis votre profil Jobkito, dans votre domaine « ${mission.domaine} ». Connectez-vous pour la consulter et candidater.`,
         },
       });
     }
@@ -139,7 +139,7 @@ export async function notifyPendingPublications(userId: string) {
         message: `Votre identité est vérifiée : votre mission « ${m.titre} » est prête à être publiée depuis votre tableau de bord.`,
         email: {
           subject: `Votre mission est prête à être publiée — ${m.titre}`,
-          text: `Votre identité a été vérifiée. Votre mission « ${m.titre} », enregistrée en brouillon, peut maintenant être publiée en un clic depuis votre tableau de bord FlexWork.`,
+          text: `Votre identité a été vérifiée. Votre mission « ${m.titre} », enregistrée en brouillon, peut maintenant être publiée en un clic depuis votre tableau de bord Jobkito.`,
         },
       });
     }

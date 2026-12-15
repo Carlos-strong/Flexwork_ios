@@ -305,7 +305,7 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
     title: "Article 11 — Déclarations du prestataire",
     paragraphs: [
       `Assurance : ${insuranceText(t.declarationAssurance, devise)}`,
-      `Qualification : ${t.declarationQualification ?? "Aucune qualification déclarée"} — non vérifiée par Flexwork.`,
+      `Qualification : ${t.declarationQualification ?? "Aucune qualification déclarée"} — non vérifiée par Jobkito.`,
       "Le Prestataire garantit l'exactitude et l'authenticité de ses déclarations ; toute fausse déclaration engage sa responsabilité.",
       ...(t.declarationAge ? [t.declarationAge] : []),
     ],
@@ -318,7 +318,7 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
       t.clauseMediationFacultative
         ? "En cas de contestation, une médiation facultative peut être proposée par la plateforme. Sa proposition n'est pas opposable aux parties, qui peuvent saisir la juridiction compétente."
         : "",
-      t.clausePlateformeNonPartie ?? "Flexwork n'est pas partie au présent contrat.",
+      t.clausePlateformeNonPartie ?? "Jobkito n'est pas partie au présent contrat.",
     ].filter(Boolean),
   });
 

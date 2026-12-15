@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminGate } from "@/components/admin/admin-gate";
 
-export const metadata: Metadata = { title: "Admin — FlexWork" };
+export const metadata: Metadata = { title: "Admin — Jobkito" };
 
 /** Espace « Admin Métier » — architecture de flexwork_job, porte et rôles communs. */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

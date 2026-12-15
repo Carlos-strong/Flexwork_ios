@@ -21,7 +21,7 @@ const base: ContractSnapshot = {
   clauseResiliation: "Résiliation possible après mise en demeure de quinze jours.",
   clauseResponsabilite: "Obligation de moyens, responsabilité limitée.",
   clauseDroitApplicable: "Le présent contrat est soumis au droit béninois.",
-  clausePlateformeNonPartie: "Flexwork n'est pas partie au présent contrat.",
+  clausePlateformeNonPartie: "Jobkito n'est pas partie au présent contrat.",
   clauseMediationFacultative: true,
 };
 
@@ -117,7 +117,7 @@ describe("buildContractSections — format du modèle de référence", () => {
 
   it("Article 11 — mention 'non vérifiée' pour la qualification", () => {
     const art11 = buildContractSections(base).find((s) => s.title.startsWith("Article 11"))!;
-    expect(art11.paragraphs.join(" ")).toContain("non vérifiée par Flexwork");
+    expect(art11.paragraphs.join(" ")).toContain("non vérifiée par Jobkito");
   });
 
   it("Article 11 — repli 'Aucune assurance déclarée' quand la déclaration est absente", () => {

@@ -118,7 +118,7 @@ beforeAll(async () => {
         clauseDroitApplicable:
           "Le présent contrat est soumis au droit béninois. À défaut d'accord amiable, les tribunaux compétents du Bénin seront seuls compétents.",
         clauseMediationFacultative: true,
-        clausePlateformeNonPartie: "Flexwork n'est pas partie au présent contrat.",
+        clausePlateformeNonPartie: "Jobkito n'est pas partie au présent contrat.",
         jalons: [
           { titre: "Installation chantier", montant: 2360 },
           { titre: "Canalisation", montant: 780 },

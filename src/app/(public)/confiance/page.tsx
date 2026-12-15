@@ -2,7 +2,7 @@ import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
 
 export function generateMetadata() {
-  return frontendPageMetadata("/confiance", "Confiance & sécurité — FlexWork");
+  return frontendPageMetadata("/confiance", "Confiance & sécurité — Jobkito");
 }
 
 const PILIERS = [

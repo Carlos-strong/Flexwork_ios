@@ -98,8 +98,8 @@ export function PublishAuthGate() {
     <main className="min-h-screen bg-[#F6F5FA] flex items-start md:items-center justify-center p-4 pt-8 md:p-8">
       <div className="w-full max-w-[480px]">
         <Link href="/" className="inline-flex items-center gap-2 mb-6">
-          <span className="w-9 h-9 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[14px]">FW</span>
-          <span className="text-[#191224] font-extrabold text-[18px] tracking-tight">FlexWork</span>
+          <span className="w-9 h-9 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[14px]">JK</span>
+          <span className="text-[#191224] font-extrabold text-[18px] tracking-tight">Jobkito</span>
         </Link>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">
@@ -156,7 +156,7 @@ export function PublishAuthGate() {
           <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[14px] text-amber-900 leading-relaxed">
             <Shield className="w-4 h-4 mt-0.5 shrink-0" />
             <span>
-              Nouveau sur FlexWork ? Vous pourrez publier votre mission dès la création du compte. La vérification
+              Nouveau sur Jobkito ? Vous pourrez publier votre mission dès la création du compte. La vérification
               d&apos;identité (KYC) sera demandée ensuite pour retenir un prestataire, signer le contrat et verser les fonds.
             </span>
           </div>

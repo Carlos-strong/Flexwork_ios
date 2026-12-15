@@ -115,12 +115,12 @@ export const DEPLACEMENTS: Option[] = [
 ];
 
 // ── Canal de contact préféré (2026-09-23) ────────────────────────────────────────────────
-// « Via FlexWork uniquement » est la valeur par défaut du modèle, et la plus sûre : elle
+// « Via Jobkito uniquement » est la valeur par défaut du modèle, et la plus sûre : elle
 // n'expose aucune coordonnée tant que le client n'est pas engagé. Les deux autres sont des
 // préférences, pas des autorisations — aucun contact direct n'est ouvert par ce champ.
 export const MODE_CONTACT_VALUES = ["flexwork", "email", "telephone"] as const;
 export const MODE_CONTACTS: Option[] = [
-  { value: "flexwork", label: "Via FlexWork uniquement" },
+  { value: "flexwork", label: "Via Jobkito uniquement" },
   { value: "email", label: "Email" },
   { value: "telephone", label: "Téléphone" },
 ];

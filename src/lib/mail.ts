@@ -31,7 +31,7 @@ export type MailParams = { to: string; subject: string; text: string; html?: str
  */
 export async function deliverMail(params: MailParams): Promise<void> {
   await getTransporter().sendMail({
-    from: process.env.MAIL_FROM ?? "Flexwork <no-reply@flexwork.app>",
+    from: process.env.MAIL_FROM ?? "Jobkito <noreply@jobkito.com>",
     to: params.to,
     subject: params.subject,
     text: params.text,

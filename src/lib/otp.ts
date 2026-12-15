@@ -183,7 +183,7 @@ async function deliverOtp(params: { identifier: string; channel: OtpChannel; cod
     // code est journalisé pour rester utilisable.
     const sent = await sendMail({
       to: params.identifier,
-      subject: `Votre code de vérification Flexwork : ${params.code}`,
+      subject: `Votre code de vérification Jobkito : ${params.code}`,
       text: `Votre code de vérification est ${params.code}. Il expire dans ${OTP_TTL_MINUTES} minutes.`,
       html: `<p>Votre code de vérification est <strong>${params.code}</strong>.</p><p>Il expire dans ${OTP_TTL_MINUTES} minutes.</p>`,
     });
@@ -204,8 +204,8 @@ async function deliverOtp(params: { identifier: string; channel: OtpChannel; cod
   if (process.env.NODE_ENV === "development") {
     await sendMail({
       to: `sms-${params.identifier.replace(/\D/g, "")}@sms.flexwork.test`,
-      subject: `[SMS ${params.identifier}] Code Flexwork : ${params.code}`,
-      text: `SMS simulé (${params.channel}) pour ${params.identifier}.\n\nFlexwork : votre code de vérification est ${params.code}. Il expire dans ${OTP_TTL_MINUTES} minutes.`,
+      subject: `[SMS ${params.identifier}] Code Jobkito : ${params.code}`,
+      text: `SMS simulé (${params.channel}) pour ${params.identifier}.\n\nJobkito : votre code de vérification est ${params.code}. Il expire dans ${OTP_TTL_MINUTES} minutes.`,
     });
   }
 }

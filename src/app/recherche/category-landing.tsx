@@ -257,7 +257,7 @@ function Hero({
             <span className="grid h-8 w-8 place-items-center rounded-full text-white transition group-hover:scale-105" style={{ backgroundColor: theme.mid }}>
               <CirclePlay className="w-4 h-4" aria-hidden />
             </span>
-            Comment fonctionne FlexWork
+            Comment fonctionne Jobkito
           </Link>
         </div>
 

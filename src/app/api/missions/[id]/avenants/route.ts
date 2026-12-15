@@ -81,7 +81,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     message: `Avenant n°${avenant.numero} proposé sur « ${contract.mission.titre} » (jalon ${source.ordre}) : ${avenant.titre} — ${montant}. À accepter ou refuser.`,
     email: {
       subject: `Avenant proposé — ${contract.mission.titre}`,
-      text: `Le prestataire propose l'avenant n°${avenant.numero} pour un travail supplémentaire sur le jalon ${source.ordre} « ${source.titre} » :\n\n${avenant.titre} — ${montant}\n\n${avenant.description}\n\nConnectez-vous à Flexwork pour l'accepter ou le refuser.`,
+      text: `Le prestataire propose l'avenant n°${avenant.numero} pour un travail supplémentaire sur le jalon ${source.ordre} « ${source.titre} » :\n\n${avenant.titre} — ${montant}\n\n${avenant.description}\n\nConnectez-vous à Jobkito pour l'accepter ou le refuser.`,
     },
   }).catch((e) => console.error("[avenant] notification :", e));
 

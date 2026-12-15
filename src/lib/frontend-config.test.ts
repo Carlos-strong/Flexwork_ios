@@ -81,7 +81,7 @@ describe("résolution d'un menu", () => {
 
 describe("réglages", () => {
   it("retombe sur la valeur d'origine quand le réglage n'a pas été édité", () => {
-    expect(resolveSetting(fallbackFrontendConfig(), "site.name")).toBe("FlexWork");
+    expect(resolveSetting(fallbackFrontendConfig(), "site.name")).toBe("Jobkito");
   });
 
   it("rend une chaîne vide plutôt que undefined pour une clé inconnue", () => {
@@ -122,7 +122,7 @@ describe("validateur d'ETag", () => {
 
 describe("écart entre le brouillon et ce qui est en ligne", () => {
   const draft = {
-    settings: { "site.name": "FlexWork" },
+    settings: { "site.name": "Jobkito" },
     sections: {
       hero: { key: "hero", label: "Héros", title: "A", subtitle: "B", visible: true, items: [] },
     },

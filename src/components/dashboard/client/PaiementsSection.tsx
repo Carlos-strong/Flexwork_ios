@@ -24,7 +24,7 @@ import { PAYMENT_DISPLAY_LABEL, paymentDisplayStatus, type ClientPaymentStep, ty
 import PaymentHistory from "@/components/dashboard/client/PaymentHistory";
 
 // Rubrique « Paiements » du client — page de gestion des paiements (refonte 2026-11-29, d'après
-// la maquette « Espace client • Séquestre »), ADAPTÉE au modèle réel de Flexwork :
+// la maquette « Espace client • Séquestre »), ADAPTÉE au modèle réel de Jobkito :
 //
 //   Maquette                         Ici
 //   Solde disponible / retrait       — supprimés : la plateforme ne détient jamais les fonds du
@@ -131,7 +131,7 @@ function downloadText(name: string, text: string, type = "text/plain") {
 
 function receiptText(o: Op): string {
   return [
-    "REÇU DE VERSEMENT — FLEXWORK",
+    "REÇU DE VERSEMENT — JOBKITO",
     "",
     `Référence opérateur : ${o.reference ?? "—"}`,
     `Date               : ${new Date(o.date).toLocaleString("fr-FR")}`,

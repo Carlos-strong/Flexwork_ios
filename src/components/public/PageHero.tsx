@@ -1,4 +1,4 @@
-// En-tête de section partagé des pages publiques de vitrine — design system Flexwork
+// En-tête de section partagé des pages publiques de vitrine — design system Jobkito
 // (vert #008751, neutres #0f172a/#64748B/#E2E8F0, fond #F8FAF9), cohérent avec les pages
 // missions/dashboards de l'app.
 export function PageHero({

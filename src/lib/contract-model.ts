@@ -307,6 +307,6 @@ export function buildContractDocument(input: {
       sig(input.signatures.client, "CLIENT", parties.client.name, input.clientRoleLabel ?? "Client"),
       sig(input.signatures.provider, "PRESTATAIRE", parties.provider.name, input.providerRoleLabel ?? "Travailleur indépendant"),
     ],
-    generatedLabel: `Document généré automatiquement sur Flexwork — ${formatDateLong(input.now ?? new Date())}`,
+    generatedLabel: `Document généré automatiquement sur Jobkito — ${formatDateLong(input.now ?? new Date())}`,
   };
 }

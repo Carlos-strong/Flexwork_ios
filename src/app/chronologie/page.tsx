@@ -27,7 +27,7 @@ import { MISSION_PHASES, LITIGE_INDEX } from "@/lib/mission-phases";
 // Avant le 2026-11-11, cette page avait son propre découpage en 7 phases (sans exécution ni
 // litige), différent de celui du bandeau : un même parcours raconté de deux façons.
 
-// Badges de rôle — palette du design system Flexwork.
+// Badges de rôle — palette du design system Jobkito.
 const ROLE_BADGE: Record<string, string> = {
   CLIENT: "bg-[#EAF1FF] text-[#1D4ED8] border border-[#BFDBFE]",
   PUBLIC: "bg-[#EFEAF8] text-[#4A4258] border border-[#E7E2F0]",
@@ -414,7 +414,7 @@ export default function ChronologiePage() {
           <div className="h-1 w-full bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
           <div className="bg-[#191224] text-white px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-[12px] font-bold tracking-[0.2em] text-[#FCD116]">FLEXWORK</p>
+              <p className="text-[12px] font-bold tracking-[0.2em] text-[#FCD116]">JOBKITO</p>
               <p className="text-[14px] text-white/80">Bénin 🇧🇯 · Publication → Clôture</p>
             </div>
             <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-[13px] font-semibold">
@@ -427,7 +427,7 @@ export default function ChronologiePage() {
         <div>
           <h1 className="text-[24px] lg:text-[28px] font-extrabold tracking-tight">Chronologie des Pages Publication → Clôture</h1>
           <p className="text-[14px] text-[#6B6478] mt-2 max-w-[720px] leading-relaxed">
-            Vue complète Flexwork de la publication de la mission à la clôture.{" "}
+            Vue complète Jobkito de la publication de la mission à la clôture.{" "}
             {STEPS.length} étapes ordonnées avec rôles, fichiers sources VJR, et pages réelles
             implémentées. Chaque carte s&apos;ouvre pour détailler la fonctionnalité et les routes associées.
           </p>

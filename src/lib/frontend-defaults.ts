@@ -192,15 +192,15 @@ export const FOOTER_MENU_KEYS = [
 export type DefaultSetting = { key: string; value: string; group: string; label: string };
 
 export const DEFAULT_SETTINGS: DefaultSetting[] = [
-  { key: "seo.title", group: "seo", label: "Titre du site (onglet)", value: "FlexWork — Talents vérifiés, zéro arnaque" },
+  { key: "seo.title", group: "seo", label: "Titre du site (onglet)", value: "Jobkito — Talents vérifiés, zéro arnaque" },
   {
     key: "seo.description",
     group: "seo",
     label: "Description de référencement",
     value:
-      "FlexWork met en relation clients et prestataires en Afrique de l'Ouest. Identité vérifiée, paiement sécurisé.",
+      "Jobkito met en relation clients et prestataires en Afrique de l'Ouest. Identité vérifiée, paiement sécurisé.",
   },
-  { key: "site.name", group: "identite", label: "Nom affiché", value: "FlexWork" },
+  { key: "site.name", group: "identite", label: "Nom affiché", value: "Jobkito" },
   {
     key: "site.baseline",
     group: "identite",

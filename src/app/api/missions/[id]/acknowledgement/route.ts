@@ -18,7 +18,7 @@ const ACK_TEXT: Record<"no_insurance" | "unverified_qualification", string> = {
     "En cas de dommage pendant les travaux, aucune indemnisation par une assurance ne sera " +
     "possible. Le recours éventuel serait à exercer directement contre le prestataire.",
   unverified_qualification:
-    "Les qualifications de ce prestataire sont déclarées, non vérifiées par Flexwork.",
+    "Les qualifications de ce prestataire sont déclarées, non vérifiées par Jobkito.",
 };
 
 export async function POST(

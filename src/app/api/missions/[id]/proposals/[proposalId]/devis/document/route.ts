@@ -133,7 +133,7 @@ async function buildPdf(doc: DevisDocument, docUrl: string): Promise<Uint8Array>
     canvas.wrapped(m, { size: 9.5, gap: 6, justify: true });
   }
 
-  canvas.wrapped(`Document généré automatiquement sur Flexwork — ${formatDateLong(new Date())}`, {
+  canvas.wrapped(`Document généré automatiquement sur Jobkito — ${formatDateLong(new Date())}`, {
     size: 8,
     color: GREY,
     gap: 0,
@@ -210,7 +210,7 @@ function buildHtml(doc: DevisDocument): string {
   <h2>Mentions</h2>
   <div class="legal">${doc.mentionsLegales.map((m) => `<p>${escapeHtml(m)}</p>`).join("")}</div>
 
-  <footer>Document généré automatiquement sur Flexwork — ${escapeHtml(formatDateLong(new Date()))}</footer>
+  <footer>Document généré automatiquement sur Jobkito — ${escapeHtml(formatDateLong(new Date()))}</footer>
 </body></html>`;
 }
 
@@ -277,7 +277,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     },
   });
 
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://flexwork.app";
+  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://jobkito.com";
   const docUrl = `${base}/api/missions/${missionId}/proposals/${proposalId}/devis/document?format=html`;
   const slug = definitif ? "devis-definitif" : "devis";
 

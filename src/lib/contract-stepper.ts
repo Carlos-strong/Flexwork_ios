@@ -14,7 +14,7 @@ export type ContractStepInput = {
 // L'ordre retenu (Signature avant Financement) suit le cycle réel de l'app (MissionStatus :
 // contrat_signe précède fonds_sous_sequestre, voir src/lib/mission-status.ts) plutôt que
 // l'ordre littéral de la maquette de référence (Flexwork-Vues-Vjr-International), qui
-// ne correspond pas au flux HOLD-après-signature de Flexwork.
+// ne correspond pas au flux HOLD-après-signature de Jobkito.
 export function stepIndexFor(contract: ContractStepInput | "none", missionStatus: string | null): number {
   if (contract === "none") return 0;
   const bothSigned = !!contract.clientSignedAt && !!contract.providerSignedAt;

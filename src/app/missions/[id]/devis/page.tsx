@@ -886,7 +886,7 @@ export default function OffreCandidaturePage() {
               <div className="bg-white border border-[#E7E2F0] rounded-lg p-8 shadow-sm">
                 <div className="flex justify-between items-start mb-8">
                   <div>
-                    <div className="text-[12px] tracking-widest font-bold text-[#9A93A8] uppercase">Devis • Flexwork</div>
+                    <div className="text-[12px] tracking-widest font-bold text-[#9A93A8] uppercase">Devis • Jobkito</div>
                     <div className="text-[20px] font-bold mt-1">{mission.titre}</div>
                     <div className="text-[13px] text-[#6B6478] mt-1">Réf {mission.id.slice(-8).toUpperCase()} • {new Date().toLocaleDateString("fr-FR")}</div>
                     <PaymentModelBadge modeKey={paymentModeKey} className="mt-2" />

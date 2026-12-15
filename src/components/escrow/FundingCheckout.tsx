@@ -10,7 +10,7 @@
 // client choisit seulement QUOI financer (le contrat entier, ou un jalon en attente).
 //
 // Données de paiement : elles ne quittent JAMAIS le navigateur. Aucune route de la plateforme
-// ne reçoit de numéro de carte ni de numéro Mobile Money — Flexwork ne détient ni les fonds ni
+// ne reçoit de numéro de carte ni de numéro Mobile Money — Jobkito ne détient ni les fonds ni
 // les moyens de paiement. En développement (PSP virtuelle), le formulaire est vérifié
 // localement puis l'autorisation passe par /api/psp-virtual/operate, qui confirme le HOLD par
 // le chemin webhook signé habituel. En production, la saisie se fait chez le PSP agréé.

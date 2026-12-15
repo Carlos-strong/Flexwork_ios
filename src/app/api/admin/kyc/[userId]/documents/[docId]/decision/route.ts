@@ -135,7 +135,7 @@ export async function POST(
       type: "kyc_verifie",
       message: "Votre identité a été vérifiée. Vous pouvez désormais publier une mission ou candidater selon votre profil.",
       email: {
-        subject: "Votre identité a été vérifiée sur Flexwork",
+        subject: "Votre identité a été vérifiée sur Jobkito",
         text: "Bonne nouvelle : votre dossier KYC a été validé par notre équipe. Vous pouvez désormais publier une mission (client) ou candidater à une mission (prestataire).",
         html: "<p>Bonne nouvelle : votre dossier KYC a été <strong>validé</strong> par notre équipe.</p><p>Vous pouvez désormais publier une mission (client) ou candidater à une mission (prestataire).</p>",
       },

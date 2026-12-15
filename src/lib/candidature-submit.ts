@@ -481,7 +481,7 @@ export async function sendPendingApplications(providerId: string): Promise<{ sen
           message: `Votre identité est vérifiée, mais votre candidature à « ${draft.mission.titre} » n'a pas pu être envoyée : ${reason}. Elle a été retirée de vos candidatures en attente.`,
           email: {
             subject: `Candidature non envoyée — ${draft.mission.titre}`,
-            text: `Votre identité a été vérifiée. Votre candidature à la mission « ${draft.mission.titre} » n'a cependant pas pu être envoyée : ${reason}. Elle a été retirée de vos candidatures en attente. D'autres missions de votre domaine vous attendent sur FlexWork.`,
+            text: `Votre identité a été vérifiée. Votre candidature à la mission « ${draft.mission.titre} » n'a cependant pas pu être envoyée : ${reason}. Elle a été retirée de vos candidatures en attente. D'autres missions de votre domaine vous attendent sur Jobkito.`,
           },
         });
         continue;
@@ -494,7 +494,7 @@ export async function sendPendingApplications(providerId: string): Promise<{ sen
         message: `Votre identité est vérifiée, mais votre candidature à « ${draft.mission.titre} » n'a pas pu être envoyée : ${reason}. Corrigez-la puis envoyez-la depuis votre tableau de bord.`,
         email: {
           subject: `Votre candidature n'a pas pu être envoyée — ${draft.mission.titre}`,
-          text: `Votre identité a été vérifiée. Votre candidature à la mission « ${draft.mission.titre} » n'a pas pu être envoyée automatiquement : ${reason}. Corrigez-la puis envoyez-la depuis votre tableau de bord FlexWork.`,
+          text: `Votre identité a été vérifiée. Votre candidature à la mission « ${draft.mission.titre} » n'a pas pu être envoyée automatiquement : ${reason}. Corrigez-la puis envoyez-la depuis votre tableau de bord Jobkito.`,
         },
       });
     }

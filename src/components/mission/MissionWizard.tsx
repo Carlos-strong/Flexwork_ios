@@ -1070,7 +1070,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     type="text"
                     value={form.siteManagerIdentifier}
                     onChange={(e) => set("siteManagerIdentifier", e.target.value)}
-                    placeholder="E-mail ou téléphone de son compte Flexwork"
+                    placeholder="E-mail ou téléphone de son compte Jobkito"
                     className={inputClass}
                   />
                   <p className="text-[12px] text-zinc-500 mt-1">

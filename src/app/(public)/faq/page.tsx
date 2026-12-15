@@ -2,7 +2,7 @@ import { frontendPageMetadata } from "@/lib/frontend-config";
 import { PageHero } from "@/components/public/PageHero";
 
 export function generateMetadata() {
-  return frontendPageMetadata("/faq", "FAQ — FlexWork");
+  return frontendPageMetadata("/faq", "FAQ — Jobkito");
 }
 
 const FAQ = [

@@ -99,7 +99,7 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
     <div className="min-h-screen bg-zinc-50 py-10 px-4">
       <div className="mx-auto fluid-form [--fw:720px] space-y-5">
         <div>
-          <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur FlexWork 👋</h1>
+          <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur Jobkito 👋</h1>
           <p className="mt-1 text-[14px] text-zinc-500">Votre compte est prêt.</p>
         </div>
 

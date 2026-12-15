@@ -26,7 +26,7 @@ import type { GigView } from "@/lib/gig-serialize";
 
 // Profil public d'un prestataire — alimenté par les DONNÉES RÉELLES de
 // /api/users/[id]/public-profile (modèle v3, trois blocs strictement séparés) :
-//   1. Vérifié par Flexwork — identité uniquement (badge unique « Identité vérifiée »)
+//   1. Vérifié par Jobkito — identité uniquement (badge unique « Identité vérifiée »)
 //   2. Déclaré par le prestataire (non vérifié) — tout ce que remplit le parcours /profile
 //   3. Activité sur la plateforme — faits d'usage constatés
 //
@@ -333,7 +333,7 @@ export default function TalentProfilePage() {
                         <span>({reviewCount} avis)</span>
                       </a>
                     ) : (
-                      <span className="rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[13px] font-semibold text-[#191224]">Nouveau sur Flexwork</span>
+                      <span className="rounded-full bg-[#F6F5FA] px-2 py-0.5 text-[13px] font-semibold text-[#191224]">Nouveau sur Jobkito</span>
                     )}
                     {activite.missionsCompleted > 0 && (
                       <span>
@@ -357,7 +357,7 @@ export default function TalentProfilePage() {
                 </div>
               </div>
 
-              {/* Vérifié par Flexwork : identité, et badge « Vérifié » pour un métier précis. */}
+              {/* Vérifié par Jobkito : identité, et badge « Vérifié » pour un métier précis. */}
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <IdentityBadge verified={verifie.identiteVerifiee} />
                 {verifie.badgeMetier && (
@@ -407,7 +407,7 @@ export default function TalentProfilePage() {
                       return (
                         <li
                           key={t}
-                          title={ok ? "Confirmée par une mission ou une commande terminée sur Flexwork" : "Déclarée par le prestataire"}
+                          title={ok ? "Confirmée par une mission ou une commande terminée sur Jobkito" : "Déclarée par le prestataire"}
                           className={`rounded-full border px-3 py-1 text-[13px] font-medium ${
                             ok ? "border-[#047857]/30 bg-[#047857]/10 text-[#047857]" : "border-[#E7E2F0] bg-white text-[#3F3850]"
                           }`}
@@ -432,7 +432,7 @@ export default function TalentProfilePage() {
                     )}
                   </ul>
                   {confirmed.size > 0 && (
-                    <p className="mt-2 text-[12px] text-[#9A93A8]">✓ Compétence confirmée par une mission ou une commande terminée sur Flexwork.</p>
+                    <p className="mt-2 text-[12px] text-[#9A93A8]">✓ Compétence confirmée par une mission ou une commande terminée sur Jobkito.</p>
                   )}
                 </div>
               )}
@@ -449,7 +449,7 @@ export default function TalentProfilePage() {
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-2.5 text-[12px] text-[#9A93A8]">Points déclarés par le prestataire, non vérifiés par Flexwork.</p>
+                  <p className="mt-2.5 text-[12px] text-[#9A93A8]">Points déclarés par le prestataire, non vérifiés par Jobkito.</p>
                 </>
               )}
             </section>
@@ -554,7 +554,7 @@ export default function TalentProfilePage() {
                 <div className="px-5 sm:px-6 py-4 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
                   <h2 className="text-[17px] font-bold text-[#191224]">Parcours</h2>
                   <span className="text-[12px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
-                    Déclaré, non vérifié par Flexwork
+                    Déclaré, non vérifié par Jobkito
                   </span>
                 </div>
                 <div className="px-5 sm:px-6 py-5 space-y-6">
@@ -647,7 +647,7 @@ export default function TalentProfilePage() {
                 {declare.qualification?.label && diplomas.length === 0 && (
                   <div className="rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-4">
                     <p className="text-[14px] font-semibold text-[#191224]">Qualification — {declare.qualification.label}</p>
-                    <p className="text-[13px] text-[#6B6478]">Document joint, non vérifié par Flexwork.</p>
+                    <p className="text-[13px] text-[#6B6478]">Document joint, non vérifié par Jobkito.</p>
                   </div>
                 )}
                 <p className="text-[13px] text-[#9A93A8]">{declare.mention}</p>

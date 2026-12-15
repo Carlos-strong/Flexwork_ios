@@ -81,7 +81,7 @@ export default function BienvenuePage() {
   return (
     <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center p-4 md:p-8">
       <div className="w-full max-w-[820px] bg-white border border-[#E7E2F0] rounded-xl p-6 md:p-8">
-        <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur FlexWork 👋</h1>
+        <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur Jobkito 👋</h1>
         <p className="mt-1 text-[14px] text-slate-600">
           Comment souhaitez-vous utiliser la plateforme ? Votre compte s&apos;ouvre en client — vous pouvez
           ouvrir l&apos;espace prestataire à tout moment, sans créer de second compte.

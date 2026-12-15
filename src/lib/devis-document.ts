@@ -144,7 +144,7 @@ export function buildDevisDocument(input: DevisDocumentInput): DevisDocument {
   const mentionsLegales = [
     "Les montants ci-dessus sont exprimés dans la devise de la mission et s'entendent toutes charges du prestataire comprises. Ils sont fermes pour la durée de validité indiquée.",
     "Chaque poste du présent devis constitue un livrable distinct : il fait l'objet d'une preuve d'exécution et d'une libération de fonds propre, selon le mode de financement retenu par le client à la publication de la mission.",
-    "Les fonds sont séquestrés auprès d'un prestataire de paiement agréé. Flexwork instruit les libérations et ne détient jamais les fonds.",
+    "Les fonds sont séquestrés auprès d'un prestataire de paiement agréé. Jobkito instruit les libérations et ne détient jamais les fonds.",
     definitif
       ? "La validation de ce devis par le client arrête le prix de la prestation. Elle ne vaut pas contrat : seul le contrat de prestation, signé par les deux parties, engage leur exécution."
       : "Ce document est un état intermédiaire de la négociation, fourni à titre d'information. Il ne fixe aucun prix et n'ouvre aucun droit.",

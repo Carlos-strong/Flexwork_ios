@@ -13,7 +13,7 @@ import Header, { type ExploreLink } from "@/components/afrilance/Header";
 //   - /admin, /backoffice : consoles d'administration (leur propre gabarit) ;
 //   - /signin, /signup, /verify-otp : parcours d'authentification en plein écran ;
 //   - /psp-sandbox : simule la page d'un prestataire de paiement EXTERNE — la barre de
-//     Flexwork n'a pas à y figurer.
+//     Jobkito n'a pas à y figurer.
 const WITHOUT_SITE_HEADER = ["/admin", "/backoffice", "/signin", "/signup", "/verify-otp", "/psp-sandbox"];
 
 export function hasSiteHeader(pathname: string): boolean {

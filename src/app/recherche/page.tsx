@@ -50,9 +50,9 @@ async function loadTarget(sp: SearchParams): Promise<LandingTarget | null> {
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const target = await loadTarget(searchParams);
-  if (!target) return { title: "Rechercher un prestataire — FlexWork" };
+  if (!target) return { title: "Rechercher un prestataire — Jobkito" };
   const label = target.kind === "metier" ? target.metier.libelle : target.categorie.libelle;
-  return { title: `${label} — prestataires vérifiés | FlexWork` };
+  return { title: `${label} — prestataires vérifiés | Jobkito` };
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {

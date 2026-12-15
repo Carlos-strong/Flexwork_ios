@@ -139,7 +139,7 @@ ${CSS}
 <div class="doc">
 
 <div class="top">
-<span class="brand">Flexwork</span>
+<span class="brand">Jobkito</span>
 <span class="ref">Référence <b>${e(m.reference)}</b></span>
 </div>
 

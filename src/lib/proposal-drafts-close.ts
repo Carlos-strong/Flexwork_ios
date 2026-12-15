@@ -35,7 +35,7 @@ export async function closeMissionDrafts(missionId: string, reason: "attributed"
               reason === "expired"
                 ? `La période de candidature de la mission « ${d.mission.titre} » est terminée.`
                 : `Le client a retenu un autre prestataire pour la mission « ${d.mission.titre} ».`
-            } Votre candidature en attente a été retirée. D'autres missions de votre domaine vous attendent sur FlexWork.`,
+            } Votre candidature en attente a été retirée. D'autres missions de votre domaine vous attendent sur Jobkito.`,
           },
         })
       )

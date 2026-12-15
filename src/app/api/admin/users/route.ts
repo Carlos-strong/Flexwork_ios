@@ -133,12 +133,12 @@ export async function POST(req: Request) {
   await queueMail({
     kind: "account_created",
     to: user.email,
-    subject: "Votre compte Flexwork a été créé",
+    subject: "Votre compte Jobkito a été créé",
     text:
       `Bonjour ${input.firstname},\n\n` +
-      `Un compte Flexwork (${accountKindLabel(input.kind)}) a été créé pour vous.\n` +
+      `Un compte Jobkito (${accountKindLabel(input.kind)}) a été créé pour vous.\n` +
       `Connectez-vous sur ${appUrl}/signin avec cette adresse e-mail : un code de connexion vous sera envoyé.\n\n` +
-      `L'équipe Flexwork`,
+      `L'équipe Jobkito`,
   });
 
   return NextResponse.json({ id: user.id, email: user.email, kind: input.kind }, { status: 201 });

@@ -34,8 +34,8 @@ export function SigninHero() {
 
       {/* Logo */}
       <Link href="/" className="relative z-10 flex items-center gap-2 w-fit">
-        <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[15px] rotate-[-6deg]">FW</div>
-        <span className="text-[#191224] font-extrabold text-[20px] tracking-tight">FlexWork</span>
+        <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[15px] rotate-[-6deg]">JK</div>
+        <span className="text-[#191224] font-extrabold text-[20px] tracking-tight">Jobkito</span>
       </Link>
 
       {/* Titre — juste sous le logo */}

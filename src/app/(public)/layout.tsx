@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 // Layout partagé des pages publiques de vitrine (a-propos, comment-ca-marche, confiance,
-// confidentialite, cgu, contact, faq, tarifs). Le header global (Nav vert Flexwork) est
+// confidentialite, cgu, contact, faq, tarifs). Le header global (Nav vert Jobkito) est
 // rendu par le layout racine ; ce layout ajoute le conteneur de contenu et le pied de page
-// commun, dans le design system Flexwork (#008751, #0A1931, #0f172a/#E2E8F0/#F8FAF9).
+// commun, dans le design system Jobkito (#008751, #0A1931, #0f172a/#E2E8F0/#F8FAF9).
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F6F5FA] flex flex-col">
@@ -52,7 +52,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
         <div className="border-t border-white/10 py-4">
           <div className="page-shell flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
-            <p>© 2026 FlexWork — Made with ❤️ à Cotonou 🇧🇯</p>
+            <p>© 2026 Jobkito — Made with ❤️ à Cotonou 🇧🇯</p>
             <p>Mobile Money · FedaPay · MTN · Moov · Orange</p>
           </div>
         </div>

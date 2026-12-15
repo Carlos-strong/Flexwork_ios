@@ -96,8 +96,8 @@ export async function notifyMatchingProviders(missionId: string, domaine: string
         message: `Nouvelle mission dans votre domaine « ${domaine} » — connectez-vous pour la consulter et candidater.`,
         email: {
           subject: "Nouvelle mission disponible dans votre domaine",
-          text: `Une nouvelle mission dans le domaine "${domaine}" vient d'être publiée sur Flexwork. Connectez-vous pour la consulter et candidater.`,
-          html: `<p>Une nouvelle mission dans le domaine <strong>${domaine}</strong> vient d'être publiée sur Flexwork.</p><p>Connectez-vous pour la consulter et candidater.</p>`,
+          text: `Une nouvelle mission dans le domaine "${domaine}" vient d'être publiée sur Jobkito. Connectez-vous pour la consulter et candidater.`,
+          html: `<p>Une nouvelle mission dans le domaine <strong>${domaine}</strong> vient d'être publiée sur Jobkito.</p><p>Connectez-vous pour la consulter et candidater.</p>`,
         },
       })
     )

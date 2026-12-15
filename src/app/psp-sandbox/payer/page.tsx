@@ -119,7 +119,7 @@ function PayerInner() {
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 space-y-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="text-[14px] text-[#6B6478]">Marchand</div>
-            <div className="text-[14px] font-semibold">Flexwork — Séquestre</div>
+            <div className="text-[14px] font-semibold">Jobkito — Séquestre</div>
           </div>
 
           <div className="rounded-xl bg-[#191224] text-white p-4 text-center">

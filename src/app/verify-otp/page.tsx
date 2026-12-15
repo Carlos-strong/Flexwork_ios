@@ -213,8 +213,8 @@ function VerifyOtpForm() {
         <div className="relative z-10">
           {/* Logo */}
           <Link href="/signin" className="flex items-center gap-2 mb-10 md:mb-14">
-            <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">FW</div>
-            <span className="text-white font-extrabold text-[20px] tracking-tight">FlexWork</span>
+            <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">JK</div>
+            <span className="text-white font-extrabold text-[20px] tracking-tight">Jobkito</span>
           </Link>
 
           {/* Country flags + tagline */}
@@ -250,7 +250,7 @@ function VerifyOtpForm() {
 
         {/* Footer */}
         <div className="relative z-10 mt-6 text-[12px] text-white/25">
-          © 2026 FlexWork • Talents vérifiés, zéro arnaque
+          © 2026 Jobkito • Talents vérifiés, zéro arnaque
         </div>
       </div>
 

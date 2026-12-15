@@ -62,7 +62,7 @@ export async function notifyCertificateRenewed(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
   if (!user) return;
   const text =
-    "Votre certificat de signature électronique Flexwork vient d'être renouvelé avec une nouvelle passphrase. " +
+    "Votre certificat de signature électronique Jobkito vient d'être renouvelé avec une nouvelle passphrase. " +
     "L'ancien certificat est révoqué ; vos signatures déjà apposées restent valides. " +
     "Si vous n'êtes pas à l'origine de ce changement, contactez immédiatement le support.";
   await sendMail({ to: user.email, subject: "Votre certificat de signature a été renouvelé", text, html: `<p>${text}</p>` });

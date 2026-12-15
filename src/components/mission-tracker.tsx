@@ -180,7 +180,7 @@ function describe(mission: Mission, contract: Contract | null): PhaseInfo {
         badge: "Contrat signé",
         badgeClass: BADGE_GREEN,
         title: "Financement Escrow — Fonds à sécuriser",
-        message: "Contrat signé par les deux parties. Les fonds seront séquestrés chez notre prestataire de paiement agréé avant le démarrage — Flexwork ne détient jamais les fonds.",
+        message: "Contrat signé par les deux parties. Les fonds seront séquestrés chez notre prestataire de paiement agréé avant le démarrage — Jobkito ne détient jamais les fonds.",
       };
     case "fonds_sous_sequestre":
     case "en_cours":

@@ -1,5 +1,5 @@
 /**
- * Tests des gardes de sécurité (vague 1 du modèle de sécurité Flexwork) sur les vraies
+ * Tests des gardes de sécurité (vague 1 du modèle de sécurité Jobkito) sur les vraies
  * routes, avec vraie base Prisma (même pattern que contract-signature-workflow.test.ts).
  *
  * Couvre, de bout en bout :

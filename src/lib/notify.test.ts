@@ -36,7 +36,7 @@ describe("notifyUser — cloche du navbar + e-mail sur le même événement (202
   it("génère un e-mail par défaut depuis le libellé quand l'appelant n'en fournit pas", async () => {
     await notifyUser({ userId: "u1", type: "deliverable_validated", message: "Livrable validé" });
 
-    expect(sendMail.mock.calls[0][0].subject).toBe("Flexwork — Livrable validé");
+    expect(sendMail.mock.calls[0][0].subject).toBe("Jobkito — Livrable validé");
     expect(sendMail.mock.calls[0][0].text).toBe("Livrable validé");
   });
 

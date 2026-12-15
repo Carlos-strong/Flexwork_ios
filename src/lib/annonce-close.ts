@@ -60,7 +60,7 @@ export async function closeAnnonce(
         message: loserText,
         email: {
           subject: `Candidature non retenue — ${titre}`,
-          text: `${closedWhy} pour « ${titre} » et votre candidature n'a pas été retenue. D'autres missions de votre domaine vous attendent sur FlexWork.`,
+          text: `${closedWhy} pour « ${titre} » et votre candidature n'a pas été retenue. D'autres missions de votre domaine vous attendent sur Jobkito.`,
         },
       })
     ),

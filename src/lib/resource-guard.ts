@@ -1,5 +1,5 @@
 // Famille 3 — la propriété (« Le socle et les deux manques » + « Modèle de sécurité
-// Flexwork ») : « A-t-il le droit sur cette ressource ? » Le garde manquant du projet —
+// Jobkito ») : « A-t-il le droit sur cette ressource ? » Le garde manquant du projet —
 // la condition de propriété est DANS le where, pas dans un `if` après coup : une ressource
 // à laquelle l'appelant n'est pas partie est indistinguable d'une ressource inexistante
 // (404), sans quoi la réponse devient un oracle d'existence (règle R02 du standard).

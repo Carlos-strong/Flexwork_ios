@@ -15,7 +15,7 @@ const DECLARATION_TEXT_TEMPLATES: Record<"insurance" | "qualification" | "experi
     `Je déclare détenir une assurance de responsabilité civile professionnelle valide, ` +
     `souscrite auprès de ${d.insurerName ?? "[assureur]"} sous le numéro de police ` +
     `${d.policyNumber ?? "[numéro]"}, d'un plafond de ${d.coverageCeiling ?? "[montant]"}, ` +
-    `valable jusqu'au ${d.validUntil ?? "[date]"}. Je garantis le client et Flexwork contre ` +
+    `valable jusqu'au ${d.validUntil ?? "[date]"}. Je garantis le client et Jobkito contre ` +
     `toute conséquence d'une déclaration inexacte ou d'un défaut de couverture.`,
   qualification: (d) => {
     // Le texte scellé énumère désormais les diplômes déclarés : c'est LUI qui est haché et

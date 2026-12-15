@@ -25,8 +25,8 @@ export function AuthHero() {
       <div className="relative z-10">
         {/* Logo */}
         <div className="flex items-center gap-2 mb-5 lg:mb-16">
-          <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">FW</div>
-          <span className="text-white font-extrabold text-[18px] tracking-tight">FlexWork</span>
+          <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">JK</div>
+          <span className="text-white font-extrabold text-[18px] tracking-tight">Jobkito</span>
         </div>
 
         <h1 className="text-[24px] md:text-[34px] lg:text-[38px] font-extrabold leading-tight lg:mb-4">
@@ -69,7 +69,7 @@ export function AuthHero() {
 
       {/* Footer */}
       <div className="hidden lg:flex relative z-10 mt-6 items-center gap-2 text-[13px] text-white/50">
-        <span>© 2026 FlexWork</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement sous séquestre</span>
+        <span>© 2026 Jobkito</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement sous séquestre</span>
       </div>
     </div>
   );

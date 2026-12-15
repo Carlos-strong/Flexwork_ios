@@ -54,8 +54,8 @@ async function loadService(id: string) {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const gig = await loadService(params.id);
-  if (!gig) return { title: "Service introuvable — Flexwork" };
-  return { title: `${gig.titre} — Flexwork`, description: gig.description.slice(0, 160) };
+  if (!gig) return { title: "Service introuvable — Jobkito" };
+  return { title: `${gig.titre} — Jobkito`, description: gig.description.slice(0, 160) };
 }
 
 export default async function ServicePage({ params, searchParams }: Params) {
@@ -111,7 +111,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
                       <span className="text-[#F7C948]">★</span> {reviews._avg.note.toFixed(1)} ({reviews._count.note} avis)
                     </>
                   ) : (
-                    "Nouveau sur Flexwork"
+                    "Nouveau sur Jobkito"
                   )}
                   {p.profiles[0]?.title ? ` · ${p.profiles[0].title}` : ""}
                 </span>
@@ -237,7 +237,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
             </div>
             {gig._count.orders > 0 && (
               <p className="px-1 text-[13px] text-[#6B6478]">
-                {gig._count.orders} commande{gig._count.orders > 1 ? "s" : ""} passée{gig._count.orders > 1 ? "s" : ""} sur Flexwork.
+                {gig._count.orders} commande{gig._count.orders > 1 ? "s" : ""} passée{gig._count.orders > 1 ? "s" : ""} sur Jobkito.
               </p>
             )}
           </aside>

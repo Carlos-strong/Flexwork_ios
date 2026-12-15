@@ -15,7 +15,7 @@ import { firstSignatureDueFrom } from "@/lib/engagement-deadlines";
 // non-régression (contract.test.ts). Contenu minimal imposé par modele-skillafrica-v3-
 // Flexwork.md §2.1 : identités, objet, prix/conditions, délais, déclarations du prestataire
 // (ou mention explicite d'absence), responsabilités, médiation facultative.
-const PLATFORM_NOT_A_PARTY_CLAUSE = "Flexwork n'est pas partie au présent contrat.";
+const PLATFORM_NOT_A_PARTY_CLAUSE = "Jobkito n'est pas partie au présent contrat.";
 
 /** Payload facultatif du CHEMIN DE REPLI (mission sans mode de financement) — voir plus bas. */
 export type GenerateContractBody = { jalons?: unknown; financingMode?: unknown; jalonsSequential?: unknown } | null | undefined;

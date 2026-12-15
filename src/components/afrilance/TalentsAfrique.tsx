@@ -43,7 +43,7 @@ export default async function TalentsAfrique() {
             <p className="text-xl font-medium text-[#191224]">Les premiers profils arrivent</p>
             <p className="mt-2 text-gray-600 max-w-prose mx-auto">
               Aucun prestataire n&apos;a encore terminé sa vérification d&apos;identité. Créez votre profil pour
-              faire partie des premiers talents visibles sur FlexWork.
+              faire partie des premiers talents visibles sur Jobkito.
             </p>
             <Link
               href="/signup"
