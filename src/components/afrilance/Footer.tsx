@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { JobkitoLogo } from '@/components/brand/JobkitoLogo'
 import { getPublishedFrontendConfig, resolveMenu, resolveSetting } from '@/lib/frontend-config'
 import { DEFAULT_MENUS, FOOTER_MENU_KEYS } from '@/lib/frontend-defaults'
 
@@ -16,14 +17,6 @@ function columnTitle(key: string): string {
   return (DEFAULT_MENUS[key]?.label ?? key).replace(/^Pied de page — /, '')
 }
 
-// Le logo textuel colore la seconde moitié du nom : « Flex » + « Work » en orange. La coupure
-// se fait sur la majuscule interne plutôt qu'à un rang fixe, pour qu'un nom renommé depuis les
-// réglages ne soit pas tranché au milieu d'un mot.
-function splitBrand(name: string): [string, string] {
-  const match = name.match(/^(.[^A-ZÀ-Ý]*)(.*)$/u)
-  return match ? [match[1], match[2]] : [name, '']
-}
-
 export default async function Footer() {
   const config = await getPublishedFrontendConfig()
   const columns = FOOTER_MENU_KEYS.map((key) => ({
@@ -33,20 +26,19 @@ export default async function Footer() {
   })).filter((column) => column.links.length > 0)
 
   const siteName = resolveSetting(config, 'site.name')
-  const [brandHead, brandTail] = splitBrand(siteName)
   const baseline = resolveSetting(config, 'site.baseline')
   const footerNote = resolveSetting(config, 'site.footerNote')
 
   return (
     <footer className="bg-white pb-6">
-      {/* Gabarit Upwork : boîte sombre de 1488 px max, coins de 8 px, à 24 px des bords. */}
+      {/* Boîte sombre alignée sur la colonne du contenu (voir « Largeur unique », globals.css). */}
       <div className="footer-shell">
         <div className="footer-box bg-[#191224] text-white">
           <div className="page-inner">
             <div className="py-12 lg:py-16 grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-10 text-sm lg:text-base">
               <div>
-                <Link href="/" className="font-extrabold text-xl mb-4 block" style={{ textDecoration: 'none', color: 'inherit' }}>
-                  {brandHead}<span className="text-[#6D28D9]">{brandTail}</span>.
+                <Link href="/" className="mb-4 inline-block" style={{ textDecoration: 'none' }}>
+                  <JobkitoLogo onDark className="h-7" />
                 </Link>
                 <p className="text-white/60 text-sm leading-relaxed">{baseline}</p>
               </div>

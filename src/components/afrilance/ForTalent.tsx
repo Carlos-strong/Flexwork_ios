@@ -4,9 +4,9 @@ import Link from 'next/link'
 // Bloc d'appel aux prestataires : photo à gauche, panneau plein à droite. Mêmes règles que
 // HowItWorks — le texte résume les ÉTAPES PRESTATAIRE de /comment-ca-marche, rien de plus.
 const POINTS = [
-  'Répondez aux missions publiées, en prix fixe ou par devis détaillé.',
-  'Les fonds sont sécurisés chez un PSP agréé avant que vous commenciez.',
-  'Livrez, faites valider, recevez le paiement libéré par le séquestre.',
+  'Répondez aux missions : prix fixe ou devis.',
+  "L'argent du client est bloqué avant que vous commenciez.",
+  'Livrez, faites valider, soyez payé.',
 ]
 
 export default function ForTalent() {

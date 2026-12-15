@@ -379,7 +379,7 @@ function VerifyOtpForm() {
           <div className="flex items-center justify-center gap-6 mt-8 pt-6 border-t border-zinc-100">
             {[
               { icon: "👥", label: "Identité vérifiée (KYC)" },
-              { icon: "💳", label: "Paiement sous séquestre" },
+              { icon: "💳", label: "Paiement protégé" },
             ].map((b, i) => (
               <div key={i} className="flex items-center gap-1.5 text-[12px] text-zinc-400">
                 <span>{b.icon}</span> {b.label}

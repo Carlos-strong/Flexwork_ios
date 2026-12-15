@@ -439,59 +439,43 @@ tr:hover { background: var(--bg); }
    une console d'administration s'appuie maintenant sur ces sections, et une largeur à neuf
    exemplaires finit toujours par diverger.
 
-   Grille calquée sur Upwork (2026-10-06, v4) — mesurée sur upwork.com à 375 → 2560 px :
-
-     contenu (sections, héros, bandeaux) : 1280 px max, centré ; gouttières 16 px (< 768),
-                                           32 px (768–1279), 64 px (≥ 1280)
-     en-tête                             : barre pleine largeur, intérieur 1600 px max,
-                                           marges 16 px puis 24 px (≥ 1024)
-     pied de page                        : boîte sombre 1488 px max, coins 8 px, à 24 px des
-                                           bords ; marge intérieure 32 px puis 80 px (≥ 1280)
-
-   Au-delà de 1408 px de fenêtre, rien ne s'étire : le contenu reste à 1280 px, centré, comme
-   chez Upwork (à 1920 px : 313 px de marge de chaque côté).
-
-     .page-shell / .page-wide  conteneur pleine largeur, contenu centré sur 1280 px max.
-     .page-inner               contenu d'un bloc visuel (héros, bandeau) — prend sa largeur.
-     .page-width               contenu de l'espace connecté (tableaux de bord) : 1280 px max, centré.
-     .nav-shell                intérieur de l'en-tête et de la barre de catégories : 1600 px max.
-     .footer-shell / -box      pied de page (voir ci-dessus).
+   Classes : .page-shell / .page-wide (pages, sections), .page-inner (contenu d'un bloc
+   visuel), .page-width (tableaux de bord), .nav-shell (en-tête, barre de catégories),
+   .footer-shell / .footer-box (pied de page). Largeurs : voir « Largeur unique » ci-dessous.
    ────────────────────────────────────────────────────────────────────────────────────────── */
-.page-shell,
-.page-wide {
+/* Largeur unique (2026-12-15) : en-tête, barre de catégories, pages, tableaux de bord et
+   pied de page partagent la MÊME colonne. Avant, l'en-tête montait à 1600 px et le pied de
+   page à 1488 px quand le contenu s'arrêtait à 1280 px : sur un PC en 1366 ou 1536 px, les
+   trois bords ne s'alignaient pas et tout semblait occuper l'écran entier.
+   Sur ordinateur (≥ 1024 px), la marge latérale est proportionnelle (8 % de la largeur de
+   chaque côté) : le contenu garde la même proportion qu'à l'iMac, plafonné à 1200 px.
+     1280 px → 1076 px de contenu · 1366 → 1148 · 1536 → 1200 · 1920 → 1200 (62 %) */
+:root {
+  --content-max: 75rem; /* 1200 px */
   --gutter: 1rem;
-  width: 100%;
-  padding-inline: max(var(--gutter), calc((100% - 80rem) / 2));
 }
 @media (min-width: 768px) {
-  .page-shell,
-  .page-wide { --gutter: 2rem; }
+  :root { --gutter: 2rem; }
 }
-@media (min-width: 1280px) {
-  .page-shell,
-  .page-wide { --gutter: 4rem; }
+@media (min-width: 1024px) {
+  :root { --gutter: max(2rem, 8vw); }
+}
+
+.page-shell,
+.page-wide,
+.nav-shell,
+.footer-shell {
+  width: 100%;
+  padding-inline: max(var(--gutter), calc((100% - var(--content-max)) / 2));
 }
 .page-inner { width: 100%; }
 .page-width {
   width: 100%;
-  max-width: 80rem; /* 1280 px */
+  max-width: var(--content-max);
   margin-inline: auto;
 }
 
-.nav-shell {
-  width: 100%;
-  max-width: 100rem; /* 1600 px */
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-@media (min-width: 1024px) {
-  .nav-shell { padding-inline: 1.5rem; }
-}
-
-.footer-shell { width: 100%; padding-inline: 1.5rem; }
 .footer-box {
-  max-width: 93rem; /* 1488 px */
-  margin-inline: auto;
   border-radius: 8px;
   padding-inline: 1.5rem;
 }
@@ -499,7 +483,7 @@ tr:hover { background: var(--bg); }
   .footer-box { padding-inline: 2rem; }
 }
 @media (min-width: 1280px) {
-  .footer-box { padding-inline: 5rem; }
+  .footer-box { padding-inline: 3rem; }
 }
 
 /* Pages étroites (suivi de mission, formulaires) : largeur de lecture posée par la page

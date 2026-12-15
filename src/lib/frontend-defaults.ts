@@ -74,10 +74,10 @@ export const DEFAULT_SECTIONS: DefaultSection[] = [
     ctaText: "En savoir plus →",
     ctaLink: "/confiance",
     items: [
-      { label: "Identité vérifiée", sublabel: "KYC obligatoire avant toute mise en relation" },
-      { label: "Paiement sous séquestre", sublabel: "Fonds bloqués jusqu’à validation du livrable" },
-      { label: "Médiation intégrée", sublabel: "Litige arbitré par la plateforme" },
-      { label: "Contrat signé", sublabel: "Signature électronique et certificat horodaté" },
+      { label: "Identité vérifiée", sublabel: "Pour chaque utilisateur" },
+      { label: "Paiement protégé", sublabel: "Argent bloqué jusqu’à la validation" },
+      { label: "Médiation", sublabel: "Proposée en cas de désaccord" },
+      { label: "Contrat signé", sublabel: "Signature électronique" },
     ],
   },
   {

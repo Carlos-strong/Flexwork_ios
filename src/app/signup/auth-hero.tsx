@@ -10,7 +10,7 @@ import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 // validation, et l'identité (KYC) est le seul fait vérifié par la plateforme.
 const FEATURES = [
   { icon: <Zap className="w-4 h-4" />, label: "Paiement Mobile Money FCFA", sub: "MTN MoMo · Moov · Orange Money" },
-  { icon: <Shield className="w-4 h-4" />, label: "Paiement sous séquestre", sub: "Fonds libérés après validation du travail" },
+  { icon: <Shield className="w-4 h-4" />, label: "Paiement protégé", sub: "Libéré après validation du travail" },
   { icon: <Users className="w-4 h-4" />, label: "Identité vérifiée (KYC)", sub: "Obligatoire avant toute mise en relation" },
 ];
 
@@ -69,7 +69,7 @@ export function AuthHero() {
 
       {/* Footer */}
       <div className="hidden lg:flex relative z-10 mt-6 items-center gap-2 text-[13px] text-white/50">
-        <span>© 2026 Jobkito</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement sous séquestre</span>
+        <span>© 2026 Jobkito</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement protégé</span>
       </div>
     </div>
   );

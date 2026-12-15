@@ -6,10 +6,10 @@ import Link from 'next/link'
 // disent pas déjà — pas de « gratuit », pas de délai chiffré. Toute nouvelle promesse se
 // documente d'abord sur cette page, puis se résume ici.
 const STEPS = [
-  { t: 'Publiez une mission', d: 'Décrivez votre besoin, votre budget et votre délai. Votre identité est vérifiée avant publication.' },
-  { t: 'Comparez les offres', d: 'Les prestataires candidatent à prix fixe ou par devis détaillé, en jalons si besoin.' },
-  { t: 'Signez et sécurisez', d: 'Le contrat est généré automatiquement ; vous financez le séquestre par Mobile Money.' },
-  { t: 'Validez, puis payez', d: 'Les fonds ne sont libérés qu’après validation du livrable.' },
+  { t: 'Publiez une mission', d: 'Votre besoin, votre budget, votre délai.' },
+  { t: 'Comparez les offres', d: 'Des prestataires vérifiés vous répondent.' },
+  { t: 'Signez et payez en sécurité', d: "Votre argent est bloqué jusqu'à la fin du travail." },
+  { t: 'Validez le travail', d: 'Le prestataire est payé quand vous validez.' },
 ]
 
 export default function HowItWorks() {
