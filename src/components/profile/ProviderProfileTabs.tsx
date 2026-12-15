@@ -513,7 +513,7 @@ export default function ProviderProfileTabs({
                   {activeSection.items.filter((i) => !i.done).map((i) => i.label.toLowerCase()).join(", ")}.
                 </>
               ) : activeSection?.done ? (
-                <span className="text-emerald-700">✓ Étape complète — vous pouvez la modifier à tout moment.</span>
+                <span className="text-emerald-700">✓ Étape complète.</span>
               ) : (
                 current.hint
               )}
@@ -673,8 +673,7 @@ function ProfileOverview({
         <div>
           <h1 className="text-[clamp(1.375rem,1.1rem+1.1vw,1.75rem)] font-bold leading-tight text-[#191224]">Mon profil prestataire</h1>
           <p className="mt-1.5 max-w-[60ch] text-[14px] leading-relaxed text-zinc-500">
-            Votre profil est complet. Modifiez une rubrique à la fois : vos changements sont visibles des clients dès
-            l&apos;enregistrement.
+            Profil complet. Vos changements sont visibles dès l&apos;enregistrement.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[14px] font-semibold text-[#4C1D95]">

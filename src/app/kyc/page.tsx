@@ -252,7 +252,7 @@ export default function KycPage() {
           </div>
           <h2 className="text-[18px] font-bold text-[#191224] mb-2">Dossier en cours de revue</h2>
           <p className="text-[14px] text-zinc-500 mb-6 leading-relaxed">
-            Tes 4 documents ont bien été reçus. Un admin les vérifie sous 24h max — tu reçois un SMS et un email dès que c&apos;est fait.
+            Tes 4 documents ont bien été reçus. Réponse sous 24 h, par SMS et e-mail.
           </p>
           <ul className="text-left space-y-1.5 mb-6">
             {(Object.entries(uploadedDocs) as [DocType, { fileName: string }][]).map(([type, doc]) => (

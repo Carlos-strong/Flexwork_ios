@@ -159,7 +159,7 @@ function PayoutSteps({ status, payout }: { status: CardStatus; payout: NonNullab
       )}
       {status === "En revue client" && payout.disputedReview && (
         <p className="mt-1.5 text-[12px] text-[#854D0E]">
-          Pas de libération automatique après le litige : le versement suit l&apos;issue de la médiation ou la validation du client.
+          Le paiement dépend de la médiation ou de la validation du client.
         </p>
       )}
       {/* Montants nets — « en cours de versement » seulement après validation, ordre émis. */}
@@ -358,7 +358,7 @@ export default function MissionsSection({ role }: { role: string }) {
           <Briefcase className="w-7 h-7 text-gray-300 mx-auto mb-3" aria-hidden />
           <div className="font-bold text-[15px] text-[#191224]">Aucune mission pour l&apos;instant</div>
           <p className="text-[14px] text-gray-500 mt-1.5 max-w-[440px] mx-auto">
-            Une mission apparaît ici dès qu&apos;une de vos candidatures est acceptée par le client.
+            Vos missions acceptées apparaîtront ici.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mt-5">
             <Link
@@ -484,7 +484,7 @@ export default function MissionsSection({ role }: { role: string }) {
                   {/* Litige : prime sur la frise et gèle toute mention de versement. */}
                   {c.status === "Litige" && (
                     <p className="mt-3 rounded-xl bg-[#FEECEB] border border-[#FECACA] px-3 py-2 text-[13px] font-semibold text-[#B42318]">
-                      ⚠ Litige en cours — libération des fonds gelée jusqu&apos;à l&apos;issue de la médiation.
+                      ⚠ Litige en cours : paiement bloqué.
                     </p>
                   )}
                   {c.status === "À vérifier" && (

@@ -115,7 +115,7 @@ function NegotiationBanner({ deadline }: { deadline: string }) {
     <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
       <strong>Négociation directe jusqu&apos;au {when}</strong> — encore {h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`}.
       <br />
-      Échangez avec l&apos;autre partie pour trouver un accord. Passé ce délai, l&apos;Admin Médiation instruit le dossier.
+      Essayez de vous mettre d&apos;accord. Ensuite, un médiateur prend le dossier.
     </div>
   );
 }
@@ -205,9 +205,7 @@ export default function MediationPage({ params }: { params: { id: string } }) {
 
         {dossier && !open && !dossier.canOpen && past.length === 0 && (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 text-[14px] text-[#6B6478]">
-            Aucun litige ne peut être ouvert à cette étape de la mission : il faut des fonds engagés et un travail
-            pas encore validé. Un jalon validé par le client est accepté : il n&apos;est plus contestable, et le
-            paiement suit les clauses du contrat.
+            Pas de litige possible ici : il faut de l&apos;argent bloqué et un travail pas encore validé.
           </div>
         )}
 
@@ -336,11 +334,10 @@ function OpenDisputeForm({
       <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318] leading-relaxed">
         {heldAmount > 0 ? (
           <>
-            Les <strong>{money(heldAmount, currency)}</strong> sous séquestre seront <strong>gelés</strong> dès
-            l&apos;ouverture. Aucune libération, automatique ou manuelle, n&apos;aura lieu tant que le litige est ouvert.
+            Les <strong>{money(heldAmount, currency)}</strong> bloqués restent <strong>gelés</strong> pendant tout le litige.
           </>
         ) : (
-          <>Aucun fonds n&apos;est actuellement sous séquestre. Le litige suspendra néanmoins la mission jusqu&apos;à sa clôture.</>
+          <>Aucun argent bloqué. La mission sera suspendue pendant le litige.</>
         )}
       </div>
 
@@ -441,9 +438,8 @@ function OpenDisputeForm({
       </fieldset>
 
       <p className="text-[13px] text-[#6B6478] leading-relaxed">
-        Votre proposition est transmise à l&apos;autre partie et à l&apos;Admin Médiation. Vous aurez ensuite{" "}
-        <strong>{durationLabel(negotiationHours)}</strong> pour trouver un accord directement. Une proposition n&apos;engage
-        personne : un accord n&apos;est effectif que si les deux parties l&apos;acceptent.
+        Votre proposition est envoyée à l&apos;autre partie et au médiateur. Vous aurez ensuite{" "}
+        <strong>{durationLabel(negotiationHours)}</strong> pour vous mettre d&apos;accord.
       </p>
 
       <button
@@ -529,8 +525,7 @@ function OpenDispute({
       </div>
 
       <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E] leading-relaxed">
-        Flexwork peut proposer une médiation, mais <strong>ne tranche pas</strong>. Un accord n&apos;est effectif que si les
-        deux parties l&apos;acceptent.
+        Nous proposons une médiation, mais <strong>ne jugeons pas</strong>. Un accord doit être accepté par les deux parties.
       </div>
 
       {m.negotiationDeadline && <NegotiationBanner deadline={m.negotiationDeadline} />}
@@ -797,7 +792,7 @@ function ValidatedJalonsSection({
             </div>
           </div>
           <p className="text-[13px] text-[#6B6478]">
-            Accepté par le client, l&apos;avenant ajoute un jalon au contrat, à financer avant d&apos;être réalisé.
+            Si le client accepte, une étape à payer est ajoutée au contrat.
           </p>
           <button
             type="submit"

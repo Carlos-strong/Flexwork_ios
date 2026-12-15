@@ -111,7 +111,7 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
             Client (par défaut)
           </p>
           <p className="mt-3 text-[13px] text-zinc-500">
-            Vous pouvez publier des missions et acheter des offres dès maintenant — c&apos;est déjà possible.
+            Vous pouvez déjà publier des missions et acheter des offres.
           </p>
         </div>
 
@@ -119,9 +119,7 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
           <div className="bg-white rounded-[20px] border border-gray-100 p-6">
             <h2 className="text-[15px] font-semibold text-[#191224]">Souhaitez-vous proposer vos services ?</h2>
             <p className="mt-1 text-[13px] text-zinc-500">
-              Ouvrir l&apos;espace prestataire vous permet de candidater aux missions et de publier des offres. Cela
-              n&apos;accorde aucune vérification : votre dossier d&apos;identité reste à compléter, et c&apos;est lui qui
-              vous autorise à postuler.
+              L&apos;espace prestataire permet de répondre aux missions et de publier des offres. Il faudra aussi vérifier votre identité.
             </p>
 
             <fieldset className="mt-4 space-y-2">
@@ -181,10 +179,6 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
             )}
           </div>
         </form>
-
-        <p className="text-[13px] text-zinc-500">
-          ⓘ Vous pourrez revenir sur cet écran à tout moment depuis « Devenir prestataire » dans votre navigation.
-        </p>
       </div>
     </div>
   );

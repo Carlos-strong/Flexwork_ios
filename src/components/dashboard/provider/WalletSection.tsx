@@ -164,8 +164,7 @@ export default function WalletSection() {
           </div>
           {escrow.awaitingFunding > 0 && (
             <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[13px] text-amber-900">
-              {formatFCFA(escrow.awaitingFunding)} validés attendent un complément de financement du client : ils te sont dus
-              et partiront dès que le séquestre les couvrira.
+              {formatFCFA(escrow.awaitingFunding)} validés attendent un dépôt du client. Ils partiront dès qu&apos;il sera fait.
             </p>
           )}
         </div>
@@ -210,7 +209,7 @@ export default function WalletSection() {
             <ShieldCheck className="w-4 h-4 text-[#047857]" /> Paiement sécurisé
           </div>
           <p className="text-[13px] text-zinc-500 leading-relaxed">
-            Les fonds passent par un PSP (séquestre). La plateforme ne détient jamais ton argent.
+            Ton argent est bloqué chez un opérateur agréé, jamais chez nous.
           </p>
         </div>
         <div className="bg-white rounded-[16px] border border-gray-100 p-4">
@@ -228,9 +227,7 @@ export default function WalletSection() {
       </div>
 
       <div className="bg-white rounded-[16px] border border-gray-100 p-5 text-[13px] text-zinc-500 leading-relaxed">
-        💡 <b>Comment ça marche :</b> à la signature du contrat, le client bloque les fonds chez le PSP.
-        À la validation du livrable, la plateforme instruit la libération vers ton compte — c&apos;est la
-        protection anti-arnaque de FlexWork.
+        💡 <b>Comment ça marche :</b> le client bloque l&apos;argent à la signature. Tu es payé quand il valide ton travail.
       </div>
       {detailsMission && (detailsMission.payout?.blockers?.length ?? 0) > 0 && (
         <PayoutBlockersModal

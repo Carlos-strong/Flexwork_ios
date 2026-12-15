@@ -301,7 +301,7 @@ export default function DeclarationsPage() {
           <div>
             <h1 className="text-[24px] font-bold tracking-tight text-[#191224]">Mes déclarations professionnelles</h1>
             <p className="mt-1 text-[14px] text-zinc-500">
-              Diplômes, assurance, niveau et expériences : les éléments que vous déclarez pour votre profil et votre badge.
+              Vos diplômes, assurance et expériences.
             </p>
           </div>
         </header>
@@ -321,9 +321,7 @@ export default function DeclarationsPage() {
           <div className="text-[14px] leading-relaxed text-zinc-700">
             <p className="font-semibold text-zinc-900">Informations déclarées sous votre responsabilité</p>
             <p className="mt-1">
-              FlexWork ne vérifie pas ces informations : vous en garantissez l&apos;exactitude. Une déclaration inexacte
-              constitue une fausse déclaration contractuelle — votre compte peut être suspendu sur signalement d&apos;un
-              tiers, et vous assumez l&apos;entière responsabilité civile d&apos;un éventuel dommage.
+              Vous êtes responsable de ces informations. Une fausse déclaration peut entraîner la suspension du compte et engage votre responsabilité.
             </p>
           </div>
         </div>
@@ -478,8 +476,7 @@ export default function DeclarationsPage() {
           onToggle={toggleSection}
         >
           <p className="px-6 pt-4 text-[13px] text-zinc-500">
-            Seules les expériences validées par vos références comptent pour le badge. 20 % des déclarations sont
-            contrôlées manuellement.
+            Seules les expériences confirmées par vos références comptent. Certaines sont contrôlées.
           </p>
           {xpMsg && <div className="mx-6 mt-4 px-4 py-3 rounded-xl bg-[#E7F7EF] border border-[#bbf7d0] text-[14px] text-[#047857] font-medium">{xpMsg}</div>}
           <form onSubmit={submitExperiences} className="px-6 py-5 space-y-5">

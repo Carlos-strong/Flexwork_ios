@@ -556,8 +556,7 @@ export function ExperienceTab({
             <>
               <p className="font-semibold">Complétez votre profil pour reprendre votre candidature.</p>
               <p className="mt-1">
-                Ajoutez au moins un garant obligatoire ci-dessous (et une assurance déclarée si la mission l&apos;exige) :
-                vous serez ramené automatiquement à votre candidature dès que le garant obligatoire est enregistré.
+                Ajoutez un garant ci-dessous (et une assurance si la mission l&apos;exige). Vous reviendrez ensuite à votre candidature.
               </p>
             </>
           )}

@@ -338,7 +338,7 @@ export default function CandidaturesSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Mes candidatures</h1>
-          <p className="text-[14px] text-gray-500 mt-2">Gère et suis chacune de tes candidatures : envoi, négociation et réponse du client.</p>
+          <p className="text-[14px] text-gray-500 mt-2">Suis tes candidatures.</p>
         </div>
         <Link
           href={missionsHref}
@@ -588,7 +588,7 @@ export default function CandidaturesSection() {
       <div className="flex items-center gap-2 text-[13px] text-gray-400">
         <FileText className="w-4 h-4 shrink-0" />
         <span>
-          Une candidature acceptée devient une mission : son contrat, son séquestre et ses livrables se suivent dans{" "}
+          Une candidature acceptée devient une mission, à suivre dans{" "}
           <Link href={myMissionsHref} className="font-semibold text-[#6D28D9] underline">Mes missions</Link>.
         </span>
       </div>

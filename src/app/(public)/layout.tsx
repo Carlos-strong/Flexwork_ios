@@ -30,7 +30,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <li><Link className="hover:text-white transition" href="/comment-ca-marche">Comment ça marche</Link></li>
               <li><Link className="hover:text-white transition" href="/confiance">Confiance &amp; sécurité</Link></li>
               <li><Link className="hover:text-white transition" href="/tarifs">Tarifs</Link></li>
-              <li><Link className="hover:text-white transition" href="/chronologie">Chronologie des pages</Link></li>
             </ul>
           </div>
           <div>

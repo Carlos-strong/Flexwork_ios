@@ -380,7 +380,7 @@ export function FinancialKycForm() {
               <Link href="/kyc" className="font-semibold underline">
                 La compléter
               </Link>{" "}
-              — elle est requise avant l&apos;envoi du dossier financier.
+              avant ce dossier.
             </>
           )}
         </div>
@@ -388,7 +388,7 @@ export function FinancialKycForm() {
         {status === "rejete" && mode === "edit" && (
           <p className="mt-3 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-[13px] text-red-700">
             Votre dossier a été rejeté{state?.reviewedAt ? ` le ${formatDate(state.reviewedAt)}` : ""}.
-            {state?.refusalReason ? <> Motif : {state.refusalReason}.</> : null} Corrigez les informations puis renvoyez-le.
+            {state?.refusalReason ? <> Motif : {state.refusalReason}.</> : null} Corrigez puis renvoyez.
           </p>
         )}
 
@@ -402,13 +402,11 @@ export function FinancialKycForm() {
             >
               {verified ? (
                 <>
-                  Votre compte est vérifié{state.reviewedAt ? ` depuis le ${formatDate(state.reviewedAt)}` : ""} : les versements
-                  peuvent y être adressés.
+                  Votre compte est vérifié{state.reviewedAt ? ` depuis le ${formatDate(state.reviewedAt)}` : ""} : vous pouvez recevoir vos paiements.
                 </>
               ) : (
                 <>
-                  Demande transmise{state.submittedAt ? ` le ${formatDate(state.submittedAt)}` : ""}, en cours d&apos;instruction par un
-                  administrateur KYC. Vous serez notifié de la décision.
+                  Demande transmise{state.submittedAt ? ` le ${formatDate(state.submittedAt)}` : ""}, en cours de vérification. Vous serez prévenu.
                 </>
               )}
             </p>
@@ -521,8 +519,7 @@ export function FinancialKycForm() {
               />
               <FieldError field="holder" />
               <p id="holder-hint" className="mt-1 text-[12px] text-zinc-400">
-                Indiquez le nom exact du titulaire : s&apos;il diffère de votre pièce d&apos;identité, l&apos;administrateur
-                KYC le verra lors de l&apos;instruction.
+                Le nom exact du titulaire du compte.
               </p>
             </div>
 
@@ -553,7 +550,7 @@ export function FinancialKycForm() {
                 {proofId && <span className="text-[13px] text-emerald-700 break-all">✓ {proofName ?? "Justificatif joint"}</span>}
               </div>
               <p id="address-proof-hint" className="mt-1 text-[12px] text-zinc-400">
-                Facture d&apos;eau ou d&apos;électricité, attestation de résidence… JPG, PNG, WEBP ou PDF, 5 Mo maximum.
+                Facture d&apos;eau ou d&apos;électricité, attestation… (image ou PDF, 5 Mo max).
               </p>
               <FieldError field="addressProof" />
             </div>
@@ -585,7 +582,7 @@ export function FinancialKycForm() {
             <div>
               <h3 className="text-[14px] font-semibold text-[#191224]">Vérifiez vos informations avant l&apos;envoi</h3>
               <p className="mt-0.5 text-[13px] text-zinc-500">
-                Les versements seront adressés à ce compte une fois le dossier validé par un administrateur KYC.
+                Vous serez payé sur ce compte après vérification.
               </p>
             </div>
             <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-100">
@@ -598,8 +595,7 @@ export function FinancialKycForm() {
             </dl>
             {verified && (
               <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[13px] text-amber-800">
-                Votre compte actuel est vérifié. En confirmant, le dossier repasse en instruction et aucun versement ne
-                pourra être adressé tant que le nouveau compte n&apos;est pas validé.
+                Changer de compte relance la vérification. Aucun paiement d&apos;ici là.
               </p>
             )}
             <label className="flex items-start gap-2 cursor-pointer">
@@ -658,8 +654,7 @@ export function FinancialKycForm() {
       <div className="bg-white rounded-[20px] border border-gray-100 p-6">
         <h2 className="text-[15px] font-semibold text-[#191224]">Pourquoi ces informations</h2>
         <p className="mt-2 text-[14px] text-zinc-600">
-          Les paiements passent par Mobile Money — MTN, Moov ou Celtiis. La plateforme ne demande pas d&apos;IBAN : les
-          versements sont adressés à l&apos;opérateur, et le compte doit être contrôlé avant le premier paiement.
+          Paiements par Mobile Money (MTN, Moov ou Celtiis). Le compte est vérifié avant le premier paiement.
         </p>
       </div>
     </div>
@@ -700,8 +695,7 @@ function SubmittedPopup({ onClose }: { onClose: () => void }) {
           Dossier envoyé avec succès
         </h2>
         <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">
-          Votre vérification financière a bien été soumise. Un administrateur va contrôler votre compte de versement
-          Mobile Money ; vous serez notifié dès qu&apos;il sera validé.
+          Dossier envoyé. Vous serez prévenu dès qu&apos;il est validé.
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <button

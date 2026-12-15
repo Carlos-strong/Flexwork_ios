@@ -378,7 +378,7 @@ export default function ClientPaiementsSection() {
 
                 {items.length === 0 ? (
                   <p className="mt-4 rounded-2xl border border-[#E7E2F0] p-8 text-center text-[14px] text-[#6B6478]">
-                    Aucun contrat en cours. Dès qu&apos;un contrat est signé, son séquestre et ses versements apparaissent ici.
+                    Aucun contrat en cours. Vos paiements apparaîtront ici.
                   </p>
                 ) : (
                   <>

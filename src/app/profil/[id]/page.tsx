@@ -483,8 +483,7 @@ export default function TalentProfilePage() {
                         <div>
                           <p className="text-[15px] font-semibold text-[#191224]">Besoin d&apos;autre chose ?</p>
                           <p className="mt-1 text-[14px] leading-relaxed text-[#4A4258]">
-                            Décrivez votre besoin : la mission est publiée dans le domaine de {identite.prenom ?? "ce prestataire"}, qui est
-                            invité(e) à candidater.
+                            Décrivez votre besoin : {identite.prenom ?? "ce prestataire"} sera invité(e) à répondre.
                           </p>
                         </div>
                         <Link
@@ -722,8 +721,8 @@ export default function TalentProfilePage() {
                   )}
                   <p className="mt-3 text-[12px] text-[#9A93A8] text-center leading-relaxed">
                     {declare.metierId
-                      ? `La mission est publiée depuis votre compte, dans le domaine de ${identite.prenom ?? "ce prestataire"}, qui est invité(e) à candidater directement.`
-                      : "Le contact et la commande passent par une mission : publiez votre besoin, les prestataires du domaine pourront candidater."}
+                      ? `Votre mission sera proposée à ${identite.prenom ?? "ce prestataire"}.`
+                      : "Publiez une mission pour contacter un prestataire."}
                   </p>
                 </>
               )}
@@ -735,8 +734,7 @@ export default function TalentProfilePage() {
                 🛡️
               </span>
               <p className="text-[14px] leading-relaxed text-[#4A4258]">
-                <span className="font-semibold text-[#191224]">Paiement sous séquestre.</span> Vous payez à la commande, le prestataire
-                n&apos;est payé qu&apos;une fois le travail validé. Contrat signé des deux côtés.
+                <span className="font-semibold text-[#191224]">Paiement protégé.</span> Le prestataire est payé après validation du travail.
               </p>
             </div>
 

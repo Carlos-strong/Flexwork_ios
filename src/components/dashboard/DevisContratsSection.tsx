@@ -231,8 +231,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
             Votre candidature à « {heldItem.missionTitre} » n&apos;a pas été envoyée au client.
           </p>
           <p className="mt-1.5">
-            Votre identité doit d&apos;abord être vérifiée. La candidature est enregistrée ici, dans vos brouillons : elle
-            partira automatiquement dès la validation de votre identité. Vous pouvez la modifier d&apos;ici là.
+            Votre candidature partira dès que votre identité sera vérifiée.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href={devisHref(heldItem)} className="inline-flex items-center gap-1.5 rounded-full bg-[#191224] px-4 py-2 text-[13px] font-bold text-white hover:bg-black" style={{ textDecoration: "none" }}>
@@ -287,7 +286,7 @@ function DevisContratsSectionInner({ viewer }: { viewer: "client" | "provider" }
                     <p className="mt-1.5 text-[13px] text-amber-800">
                       {d.lastError
                         ? `Envoi automatique refusé : ${d.lastError}. Corrigez-la puis envoyez-la.`
-                        : "Pas encore envoyée au client : elle partira automatiquement dès la vérification de votre identité."}
+                        : "Partira dès que votre identité sera vérifiée."}
                     </p>
                   )}
                 </div>
