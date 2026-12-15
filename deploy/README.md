@@ -77,6 +77,19 @@ deploy/push.sh root@IP_DU_VPS    # rsync + rebuild + migrations + redémarrage
 3. `docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build`
    — Caddy obtient le certificat Let's Encrypt tout seul.
 
+## Serveur de test (sans domaine ni SMTP)
+
+Dans `.env.production` : `COMPOSE_PROFILES="test"`, `MAILTRAP_HOST="mailpit"`,
+`MAILTRAP_PORT="1025"`, `MAILTRAP_USER=""`, `MAILTRAP_PASS=""`. Le service `mailpit` capte alors
+tous les e-mails (codes OTP compris). Pour lire les codes depuis le Mac :
+
+```bash
+ssh -N -L 8025:127.0.0.1:8025 ubuntu@IP_DU_VPS   # puis ouvrir http://localhost:8025
+```
+
+Avant la vraie production : retirer `COMPOSE_PROFILES`, renseigner un SMTP réel, puis
+`docker compose --env-file .env.production -f docker-compose.prod.yml up -d --remove-orphans`.
+
 ## 8. Sauvegardes
 
 ```bash

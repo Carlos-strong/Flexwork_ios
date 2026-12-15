@@ -82,6 +82,17 @@ services:
       - web
     restart: unless-stopped
 
+  # Serveur de TEST uniquement (profil « test », activé par COMPOSE_PROFILES=test dans
+  # .env.production) : capte tous les e-mails, OTP compris — rien ne part réellement. Pointer
+  # MAILTRAP_HOST="mailpit" et MAILTRAP_PORT="1025". L'interface n'écoute que sur la boucle
+  # locale du VPS : y accéder par tunnel SSH (deploy/README.md, « Serveur de test »).
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["test"]
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
 volumes:
   pgdata:
   storage:
