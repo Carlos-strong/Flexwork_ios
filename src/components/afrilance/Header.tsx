@@ -72,8 +72,8 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
         {/* Logo */}
         <div className="flex items-center gap-5 xl:gap-6">
           <Link href="/" className="flex items-center gap-1">
-            <span className="text-2xl font-extrabold tracking-tight">Flex</span>
-            <span className="text-2xl font-extrabold tracking-tight text-[#6D28D9]">Work</span>
+            <span className="text-2xl font-extrabold tracking-tight">Job</span>
+            <span className="text-2xl font-extrabold tracking-tight text-[#6D28D9]">kito</span>
             <span className="text-2xl font-extrabold text-[#6D28D9]">.</span>
           </Link>
           <form onSubmit={submitSearch} role="search" className="hidden xl:flex items-center gap-1 bg-gray-50 rounded-full px-4 py-2 w-[240px] 2xl:w-[280px] focus-within:ring-2 focus-within:ring-[#6D28D9]/30">

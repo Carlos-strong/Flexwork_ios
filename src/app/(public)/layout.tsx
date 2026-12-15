@@ -14,10 +14,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="page-shell py-12 lg:py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
           <div>
             <p className="font-extrabold text-lg mb-3">
-              Flex<span style={{ color: "#4C1D95" }}>Work</span>
-              <span className="ml-1 text-[11px] font-bold tracking-widest bg-white/10 text-white px-1.5 py-0.5 rounded align-middle">
-                BJ
-              </span>
+              Job<span style={{ color: "#C4B5FD" }}>kito</span>
             </p>
             <p className="text-white/60 leading-relaxed">
               Talents vérifiés, paiement sécurisé en Mobile Money. Cotonou, Bénin 🇧🇯

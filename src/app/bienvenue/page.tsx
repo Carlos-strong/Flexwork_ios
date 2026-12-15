@@ -43,7 +43,7 @@ const USAGES: { id: Usage; badge: string; title: string; sub: string; desc: stri
   },
   {
     id: "both",
-    badge: "Flex",
+    badge: "Mixte",
     title: "Les deux",
     sub: "→ Double espace",
     desc: "Basculez entre l'espace client et l'espace prestataire selon la mission.",
