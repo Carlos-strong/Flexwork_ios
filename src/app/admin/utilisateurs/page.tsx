@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw, UserPlus } from "lucide-react";
+import { Pencil, Play, Pause, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { useAdminRole, useCanActIn } from "@/components/admin/admin-role-context";
 import { DeleteAccountModal, EditAccountModal } from "@/components/admin/user-account-modals";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
@@ -11,6 +11,7 @@ import {
   AdminEmpty,
   AdminNotice,
   AdminPageHeader,
+  IconAction,
   KpiStrip,
   btnDanger,
   btnPrimary,
@@ -275,21 +276,26 @@ export default function UtilisateursPage() {
                         </span>
                       </td>
                       <td className={`${tableCell} text-right`}>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-1">
                           {canManage(u) && (
-                            <button onClick={() => setEditing(u)} className={btnSecondary}>
-                              Modifier
-                            </button>
+                            <IconAction label={`Modifier ${u.email}`} onClick={() => setEditing(u)}>
+                              <Pencil size={16} />
+                            </IconAction>
                           )}
-                          {canSuspend(u) && (
-                            <button onClick={() => setTarget(u)} className={u.status === "active" ? btnDanger : btnSecondary}>
-                              {u.status === "active" ? "Suspendre" : "Réactiver"}
-                            </button>
-                          )}
+                          {canSuspend(u) &&
+                            (u.status === "active" ? (
+                              <IconAction label={`Suspendre ${u.email}`} tone="danger" onClick={() => setTarget(u)}>
+                                <Pause size={16} />
+                              </IconAction>
+                            ) : (
+                              <IconAction label={`Réactiver ${u.email}`} tone="success" onClick={() => setTarget(u)}>
+                                <Play size={16} />
+                              </IconAction>
+                            ))}
                           {canManage(u) && (
-                            <button onClick={() => setDeleting(u)} className={btnDanger}>
-                              Supprimer
-                            </button>
+                            <IconAction label={`Supprimer ${u.email}`} tone="danger" onClick={() => setDeleting(u)}>
+                              <Trash2 size={16} />
+                            </IconAction>
                           )}
                         </div>
                       </td>

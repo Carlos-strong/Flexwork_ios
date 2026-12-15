@@ -168,6 +168,39 @@ export const btnSecondary =
   "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E2F0] bg-white px-3.5 text-[14px] font-medium text-[#6B6478] transition hover:bg-[#F6F5FA] disabled:cursor-not-allowed disabled:opacity-50";
 export const btnDanger =
   "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F5C2BE] bg-white px-3.5 text-[14px] font-semibold text-[#B42318] transition hover:bg-[#FEECEB] disabled:cursor-not-allowed disabled:opacity-50";
+/**
+ * Bouton d'action en icône seule, pour alléger les colonnes « Actions » (2026-12-15). Le libellé
+ * reste obligatoire : il sert d'infobulle au survol et de nom accessible aux lecteurs d'écran.
+ */
+export function IconAction({
+  label,
+  onClick,
+  tone = "neutral",
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  tone?: "neutral" | "danger" | "success";
+  children: React.ReactNode;
+}) {
+  const tones = {
+    neutral: "text-[#6B6478] hover:bg-[#F0EAFF] hover:text-[#4C1D95]",
+    danger: "text-[#B42318] hover:bg-[#FEECEB]",
+    success: "text-[#065F46] hover:bg-[#E7F7EF]",
+  }[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent transition hover:border-[#E7E2F0] ${tones}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export const inputBase =
   "h-10 w-full rounded-lg border border-[#E7E2F0] bg-white px-3 text-[14px] text-[#191224] outline-none focus:border-[#4C1D95] focus:ring-2 focus:ring-[#4C1D95]/15";
 
