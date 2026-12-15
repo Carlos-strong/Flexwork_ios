@@ -42,8 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
     description: resolveSetting(config, "seo.description"),
     manifest: "/manifest.json",
     icons: {
-      icon: "/favicon.ico",
-      apple: "/icon.svg",
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+      ],
+      apple: "/brand/apple-touch-icon.png",
     },
     appleWebApp: {
       capable: true,

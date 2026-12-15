@@ -24,6 +24,7 @@ import Link from "next/link";
 import { ArrowRight, Shield, UserCheck } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { withCallbackUrl } from "@/lib/safe-callback";
+import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
 export function PublishAuthGate() {
   const router = useRouter();
@@ -98,8 +99,7 @@ export function PublishAuthGate() {
     <main className="min-h-screen bg-[#F6F5FA] flex items-start md:items-center justify-center p-4 pt-8 md:p-8">
       <div className="w-full max-w-[480px]">
         <Link href="/" className="inline-flex items-center gap-2 mb-6">
-          <span className="w-9 h-9 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[14px]">JK</span>
-          <span className="text-[#191224] font-extrabold text-[18px] tracking-tight">Jobkito</span>
+          <JobkitoLogo className="h-9" />
         </Link>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">

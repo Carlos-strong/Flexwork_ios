@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
 // Layout partagé des pages publiques de vitrine (a-propos, comment-ca-marche, confiance,
 // confidentialite, cgu, contact, faq, tarifs). Le header global (Nav vert Jobkito) est
@@ -13,9 +14,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="h-1 w-full bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
         <div className="page-shell py-12 lg:py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
           <div>
-            <p className="font-extrabold text-lg mb-3">
-              Job<span style={{ color: "#C4B5FD" }}>kito</span>
-            </p>
+            <div className="mb-3">
+              <JobkitoLogo onDark className="h-7" />
+            </div>
             <p className="text-white/60 leading-relaxed">
               Talents vérifiés, paiement sécurisé en Mobile Money. Cotonou, Bénin 🇧🇯
             </p>

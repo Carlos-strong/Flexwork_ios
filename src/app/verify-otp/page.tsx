@@ -8,6 +8,7 @@ import Link from "next/link";
 import { KeyRound, ArrowRight, Info, Shield, Users, CreditCard, Mail, RefreshCw, PencilLine } from "lucide-react";
 import { ROLE_DASHBOARD } from "@/lib/role-dashboard";
 import { otpErrorView, otpScreenError, resendMessage, type OtpErrorView } from "@/lib/otp-messages";
+import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
 // Vérification OTP — étape commune signup/login.
 // Aligné sur formulaires-flexwork-tous-profils.html.
@@ -213,8 +214,7 @@ function VerifyOtpForm() {
         <div className="relative z-10">
           {/* Logo */}
           <Link href="/signin" className="flex items-center gap-2 mb-10 md:mb-14">
-            <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">JK</div>
-            <span className="text-white font-extrabold text-[20px] tracking-tight">Jobkito</span>
+            <JobkitoLogo onDark className="h-8" priority />
           </Link>
 
           {/* Country flags + tagline */}

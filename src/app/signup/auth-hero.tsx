@@ -1,4 +1,5 @@
 import { Shield, Zap, Users } from "lucide-react";
+import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
 // Panneau de branding statique — aucun state/hook requis, donc rendu côté
 // serveur (pas de "use client") pour ne pas alourdir le bundle JS envoyé
@@ -25,8 +26,7 @@ export function AuthHero() {
       <div className="relative z-10">
         {/* Logo */}
         <div className="flex items-center gap-2 mb-5 lg:mb-16">
-          <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[16px]">JK</div>
-          <span className="text-white font-extrabold text-[18px] tracking-tight">Jobkito</span>
+          <JobkitoLogo onDark className="h-8" priority />
         </div>
 
         <h1 className="text-[24px] md:text-[34px] lg:text-[38px] font-extrabold leading-tight lg:mb-4">

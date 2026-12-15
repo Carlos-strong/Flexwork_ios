@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BadgeCheck, Briefcase, FileSignature, ShieldCheck, Sparkles, Store } from "lucide-react";
 import type { CSSProperties } from "react";
+import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 
 // Panneau gauche de /signin (2026-11-28) — collage animé de cartes produit sur fond à motif :
 // logo en haut, cartes au centre, titre en bas à gauche.
@@ -34,8 +35,7 @@ export function SigninHero() {
 
       {/* Logo */}
       <Link href="/" className="relative z-10 flex items-center gap-2 w-fit">
-        <div className="w-10 h-10 rounded-xl bg-[#6D28D9] flex items-center justify-center text-white font-extrabold text-[15px] rotate-[-6deg]">JK</div>
-        <span className="text-[#191224] font-extrabold text-[20px] tracking-tight">Jobkito</span>
+        <JobkitoLogo variant="full" className="h-11 lg:h-14" priority />
       </Link>
 
       {/* Titre — juste sous le logo */}
