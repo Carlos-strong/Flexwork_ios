@@ -176,11 +176,16 @@ export function IconAction({
   label,
   onClick,
   tone = "neutral",
+  disabled = false,
+  disabledReason,
   children,
 }: {
   label: string;
   onClick: () => void;
   tone?: "neutral" | "danger" | "success";
+  disabled?: boolean;
+  /** Infobulle quand le bouton est inactif : dire POURQUOI, pas seulement qu'il l'est. */
+  disabledReason?: string;
   children: React.ReactNode;
 }) {
   const tones = {
@@ -192,9 +197,10 @@ export function IconAction({
     <button
       type="button"
       onClick={onClick}
-      title={label}
+      disabled={disabled}
+      title={disabled && disabledReason ? disabledReason : label}
       aria-label={label}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent transition hover:border-[#E7E2F0] ${tones}`}
+      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent transition hover:border-[#E7E2F0] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:bg-transparent ${tones}`}
     >
       {children}
     </button>

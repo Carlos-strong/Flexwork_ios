@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import {
@@ -8,11 +9,10 @@ import {
   AdminNotice,
   AdminPageHeader,
   KpiStrip,
-  btnDanger,
-  btnPrimary,
   inputBase,
   tableCell,
   tableHead,
+  IconAction,
 } from "@/components/admin/admin-ui";
 import { personFullName } from "@/lib/person-name";
 
@@ -160,15 +160,7 @@ export function BadgeQueue() {
                     </td>
                     <td className={tableCell}>{day(item.requestedAt)}</td>
                     <td className={tableCell}>
-                      <div className="space-y-2">
-                        <button
-                          type="button"
-                          disabled={!canAct || busy === item.userId || item.stateDiplomas.length === 0}
-                          onClick={() => void decide(item.userId, "accorde")}
-                          className={btnPrimary}
-                        >
-                          Accorder
-                        </button>
+                      <div className="flex items-center gap-1">
                         <input
                           value={refusalDraft[item.userId] ?? ""}
                           onChange={(e) => setRefusalDraft({ ...refusalDraft, [item.userId]: e.target.value })}
@@ -176,14 +168,24 @@ export function BadgeQueue() {
                           className={inputBase}
                           disabled={!canAct}
                         />
-                        <button
-                          type="button"
-                          disabled={!canAct || busy === item.userId || !(refusalDraft[item.userId] ?? "").trim()}
-                          onClick={() => void decide(item.userId, "refuse", refusalDraft[item.userId]?.trim())}
-                          className={btnDanger}
+                        <IconAction
+                          label="Accorder le badge"
+                          tone="success"
+                          disabled={!canAct || busy === item.userId || item.stateDiplomas.length === 0}
+                          disabledReason="Aucun diplôme d’État déclaré"
+                          onClick={() => void decide(item.userId, "accorde")}
                         >
-                          Refuser
-                        </button>
+                          <Check size={16} />
+                        </IconAction>
+                        <IconAction
+                          label="Refuser (motif requis)"
+                          tone="danger"
+                          disabled={!canAct || busy === item.userId || !(refusalDraft[item.userId] ?? "").trim()}
+                          disabledReason="Saisissez d’abord le motif"
+                          onClick={() => void decide(item.userId, "refuse", refusalDraft[item.userId]?.trim())}
+                        >
+                          <X size={16} />
+                        </IconAction>
                       </div>
                     </td>
                   </tr>

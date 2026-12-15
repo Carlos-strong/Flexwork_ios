@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
-import { AdminPageHeader, StatCard, btnSecondary } from "@/components/admin/admin-ui";
+import { AdminPageHeader, IconAction, StatCard, btnSecondary } from "@/components/admin/admin-ui";
 import { PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
 
 // Modération (US-306) — « action sur signalement uniquement », jamais de vérification
@@ -195,17 +195,17 @@ export default function AdminModerationPage() {
                           {d.removedAt ? (
                             <span className="text-[12px] text-[#9A93A8]">Déjà retirée</span>
                           ) : (
-                            <button
+                            <IconAction
+                              label="Retirer la déclaration"
+                              tone="danger"
                               onClick={() => {
                                 setRemoving(d);
                                 setJustification("");
                                 setFeedback(null);
                               }}
-                              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#B42318] transition-colors"
                             >
-                              <Trash2 size={13} />
-                              Retirer
-                            </button>
+                              <Trash2 size={16} />
+                            </IconAction>
                           )}
                         </td>
                       )}

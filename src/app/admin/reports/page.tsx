@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { Archive, Check, RefreshCw } from "lucide-react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import {
   AdminCard,
@@ -15,6 +15,7 @@ import {
   fetchJson,
   tableCell,
   tableHead,
+  IconAction,
 } from "@/components/admin/admin-ui";
 
 type ReportItem = {
@@ -202,13 +203,13 @@ export default function ReportsPage() {
                       </td>
                       <td className={`${tableCell} text-right`}>
                         {canAct && item.status === "ouvert" && (
-                          <div className="inline-flex gap-1.5">
-                            <button onClick={() => setDeciding({ item, status: "retenu" })} className={btnPrimary}>
-                              Retenir
-                            </button>
-                            <button onClick={() => setDeciding({ item, status: "classe" })} className={btnSecondary}>
-                              Classer
-                            </button>
+                          <div className="inline-flex gap-1">
+                            <IconAction label="Retenir le signalement" tone="success" onClick={() => setDeciding({ item, status: "retenu" })}>
+                              <Check size={16} />
+                            </IconAction>
+                            <IconAction label="Classer sans suite" onClick={() => setDeciding({ item, status: "classe" })}>
+                              <Archive size={16} />
+                            </IconAction>
                           </div>
                         )}
                         {canAct && item.status === "retenu" && next && (

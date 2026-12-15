@@ -14,6 +14,7 @@ import {
   fetchJson,
   tableCell,
   tableHead,
+  IconAction,
 } from "@/components/admin/admin-ui";
 
 type GarantEntry = {
@@ -185,21 +186,13 @@ export default function ValidationUtilisateursPage() {
                     <td className={`${tableCell} font-mono text-[13px]`}>{g.tel}</td>
                     <td className={`${tableCell} text-right`}>
                       {canAct && (
-                        <div className="inline-flex gap-1.5">
-                          <button
-                            onClick={() => decideGarant(g.id, "confirme")}
-                            disabled={busy === g.id}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#3B1578] px-3 text-[13px] font-semibold text-white disabled:opacity-50"
-                          >
-                            <PhoneCall size={13} /> Confirmé
-                          </button>
-                          <button
-                            onClick={() => decideGarant(g.id, "injoignable")}
-                            disabled={busy === g.id}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7E2F0] bg-white px-3 text-[13px] font-medium text-[#6B6478] disabled:opacity-50"
-                          >
-                            <PhoneOff size={13} /> Injoignable
-                          </button>
+                        <div className="inline-flex gap-1">
+                          <IconAction label="Garant joint : confirmé" tone="success" disabled={busy === g.id} onClick={() => decideGarant(g.id, "confirme")}>
+                            <PhoneCall size={16} />
+                          </IconAction>
+                          <IconAction label="Garant injoignable" disabled={busy === g.id} onClick={() => decideGarant(g.id, "injoignable")}>
+                            <PhoneOff size={16} />
+                          </IconAction>
                         </div>
                       )}
                     </td>

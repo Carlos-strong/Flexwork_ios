@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Eye, RefreshCw } from "lucide-react";
 import { ContractDrawer } from "@/components/admin/finance/ContractDrawer";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import {
@@ -16,6 +16,7 @@ import {
   inputBase,
   tableCell,
   tableHead,
+  IconAction,
 } from "@/components/admin/admin-ui";
 
 type ContractRow = {
@@ -159,9 +160,9 @@ export default function ContratsPage() {
                         )}
                       </td>
                       <td className={`${tableCell} text-right`}>
-                        <button onClick={() => setSelected(c.id)} className={btnSecondary}>
-                          Ouvrir
-                        </button>
+                        <IconAction label="Ouvrir le contrat" onClick={() => setSelected(c.id)}>
+                          <Eye size={16} />
+                        </IconAction>
                       </td>
                     </tr>
                   );

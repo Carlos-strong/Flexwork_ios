@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Scale } from "lucide-react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
-import { AdminPageHeader, StatCard, btnSecondary, formatXof } from "@/components/admin/admin-ui";
+import { AdminPageHeader, IconAction, StatCard, btnSecondary, formatXof } from "@/components/admin/admin-ui";
 
 // Médiation — aligné sur formulaires-flexwork-tous-profils.html.
 // L'admin propose, ne tranche jamais. Double validation pour les rejets.
@@ -273,16 +273,16 @@ export default function AdminMediationPage() {
                       <td className="px-4 py-3 text-[#6B6478]">{m.proposedResolution ?? "—"}</td>
                       {canAct && (
                         <td className="px-4 py-3">
-                          <button
+                          <IconAction
+                            label="Proposer une résolution"
                             onClick={() => {
                               setMediationId(m.id);
                               setFeedback(null);
                               document.getElementById("mediation-id")?.scrollIntoView({ behavior: "smooth", block: "center" });
                             }}
-                            className="h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] transition-colors"
                           >
-                            Proposer
-                          </button>
+                            <Scale size={16} />
+                          </IconAction>
                         </td>
                       )}
                     </tr>

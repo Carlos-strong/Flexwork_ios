@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
-import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { Undo2 } from "lucide-react";
+import { AdminPageHeader, IconAction } from "@/components/admin/admin-ui";
 
 type HistoryItem = {
   docId: string;
@@ -147,13 +148,9 @@ export default function KycHistoryPage() {
                         </td>
                         <td className="py-2.5 px-4 lg:px-5">
                           {canAct ? (
-                            <button
-                              disabled={revokingId === h.docId}
-                              onClick={() => revokeDecision(h)}
-                              className="h-8 px-3 rounded-md border border-[#FECACA] bg-white text-[#B42318] text-[13px] font-medium hover:bg-[#FEECEB] disabled:opacity-50"
-                            >
-                              {revokingId === h.docId ? "…" : "Révoquer"}
-                            </button>
+                            <IconAction label="Révoquer la décision" tone="danger" disabled={revokingId === h.docId} onClick={() => revokeDecision(h)}>
+                              <Undo2 size={16} />
+                            </IconAction>
                           ) : (
                             <span className="text-[13px] text-[#9A93A8]">Consultation</span>
                           )}

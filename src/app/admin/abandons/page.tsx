@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Undo2 } from "lucide-react";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import {
   AdminCard,
@@ -14,6 +14,7 @@ import {
   fetchJson,
   tableCell,
   tableHead,
+  IconAction,
 } from "@/components/admin/admin-ui";
 
 type AbandonItem = {
@@ -150,9 +151,9 @@ export default function AbandonsPage() {
                     </td>
                     <td className={`${tableCell} text-right`}>
                       {canAct && i.counted && (
-                        <button onClick={() => setVoiding(i)} className={btnSecondary}>
-                          Retirer l’abandon
-                        </button>
+                        <IconAction label="Retirer l’abandon" onClick={() => setVoiding(i)}>
+                          <Undo2 size={16} />
+                        </IconAction>
                       )}
                     </td>
                   </tr>

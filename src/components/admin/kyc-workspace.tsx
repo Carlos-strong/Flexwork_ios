@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, Trash2 } from "lucide-react";
+import { Check, FileSearch, RefreshCw, Trash2, X } from "lucide-react";
 import { CHANTIER_ROLES } from "@/lib/age-gate";
 import { useCanActIn } from "@/components/admin/admin-role-context";
-import { AdminPageHeader, KpiStrip, btnSecondary } from "@/components/admin/admin-ui";
+import { AdminPageHeader, IconAction, KpiStrip, btnSecondary } from "@/components/admin/admin-ui";
 
 type KycDoc = { id: string; type: string; status: string };
 type QueueItem = { userId: string; email: string; tel: string; role: string; garantRequired: boolean; createdAt: string; documents: KycDoc[] };
@@ -338,9 +338,11 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                       <td className="py-2.5 px-3">
                         <div className="text-[#6B6478]">{item.documents.map((d) => DOC_LABEL[d.type] ?? d.type).join(" · ")}</div>
                         {canAct && (
-                          <button onClick={() => openDocs(item)} className="mt-1.5 h-7 px-3 rounded-full bg-[#4C1D95] text-white text-[13px] font-medium whitespace-nowrap hover:brightness-110">
-                            Voir les documents
-                          </button>
+                          <div className="mt-1">
+                            <IconAction label="Voir les documents" onClick={() => openDocs(item)}>
+                              <FileSearch size={16} />
+                            </IconAction>
+                          </div>
                         )}
                       </td>
                       <td className="py-2.5 px-3">
@@ -386,25 +388,26 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                       </td>
                       <td className="py-2.5 px-4 lg:px-5">
                         {canAct ? (
-                          <div className="flex gap-2">
-                            <button
+                          <div className="flex gap-1">
+                            <IconAction
+                              label="Valider l’identité"
+                              tone="success"
                               disabled={!allVerified}
-                              title={allVerified ? undefined : "Validez d'abord chaque document individuellement"}
+                              disabledReason="Validez d'abord chaque document individuellement"
                               onClick={() => decide(item.userId, "verifie")}
-                              className={`h-8 px-3 rounded-md bg-[#191224] text-white text-[13px] font-medium hover:bg-black ${allVerified ? "" : "opacity-45 cursor-not-allowed"}`}
                             >
-                              Valider
-                            </button>
-                            <button onClick={() => decide(item.userId, "rejete")} className="h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">
-                              Rejeter
-                            </button>
-                            <button
+                              <Check size={16} />
+                            </IconAction>
+                            <IconAction label="Rejeter le dossier" tone="danger" onClick={() => decide(item.userId, "rejete")}>
+                              <X size={16} />
+                            </IconAction>
+                            <IconAction
+                              label="Supprimer le compte"
+                              tone="danger"
                               onClick={() => { setDeleteModal({ userId: item.userId, email: item.email }); setDeleteValues({ confirmEmail: "", justification: "" }); }}
-                              title="Supprimer le compte"
-                              className="h-8 w-8 rounded-md border border-[#FECACA] bg-white text-[#B42318] flex items-center justify-center hover:bg-[#FEECEB] transition-colors"
                             >
-                              <Trash2 size={14} />
-                            </button>
+                              <Trash2 size={16} />
+                            </IconAction>
                           </div>
                         ) : (
                           <span className="text-[13px] text-[#9A93A8]">Consultation</span>
