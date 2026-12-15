@@ -5,7 +5,7 @@ import Image from "next/image";
 // marine du logo ne se lit pas : `onDark` le pose sur une pastille blanche.
 const FILES = {
   wordmark: { src: "/brand/jobkito-wordmark.png", width: 1224, height: 375 },
-  full: { src: "/brand/jobkito-logo.png", width: 1210, height: 416 },
+  full: { src: "/brand/jobkito-logo.png", width: 1210, height: 399 },
 } as const;
 
 export function JobkitoLogo({
