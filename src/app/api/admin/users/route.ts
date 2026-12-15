@@ -90,7 +90,10 @@ export async function POST(req: Request) {
 
   const parsed = createAccountSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "invalid_payload", details: parsed.error.flatten().fieldErrors }, { status: 400 });
+    const details = parsed.error.flatten().fieldErrors;
+    // Confirmation d'e-mail absente ou différente (comptes admin) : erreur à part, l'écran la nomme.
+    const error = details.emailConfirmation ? "email_mismatch" : "invalid_payload";
+    return NextResponse.json({ error, details }, { status: 400 });
   }
   const input = parsed.data;
 

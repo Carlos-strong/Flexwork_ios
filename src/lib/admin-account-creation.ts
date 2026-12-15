@@ -54,17 +54,25 @@ export function accountKindLabel(kind: AccountKind): string {
 
 // Mêmes normalisations que l'inscription (signupSchema) : l'e-mail et le téléphone doivent avoir
 // la forme que cherchent la demande de code et la détection des doublons.
-export const createAccountSchema = z.object({
-  kind: z.enum(ACCOUNT_KINDS),
-  email: z.string().trim().toLowerCase().email(),
-  tel: z.string().trim().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().min(8).max(20)),
-  firstname: z.string().trim().min(1).max(80),
-  lastname: z.string().trim().min(1).max(80),
-  country: z.string().trim().min(2).max(56),
-  city: z.string().trim().max(80).optional().transform((v) => v || undefined),
-  // Justification au journal d'audit, comme toute action d'administration (US-801).
-  justification: z.string().trim().min(10).max(500),
-});
+export const createAccountSchema = z
+  .object({
+    kind: z.enum(ACCOUNT_KINDS),
+    email: z.string().trim().toLowerCase().email(),
+    // Saisie en double pour les comptes ADMIN (2026-12-15) : une faute de frappe y crée un pouvoir
+    // dont les codes de connexion partent chez un inconnu — c'est arrivé une fois (« devfullsatck32 »).
+    emailConfirmation: z.string().trim().toLowerCase().optional(),
+    tel: z.string().trim().transform((v) => v.replace(/\s+/g, "")).pipe(z.string().min(8).max(20)),
+    firstname: z.string().trim().min(1).max(80),
+    lastname: z.string().trim().min(1).max(80),
+    country: z.string().trim().min(2).max(56),
+    city: z.string().trim().max(80).optional().transform((v) => v || undefined),
+    // Justification au journal d'audit, comme toute action d'administration (US-801).
+    justification: z.string().trim().min(10).max(500),
+  })
+  .refine((v) => !adminRoleOfKind(v.kind) || v.emailConfirmation === v.email, {
+    path: ["emailConfirmation"],
+    message: "email_mismatch",
+  });
 
 export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 

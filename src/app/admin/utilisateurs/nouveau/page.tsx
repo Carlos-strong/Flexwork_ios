@@ -20,10 +20,11 @@ const ERRORS: Record<string, string> = {
   tel_taken: "Ce numéro de téléphone est déjà utilisé par un compte.",
   account_already_exists: "Un compte avec cet e-mail ou ce téléphone vient d'être créé.",
   invalid_payload: "Vérifiez les champs : e-mail valide, téléphone de 8 à 20 chiffres, motif de 10 caractères au moins.",
+  email_mismatch: "Les deux adresses e-mail ne correspondent pas.",
   forbidden_wrong_admin_role: "Seul le superviseur peut créer des comptes.",
 };
 
-const EMPTY = { email: "", tel: "", firstname: "", lastname: "", country: "BJ", city: "", justification: "" };
+const EMPTY = { email: "", emailConfirmation: "", tel: "", firstname: "", lastname: "", country: "BJ", city: "", justification: "" };
 
 const label = "mb-1 block text-[13px] font-semibold text-[#191224]";
 
@@ -37,8 +38,11 @@ export default function NouveauComptePage() {
   const set = (field: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
+  const isAdmin = !!adminRoleOfKind(kind);
+  const emailMismatch = isAdmin && form.emailConfirmation.trim().toLowerCase() !== form.email.trim().toLowerCase();
+
   const ready =
-    form.email.trim() && form.tel.trim() && form.firstname.trim() && form.lastname.trim() && form.justification.trim().length >= 10;
+    !emailMismatch && form.email.trim() && form.tel.trim() && form.firstname.trim() && form.lastname.trim() && form.justification.trim().length >= 10;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,6 +131,26 @@ export default function NouveauComptePage() {
               <label className={label} htmlFor="email">E-mail (sert à la connexion)</label>
               <input id="email" type="email" value={form.email} onChange={set("email")} className={inputBase} required />
             </div>
+            {isAdmin && (
+              <div className="sm:col-span-2">
+                <label className={label} htmlFor="emailConfirmation">Confirmer l’e-mail (compte administrateur)</label>
+                <input
+                  id="emailConfirmation"
+                  type="email"
+                  value={form.emailConfirmation}
+                  onChange={set("emailConfirmation")}
+                  onPaste={(e) => e.preventDefault()}
+                  autoComplete="off"
+                  className={inputBase}
+                  required
+                />
+                <p className={`mt-1 text-[13px] ${emailMismatch && form.emailConfirmation ? "text-[#B42318]" : "text-[#6B6478]"}`}>
+                  {emailMismatch && form.emailConfirmation
+                    ? "Les deux adresses ne correspondent pas."
+                    : "Saisissez-la à nouveau : les codes de connexion de ce pouvoir partiront à cette adresse."}
+                </p>
+              </div>
+            )}
             <div>
               <label className={label} htmlFor="tel">Téléphone</label>
               <input id="tel" type="tel" value={form.tel} onChange={set("tel")} placeholder="+229 01 00 00 00 00" className={inputBase} required />

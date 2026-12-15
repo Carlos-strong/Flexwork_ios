@@ -75,9 +75,14 @@ describe("POST /api/admin/users", () => {
     expect(queueMail).toHaveBeenCalledWith(expect.objectContaining({ to: body.email, kind: "account_created" }));
   });
 
-  it("crée un administrateur KYC", async () => {
+  it("crée un administrateur KYC, e-mail confirmé", async () => {
     authAs(superviseurId);
-    const res = await post(payload("admin_kyc"));
+    const body = payload("admin_kyc");
+    const refused = await post({ ...body, emailConfirmation: body.email.replace("ac-", "ca-") });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toBe("email_mismatch");
+
+    const res = await post({ ...body, emailConfirmation: body.email });
     expect(res.status).toBe(201);
     const { id } = await res.json();
     created.push(id);

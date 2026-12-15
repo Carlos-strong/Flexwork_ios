@@ -33,13 +33,22 @@ describe("createAccountSchema", () => {
     expect(ACCOUNT_KINDS.some((k) => k.includes("superviseur"))).toBe(false);
   });
 
+  it("exige la confirmation de l'e-mail pour un compte admin, pas pour un utilisateur", () => {
+    expect(createAccountSchema.safeParse({ ...valid, kind: "admin_kyc" }).success).toBe(false);
+    expect(createAccountSchema.safeParse({ ...valid, kind: "admin_kyc", emailConfirmation: "awa.do@example.com" }).success).toBe(false);
+    // Comparée après normalisation : la casse et les espaces ne comptent pas.
+    expect(createAccountSchema.safeParse({ ...valid, kind: "admin_kyc", emailConfirmation: "AWA.DOE@example.com " }).success).toBe(true);
+    expect(createAccountSchema.safeParse({ ...valid, kind: "artisan" }).success).toBe(true);
+  });
+
   it("exige une justification d'au moins 10 caractères", () => {
     expect(createAccountSchema.safeParse({ ...valid, justification: "test" }).success).toBe(false);
   });
 });
 
 describe("createdUserData", () => {
-  const data = (kind: string) => createdUserData(createAccountSchema.parse({ ...valid, kind }), now);
+  const data = (kind: string) =>
+    createdUserData(createAccountSchema.parse({ ...valid, kind, emailConfirmation: valid.email }), now);
 
   it("pré-valide le KYC de tout compte créé", () => {
     for (const kind of ACCOUNT_KINDS) expect(data(kind).kycStatus).toBe("verifie");
