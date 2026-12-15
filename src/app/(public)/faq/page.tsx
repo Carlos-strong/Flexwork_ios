@@ -32,7 +32,7 @@ const FAQ = [
   },
   {
     q: "Comment payer ?",
-    a: "Par Mobile Money (MTN MoMo, Moov Money, Orange Money, FedaPay), en FCFA.",
+    a: "Par Mobile Money (MTN MoMo, Moov Money, Orange Money), en FCFA.",
   },
   {
     q: "Combien ça coûte ?",

@@ -71,11 +71,11 @@ export function shouldAutoConfirmStub(): boolean {
 
 /**
  * Nom du PSP à enregistrer sur les opérations : PSP virtuel en développement, sinon le PSP
- * cible configuré (PSP_NAME, défaut "fedapay"). Permet à la console de distinguer les
+ * cible configuré (PSP_NAME, défaut "psp" : le nom de l'agrégateur n'est affiché nulle part tant que le contrat n'est pas public). Permet à la console de distinguer les
  * opérations simulées des opérations réelles (qui n'existent pas encore).
  */
 export function virtualPspName(): string {
-  return isVirtualPspEnabled() ? PSP_VIRTUAL_NAME : (process.env.PSP_NAME ?? "fedapay");
+  return isVirtualPspEnabled() ? PSP_VIRTUAL_NAME : (process.env.PSP_NAME ?? "psp");
 }
 
 /** Évènement webhook qui confirme une instruction donnée (mapping instruction → évènement). */

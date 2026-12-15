@@ -150,7 +150,7 @@ export const FRONTEND_MODULES: FrontendModule[] = [
     summary: "Logos de partenaires sur l’accueil.",
     drives: [],
     missing:
-      "Le bandeau de partenaires a été retiré le 2026-09-09 : il affichait Flutterwave, Paystack, Andela, MTN, Wave et Jumia sans qu’aucun partenariat n’existe. Le module reviendra avec de vrais partenariats, pas avant.",
+      "Le bandeau de partenaires a été retiré le 2026-09-09 : il affichait des logos d’entreprises sans qu’aucun partenariat n’existe. Le module reviendra avec de vrais partenariats, pas avant.",
   },
   {
     id: "faq",

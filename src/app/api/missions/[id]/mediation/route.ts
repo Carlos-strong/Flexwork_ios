@@ -186,7 +186,7 @@ export async function POST(
         ? await tx.pspEscrowOperation.create({
             data: {
               contractId: contract.id,
-              pspName: process.env.PSP_NAME ?? "fedapay",
+              pspName: process.env.PSP_NAME ?? "psp",
               pspReference: `freeze_${randomUUID()}`,
               amount: held,
               currency: contract.mission.currency,

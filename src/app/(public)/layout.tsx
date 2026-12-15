@@ -50,7 +50,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="border-t border-white/10 py-4">
           <div className="page-shell flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
             <p>© 2026 Jobkito — Made with ❤️ à Cotonou 🇧🇯</p>
-            <p>Mobile Money · FedaPay · MTN · Moov · Orange</p>
+            <p>Mobile Money · MTN · Moov · Orange</p>
           </div>
         </div>
       </footer>

@@ -267,7 +267,7 @@ const STEPS: ChronoStep[] = [
     status: "487k bloqués",
     statusTone: "blue",
     description:
-      "Instruction HOLD au PSP agréé (FedaPay / Mobile Money) — la plateforme ne détient jamais les fonds. Contrat SANS jalons : après la 2ᵉ signature, le client est redirigé vers la page séquestre, où il dépose les fonds et autorise le paiement chez le PSP. Contrat À jalons (mode recommandé) : rien n'est déclenché à la signature, le client finance chaque jalon depuis la page séquestre. Délai de financement : 72 h après la double signature (2 h pour un client au palier 3 d'abandons), affiché sur la page avec les rappels 24 h / 6 h. Un dépôt en cours suspend l'annulation 30 min ; un dépôt confirmé après l'annulation est remboursé intégralement.",
+      "Instruction HOLD au PSP agréé (Mobile Money) — la plateforme ne détient jamais les fonds. Contrat SANS jalons : après la 2ᵉ signature, le client est redirigé vers la page séquestre, où il dépose les fonds et autorise le paiement chez le PSP. Contrat À jalons (mode recommandé) : rien n'est déclenché à la signature, le client finance chaque jalon depuis la page séquestre. Délai de financement : 72 h après la double signature (2 h pour un client au palier 3 d'abandons), affiché sur la page avec les rappels 24 h / 6 h. Un dépôt en cours suspend l'annulation 30 min ; un dépôt confirmé après l'annulation est remboursé intégralement.",
     links: [
       { label: "/missions/[id]/escrow", href: "/missions/[id]/escrow", note: "Paiement sous séquestre" },
       { label: "/psp-sandbox", href: "/psp-sandbox", note: "Console sandbox (dev)" },
