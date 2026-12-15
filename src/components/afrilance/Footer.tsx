@@ -38,7 +38,7 @@ export default async function Footer() {
             <div className="py-12 lg:py-16 grid grid-cols-2 md:grid-cols-5 gap-8 lg:gap-10 text-sm lg:text-base">
               <div>
                 <Link href="/" className="mb-4 inline-block" style={{ textDecoration: 'none' }}>
-                  <JobkitoLogo onDark className="h-7" />
+                  <JobkitoLogo onDark className="h-10" />
                 </Link>
                 <p className="text-white/60 text-sm leading-relaxed">{baseline}</p>
               </div>

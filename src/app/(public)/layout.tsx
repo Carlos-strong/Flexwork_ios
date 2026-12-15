@@ -15,7 +15,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="page-shell py-12 lg:py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
           <div>
             <div className="mb-3">
-              <JobkitoLogo onDark className="h-7" />
+              <JobkitoLogo onDark className="h-10" />
             </div>
             <p className="text-white/60 leading-relaxed">
               Talents vérifiés, paiement sécurisé en Mobile Money. Cotonou, Bénin 🇧🇯

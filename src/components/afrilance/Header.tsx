@@ -73,7 +73,7 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
         {/* Logo */}
         <div className="flex items-center gap-5 xl:gap-6">
           <Link href="/" className="flex items-center gap-1">
-            <JobkitoLogo className="h-8 lg:h-9" priority />
+            <JobkitoLogo className="h-11 lg:h-12" priority />
           </Link>
           <form onSubmit={submitSearch} role="search" className="hidden xl:flex items-center gap-1 bg-gray-50 rounded-full px-4 py-2 w-[240px] 2xl:w-[280px] focus-within:ring-2 focus-within:ring-[#6D28D9]/30">
             <button type="submit" aria-label="Rechercher" className="text-gray-400 hover:text-[#6D28D9] transition">

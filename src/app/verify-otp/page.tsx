@@ -214,7 +214,7 @@ function VerifyOtpForm() {
         <div className="relative z-10">
           {/* Logo */}
           <Link href="/signin" className="flex items-center gap-2 mb-10 md:mb-14">
-            <JobkitoLogo onDark className="h-8" priority />
+            <JobkitoLogo onDark className="h-11" priority />
           </Link>
 
           {/* Country flags + tagline */}

@@ -35,7 +35,7 @@ export function SigninHero() {
 
       {/* Logo */}
       <Link href="/" className="relative z-10 flex items-center gap-2 w-fit">
-        <JobkitoLogo variant="full" className="h-11 lg:h-14" priority />
+        <JobkitoLogo className="h-12 lg:h-14" priority />
       </Link>
 
       {/* Titre — juste sous le logo */}

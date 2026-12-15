@@ -26,7 +26,7 @@ export function AuthHero() {
       <div className="relative z-10">
         {/* Logo */}
         <div className="flex items-center gap-2 mb-5 lg:mb-16">
-          <JobkitoLogo onDark className="h-8" priority />
+          <JobkitoLogo onDark className="h-11" priority />
         </div>
 
         <h1 className="text-[24px] md:text-[34px] lg:text-[38px] font-extrabold leading-tight lg:mb-4">

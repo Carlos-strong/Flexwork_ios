@@ -99,7 +99,7 @@ export function PublishAuthGate() {
     <main className="min-h-screen bg-[#F6F5FA] flex items-start md:items-center justify-center p-4 pt-8 md:p-8">
       <div className="w-full max-w-[480px]">
         <Link href="/" className="inline-flex items-center gap-2 mb-6">
-          <JobkitoLogo className="h-9" />
+          <JobkitoLogo className="h-11" />
         </Link>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">

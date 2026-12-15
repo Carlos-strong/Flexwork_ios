@@ -1,16 +1,15 @@
 import Image from "next/image";
 
-// Logo officiel Jobkito (fichiers dans public/brand, découpés depuis le logo fourni le
-// 2026-12-15). « wordmark » : nom seul, pour les tailles réduites où le slogan serait
-// illisible. « full » : avec le slogan « Plus vite ! Plus sûr ! ». Sur fond sombre, le bleu
+// Logo officiel Jobkito (public/brand). « full » (par défaut) : avec le slogan
+// « Plus vite ! Plus sûr ! ». « wordmark » : nom seul, en réserve pour les très petites tailles. Sur fond sombre, le bleu
 // marine du logo ne se lit pas : `onDark` le pose sur une pastille blanche.
 const FILES = {
   wordmark: { src: "/brand/jobkito-wordmark.png", width: 1224, height: 375 },
-  full: { src: "/brand/jobkito-logo.png", width: 1232, height: 421 },
+  full: { src: "/brand/jobkito-logo.png", width: 1210, height: 399 },
 } as const;
 
 export function JobkitoLogo({
-  variant = "wordmark",
+  variant = "full",
   onDark = false,
   className = "h-8",
   priority = false,
