@@ -8,11 +8,10 @@ import { Shield } from "lucide-react";
 import { COUNTRIES } from "@/lib/countries";
 import { CURRENT_TERMS } from "@/lib/terms";
 
-// ── Écrans d'inscription P1 (accueil) et P2 (identité) — 2026-09-23 ───────────────────────
+// ── Écran d'inscription P2 (identité) — 2026-09-23 ─────────────────────────────────────────
 //
-// Deux écrans dans une seule route, comme le demande le parcours arbitré :
-//   P1 — l'accueil de l'inscription : ce que la plateforme garantit, et un seul bouton.
-//   P2 — « Étape 1/2 — Identité » : l'identité, le contact, le consentement.
+// « Étape 1/2 — Identité » : l'identité, le contact, le consentement. L'ancien écran
+// d'accueil P1 a été retiré le 2026-12-16 : « Rejoindre » mène directement au formulaire.
 //
 // L'écran P3 (« Étape 2/2 — Vérification ») vit sur /verify-otp, et P4 (choix de l'usage) sur
 // /bienvenue : trois routes, parce qu'un rechargement de page au milieu d'un tunnel ne doit
@@ -35,7 +34,6 @@ import { CURRENT_TERMS } from "@/lib/terms";
 //     clic : bloquer sur le domaine de messagerie écarterait la majorité des artisans, sans
 //     rien protéger.
 
-type Screen = "splash" | "identite";
 type ErrorKind = "account_exists" | "duplicate" | "too_many_requests" | "network" | "generic" | null;
 
 // Domaines grand public signalés — jamais refusés. Liste volontairement courte : elle sert à
@@ -48,7 +46,6 @@ const labelClass = "text-[13px] font-medium text-zinc-700";
 
 export function InscriptionScreens() {
   const router = useRouter();
-  const [screen, setScreen] = useState<Screen>("splash");
   const [error, setError] = useState<ErrorKind>(null);
   const [submitting, setSubmitting] = useState(false);
   const [country, setCountry] = useState("BJ");
@@ -67,9 +64,6 @@ export function InscriptionScreens() {
     if (prefill && prefill.includes("@")) {
       setEmail(prefill);
       setFromUnknownEmail(prefill);
-      setScreen("identite");
-    } else if (sp.get("nouveau") === "1") {
-      setScreen("identite");
     }
   }, []);
 
@@ -142,70 +136,6 @@ export function InscriptionScreens() {
     const sent = created.otpSent === false ? "&sent=0" : "";
     // Destination d'origine (/signup?callbackUrl=, relayée par /signin) : suit jusqu'à /bienvenue.
     router.push(withCallbackUrl(`/verify-otp?identifier=${encodeURIComponent(email)}&purpose=signup${sent}`, currentCallbackUrl()));
-  }
-
-  // ── P1 — Accueil de l'inscription ───────────────────────────────────────────────────────
-  if (screen === "splash") {
-    return (
-      <div className="flex-1 flex items-center justify-center p-4 md:p-8 lg:p-12">
-        <div className="w-full max-w-[520px]">
-          <span className="inline-flex px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[12px] font-semibold">
-            Inscription en 2 étapes • Sans mot de passe
-          </span>
-
-          <h1 className="mt-4 text-[28px] md:text-[32px] leading-[1.05] font-bold tracking-tight text-[#191224]">
-            Proposez vos services,
-            <br />
-            trouvez vos missions.
-          </h1>
-
-          <p className="mt-3 text-[14px] leading-6 text-zinc-600">
-            Un seul compte, client et prestataire.
-          </p>
-
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
-            {[
-              { titre: "Paliers", detail: "20 % explorer → 100 % mise en avant" },
-              { titre: "Métiers", detail: "domaine → métier → compétences" },
-              { titre: "Séquestre", detail: "fonds libérés après votre validation" },
-            ].map((b) => (
-              <div key={b.titre} className="rounded-xl border border-[#E7E2F0] p-3 bg-white">
-                <div className="font-semibold text-[#191224]">{b.titre}</div>
-                <div className="text-zinc-500 mt-0.5 leading-4">{b.detail}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-7 flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail("");
-                setError(null);
-                setScreen("identite");
-              }}
-              className="h-11 px-5 rounded-full bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] transition"
-            >
-              Créer un compte
-            </button>
-            <Link
-              href={signinHref}
-              className="h-11 px-5 inline-flex items-center justify-center rounded-xl bg-white border border-[#E7E2F0] text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-            >
-              Se connecter
-            </Link>
-          </div>
-
-          <p className="mt-4 text-[12px] text-zinc-500">
-            En continuant, vous acceptez les{" "}
-            <Link href="/cgu" className="underline">
-              conditions générales
-            </Link>{" "}
-            — version {CURRENT_TERMS.version}, acceptation horodatée et enregistrée.
-          </p>
-        </div>
-      </div>
-    );
   }
 
   // ── P2 — Étape 1/2 : identité ───────────────────────────────────────────────────────────
@@ -363,7 +293,10 @@ export function InscriptionScreens() {
           <div className="mt-6 flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setScreen("splash")}
+              onClick={() => {
+                if (window.history.length > 1) router.back();
+                else router.push("/");
+              }}
               className="h-11 px-4 rounded-xl border border-[#E7E2F0] text-sm text-zinc-700 hover:bg-zinc-50"
             >
               Retour
@@ -381,12 +314,7 @@ export function InscriptionScreens() {
         {/* Où va l'utilisateur ensuite — dit une fois, honnêtement, plutôt que découvert. */}
         <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-zinc-600">
           <div className="font-semibold text-[#191224]">Ce qui suit</div>
-          <ul className="mt-1 list-disc ml-4 space-y-0.5">
-            <li>Vous recevrez un code par e-mail (valable 5 min).</li>
-            <li>Vous commencez en client.</li>
-            <li>Pour proposer vos services, vous compléterez votre profil progressivement.</li>
-            <li>Vérification d&apos;identité demandée plus tard.</li>
-          </ul>
+          <p className="mt-1">Vous recevrez un code par e-mail (valable 5 min).</p>
         </div>
 
         <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[12px] text-zinc-400">
