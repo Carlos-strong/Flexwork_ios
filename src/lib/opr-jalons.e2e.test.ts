@@ -236,8 +236,9 @@ describe("OPR sur un jalon — vérification puis validation définitive", () =>
 });
 
 describe("OPR — catégorie, désignation avant financement, remplacement tracé", () => {
-  const brouillon = (categorieId: string) =>
+  const brouillon = (categorieId: string, mode?: "presentiel" | "distance" | "hybride") =>
     postReq({
+      ...(mode ? { mode } : {}),
       titre: `Brouillon OPR ${RUN}`,
       description: "Mission de test pour la règle de catégorie OPR.",
       domaine: "batiment",
@@ -247,14 +248,22 @@ describe("OPR — catégorie, désignation avant financement, remplacement trac�
       status: "brouillon",
     });
 
-  it("le mode OPR est refusé pour une catégorie qui ne l'autorise pas", async () => {
+  // Règle du 2026-12-16 : le mode OPR dépend du LIEU de la mission, plus de la catégorie.
+  it("le mode OPR est refusé pour une mission à distance", async () => {
     authAs(clientId);
-    const res = await missionPost(brouillon(categorieSansOprId));
+    const res = await missionPost(brouillon(categorieOprId, "distance"));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("opr_not_allowed_for_category");
+    expect((await res.json()).error).toBe("opr_not_allowed_for_remote_mission");
   });
 
-  it("…et accepté pour une catégorie qui l'autorise", async () => {
+  it("…et accepté sur site, quelle que soit la catégorie", async () => {
+    authAs(clientId);
+    const res = await missionPost(brouillon(categorieSansOprId));
+    expect(res.status).toBe(200);
+    brouillons.push((await res.json()).id);
+  });
+
+  it("…y compris pour une catégorie marquée OPR", async () => {
     authAs(clientId);
     const res = await missionPost(brouillon(categorieOprId));
     expect(res.status).toBe(200);

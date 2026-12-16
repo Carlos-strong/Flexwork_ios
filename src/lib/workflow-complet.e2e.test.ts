@@ -478,6 +478,8 @@ describe("P4 — S2J : chantier au temps, de la publication à la clôture", () 
       timeRate: 7_500,
       timeMaxQuantity: 20,
       categorieId: categorieOprId,
+      // OPR : mission sur site (pas proposé à distance, 2026-12-16).
+      mode: "presentiel",
       validationMode: "opr",
       siteManagerIdentifier: `wf-chantier-${RUN}@flexwork.test`,
     });

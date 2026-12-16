@@ -199,7 +199,7 @@ async function publier(cas: Cas, cle: string) {
       ? { budgetType: "RATE", financingModeKey: cas.mode, timeRate: temps.rate, timeMaxQuantity: temps.max, attendanceValidation: "partielle" }
       : {}),
     ...(cas.opr
-      ? { categorieId: categorieOprId, validationMode: "opr", siteManagerIdentifier: `mx-responsable-${RUN}@flexwork.test` }
+      ? { categorieId: categorieOprId, mode: "presentiel", validationMode: "opr", siteManagerIdentifier: `mx-responsable-${RUN}@flexwork.test` }
       : {}),
   };
   authAs(ids.client);

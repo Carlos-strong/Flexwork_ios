@@ -135,6 +135,8 @@ describe("publication en vérification OPR", () => {
       budgetType: "FIXED",
       budget: 90_000,
       categorieId: categorieOprId,
+      // Mission sur site : le mode OPR n'est pas proposé à distance (2026-12-16).
+      mode: "presentiel",
       validationMode: "opr",
       siteManagerIdentifier: `personne-${RUN}@flexwork.test`,
     });
@@ -145,6 +147,8 @@ describe("publication en vérification OPR", () => {
       budgetType: "FIXED",
       budget: 90_000,
       categorieId: categorieOprId,
+      // Mission sur site : le mode OPR n'est pas proposé à distance (2026-12-16).
+      mode: "presentiel",
       validationMode: "opr",
       siteManagerIdentifier: `cp-prestataire-${RUN}@flexwork.test`,
     });
@@ -155,7 +159,7 @@ describe("publication en vérification OPR", () => {
   });
 
   it("V-P05 — OPR sans responsable : publiée, responsable à désigner plus tard", async () => {
-    const { res, mission } = await publier({ budgetType: "FIXED", budget: 90_000, categorieId: categorieOprId, validationMode: "opr" });
+    const { res, mission } = await publier({ budgetType: "FIXED", budget: 90_000, categorieId: categorieOprId, mode: "presentiel", validationMode: "opr" });
     expect(res.status).toBe(200);
     expect(mission).toMatchObject({ validationMode: "opr", siteManagerId: null });
 

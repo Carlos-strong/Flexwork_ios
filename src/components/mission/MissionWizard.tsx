@@ -26,7 +26,7 @@ import { TaxonomyCascade, type TaxonomySelection } from "@/components/mission/Ta
 import { loadMissionDraft, saveMissionDraft, clearMissionDraft, type MissionDraft } from "@/lib/mission-draft";
 import type { RepublishPrefill } from "@/lib/mission-republish";
 import { DraftAttachments } from "@/components/mission/DraftAttachments";
-import { VALIDATION_MODE_LABEL, type ValidationMode } from "@/lib/validation-mode";
+import { VALIDATION_MODE_LABEL, oprAllowedForMissionMode, type ValidationMode } from "@/lib/validation-mode";
 import { uuid } from "@/lib/uuid";
 
 // Tunnel de création de mission en quatre étapes (M2 → M6), 2026-09-23.
@@ -126,7 +126,7 @@ const SAVE_ERRORS: Record<string, string> = {
   time_terms_required_to_publish: "Indiquez le tarif et la quantité maximale : ils fixent le plafond du contrat au temps.",
   budget_range_inverted: "Le budget minimum ne peut pas dépasser le maximum.",
   domaine_required: "Choisissez une catégorie et un métier.",
-  opr_not_allowed_for_category: "Cette catégorie ne propose pas la vérification par un OPR / responsable chantier.",
+  opr_not_allowed_for_remote_mission: "La vérification par un OPR / responsable chantier n'est proposée que pour une mission sur site ou hybride.",
   site_manager_user_not_found: "Aucun compte actif ne correspond à cet e-mail ou téléphone de responsable chantier.",
   site_manager_not_a_site_manager: "Ce compte n'est pas un compte « Responsable chantier ».",
   site_manager_invalid_site_manager: "Vous ne pouvez pas vous désigner vous-même comme responsable chantier.",
@@ -152,9 +152,9 @@ const emptyState = {
   dateDebut: "",
   delaiJours: "",
   materiel: "",
-  // Vérification / validation (2026-10-01) — choix explicite, sans défaut : il décide qui
-  // constate le travail avant tout paiement.
-  validationMode: "" as "" | ValidationMode,
+  // Vérification / validation (2026-10-01) — il décide qui constate le travail avant tout
+  // paiement. Affiché pour toute mission (2026-12-16), « Moi-même » présélectionné.
+  validationMode: "client" as "" | ValidationMode,
   siteManagerIdentifier: "",
   budgetType: "",
   amount: "",
@@ -294,7 +294,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       dateDebut: draft.dateDebut,
       delaiJours: draft.delaiJours,
       materiel: draft.materiel,
-      validationMode: draft.validationMode ?? "",
+      validationMode: draft.validationMode || "client",
       siteManagerIdentifier: draft.siteManagerIdentifier ?? "",
       budgetType: draft.budgetType || f.budgetType,
       amount: draft.amount,
@@ -417,11 +417,12 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   }, [isTimeMode, derivedTimeMode]);
 
   const villes = useMemo(() => citiesFor(form.pays), [form.pays]);
-  // Vérification « OPR » proposée seulement si la catégorie l'autorise. Changer pour une
-  // catégorie qui ne l'autorise pas efface un choix OPR devenu impossible.
-  const oprAutorise = taxonomy.allowsOprVerification === true;
+  // Vérification « OPR » proposée pour toute mission sur site ou hybride (2026-12-16 — elle
+  // dépendait d'un réglage de catégorie jamais activé, le choix n'apparaissait donc nulle part).
+  // Passer en « À distance » ramène un choix OPR devenu sans objet à « Moi-même ».
+  const oprAutorise = oprAllowedForMissionMode(form.mode);
   useEffect(() => {
-    if (!oprAutorise && form.validationMode === "opr") set("validationMode", "");
+    if (!oprAutorise && form.validationMode === "opr") set("validationMode", "client");
   }, [oprAutorise, form.validationMode, set]);
   const needsPlace = form.mode !== "distance";
 
@@ -465,7 +466,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       if (needsPlace && !form.quartier.trim()) e.push("Indiquez le quartier de la mission.");
       if (!form.delaiJours || Number(form.delaiJours) < MISSION_DELAI_MIN) e.push("Indiquez la durée estimée, en jours.");
       else if (Number(form.delaiJours) > MISSION_DELAI_MAX) e.push(`La durée estimée ne peut pas dépasser ${MISSION_DELAI_MAX} jours.`);
-      if (oprAutorise && !form.validationMode) e.push("Indiquez qui vérifie et valide : vous-même, ou un OPR / responsable chantier.");
+      if (!form.validationMode) e.push("Indiquez qui vérifie et valide : vous-même, ou un OPR / responsable chantier.");
     }
     if (step === 2) {
       if (!form.budgetType) e.push("Choisissez un modèle de contrat.");
@@ -478,7 +479,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       if (isTimeMode && !financingModeKey) e.push("Choisissez un mode de financement.");
     }
     return e;
-  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel, financingModeKey, oprAutorise]);
+  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel, financingModeKey]);
 
   const canContinue = stepErrors.length === 0;
 
@@ -529,8 +530,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         dateDebut: form.dateDebut ? new Date(form.dateDebut).toISOString() : undefined,
         delaiJours: Math.max(1, Number(form.delaiJours) || 1),
         materiel: form.materiel || undefined,
-        // Hors catégorie autorisée, le mode n'est pas proposé : la mission est en « Moi-même ».
-        validationMode: oprAutorise ? form.validationMode || undefined : "client",
+        // Mission à distance : pas de responsable chantier, la mission est en « Moi-même ».
+        validationMode: oprAutorise ? form.validationMode || "client" : "client",
         siteManagerIdentifier:
           oprAutorise && form.validationMode === "opr" && form.siteManagerIdentifier.trim()
             ? form.siteManagerIdentifier.trim()
@@ -1028,14 +1029,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               </select>
             </div>
 
-            {/* Vérification / validation (2026-10-01). Proposé seulement si la catégorie choisie
-                l'autorise (réglage administrateur) — sinon la mission est vérifiée par le client.
+            {/* Vérification / validation (2026-10-01, affiché pour toute mission depuis le
+                2026-12-16). L'option OPR n'est proposée que sur site ou en hybride.
                 Boutons radio : les deux modes s'excluent, une mission n'a qu'un circuit. */}
-            {oprAutorise && (
             <fieldset>
               <legend className={labelClass}>Mode de vérification et de validation <span className="text-[#B42318]">*</span></legend>
               <div className="grid md:grid-cols-2 gap-2" role="radiogroup">
-                {(Object.keys(VALIDATION_MODE_LABEL) as ValidationMode[]).map((mode) => {
+                {(Object.keys(VALIDATION_MODE_LABEL) as ValidationMode[]).filter((mode) => mode !== "opr" || oprAutorise).map((mode) => {
                   const coche = form.validationMode === mode;
                   return (
                     <label
@@ -1079,8 +1079,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   </p>
                 </div>
               )}
+              {!oprAutorise && (
+                <p className="text-[12px] text-zinc-500 mt-1">
+                  Mission à distance : vous vérifiez et validez vous-même. La délégation à un responsable
+                  chantier est proposée pour les missions sur site ou hybrides.
+                </p>
+              )}
             </fieldset>
-            )}
           </div>
         )}
 

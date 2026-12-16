@@ -14,6 +14,7 @@ import { getFinancingMode } from "@/lib/financing-modes";
 import { expectedMaxAmount } from "@/lib/spot-time";
 import { missionDomainFilter } from "@/lib/domain-match";
 import { resolveSiteManager } from "@/lib/site-manager";
+import { oprAllowedForMissionMode } from "@/lib/validation-mode";
 import { clientAbandonStanding } from "@/lib/client-abandons";
 
 // US-401 (Phase 4) : le client publie une mission ; son domaine détermine automatiquement
@@ -186,15 +187,10 @@ export async function POST(req: Request) {
   // publication — refusée ici plutôt qu'ignorée si l'identifiant ne désigne pas un compte
   // « responsable de chantier » valide : le client croirait avoir délégué.
   const validationMode = parsed.data.validationMode ?? "client";
-  // Le mode OPR n'est permis que pour une catégorie qui l'autorise (réglage administrateur) :
-  // refait ici, l'interface seule ne suffit pas.
-  if (validationMode === "opr") {
-    const categorie = categorieId
-      ? await prisma.categorie.findUnique({ where: { id: categorieId }, select: { allowsOprVerification: true } })
-      : null;
-    if (!categorie?.allowsOprVerification) {
-      return NextResponse.json({ error: "opr_not_allowed_for_category" }, { status: 400 });
-    }
+  // Le mode OPR n'est permis que pour une mission sur site ou hybride (2026-12-16, voir
+  // oprAllowedForMissionMode) : refait ici, l'interface seule ne suffit pas.
+  if (validationMode === "opr" && !oprAllowedForMissionMode(parsed.data.mode ?? "presentiel")) {
+    return NextResponse.json({ error: "opr_not_allowed_for_remote_mission" }, { status: 400 });
   }
   let siteManagerId: string | null = null;
   if (validationMode === "opr" && parsed.data.siteManagerIdentifier) {

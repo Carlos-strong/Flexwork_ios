@@ -17,6 +17,16 @@
 
 export type ValidationMode = "client" | "opr";
 
+/**
+ * Le mode « OPR / responsable chantier » n'a de sens que s'il y a un lieu où constater le
+ * travail (2026-12-16) : proposé pour toute mission en présentiel ou hybride, quelle que soit sa
+ * catégorie ; jamais pour une mission entièrement à distance. Même règle côté formulaire et
+ * côté serveur (POST /api/missions).
+ */
+export function oprAllowedForMissionMode(mode: string | null | undefined): boolean {
+  return mode !== "distance";
+}
+
 export const VALIDATION_MODE_LABEL: Record<ValidationMode, { label: string; definition: string }> = {
   client: {
     label: "Moi-même",
