@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { readStoredFile, verifyPrivateFileToken } from "@/lib/storage";
 import { parsePieceTokenId, readMediationElements } from "@/lib/mediation-opening";
+import { verifiedThirdPartyMayRead } from "@/lib/mission-spec";
 
 // Sert les fichiers privés (documents de déclaration Phase 3) via URL signée à durée
 // limitée, après vérification des droits d'accès (propriétaire de la déclaration,
@@ -67,7 +68,11 @@ export async function GET(
     const isSiteManager = !!contrat && contrat.validationMode === "opr" && contrat.siteManagerId === requesterId;
     const isParticipant =
       attachment.mission.clientId === requesterId || attachment.mission.proposals.length > 0 || isSiteManager;
-    if (!isParticipant) {
+    // Cahier des charges (2026-12-16) : lisible aussi par un compte à l'identité vérifiée tant
+    // que l'annonce est publiée — et SEULEMENT les pièces marquées isSpec, jamais un livrable.
+    const isVerifiedSpecReader =
+      attachment.isSpec && verifiedThirdPartyMayRead(attachment.mission.status, requester?.kycStatus);
+    if (!isParticipant && !isVerifiedSpecReader) {
       // 404 (pas 403) : un tiers ne doit pas savoir que la pièce jointe existe.
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
@@ -79,9 +84,8 @@ export async function GET(
     // logique que message_file ci-dessous (mimeType absent → repli attachment, comportement
     // historique inchangé pour les pièces jointes créées avant ce champ).
     const inlineType = attachment.mimeType?.startsWith("image/") || attachment.mimeType?.startsWith("video/") || attachment.mimeType === "application/pdf";
-    const disposition = inlineType
-      ? `inline; filename="${encodeURIComponent(attachment.filePath.split("/").pop() ?? "fichier")}"`
-      : `attachment; filename="${encodeURIComponent(attachment.filePath.split("/").pop() ?? "fichier")}"`;
+    const nom = attachment.fileName ?? attachment.filePath.split("/").pop() ?? "fichier";
+    const disposition = `${inlineType ? "inline" : "attachment"}; filename="${encodeURIComponent(nom)}"`;
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": attachment.mimeType ?? "application/octet-stream",

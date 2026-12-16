@@ -150,7 +150,7 @@ export function DraftAttachments({
         {busy ? "Envoi en cours..." : full ? `Maximum ${MAX_FILES} fichiers atteint` : "📎 Ajouter des fichiers"}
       </button>
       <p className="text-[12px] text-zinc-400 mt-1">
-        PDF, JPG, PNG ou WEBP — 10 Mo par fichier, {MAX_FILES} maximum. Joints à la mission dès sa création.
+        PDF, JPG, PNG ou WEBP — 10 Mo par fichier, {MAX_FILES} maximum. Téléchargeables uniquement par les prestataires à l&apos;identité vérifiée.
       </p>
 
       {msg && (

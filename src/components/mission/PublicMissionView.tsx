@@ -2,8 +2,9 @@
 // dégradé, budget, description, conditions, carte du client, colonne « Paiement protégé » et
 // « Date limite ».
 //
-// Données filtrées par le serveur (src/lib/public-mission.ts) : jamais le nom du client, ni le
-// cahier des charges, ni les pièces jointes. Seul le CLIENT PROPRIÉTAIRE, reconnu côté serveur
+// Données filtrées par le serveur (src/lib/public-mission.ts) : jamais le nom du client. Le texte
+// du cahier des charges est lisible ; ses fichiers ne s'ouvrent qu'aux comptes vérifiés
+// (src/lib/mission-spec.ts). Seul le CLIENT PROPRIÉTAIRE, reconnu côté serveur
 // (src/app/missions/[id]/publique/page.tsx), reçoit en plus son nom, sa ville et son nombre de
 // missions publiées — et les actions de gestion (« Voir / Gérer les candidatures »).
 //
@@ -22,6 +23,8 @@ import { PROFESSIONAL_TYPE_LABELS } from "@/lib/provider-options";
 import { withCallbackUrl } from "@/lib/safe-callback";
 import { categoryColor } from "@/components/dashboard/proto-ui";
 import type { PublicMission } from "@/lib/public-mission";
+import type { SpecFilesView } from "@/lib/mission-spec";
+import { MissionSpecSection } from "@/components/mission/MissionSpecSection";
 import { MISSION_STATUS_STYLE, isContractFullySigned } from "@/lib/mission-status";
 import { placesRecherchees } from "@/lib/mission-expiry";
 
@@ -49,7 +52,17 @@ export type PublicMissionViewer =
   | { kind: "member" }
   | { kind: "owner"; fullName: string; city: string | null; missionsPubliees: number };
 
-export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: { mission: PublicMission; viewer?: PublicMissionViewer }) {
+export function PublicMissionView({
+  mission: m,
+  viewer = { kind: "visitor" },
+  specFiles,
+}: {
+  mission: PublicMission;
+  viewer?: PublicMissionViewer;
+  /** Pièces du cahier des charges, déjà filtrées selon le lecteur (src/lib/mission-spec.ts).
+   *  Absent : lues par le navigateur (GET /api/missions/[id]/spec-files). */
+  specFiles?: SpecFilesView | null;
+}) {
   const isOwner = viewer.kind === "owner";
   const applyHref =
     viewer.kind === "member" ? `/missions/${m.id}?candidater=1` : withCallbackUrl("/signin", `/missions/${m.id}?candidater=1`);
@@ -154,6 +167,9 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                 <h2 className="font-display font-bold text-[16px] text-[#191224] mb-2">Description du besoin</h2>
                 <p className="whitespace-pre-line text-[15px] leading-[1.65] text-[#191224]">{m.description}</p>
               </section>
+
+              {/* Cahier des charges (2026-12-16) : texte pour tous, fichiers aux comptes vérifiés. */}
+              <MissionSpecSection missionId={m.id} text={m.cahierDesCharges} files={specFiles} />
 
               {/* Timeline des jalons — contrat à jalons, vue propriétaire */}
               {contract && contract.jalons.length > 0 && (

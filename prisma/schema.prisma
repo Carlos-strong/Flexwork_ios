@@ -1317,9 +1317,20 @@ model MissionAttachment {
   // ordinaire. Un lot dont toutes les preuves portent ce lien s'affiche comme une révision de
   // la version rejetée (« 01-V1-R1 »), pas comme une nouvelle soumission (« 01-V2 »).
   replacesId      String?
+  // Pièce du CAHIER DES CHARGES (2026-12-16) : déposée par le client à la publication (pièces
+  // de brouillon converties par POST /api/missions, puis recopiées sur un engagement). Seules
+  // ces pièces s'ouvrent, tant que l'annonce est publiée, à un compte à l'identité vérifiée
+  // (KYC) qui n'a pas encore candidaté — voir src/lib/mission-spec.ts. Livrables, preuves et
+  // constats restent à false : réservés aux parties. Les pièces antérieures restent à false.
+  isSpec          Boolean   @default(false)
+  // Nom d'origine et taille du fichier (pièces du cahier des charges seulement) : le chemin
+  // de stockage ne porte pas le nom saisi par le client.
+  fileName        String?
+  size            Int?
   createdAt       DateTime  @default(now())
 
   @@index([missionId])
+  @@index([missionId, isSpec])
   @@index([jalonId])
   @@index([replacesId])
 }

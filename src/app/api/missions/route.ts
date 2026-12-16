@@ -279,6 +279,10 @@ export async function POST(req: Request) {
               uploaderId: userId,
               filePath: d.filePath,
               mimeType: d.mimeType,
+              // Pièces du cahier des charges (2026-12-16, src/lib/mission-spec.ts).
+              isSpec: true,
+              fileName: d.fileName,
+              size: d.size,
             })),
           }),
           prisma.missionDraftAttachment.deleteMany({ where: { id: { in: drafts.map((d) => d.id) } } }),

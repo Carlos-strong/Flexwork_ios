@@ -7,6 +7,7 @@ import { contractPrice } from "@/lib/escrow";
 import { isVirtualPspEnabled } from "@/lib/psp-virtual";
 import { clientPaymentReliability } from "@/lib/client-abandons";
 import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
+import { maskContacts } from "@/lib/public-mission";
 
 export async function GET(
   _req: Request,
@@ -111,6 +112,10 @@ export async function GET(
     // Nombre de candidatures : interne au client propriétaire (2026-12-16). Un prestataire ou un
     // visiteur connecté ne reçoit que le décompte des retenus.
     _count: isOwner ? mission._count : { engagements: mission._count.engagements },
+    // Cahier des charges (2026-12-16) : coordonnées masquées hors parties, comme sur la fiche
+    // publique — un candidat ne doit pas joindre le client hors plateforme.
+    cahierDesCharges:
+      mission.cahierDesCharges && !isOwner && !isParty ? maskContacts(mission.cahierDesCharges) : mission.cahierDesCharges,
     contractPrice: contractPriceVal,
     contractDelaiJours,
     escrowHoldStatus,

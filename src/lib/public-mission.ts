@@ -8,17 +8,20 @@ import { contractPrice } from "@/lib/escrow";
 // Seule une mission PUBLIÉE est visible : brouillon, mission engagée, clôturée ou annulée → null
 // (404). Et seulement ce qui décrit le BESOIN :
 //   - titre, métier, compétences, type de professionnel et niveau requis ;
-//   - description (coordonnées masquées, voir maskContacts) ;
+//   - description et texte du cahier des charges (coordonnées masquées, voir maskContacts) ;
 //   - ville et pays, mode, date de début, délai, budget (ou fourchette pour un devis) ;
 //   - état de vérification du client et son pays — jamais son nom ni son identifiant ;
 //   - prestataires recherchés et déjà retenus, date limite.
-// Exclus : le client, le quartier, le nombre de candidatures (interne au client, 2026-12-16), le cahier des charges, les pièces jointes, les candidatures,
+// Exclus : le client, le quartier, le nombre de candidatures (interne au client, 2026-12-16),
+// les FICHIERS du cahier des charges (réservés aux comptes vérifiés, src/lib/mission-spec.ts), les autres pièces jointes, les candidatures,
 // le responsable chantier, tout ce qui touche au contrat et au paiement.
 
 export type PublicMission = {
   id: string;
   titre: string;
   description: string;
+  /** Texte du cahier des charges (2026-12-16), coordonnées masquées hors propriétaire. */
+  cahierDesCharges: string | null;
   metier: string;
   categorie: string | null;
   icon: string | null;
@@ -125,6 +128,7 @@ export async function getPublicMission(id: string, opts: { ownerId?: string } = 
       id: true,
       titre: true,
       description: true,
+      cahierDesCharges: true,
       domaine: true,
       tags: true,
       professionalType: true,
@@ -178,6 +182,7 @@ export async function getPublicMission(id: string, opts: { ownerId?: string } = 
     id: m.id,
     titre: m.titre,
     description: owner ? m.description : maskContacts(m.description),
+    cahierDesCharges: m.cahierDesCharges?.trim() ? (owner ? m.cahierDesCharges : maskContacts(m.cahierDesCharges)) : null,
     metier: m.metier?.libelle ?? m.domaine,
     categorie: m.categorie?.libelle ?? null,
     icon: m.categorie?.icon ?? null,

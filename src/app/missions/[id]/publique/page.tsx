@@ -3,13 +3,15 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getPublicMission } from "@/lib/public-mission";
+import { specFilesFor } from "@/lib/mission-spec";
 import { PublicMissionView, type PublicMissionViewer } from "@/components/mission/PublicMissionView";
 
 // Page publique d'une mission (2026-11-11) — destination de « Ouvrir la mission » depuis le
 // tableau de bord client et Mes Missions, au format de la maquette « fiche mission ».
 //
 // Ouverte à tous, comme la fiche que voit un visiteur sur /missions/[id] : mêmes données filtrées
-// (getPublicMission — ni nom du client, ni cahier des charges, ni pièces jointes). Le serveur
+// (getPublicMission — ni nom du client, ni pièces jointes ; le texte du cahier des charges est
+// lisible, ses fichiers réservés aux comptes vérifiés, src/lib/mission-spec.ts). Le serveur
 // reconnaît le CLIENT PROPRIÉTAIRE et lui ajoute, à lui seul, son nom, sa ville et son nombre
 // de missions publiées, avec les actions de gestion des candidatures.
 //
@@ -54,5 +56,6 @@ export default async function PublicMissionPage({ params }: Params) {
     };
   }
 
-  return <PublicMissionView mission={mission} viewer={viewer} />;
+  const specFiles = await specFilesFor(params.id, userId);
+  return <PublicMissionView mission={mission} viewer={viewer} specFiles={specFiles} />;
 }

@@ -75,7 +75,10 @@ describe("GET /api/missions/[id]/public", () => {
     expect(body.clientCountry).toBe("BJ");
     expect(body.competences).toEqual(["Logo"]);
     const raw = JSON.stringify(body);
-    for (const secret of ["Confidentiel", "Ignace", clientId, "Haie Vive", "Cahier secret", "97 12 34 56", "ignace@exemple.bj"]) {
+    // Texte du cahier des charges lisible par tous (2026-12-16) ; nombre de candidatures non.
+    expect(body.cahierDesCharges).toBe("Cahier secret");
+    expect(body).not.toHaveProperty("candidatures");
+    for (const secret of ["Confidentiel", "Ignace", clientId, "Haie Vive", "97 12 34 56", "ignace@exemple.bj"]) {
       expect(raw).not.toContain(secret);
     }
     expect(body.description).toContain(MASKED);

@@ -35,6 +35,7 @@ import { heldCandidatureHref } from "@/components/dashboard/nav";
 import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
 import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
 import { PAYMENT_RELIABILITY_LABEL, type PaymentReliability } from "@/lib/client-abandons-rules";
+import { MissionSpecSection } from "@/components/mission/MissionSpecSection";
 
 type OfferDetail = {
   id: string;
@@ -66,6 +67,8 @@ type MissionDetail = {
   isContractProvider?: boolean;
   titre: string;
   description: string;
+  /** Texte du cahier des charges (masqué de ses coordonnées hors parties, 2026-12-16). */
+  cahierDesCharges?: string | null;
   domaine: string;
   budget: number;
   currency: string;
@@ -514,6 +517,9 @@ export default function MissionDetailPage() {
             )}
 
             <p className="text-[15px] leading-[1.65] text-[#191224] whitespace-pre-wrap">{mission.description}</p>
+
+            {/* Cahier des charges (2026-12-16) : texte, puis fichiers selon src/lib/mission-spec.ts. */}
+            <MissionSpecSection missionId={mission.id} text={mission.cahierDesCharges} />
 
             {/* Conditions publiées */}
             <div>
