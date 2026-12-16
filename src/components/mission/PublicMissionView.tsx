@@ -80,8 +80,10 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
   const fundingId = m.status === "contrat_signe" ? m.id : (m.engagements ?? []).find((e) => e.status === "contrat_signe")?.id ?? null;
   const delai = contract?.delaiJours ?? m.delaiJours;
   const deadline = isPublished && m.dateExpiration ? new Date(m.dateExpiration) : null;
-  const nbCandidatures = m.candidaturesTotal ?? m.candidatures;
-  const candidaturesLabel = `${nbCandidatures} candidature${nbCandidatures > 1 ? "s" : ""}`;
+  // Nombre de candidatures : interne au client propriétaire (2026-12-16) — absent des données
+  // pour tout autre lecteur (src/lib/public-mission.ts).
+  const nbCandidatures = isOwner ? m.candidaturesTotal ?? 0 : null;
+  const candidaturesLabel = nbCandidatures === null ? null : `${nbCandidatures} candidature${nbCandidatures > 1 ? "s" : ""}`;
   const retenusLabel = `${retenus}/${places} prestataire${places > 1 ? "s" : ""} retenu${retenus > 1 ? "s" : ""}`;
 
   const conditions: { label: string; value: string }[] = [
@@ -136,7 +138,7 @@ export function PublicMissionView({ mission: m, viewer = { kind: "visitor" } }: 
                     <p className="text-[14px] text-[#6B6478]">Prestataire retenu<br /><span className="font-bold text-[#191224]">{contract?.providerName || m.retainedProviderName}</span></p>
                   ) : (
                     <>
-                      <p className="text-[14px] font-bold text-[#191224]">{candidaturesLabel}</p>
+                      {candidaturesLabel && <p className="text-[14px] font-bold text-[#191224]">{candidaturesLabel}</p>}
                       {isPublished && <p className="text-[14px] text-[#6B6478]">{retenusLabel}</p>}
                     </>
                   )}

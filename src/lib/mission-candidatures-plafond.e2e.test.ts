@@ -22,7 +22,7 @@ const as = (userId: string | null) => {
 
 type ListedMission = {
   id: string;
-  candidaturesCount: number;
+  candidaturesCount?: number;
   placesRecherchees: number;
   prestatairesRetenus: number;
   placesRestantes: number;
@@ -133,13 +133,15 @@ describe("ce que la liste des missions dit au prestataire", () => {
     expect((await listOpenMissions()).find((m) => m.id === mission.id)).toBeUndefined();
   });
 
-  it("ne compte pas les candidatures refusées dans le total affiché", async () => {
+  // Le nombre de candidatures est interne au client propriétaire (2026-12-16) : il n'est plus
+  // transmis au prestataire qui parcourt les annonces.
+  it("ne transmet pas le nombre de candidatures au prestataire", async () => {
     const mission = await makeMission(3);
     await apply(mission.id, providerIds[0], "envoyee");
     await apply(mission.id, providerIds[1], "refusee");
     as(providerIds[2]);
     const item = (await listOpenMissions()).find((m) => m.id === mission.id)!;
-    expect(item.candidaturesCount).toBe(1);
+    expect(item.candidaturesCount).toBeUndefined();
     expect(item.dejaCandidat).toBe(false);
   });
 });

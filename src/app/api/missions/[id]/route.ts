@@ -108,6 +108,9 @@ export async function GET(
 
   return NextResponse.json({
     ...missionRest,
+    // Nombre de candidatures : interne au client propriétaire (2026-12-16). Un prestataire ou un
+    // visiteur connecté ne reçoit que le décompte des retenus.
+    _count: isOwner ? mission._count : { engagements: mission._count.engagements },
     contractPrice: contractPriceVal,
     contractDelaiJours,
     escrowHoldStatus,

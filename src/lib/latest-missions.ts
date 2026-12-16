@@ -5,7 +5,7 @@ import { openAnnonceWhere, placesRecherchees } from "@/lib/mission-expiry";
 // Dernières missions publiées, pour la page d'accueil (2026-11-03).
 //
 // Page PUBLIQUE : on n'en sort que ce qui aide un prestataire à décider d'ouvrir la mission —
-// métier, titre, lieu, budget, ancienneté, nombre de candidatures — et l'état de vérification du
+// métier, titre, lieu, budget, ancienneté — et l'état de vérification du
 // client, comme sur la fiche (F-08). Jamais le nom du client. La description se lit sur la fiche
 // publique de la mission (2026-11-09, src/lib/public-mission.ts), coordonnées masquées.
 //
@@ -25,7 +25,6 @@ export type LatestMission = {
   clientVerified: boolean;
   /** Pays du client (ISO alpha-2) — son drapeau seul, jamais son nom. */
   clientCountry: string | null;
-  candidatures: number;
   /** Date limite de candidature (2026-11-10) et places de l'annonce. */
   dateExpiration: Date | null;
   placesRecherchees: number;
@@ -50,8 +49,9 @@ const CARD_SELECT = {
   metier: { select: { libelle: true } },
   categorie: { select: { icon: true } },
   client: { select: { kycStatus: true, country: true } },
-  // Même décompte que la liste prestataire (GET /api/missions) : candidatures encore en jeu.
-  _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: true } },
+  // Le nombre de candidatures n'est PAS lu (2026-12-16) : il reste interne au client
+  // propriétaire, jamais affiché ni transmis sur une carte publique.
+  _count: { select: { engagements: true } },
 } satisfies Prisma.MissionSelect;
 
 function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): LatestMission {
@@ -67,7 +67,6 @@ function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): La
     urgent: m.urgent,
     clientVerified: m.client.kycStatus === "verifie",
     clientCountry: m.client.country ?? null,
-    candidatures: m._count.proposals,
     dateExpiration: m.dateExpiration,
     placesRecherchees: placesRecherchees(m),
     prestatairesRetenus: m._count.engagements,

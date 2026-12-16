@@ -11,8 +11,8 @@ import { contractPrice } from "@/lib/escrow";
 //   - description (coordonnées masquées, voir maskContacts) ;
 //   - ville et pays, mode, date de début, délai, budget (ou fourchette pour un devis) ;
 //   - état de vérification du client et son pays — jamais son nom ni son identifiant ;
-//   - nombre de candidatures, prestataires recherchés et déjà retenus, date limite.
-// Exclus : le client, le quartier, le cahier des charges, les pièces jointes, les candidatures,
+//   - prestataires recherchés et déjà retenus, date limite.
+// Exclus : le client, le quartier, le nombre de candidatures (interne au client, 2026-12-16), le cahier des charges, les pièces jointes, les candidatures,
 // le responsable chantier, tout ce qui touche au contrat et au paiement.
 
 export type PublicMission = {
@@ -41,7 +41,6 @@ export type PublicMission = {
   publishedAgo: string;
   clientVerified: boolean;
   clientCountry: string | null;
-  candidatures: number;
   /** Prestataires RECHERCHÉS (champ « Prestataires recherchés » de la publication) — pas un
    *  plafond de candidatures : le serveur n'en impose aucun (voir src/lib/accept-proposal.ts). */
   maxCandidatures: number | null;
@@ -64,7 +63,8 @@ export type PublicMission = {
   parent?: { id: string; titre: string } | null;
   /** Engagements de l'annonce — prestataires retenus (vue propriétaire). */
   engagements?: { id: string; status: string; providerName: string | null }[];
-  /** Candidatures reçues sur l'annonce ET déplacées sur ses engagements (vue propriétaire). */
+  /** Candidatures reçues sur l'annonce ET déplacées sur ses engagements (vue propriétaire
+   *  uniquement — le nombre de candidatures n'est jamais exposé hors du client, 2026-12-16). */
   candidaturesTotal?: number;
   /** Prestataire retenu sur cette mission, avant même que son contrat existe (vue propriétaire). */
   retainedProviderName?: string | null;
@@ -199,7 +199,6 @@ export async function getPublicMission(id: string, opts: { ownerId?: string } = 
     publishedAgo: publishedAgo(m.createdAt),
     clientVerified: m.client.kycStatus === "verifie",
     clientCountry: m.client.country ?? null,
-    candidatures: m._count.proposals,
     maxCandidatures: m.maxCandidatures,
     prestatairesRetenus: m._count.engagements,
     dateExpiration: m.dateExpiration?.toISOString() ?? null,

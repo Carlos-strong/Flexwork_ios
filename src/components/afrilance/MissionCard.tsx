@@ -67,8 +67,6 @@ export default function MissionCard({ m }: { m: LatestMission }) {
         {m.mode === 'distance' ? MODE_LABEL.distance : [MODE_LABEL[m.mode], m.ville].filter(Boolean).join(' · ')}
         {' · '}
         <time dateTime={m.createdAt.toISOString()}>{publishedAgo(m.createdAt)}</time>
-        {' · '}
-        {m.candidatures} candidature{m.candidatures > 1 ? 's' : ''}
       </p>
       {/* Période de candidature et places (2026-11-10) : jusqu'à quand candidater, et
           combien de prestataires le client recherche. */}

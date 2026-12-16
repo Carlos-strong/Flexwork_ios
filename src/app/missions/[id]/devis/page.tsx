@@ -69,7 +69,6 @@ type MissionDetail = {
     kycVerified: boolean;
     paymentReliability?: PaymentReliability | null;
   };
-  _count: { proposals: number };
 };
 
 type AttachmentItem = { id: string; fileName: string | null; uploaderEmail: string | null; createdAt: string; url: string };
@@ -423,7 +422,6 @@ export default function OffreCandidaturePage() {
             <h1 className="text-[22px] lg:text-[26px] font-bold leading-tight tracking-tight mb-3">{mission.titre}</h1>
             <div className="flex flex-wrap items-center gap-4 text-[14px] text-[#6B6478]">
               <span>Publié le {new Date(mission.createdAt).toLocaleDateString("fr-FR")}</span>
-              <span>{mission._count.proposals} candidature{mission._count.proposals > 1 ? "s" : ""}</span>
               <span>Réf {mission.id.slice(-8).toUpperCase()}</span>
             </div>
           </div>

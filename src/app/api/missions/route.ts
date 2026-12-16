@@ -386,9 +386,10 @@ export async function GET() {
     where: { ...openAnnonceWhere(), ...missionDomainFilter(mainDomain) },
     include: {
       client: { select: { id: true, firstname: true, lastname: true, country: true, avatarPath: true } },
-      // Candidatures en lice (refusées et annulées exclues) et prestataires déjà retenus
-      // (engagements) : la carte affiche « 3 candidatures · 1/2 prestataires retenus ».
-      _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: { where: { status: { not: "annulee" } } } } },
+      // Prestataires déjà retenus (engagements) : la carte affiche « 1/2 prestataires retenus ».
+      // Le nombre de candidatures n'est pas transmis au prestataire (2026-12-16) : il reste
+      // interne au client propriétaire.
+      _count: { select: { engagements: { where: { status: { not: "annulee" } } } } },
       proposals: { where: { providerId: userId }, select: { id: true } },
     },
     orderBy: { createdAt: "desc" },
@@ -400,7 +401,6 @@ export async function GET() {
     const places = placesRecherchees(mission);
     return {
       ...mission,
-      candidaturesCount: _count.proposals,
       placesRecherchees: places,
       prestatairesRetenus: _count.engagements,
       placesRestantes: Math.max(0, places - _count.engagements),
