@@ -246,8 +246,14 @@ export default function AdminModerationPage() {
 
       {removing && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 px-4" onClick={() => setRemoving(null)}>
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-[15px] font-bold">Retirer cette déclaration ?</h3>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mod-remove-title"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="mod-remove-title" className="text-[15px] font-bold">Retirer cette déclaration ?</h3>
             <p className="text-[14px] text-[#6B6478]">
               <strong>{removing.user.email}</strong> — {TYPE_LABEL[removing.declarationType] ?? removing.declarationType}
               {removing.label ? ` : ${removing.label}` : ""}. Elle disparaîtra des listes publiques et restera dans la chaîne de hachage.

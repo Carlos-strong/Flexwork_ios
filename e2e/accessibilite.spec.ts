@@ -124,14 +124,14 @@ test.describe("V-04 — clavier et lecteur d'écran", () => {
     await page.goto("/signup");
     await sansTransitions(page);
 
-    // Écran d'accueil : on atteint « Créer un compte » par Tab, on l'active par Entrée.
+    // /signup ouvre directement le formulaire (plus d'écran d'accueil « Créer un compte ») :
+    // le premier champ doit être atteint par Tab depuis le haut de la page.
     let trouve = false;
     for (let i = 0; i < 40 && !trouve; i++) {
       await page.keyboard.press("Tab");
-      trouve = await page.evaluate(() => document.activeElement?.textContent?.trim() === "Créer un compte");
+      trouve = await page.evaluate(() => document.activeElement?.id === "firstname");
     }
-    expect(trouve, "« Créer un compte » inatteignable au clavier").toBe(true);
-    await page.keyboard.press("Enter");
+    expect(trouve, "#firstname inatteignable au clavier").toBe(true);
     await expect(page.locator("#firstname")).toBeVisible();
 
     expect.soft(await sansNom(page, "form")).toEqual([]);

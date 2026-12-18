@@ -15,7 +15,8 @@ test.describe("V-03 — coupure réseau pendant un paiement", () => {
     await login(page, client);
     await page.goto(`/missions/${mission.id}/escrow`);
     // Écran de paiement (2026-11-24) : montant verrouillé, Mobile Money par défaut.
-    await page.getByLabel("Numéro Mobile Money").fill("01 97 00 00 00");
+    // Numéro du compte, vérifié, en lecture seule (plus de saisie depuis le 2026-12) : il est affiché.
+    await expect(page.getByLabel("Numéro Mobile Money")).not.toHaveValue("", { timeout: 30_000 });
     const payer = page.getByRole("button", { name: /^Payer / });
     await expect(payer).toBeEnabled();
 
@@ -40,7 +41,8 @@ test.describe("V-03 — coupure réseau pendant un paiement", () => {
 
     await login(page, client);
     await page.goto(`/missions/${mission.id}/escrow`);
-    await page.getByLabel("Numéro Mobile Money").fill("01 97 00 00 00");
+    // Numéro du compte, vérifié, en lecture seule (plus de saisie depuis le 2026-12) : il est affiché.
+    await expect(page.getByLabel("Numéro Mobile Money")).not.toHaveValue("", { timeout: 30_000 });
     const payer = page.getByRole("button", { name: /^Payer / });
 
     // Le serveur reçoit et traite la demande, mais la réponse n'arrive jamais au navigateur.

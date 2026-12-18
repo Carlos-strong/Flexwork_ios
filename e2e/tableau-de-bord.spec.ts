@@ -54,18 +54,21 @@ test.describe("T — tableau de bord : suivi des candidatures", () => {
     // ── Client ─────────────────────────────────────────────────────────────────────────────
     const cp = await (await browser.newContext()).newPage();
     await login(cp, client);
-    // Carte déplacée du tableau de bord vers la page Propositions (2026-11-11).
+    // Page « Propositions reçues » (refonte 2026-12) : compteurs, filtres et tableau des candidatures.
     await cp.goto("/client/propositions");
-    const ccard = cp.locator("section", { has: cp.getByRole("heading", { name: "Candidatures reçues" }) });
-    await expect(ccard).toBeVisible({ timeout: 30_000 });
-    await expect(ccard.getByRole("tab", { name: /^Toutes/ })).toContainText("4");
-    // Nouvelle candidature à examiner + contrat à signer.
-    await expect(ccard.getByRole("status")).toHaveText("2 candidatures attendent votre action.");
-    await expect(rowOf(ccard, envoyee.titre)).toContainText("Reçue");
-    await expect(rowOf(ccard, envoyee.titre)).toContainText("Kofi Presta");
-    await expect(rowOf(ccard, envoyee.titre)).toContainText("Nouvelle candidature : à examiner.");
-    await expect(rowOf(ccard, revision.titre)).toContainText("En attente de la nouvelle version du prestataire.");
-    await expect(ccard.getByRole("link", { name: "Voir tout →" })).toHaveAttribute("href", "#propositions-liste");
+    await expect(cp.getByRole("heading", { name: "Propositions reçues" })).toBeVisible({ timeout: 30_000 });
+    // Compteurs : 4 reçues, 2 à traiter (nouvelle + en négociation), 1 acceptée, 1 refusée.
+    for (const [label, value] of [["Total", "4"], ["À traiter", "2"], ["Acceptées", "1"], ["Refusées", "1"]]) {
+      await expect(cp.locator("div", { hasText: new RegExp(`^${label}\\s*${value}`, "i") }).first(), label).toBeVisible();
+    }
+    await expect(cp.getByRole("button", { name: /^Toutes\s*4$/ })).toBeVisible();
+    // Une ligne par candidature, avec le prestataire et l'état de la suite.
+    const ligne = (titre: string) => cp.getByRole("row").filter({ hasText: titre });
+    await expect(ligne(envoyee.titre)).toContainText("Kofi Presta");
+    await expect(ligne(envoyee.titre)).toContainText("Reçue");
+    await expect(ligne(revision.titre)).toContainText("Révision demandée");
+    await expect(ligne(contrat.titre)).toContainText("Contrat généré");
+    await expect(cp.getByRole("row").filter({ hasText: "Flyers" })).toContainText("Refusée");
   });
 
   test("T-02 aucune candidature : la carte le dit au lieu d'une liste vide", async ({ page }) => {

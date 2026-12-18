@@ -7,7 +7,7 @@ import { login } from "./support/auth";
 // La barre est la même sur toutes les pages — y compris celles qui n'en avaient aucune — et
 // le sidebar des tableaux de bord est devenu le menu du profil : ses rubriques, selon le rôle,
 // « Devis & Contrats », le compte et la déconnexion.
-const logo = (page: Page) => page.getByRole("banner").getByRole("link", { name: /Flex\s*Work/ });
+const logo = (page: Page) => page.getByRole("banner").getByRole("link", { name: /Jobkito/ });
 const openMenu = async (page: Page) => {
   await page.getByRole("button", { name: "Menu du compte" }).click();
   const menu = page.getByRole("menu", { name: "Menu du compte" });

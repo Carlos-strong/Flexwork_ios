@@ -61,7 +61,7 @@ test.describe("R — réserve et désistement", () => {
   await cp.getByRole("button", { name: "Cartes" }).click();
   const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
   await expect(carte("Ama Dossa").getByText("En réserve", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(cp.getByText(/Votre réserve \(candidats shortlistés\) reste mobilisable/)).toBeVisible();
+  await expect(cp.getByText(/Votre réserve reste disponible jusqu'au .* en cas de désistement/)).toBeVisible();
   // Filtre « Favoris » : les deux candidats de la réserve.
   await cp.getByRole("button", { name: "⭐ Favoris (2)" }).click();
   await expect(cp.locator("article")).toHaveCount(2);
@@ -109,7 +109,8 @@ test.describe("R — réserve et désistement", () => {
     const carte = cp.locator("article", { has: cp.getByRole("heading", { name: "Kofi Mensah" }) });
     await expect(carte.getByRole("link", { name: /Générer le contrat|En attente de signature/ })).toBeVisible({ timeout: 30_000 });
     await expect(carte.getByRole("button", { name: "Changer ce prestataire" })).toHaveCount(0);
-    await expect(carte.getByText("Shortlistez un favori pour pouvoir changer de prestataire.")).toBeVisible();
+    // L'annonce pourvue est close (2026-12-14) : plus de shortlist possible, le message le dit.
+    await expect(carte.getByText("Aucun favori disponible pour changer de prestataire.")).toBeVisible();
 
     // Le serveur applique la même règle.
     const r = await cp.request.post(`/api/missions/${eng.id}/withdraw`, { data: { reason: "Test sans favori" } });

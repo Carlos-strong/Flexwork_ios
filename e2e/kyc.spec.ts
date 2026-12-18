@@ -141,7 +141,7 @@ test.describe("D — KYC", () => {
     await expect(page.getByRole("button", { name: "Confirmer l'envoi" })).toBeDisabled();
     await page.locator("#payout-certify").check();
     await page.getByRole("button", { name: "Confirmer l'envoi" }).click();
-    await expect(page.getByText(/Dossier envoyé/)).toBeVisible();
+    await expect(page.getByText(/Dossier envoyé/).first()).toBeVisible();
     // Dossier en instruction : lecture seule, modification explicite.
     await expect(page.getByRole("button", { name: "Modifier ma demande" })).toBeVisible();
     expect(await prisma.payoutAccount.findUniqueOrThrow({ where: { userId: user.id } })).toMatchObject({ status: "en_attente" });
@@ -200,32 +200,36 @@ test.describe("D — candidature en attente de vérification", () => {
     await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
     await expect(page).toHaveURL(drafts, { timeout: 30_000 });
     await expect(warning).toBeVisible({ timeout: 30_000 });
-    await expect(warning).toContainText("partira automatiquement");
+    await expect(warning).toContainText("partira dès que votre identité sera vérifiée");
     const row = page.locator("div.bg-white", { hasText: mission.titre }).filter({ hasText: "Non envoyée" }).first();
     await expect(row).toContainText("140 000 XOF");
-    await expect(row).toContainText("Pas encore envoyée au client");
+    await expect(row).toContainText("Partira dès que votre identité sera vérifiée");
 
     // 2. Modifiable depuis l'avertissement : formulaire repris, l'envoi devient une mise à jour.
     await warning.getByRole("link", { name: "Modifier la candidature" }).click();
-    await expect(page).toHaveURL(new RegExp(`/missions/${mission.id}\\?candidater=1`));
+    // Page dédiée à la mise à jour (2026-12-10) : plus de formulaire redéployé sur la fiche.
+    await expect(page).toHaveURL(new RegExp(`/missions/${mission.id}/candidature$`));
     await expect(page.getByPlaceholder("150000")).toHaveValue("140000", { timeout: 30_000 });
     await page.getByPlaceholder("150000").fill("135000");
     await page.getByRole("button", { name: "Mettre à jour ma candidature" }).click();
-    await expect(page).toHaveURL(drafts, { timeout: 30_000 });
+    // Mise à jour enregistrée : retour à la fiche mission, puis la liste des candidatures en attente.
+    await expect(page).toHaveURL(new RegExp(`/missions/${mission.id}$`), { timeout: 30_000 });
+    await page.goto(`/dashboard/expert-digital/devis-contrats?tab=devis&f=brouillons&envoi=en-attente&mission=${mission.id}`);
     await expect(row).toContainText("135 000 XOF", { timeout: 30_000 });
     expect(await prisma.missionProposal.count({ where: { missionId: mission.id } })).toBe(0);
 
-    // 3. Tableau de bord : en attente d'envoi, « Modifier » — et aucun bouton « Envoyer ».
+    // 3. Tableau de bord : la candidature figure au suivi (2026-12-10, plus de carte à part),
+    //    « En attente d'envoi », partira seule — et aucun bouton « Envoyer ».
     await page.goto("/dashboard/expert-digital");
-    const card = page.locator("section", { has: page.getByRole("heading", { name: "Candidatures en attente d'envoi" }) });
+    const card = page.locator("section", { has: page.getByRole("heading", { name: "Suivi de mes candidatures" }) });
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await expect(card).toContainText("135 000 XOF");
-    await expect(card).toContainText("partiront automatiquement");
+    const suivi = card.getByRole("listitem").filter({ hasText: mission.titre }).first();
+    await expect(suivi).toContainText("En attente d'envoi");
+    await expect(suivi).toContainText("partira automatiquement");
     await expect(card.getByRole("button", { name: "Envoyer" })).toHaveCount(0);
-    await card.getByRole("link", { name: "Modifier" }).click();
 
     // 4. Le formulaire est repris tel quel, toujours en mise à jour.
-    await expect(page).toHaveURL(new RegExp(`/missions/${mission.id}\\?candidater=1`));
+    await page.goto(`/missions/${mission.id}/candidature`);
     await expect(page.getByPlaceholder("150000")).toHaveValue("135000", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Mettre à jour ma candidature" })).toBeVisible();
 

@@ -52,7 +52,10 @@ test.describe("Q-02 — Admin KYC", () => {
     expect((await prisma.kycDocument.findUniqueOrThrow({ where: { id: recto.id } })).status).toBe("en_attente");
     await carte.getByPlaceholder(/Motif de rejet/).fill("Pièce expirée");
     await carte.getByRole("button", { name: "Rejeter" }).click();
-    await expect(carte.getByText("Rejeté", { exact: true })).toBeVisible();
+    // Décision enregistrée d'abord, puis affichée : en suite complète, la file KYC est chargée de
+    // tous les comptes des autres tests et l'écran met plus de 15 s à se rafraîchir.
+    await expect.poll(async () => (await prisma.kycDocument.findUniqueOrThrow({ where: { id: recto.id } })).status, { timeout: 30_000 }).toBe("rejete");
+    await expect(carte.getByText("Rejeté", { exact: true })).toBeVisible({ timeout: 30_000 });
 
     expect(await prisma.adminAuditLog.findFirst({ where: { targetId: recto.id, adminId: admin.id } })).not.toBeNull();
     expect(await prisma.kycDocument.findUniqueOrThrow({ where: { id: recto.id } })).toMatchObject({

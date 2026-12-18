@@ -69,7 +69,7 @@ test.describe("P — publier une mission sans être connecté", () => {
 
     await expect(page).toHaveURL((u) => u.pathname === "/missions/new" && u.searchParams.get("pour") !== null, { timeout: 30_000 });
     await expect(page.getByText("sera invité(e) à candidater directement")).toBeVisible();
-    await expect(page.getByText("Votre identité n'est pas encore vérifiée")).toBeVisible();
+    await expect(page.getByText("Vous pouvez publier sans vérification. Elle sera demandée avant de choisir un prestataire.")).toBeVisible();
 
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(user.kycStatus).not.toBe("verifie");

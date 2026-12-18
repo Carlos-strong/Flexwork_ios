@@ -90,7 +90,8 @@ test.describe("Q-03 — Admin modération", () => {
     await login(page, admin);
     await page.goto("/admin/reports/declarations");
     await page.locator("tr", { hasText: presta.email }).getByRole("button", { name: /Retirer/ }).click();
-    const confirmer = page.getByRole("button", { name: "Retirer la déclaration" });
+    // Chaque ligne porte aussi un bouton « Retirer la déclaration » : on vise celui de la fenêtre.
+    const confirmer = page.getByRole("dialog", { name: "Retirer cette déclaration ?" }).getByRole("button", { name: "Retirer la déclaration" });
     await expect(confirmer).toBeDisabled();
     await page.locator("#mod-justification").fill("Diplôme non reconnu par le ministère");
     await confirmer.click();
