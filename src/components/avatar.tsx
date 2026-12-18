@@ -43,6 +43,12 @@ export function Avatar({
       <img
         src={src}
         alt={initials}
+        // Pas de préchargement concurrent du contenu principal, et les avatars hors écran
+        // (vitrine, listes) ne se chargent qu'en approchant (2026-12-18).
+        loading="lazy"
+        decoding="async"
+        width={size}
+        height={size}
         onError={() => {
           if (src) failedAvatarSrcs.add(src);
           setFailed(true);

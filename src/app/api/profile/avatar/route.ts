@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { saveAvatar, deleteStoredFile } from "@/lib/storage";
+import { normalizeAvatar } from "@/lib/image-resize";
 
 const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2 Mo — une photo de profil, pas un document HD
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -31,8 +32,16 @@ export async function POST(req: Request) {
 
   const previous = await prisma.user.findUnique({ where: { id: userId }, select: { avatarPath: true } });
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const avatarPath = await saveAvatar({ userId, fileName: file.name, buffer });
+  // Réduite à 256 px en WebP avant stockage (src/lib/image-resize.ts) : la photo s'affiche
+  // partout en petit, l'original de plusieurs centaines de Ko ne ferait que ralentir les pages.
+  // Un fichier qui se dit image mais ne se décode pas est refusé.
+  let buffer: Buffer;
+  try {
+    buffer = await normalizeAvatar(Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return NextResponse.json({ error: "unsupported_file_type" }, { status: 400 });
+  }
+  const avatarPath = await saveAvatar({ userId, fileName: "avatar.webp", buffer });
 
   await prisma.user.update({ where: { id: userId }, data: { avatarPath } });
 

@@ -32,6 +32,13 @@ const GLOBAL_LIMIT = 240; // plafond global par IP (requêtes API + pages)
 // plus bas). 60/min (≈1/s) borne toujours fermement l'énumération tout en évitant les faux
 // positifs sur un usage normal des routes sensibles.
 const SENSITIVE_LIMIT = 60; // plafond bas sur les routes sensibles à l'énumération
+// Préchargements de liens du routeur Next (2026-12-18) : ~25 par page affichée (menu, pied de
+// page, cartes de mission). Comptés avec le reste, ils épuisaient les 240/min en une dizaine de
+// pages — un utilisateur qui parcourt des missions prenait un « Too Many Requests », et plus vite
+// encore à plusieurs derrière une même IP d'opérateur mobile. Seau à part, plafonné lui aussi :
+// l'en-tête peut être forgé, mais il n'ouvre qu'un second seau borné, jamais un passe-droit.
+// Un préchargement refusé ne casse rien : la page se charge au clic.
+const PREFETCH_LIMIT = 600;
 
 // Magasin créé une fois par instance (isolat Edge) : le compteur local de secours doit survivre
 // d'une requête à l'autre.
@@ -74,8 +81,13 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/api/signature") ||
     (pathname.startsWith("/api/missions/") && pathname.includes("/proposals"));
   // Seul le chemin API compte comme sensible — pas la PAGE /missions/[id]/proposals.
-  const key = isSensitive ? `ip:${ip}:sensitive` : `ip:${ip}:global`;
-  if (!(await isAllowed(store, key, isSensitive ? SENSITIVE_LIMIT : GLOBAL_LIMIT))) {
+  const isPrefetch = !isSensitive && req.headers.get("next-router-prefetch") === "1";
+  const [bucket, limit] = isSensitive
+    ? ["sensitive", SENSITIVE_LIMIT]
+    : isPrefetch
+      ? ["prefetch", PREFETCH_LIMIT]
+      : ["global", GLOBAL_LIMIT];
+  if (!(await isAllowed(store, `ip:${ip}:${bucket}`, limit))) {
     return new NextResponse("Too Many Requests", { status: 429 });
   }
 

@@ -20,8 +20,10 @@ export function JobkitoLogo({
   priority?: boolean;
 }) {
   const f = FILES[variant];
+  // `sizes` (2026-12-18) : sans lui, next/image servait la version 1920 px (66 Ko) d'un logo
+  // affiché au plus à 56 px de haut, soit ~170 px de large — 256/384 px suffisent, même en 2x.
   const img = (
-    <Image src={f.src} alt="Jobkito" width={f.width} height={f.height} priority={priority} className={`${className} w-auto`} />
+    <Image src={f.src} alt="Jobkito" width={f.width} height={f.height} priority={priority} sizes="180px" className={`${className} w-auto`} />
   );
   return onDark ? <span className="inline-flex rounded-xl bg-white px-3 py-2">{img}</span> : img;
 }

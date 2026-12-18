@@ -31,9 +31,15 @@ const json = (body: unknown, method = "POST") =>
   new Request("http://localhost/api", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const imgCtx = (id: string, index: number) => ({ params: Promise.resolve({ id, index: String(index) }) });
+const PNG_1X1 = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 function photoReq(name = "a.png") {
   const form = new FormData();
-  form.append("file", new File([Buffer.from("png")], name, { type: "image/png" }));
+  // Une VRAIE image (1×1) : l'envoi la décode et la réencode (src/lib/image-resize.ts).
+  form.append("file", new File([PNG_1X1], name, { type: "image/png" }));
   return new Request("http://localhost/api", { method: "POST", body: form });
 }
 

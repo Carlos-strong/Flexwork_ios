@@ -5,6 +5,7 @@ import { deleteStoredFile, saveGigImage } from "@/lib/storage";
 import { GIG_IMAGES_MAX, GIG_IMAGE_MAX_BYTES, GIG_IMAGE_TYPES } from "@/lib/gig-rules";
 import { gigImageUrl } from "@/lib/gig-serialize";
 import { ownGigForImages } from "@/lib/gig-images";
+import { normalizeImage } from "@/lib/image-resize";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "file_too_large", message: "Photo de 5 Mo maximum." }, { status: 413 });
   }
 
-  const relPath = await saveGigImage({ gigId: owned.gig.id, fileName: `photo${ext}`, buffer: Buffer.from(await file.arrayBuffer()) });
+  // Réduite (1280 px de large au plus) et réencodée en WebP avant stockage : une photo de
+  // téléphone de 3 à 5 Mo ralentissait chaque carte de service (src/lib/image-resize.ts).
+  let buffer: Buffer;
+  try {
+    buffer = await normalizeImage(Buffer.from(await file.arrayBuffer()), "gig");
+  } catch {
+    return NextResponse.json({ error: "unsupported_file_type", message: "Photo JPG, PNG ou WEBP uniquement." }, { status: 400 });
+  }
+  const relPath = await saveGigImage({ gigId: owned.gig.id, fileName: "photo.webp", buffer });
   // Ajout CONDITIONNEL, en une instruction : deux envois simultanés ne peuvent pas dépasser la
   // limite (la vérification plus haut n'est qu'un refus rapide).
   const added = await prisma.$executeRaw`

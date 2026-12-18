@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { deleteStoredFile, readStoredFile } from "@/lib/storage";
+import { servableImage } from "@/lib/image-resize";
 import { gigImageUrl } from "@/lib/gig-serialize";
 import { gigImagesVisibility, ownGigForImages } from "@/lib/gig-images";
 
@@ -30,9 +31,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
   const buffer = await readStoredFile(relPath).catch(() => null);
   if (!buffer) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  return new NextResponse(new Uint8Array(buffer), {
+  // Photos antérieures à l'allègement à l'envoi : réduites ici (src/lib/image-resize.ts).
+  const stored = CONTENT_TYPE_BY_EXT[path.extname(relPath).toLowerCase()] ?? "application/octet-stream";
+  const { body, contentType } = await servableImage("gig", relPath, buffer, stored);
+  return new NextResponse(new Uint8Array(body), {
     headers: {
-      "Content-Type": CONTENT_TYPE_BY_EXT[path.extname(relPath).toLowerCase()] ?? "application/octet-stream",
+      "Content-Type": contentType,
       "X-Content-Type-Options": "nosniff",
       // Publique : réutilisable (l'URL porte `?v=` et change à chaque modification). Sinon privée.
       "Cache-Control": vis.isPublic ? "public, max-age=86400" : "private, no-store",

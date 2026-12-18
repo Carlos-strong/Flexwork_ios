@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { readStoredFile } from "@/lib/storage";
 import { isPubliclyListed } from "@/lib/profile-visibility";
+import { servableImage } from "@/lib/image-resize";
 
 const CONTENT_TYPE_BY_EXT: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -49,8 +50,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const contentType = CONTENT_TYPE_BY_EXT[path.extname(user.avatarPath).toLowerCase()] ?? "application/octet-stream";
-  return new NextResponse(new Uint8Array(buffer), {
+  const storedType = CONTENT_TYPE_BY_EXT[path.extname(user.avatarPath).toLowerCase()] ?? "application/octet-stream";
+  // Photos antérieures à l'allègement à l'envoi : réduites ici (src/lib/image-resize.ts).
+  const { body, contentType } = await servableImage("avatar", user.avatarPath, buffer, storedType);
+  return new NextResponse(new Uint8Array(body), {
     headers: {
       "Content-Type": contentType,
       // Réutilisable côté navigateur sans revalider à chaque affichage de carte. « public »
