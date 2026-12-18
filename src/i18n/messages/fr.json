@@ -629,8 +629,6 @@
       "trustContract": "Contrat signé",
       "trustEscrow": "Paiement sous séquestre",
       "trustEscrowShort": "Séquestre protégé",
-      "verifiedCount": "{count, plural, one {# prestataire vérifié} other {# prestataires vérifiés}}",
-      "verifiedWorldwide": "{count, plural, one {# talent vérifié} other {# talents vérifiés}} dans le monde",
       "onJobkito": "Déjà sur Jobkito",
       "identityVerified": "Identité vérifiée",
       "reviews": "{count, plural, =0 {Pas encore d'avis} one {# avis} other {# avis}}",
@@ -643,7 +641,15 @@
       "fundsInEscrow": "Fonds placés sous séquestre",
       "securedUntil": "Libérés à la validation du travail",
       "escrowPhotoAlt": "Un artisan et une designer au travail",
-      "imageBadge": "Paiement sous séquestre"
+      "imageBadge": "Paiement sous séquestre",
+      "example": "Exemple",
+      "available": "Disponible",
+      "missionAccepted": "Mission acceptée",
+      "contractSigned": "Contrat signé",
+      "showcase1Role": "Designer UX",
+      "showcase1Place": "Paris, à distance",
+      "showcase2Role": "Électricité bâtiment",
+      "showcase2Place": "Cotonou, sur site"
     },
     "search": {
       "tabsLabel": "Je suis…",

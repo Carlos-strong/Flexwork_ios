@@ -3,28 +3,38 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ArrowRight, BadgeCheck, Check, Clock, FileSignature, Lock, MapPin, ShieldCheck, Star } from 'lucide-react'
 import { HeroSearch } from '@/components/afrilance/HeroSearch'
-import { getPlatformStats } from '@/lib/platform-stats'
-import { getFeaturedProviders, type FeaturedProvider } from '@/lib/featured-providers'
 import { getLatestMissions, publishedAgo, type LatestMission } from '@/lib/latest-missions'
 import { parseHeroTitle } from '@/lib/frontend-config'
-import { countryFlag } from '@/lib/country-flag'
 
 // Hero de l'accueil (maquette 2026-12-19, FR et EN) — composant serveur.
 //
 // Ordinateur : titre en trois lignes à gauche, recherche à onglets ; à droite, des cartes
 // flottantes. Mobile : mise en page dédiée (badge, titre, recherche, photo, garanties).
 //
-// Les cartes montrent la plateforme RÉELLE, jamais des profils ni des chiffres inventés (règle du
-// 2026-09-09, voir platform-stats.ts) : les prestataires mis en avant sont ceux de la vitrine
-// (identité vérifiée, src/lib/featured-providers.ts), la mission est la dernière publiée, le
-// compteur est celui des prestataires vérifiés. Ce qui manque n'est pas affiché.
+// Cartes vitrine (2026-12-19, choix du client) : deux profils d'EXEMPLE aux détails fictifs
+// (nom, note, avis), illustrés par les photos du site et marqués « Exemple » — la plateforme ne
+// compte pas encore assez de prestataires vérifiés pour une vitrine réelle. Ils mènent à la
+// recherche du métier, jamais à un profil. Le compteur de prestataires vérifiés n'est plus
+// affiché. La carte mission, elle, reste la dernière mission réellement publiée.
 //
 // Les textes viennent des traductions (home.hero) et non plus de l'éditeur de contenu, saisi
 // en français seulement : le titre doit suivre la langue du visiteur.
 
-const displayName = (p: FeaturedProvider) => [p.firstname, p.lastname ? `${p.lastname.charAt(0)}.` : null].filter(Boolean).join(' ') || '—'
-const initials = (p: FeaturedProvider) => `${p.firstname?.charAt(0) ?? ''}${p.lastname?.charAt(0) ?? ''}`.toUpperCase() || '?'
-const avatarSrc = (p: FeaturedProvider) => (p.avatarPath ? `/api/users/${p.id}/avatar` : null)
+type Showcase = {
+  key: 'showcase1' | 'showcase2'
+  name: string
+  rating: string
+  reviews: number
+  photo: string
+  /** Position du visage dans la photo, en fraction de sa largeur et de sa hauteur (720 × 960). */
+  face: [number, number]
+  search: string
+}
+
+const SHOWCASE: Showcase[] = [
+  { key: 'showcase1', name: 'Sarah L.', rating: '5,0', reviews: 48, photo: '/images/services/design-identite.webp', face: [0.37, 0.29], search: 'Design' },
+  { key: 'showcase2', name: 'Ben Carlos', rating: '4,9', reviews: 32, photo: '/images/services/electricite.webp', face: [0.35, 0.25], search: 'Électricité' },
+]
 
 /** Titre mobile : *mot* en italique violet. */
 function MobileTitle({ text }: { text: string }) {
@@ -48,42 +58,31 @@ function MobileTitle({ text }: { text: string }) {
   )
 }
 
-function ProviderAvatar({ p, size, className = '' }: { p: FeaturedProvider; size: number; className?: string }) {
-  const src = avatarSrc(p)
-  return src ? (
-    // eslint-disable-next-line @next/next/no-img-element -- avatar servi redimensionné par l'API (256 px)
-    <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" className={`object-cover ${className}`} style={{ width: size, height: size }} />
-  ) : (
-    <span className={`grid place-items-center bg-gradient-to-br from-[#8B5CF6] to-[#4C1D95] text-white font-bold ${className}`} style={{ width: size, height: size, fontSize: size / 2.8 }}>
-      {initials(p)}
+// Vignette cadrée sur le visage : la photo, agrandie, est décalée pour centrer le visage.
+const THUMB = 68
+const ZOOM = 2.4
+function ShowcasePhoto({ src, face }: { src: string; face: [number, number] }) {
+  const w = THUMB * ZOOM
+  const h = (w * 960) / 720
+  return (
+    <span className="relative block overflow-hidden rounded-xl bg-[#EDE8F7]" style={{ width: THUMB, height: THUMB }}>
+      <Image
+        src={src}
+        alt=""
+        width={w}
+        height={h}
+        sizes="200px"
+        className="absolute max-w-none"
+        style={{ width: w, height: h, left: THUMB / 2 - face[0] * w, top: THUMB / 2 - face[1] * h }}
+      />
     </span>
   )
 }
 
 export default async function Hero() {
-  const [t, locale, stats, providers, missions] = await Promise.all([
-    getTranslations('home.hero'),
-    getLocale(),
-    getPlatformStats(),
-    getFeaturedProviders(12),
-    getLatestMissions(1),
-  ])
+  const [t, locale, missions] = await Promise.all([getTranslations('home.hero'), getLocale(), getLatestMissions(1)])
   const intl = locale === 'en' ? 'en-GB' : 'fr-FR'
-  // Avec photo d'abord : une carte de profil sans visage rend mal dans la vitrine.
-  // Un nom n'apparaît qu'une fois (deux comptes homonymes donneraient deux cartes identiques).
-  const seen = new Set<string>()
-  const showcase = [...providers]
-    .sort((a, b) => Number(!!b.avatarPath) - Number(!!a.avatarPath))
-    .filter((p) => {
-      const key = `${displayName(p)}|${p.mainDomain ?? ''}`
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-  const cards = showcase.slice(0, 2)
-  const stack = showcase.filter((p) => p.avatarPath).slice(0, 4)
   const mission: LatestMission | undefined = missions[0]
-  const verified = stats.verifiedProviders
   const titleLines = parseHeroTitle(t('titleLines'))
 
   const trust = [
@@ -134,56 +133,70 @@ export default async function Hero() {
           </div>
 
           {/* Cartes flottantes : données réelles uniquement. */}
-          <div className="relative h-[560px]" aria-label={t('onJobkito')}>
-            {cards.map((p, i) => (
+          <div className="relative h-[620px]">
+            {SHOWCASE.map((p, i) => (
               <Link
-                key={p.id}
-                href={`/profil/${p.id}`}
+                key={p.key}
+                href={`/recherche?domaine=${encodeURIComponent(p.search)}`}
                 className={`absolute w-[340px] rounded-2xl bg-white/95 backdrop-blur border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] hover:-translate-y-0.5 transition ${
-                  i === 0 ? 'top-0 right-6' : 'top-[150px] right-0'
+                  i === 0 ? 'top-0 right-6 pb-9' : 'top-[196px] right-0'
                 }`}
                 style={{ textDecoration: 'none' }}
               >
+                <span className="absolute top-2 left-2 z-10 rounded-full bg-[#191224]/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                  {t('example')}
+                </span>
                 <div className="flex gap-4">
-                  <div className="relative shrink-0">
-                    <ProviderAvatar p={p} size={68} className="rounded-xl" />
+                  <div className="relative shrink-0 self-start">
+                    <ShowcasePhoto src={p.photo} face={p.face} />
                     <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#22C55E] ring-2 ring-white" aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-[16px] font-bold text-[#191224] truncate">{displayName(p)}</div>
-                        {p.mainDomain && <div className="text-[13px] text-[#6B6478] truncate">{p.mainDomain}</div>}
+                        <div className="text-[16px] font-bold text-[#191224] truncate">{p.name}</div>
+                        <div className="text-[13px] text-[#6B6478] truncate">{t(`${p.key}Role`)}</div>
                       </div>
                       <div className="text-right shrink-0">
-                        {p.averageRating != null && (
-                          <div className="flex items-center gap-1 text-[15px] font-bold text-[#191224]">
-                            <Star className="h-4 w-4 fill-[#6D28D9] text-[#6D28D9]" aria-hidden />
-                            {p.averageRating.toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                          </div>
-                        )}
-                        <div className="text-[12px] text-[#9A93A8]">{t('reviews', { count: p.reviewCount })}</div>
+                        <div className="flex items-center justify-end gap-1 text-[15px] font-bold text-[#191224]">
+                          <Star className="h-4 w-4 fill-[#6D28D9] text-[#6D28D9]" aria-hidden />
+                          {locale === 'en' ? p.rating.replace(',', '.') : p.rating}
+                        </div>
+                        <div className="text-[12px] text-[#9A93A8]">{t('reviews', { count: p.reviews })}</div>
+                        <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#047857]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" aria-hidden />
+                          {t('available')}
+                        </div>
                       </div>
                     </div>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[#191224]">
                       <BadgeCheck className="h-4 w-4 text-[#2563EB]" aria-hidden />
                       {t('identityVerified')}
                     </div>
-                    {(p.zoneVille || p.country) && (
-                      <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#F3EFFC] px-2.5 py-1 text-[12px] font-medium text-[#4A4258]">
-                        <MapPin className="h-3.5 w-3.5 text-[#6D28D9]" aria-hidden />
-                        {[p.zoneVille, p.country ? countryFlag(p.country) : null].filter(Boolean).join(' ')}
-                      </span>
-                    )}
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#F3EFFC] px-2.5 py-1 text-[12px] font-medium text-[#4A4258]">
+                      <MapPin className="h-3.5 w-3.5 text-[#6D28D9]" aria-hidden />
+                      {t(`${p.key}Place`)}
+                    </span>
                   </div>
                 </div>
+                {i === 0 && (
+                  <span className="absolute -bottom-4 right-4 z-10 inline-flex items-center gap-2 rounded-xl border border-[#EDE8F7] bg-white px-3 py-1.5 shadow-sm">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-[#22C55E] text-white" aria-hidden>
+                      <Check className="h-3 w-3" />
+                    </span>
+                    <span className="leading-tight">
+                      <span className="block text-[12px] font-bold text-[#191224]">{t('missionAccepted')}</span>
+                      <span className="block text-[11px] text-[#6B6478]">{t('contractSigned')}</span>
+                    </span>
+                  </span>
+                )}
               </Link>
             ))}
 
             {mission && (
               <Link
                 href={`/missions/${mission.id}`}
-                className="absolute top-[312px] right-0 w-[380px] rounded-2xl bg-white border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] hover:-translate-y-0.5 transition"
+                className="absolute top-[372px] right-0 w-[380px] rounded-2xl bg-white border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] hover:-translate-y-0.5 transition"
                 style={{ textDecoration: 'none' }}
               >
                 <div className="flex gap-3">
@@ -230,21 +243,6 @@ export default async function Hero() {
               </div>
             </div>
 
-            {verified > 0 && (
-              <div className="absolute bottom-3 right-0 flex items-center gap-3 rounded-2xl bg-white/90 backdrop-blur border border-[#EDE8F7] px-3.5 py-2.5 shadow-sm">
-                {stack.length > 0 && (
-                  <div className="flex -space-x-2">
-                    {stack.slice(0, 3).map((p) => (
-                      <ProviderAvatar key={p.id} p={p} size={28} className="rounded-full ring-2 ring-white" />
-                    ))}
-                  </div>
-                )}
-                <div className="leading-tight">
-                  <div className="text-[13px] font-bold text-[#191224]">{t('verifiedCount', { count: verified })}</div>
-                  <div className="text-[11px] text-[#6B6478]">{t('onJobkito')}</div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -259,18 +257,6 @@ export default async function Hero() {
           <MobileTitle text={t('mobileTitle')} />
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[#4A4258]">{t('mobileSubtitle')}</p>
-        {verified > 0 && (
-          <div className="mt-4 flex items-center gap-3">
-            {stack.length > 0 && (
-              <div className="flex -space-x-2">
-                {stack.map((p) => (
-                  <ProviderAvatar key={p.id} p={p} size={34} className="rounded-full ring-2 ring-white" />
-                ))}
-              </div>
-            )}
-            <span className="text-[13px] leading-tight text-[#4A4258]">{t('verifiedWorldwide', { count: verified })}</span>
-          </div>
-        )}
 
         <HeroSearch variant="mobile" />
 
