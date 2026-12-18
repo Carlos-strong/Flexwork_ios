@@ -20,9 +20,9 @@ async function contractToSign(page: Page, client: TestUser, provider: TestUser):
   await login(page, client);
   const accept = await page.request.post(`/api/missions/${mission.id}/proposals/${proposalId}/accept`);
   expect(accept.ok(), await accept.text()).toBe(true);
-  const { engagementId } = await accept.json();
-  const gen = await page.request.post(`/api/missions/${engagementId}/contract`, { data: {} });
-  expect(gen.ok(), await gen.text()).toBe(true);
+  // Le contrat de l'engagement est généré dans la foulée de l'acceptation (2026-11-25).
+  const { engagementId, contractGenerated } = await accept.json();
+  expect(contractGenerated).toBe(true);
   await logout(page);
   return engagementId;
 }
@@ -67,7 +67,7 @@ test("passphrase oubliée : un nouveau certificat exige le code reçu par e-mail
   await expect(submit).toBeEnabled();
   await submit.click();
 
-  await expect(page.getByText("Signature enregistrée")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Signature enregistrée").first()).toBeVisible({ timeout: 30_000 });
   const certs = await prisma.digitalCertificate.findMany({ where: { userId: provider.id }, select: { status: true } });
   expect(certs.map((c) => c.status).sort()).toEqual(["ACTIVE", "REVOKED"]);
 });
@@ -91,7 +91,7 @@ test("le prestataire accepte les termes, signe, puis « Terminer » le ramène a
   await page.getByPlaceholder("Répéter la passphrase").fill("phrase-secrete-e2e");
   await page.getByRole("button", { name: "Générer le certificat et signer" }).click();
 
-  await expect(page.getByText("Signature enregistrée")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Signature enregistrée").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Le client a été notifié et va contre-signer")).toBeVisible();
   const terminer = page.getByRole("button", { name: "Terminer et revenir au tableau de bord" });
   await expect(terminer).toBeInViewport();

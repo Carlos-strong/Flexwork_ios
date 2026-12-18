@@ -66,12 +66,20 @@ test.describe("G-08 — offre formelle", () => {
     const { mission, proposalId, offerId } = await offreEnvoyee(page);
     const reponse = page.waitForResponse((r) => r.url().endsWith(`/api/offers/${offerId}/accept`));
     await page.getByRole("button", { name: "Accepter l'offre" }).click();
-    expect((await reponse).ok()).toBe(true);
+    const r = await reponse;
+    expect(r.ok()).toBe(true);
+    const { engagementId } = (await r.json()) as { engagementId: string };
     await expect(page.getByRole("button", { name: "Accepter l'offre" })).toHaveCount(0);
 
+    // Modèle annonce / engagement (src/lib/accept-proposal.ts) : la candidature retenue passe sur
+    // un ENGAGEMENT (mission enfant) qui suit le parcours contrat ; l'annonce, sa seule place
+    // pourvue, se ferme (2026-12-14). Le contrat de l'engagement est généré d'office (2026-11-25).
     expect((await prisma.offer.findUniqueOrThrow({ where: { id: offerId } })).status).toBe("acceptee");
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } })).status).toBe("acceptee");
-    expect((await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } })).status).toBe("proposition_acceptee");
+    const proposal = await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } });
+    expect([proposal.status, proposal.missionId]).toEqual(["acceptee", engagementId]);
+    const engagement = await prisma.mission.findUniqueOrThrow({ where: { id: engagementId } });
+    expect([engagement.status, engagement.parentMissionId]).toEqual(["contrat_genere", mission.id]);
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: mission.id } })).status).toBe("annonce_close");
   });
 
   test("le prestataire refuse : l'offre est close, la mission reste ouverte", async ({ page }) => {
