@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeDevisUnit } from "@/lib/devis-units";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
@@ -213,7 +214,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
                     <span className="text-[#D4CCE3]">—</span>
                   )}
                 </td>
-                <td className="py-2.5 px-3 text-right text-[#4A4258] align-top">{item.quantity} {item.unit}</td>
+                <td className="py-2.5 px-3 text-right text-[#4A4258] align-top">{item.quantity.toLocaleString("fr-FR")} {normalizeDevisUnit(item.unit)}</td>
                 <td className="py-2.5 px-3 text-right text-[#4A4258] font-mono align-top">
                   {item.unitPrice.toLocaleString("fr-FR")} {currency}
                 </td>

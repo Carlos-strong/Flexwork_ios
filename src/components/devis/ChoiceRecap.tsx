@@ -13,6 +13,7 @@
 // aussitôt (2026-12-14) et les candidatures non retenues sont refusées — on n'écrit donc
 // « Non retenu » que si ce choix remplit la dernière place.
 
+import { normalizeDevisUnit } from "@/lib/devis-units";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -114,7 +115,7 @@ export function ChoiceRecap({ missionId, proposal: p, others, isQuote, currency,
                   <div className="min-w-0">
                     <p className="font-bold text-[15px] text-[#191224]">Jalon {i + 1} — {j.description}</p>
                     <p className="text-[14px] text-[#6B6478]">
-                      {j.quantity} {j.unit} × {fmt(j.unitPrice, currency)}{j.echeance ? ` • ${j.echeance}` : ""}
+                      {j.quantity.toLocaleString("fr-FR")} {normalizeDevisUnit(j.unit)} × {fmt(j.unitPrice, currency)}{j.echeance ? ` • ${j.echeance}` : ""}
                     </p>
                   </div>
                   <span className="font-extrabold text-[15px] text-[#191224] whitespace-nowrap">{fmt(j.total, currency)}</span>

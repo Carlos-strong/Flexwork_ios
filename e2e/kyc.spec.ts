@@ -76,7 +76,8 @@ test.describe("D — KYC", () => {
     for (const label of ["Recto", "Verso", "Selfie", "Selfie+pièce"]) {
       const carte = docCard(page, label.replace("+", "\\+") + "$");
       await carte.getByRole("button", { name: "Valider" }).click();
-      await expect(carte.getByText("Validé", { exact: true })).toBeVisible();
+      // File KYC chargée en suite complète : l'écran peut mettre plus de 15 s à se rafraîchir.
+      await expect(carte.getByText("Validé", { exact: true })).toBeVisible({ timeout: 30_000 });
     }
     await expect.poll(() => kycStatus(user)).toBe("verifie");
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).dateNaissance?.toISOString()).toMatch(/^1990-05-12/);

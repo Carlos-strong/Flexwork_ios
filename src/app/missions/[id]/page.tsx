@@ -315,8 +315,14 @@ export default function MissionDetailPage() {
     if (!wantsToApply || applyIntentHandled || !mission || myProposal === undefined) return;
     if (mission.budgetType !== "QUOTE" && myProposal === null && heldDraft === undefined) return;
     setApplyIntentHandled(true);
+    // Mission au devis, aucun devis encore (2026-12-18) : on va droit à la page de soumission —
+    // la carte intermédiaire « Candidater avec un devis » n'existe plus.
+    if (mission.budgetType === "QUOTE" && myProposal === null && !mission.isOwner && !isClient && isOpenForApplications(mission)) {
+      router.replace(`/missions/${mission.id}/devis`);
+      return;
+    }
     requestAnimationFrame(() => document.getElementById("candidater")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft]);
+  }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft, isClient, router]);
 
   if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
   // Visiteur non connecté : l'API répond 401, la mission reste donc nulle — annoncer
@@ -395,6 +401,16 @@ export default function MissionDetailPage() {
   }
   // Une seule vraie donnée de montant à mettre en avant dans la barre mobile : le devis en
   // cours si mode QUOTE, sinon la candidature à prix fixe/taux, sinon le budget de la mission.
+  // Action du prestataire (2026-12-18) : au devis, « Soumettre un devis » mène à la page de
+  // soumission, puis « Voir mon devis » une fois envoyé ; sinon « Candidater » ouvre le formulaire.
+  const canApply = !mission.isOwner && !isClient && isOpenForApplications(mission);
+  const applyCta: ApplyCta | null = !canApply || myProposal === undefined
+    ? null
+    : mission.budgetType === "QUOTE"
+      ? myProposal === null
+        ? { href: `/missions/${mission.id}/devis`, label: "Soumettre un devis" }
+        : { href: "#candidater", label: "Voir mon devis" }
+      : { href: "#candidater", label: myProposal ? "Voir ma candidature" : "Candidater" };
   const highlightAmount = myProposal?.devisData?.totalTTC ?? myProposal?.montant ?? mission.budget;
   // Le lien de retour ramène le prestataire vers SES candidatures (là où il vient
   // naturellement de cette page) plutôt que la liste générale des missions ; le client
@@ -492,6 +508,12 @@ export default function MissionDetailPage() {
                   </div>
                 )}
               </div>
+              {applyCta && (
+                // Mobile : la carte « Date limite » passe sous le contenu — l'action reste en tête.
+                <Link href={applyCta.href} className="lg:hidden inline-flex px-4 py-2 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]" style={{ textDecoration: "none" }}>
+                  {applyCta.label}
+                </Link>
+              )}
               {mission.isOwner && mission.status === "publiee" && (
                 <div className="text-right">
                   {proposalsCount !== null && <div className="text-[14px] font-bold text-[#191224]">{proposalsCount} candidature{proposalsCount > 1 ? "s" : ""}</div>}
@@ -597,7 +619,9 @@ export default function MissionDetailPage() {
         </article>
 
         {/* Mode devis (QUOTE) */}
-        {mission.budgetType === "QUOTE" && !mission.isOwner && !isClient && (myProposal === undefined ? (
+        {/* Sans devis encore, plus de carte « Candidater avec un devis » (2026-12-18) : le bouton
+            « Soumettre un devis » (carte « Date limite », et en tête sur mobile) mène à la page dédiée. */}
+        {mission.budgetType === "QUOTE" && !mission.isOwner && !isClient && myProposal !== null && (myProposal === undefined ? (
           <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
             <p className="text-[14px] text-[#6B6478]">Chargement de votre candidature...</p>
           </div>
@@ -759,7 +783,7 @@ export default function MissionDetailPage() {
         <MissionAside
           mission={mission}
           isOwner={mission.isOwner}
-          canApply={!mission.isOwner && !isClient && isOpenForApplications(mission)}
+          applyCta={applyCta}
           // Boutons en bas de la carte « Paiement protégé » (2026-11-24) — visibles sur toutes
           // tailles d'écran. « Voir le contrat » dès qu'un contrat peut exister ; « Accéder au
           // pilotage » seulement une fois le contrat signé par les deux parties, directement vers
@@ -877,19 +901,22 @@ function Condition({ label, value, title }: { label: string; value: string; titl
   );
 }
 
+type ApplyCta = { href: string; label: string };
+
 // Colonne latérale de la maquette (2026-11-11). « Paiement protégé » ne promet que ce que la
 // plateforme fait réellement : séquestre avant démarrage, libération à la validation, médiation.
 function MissionAside({
   mission,
   isOwner,
-  canApply,
+  applyCta,
   contractHref,
   pilotageHref,
   mediation,
 }: {
   mission: MissionDetail;
   isOwner: boolean;
-  canApply: boolean;
+  /** Action du prestataire dans la carte « Date limite » (null : aucune). */
+  applyCta: ApplyCta | null;
   contractHref: string | null;
   pilotageHref: string | null;
   mediation: { href: string; label: string } | null;
@@ -954,10 +981,10 @@ function MissionAside({
             <Link href={`/missions/${mission.id}/proposals`} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
               Comparer les profils
             </Link>
-          ) : canApply ? (
-            <a href="#candidater" className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
-              Candidater
-            </a>
+          ) : applyCta ? (
+            <Link href={applyCta.href} className="mt-3 inline-flex px-4 py-2 rounded-full bg-white text-[#4C1D95] text-[14px] font-bold hover:bg-[#F0EAFF]" style={{ textDecoration: "none" }}>
+              {applyCta.label}
+            </Link>
           ) : null}
         </div>
       )}

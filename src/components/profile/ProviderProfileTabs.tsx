@@ -175,8 +175,32 @@ export default function ProviderProfileTabs({
     diplomas: [],
   });
 
+  // Parcours dans l'ordre (2026-12-18) : on n'ouvre que les étapes déjà complètes et celles
+  // jusqu'à la plus avancée atteinte en enregistrant — plus de saut en avant ni de « Passer ».
+  // `furthest` part de la première étape incomplète ; chaque enregistrement le fait avancer.
+  const [furthest, setFurthest] = useState(0);
+  // Saisie en cours non enregistrée : prévenir avant de quitter la page. Les étapes déjà
+  // enregistrées, elles, sont sauvegardées sur le serveur et le parcours y reprend.
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const hasProfile = !!profile;
-  const isLocked = useCallback((key: StepKey) => !hasProfile && key !== "domaines", [hasProfile]);
+  const isLocked = useCallback(
+    (key: StepKey) => {
+      if (!hasProfile) return key !== "domaines";
+      const i = STEPS.findIndex((s) => s.key === key);
+      return i > furthest && !sectionOf(completion, key)?.done;
+    },
+    [hasProfile, furthest, completion],
+  );
 
   const goTo = useCallback(
     (key: StepKey, opts: { scroll?: boolean } = {}) => {
@@ -242,13 +266,20 @@ export default function ProviderProfileTabs({
         }
         // Étape d'arrivée : celle demandée par l'URL si elle est ouverte, sinon la première
         // incomplète, sinon (profil complet, mise à jour) la première.
-        const first: StepKey = !p
-          ? "domaines"
-          : isStepKey(initialTab)
-            ? initialTab
-            : (STEPS.find((s) => !sectionOf(c, s.key)?.done)?.key ?? "domaines");
+        const firstIncomplete = STEPS.findIndex((s) => !sectionOf(c, s.key)?.done);
+        const reach = firstIncomplete === -1 ? STEPS.length - 1 : firstIncomplete;
+        // Étape demandée par l'URL (lien d'une autre page : garant exigé pour un devis…) : ouverte
+        // telle quelle, c'est une demande explicite ; le parcours continue dans l'ordre depuis là.
+        const asked = isStepKey(initialTab) ? STEPS.findIndex((s) => s.key === initialTab) : -1;
+        const askedOk = asked !== -1;
+        const first: StepKey = !p ? "domaines" : askedOk ? STEPS[asked].key : STEPS[reach].key;
+        setFurthest(Math.max(reach, asked));
         setStepState(first);
         setVisited(new Set([first]));
+        // Reprise d'un parcours commencé : les étapes validées sont déjà enregistrées.
+        if (p && reach > 0 && !askedOk) {
+          setNotice(`Reprise de votre profil : vos étapes précédentes sont enregistrées. Étape à compléter : ${STEPS[reach].label}.`);
+        }
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -333,13 +364,16 @@ export default function ProviderProfileTabs({
       // (sous-formulaires à part) n'en reçoit pas, elle seule recharge.
       const fresh = joined ?? (await loadCompletion());
       if (joined) setCompletion(joined);
+      setDirty(false);
       if (returnTo) {
         router.push(returnTo);
         return;
       }
       const label = STEPS.find((s) => s.key === from)?.label ?? from;
-      const next = nextIncompleteStep(from, fresh);
+      // Après la dernière étape, s'il en reste d'incomplètes plus haut : retour à la première.
+      const next = nextIncompleteStep(from, fresh) ?? (isComplete(fresh) ? null : firstIncompleteStep(fresh));
       if (next) {
+        setFurthest((f) => Math.max(f, STEPS.findIndex((s) => s.key === next)));
         // `isLocked` lit encore l'ancien `profile` (création à l'étape Domaines) : l'étape
         // suivante est ouverte puisqu'un profil vient d'être renvoyé.
         setFinished(false);
@@ -362,9 +396,11 @@ export default function ProviderProfileTabs({
   const index = STEPS.findIndex((s) => s.key === step);
   const current = STEPS[index];
   const prev = index > 0 ? STEPS[index - 1] : null;
-  const next = index < STEPS.length - 1 ? STEPS[index + 1] : null;
   const activeSection = sectionOf(completion, step);
   const doneCount = useMemo(() => STEPS.filter((s) => sectionOf(completion, s.key)?.done).length, [completion]);
+  // « Enregistrer et terminer » seulement quand toutes les AUTRES étapes sont complètes : avant,
+  // il n'y a qu'un bouton, celui de l'étape suivante (2026-12-18).
+  const othersDone = STEPS.every((s) => s.key === step || !!sectionOf(completion, s.key)?.done);
 
   if (loading) {
     return (
@@ -381,6 +417,22 @@ export default function ProviderProfileTabs({
   return (
     <div className="min-h-screen bg-zinc-50 py-6 sm:py-10 px-4">
       <div className="mx-auto fluid-form [--fw:820px] space-y-4 sm:space-y-5">
+        {/* Retour en haut de page (2026-12-18) : étape précédente dans le parcours, sinon la page
+            d'origine ou le tableau de bord. Remplace la barre et les liens du bas. */}
+        {mode === "wizard" && !finished && prev ? (
+          <button
+            type="button"
+            onClick={() => goTo(prev.key)}
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-zinc-500 hover:text-[#191224]"
+          >
+            ← {prev.label}
+          </button>
+        ) : (
+          <Link href={returnTo ?? PROVIDER_DASHBOARD} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-zinc-500 hover:text-[#191224]" style={{ textDecoration: "none" }}>
+            ← {returnTo ? "Revenir à la page précédente" : "Tableau de bord"}
+          </Link>
+        )}
+
         {mode === "overview" && profile ? (
           <ProfileOverview
             profile={profile}
@@ -534,7 +586,9 @@ export default function ProviderProfileTabs({
         {finished ? (
           <FinishedPanel returnTo={returnTo} doneCount={doneCount} userId={userId} onReview={() => goTo(doneCount === STEPS.length ? "domaines" : firstIncompleteStep(completion))} />
         ) : (
-          <StepSaveLabelContext.Provider value={next ? "Enregistrer et continuer" : "Enregistrer et terminer"}>
+          <StepSaveLabelContext.Provider value={othersDone ? "Enregistrer et terminer" : "Enregistrer et continuer"}>
+            {/* Toute saisie dans une étape la marque « non enregistrée » jusqu'à son enregistrement. */}
+            <div onInput={() => setDirty(true)} onChange={() => setDirty(true)} className="space-y-4 sm:space-y-5">
             <StepPanel id="presentation" active={step} visited={visited}>
               <PresentationTab
                 profile={profile}
@@ -567,74 +621,12 @@ export default function ProviderProfileTabs({
               <ConfigurationTab profile={profile} onSaved={(p) => void handleStepSaved("configuration", p)} />
             </StepPanel>
 
-            {/* ── Navigation du parcours ───────────────────────────────────────────────── */}
-            <nav className="flex items-center justify-between gap-3 border-t border-zinc-200 pt-4" aria-label="Navigation entre les étapes">
-              {prev ? (
-                <button
-                  type="button"
-                  onClick={() => goTo(prev.key)}
-                  className="h-10 px-4 rounded-full text-[14px] font-medium text-zinc-600 hover:bg-zinc-100 transition-colors"
-                >
-                  ← <span className="hidden sm:inline">{prev.label}</span>
-                  <span className="sm:hidden">Précédent</span>
-                </button>
-              ) : (
-                <span />
-              )}
-              {next ? (
-                <button
-                  type="button"
-                  onClick={() => goTo(next.key)}
-                  disabled={isLocked(next.key)}
-                  title={isLocked(next.key) ? "Enregistrez d'abord votre métier principal." : undefined}
-                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {activeSection?.done ? "Continuer" : "Passer cette étape"}
-                  <span className="hidden sm:inline"> : {next.label}</span> →
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isComplete(completion)) {
-                      showOverview("Votre profil est complet. Voici ce que vous avez enregistré : modifiez une rubrique à la fois.");
-                      return;
-                    }
-                    setNotice(null);
-                    setFinished(true);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  disabled={!hasProfile}
-                  className="h-10 px-5 rounded-full border border-zinc-200 bg-white text-[14px] font-semibold text-[#191224] hover:bg-zinc-50 transition-colors disabled:opacity-40"
-                >
-                  Terminer →
-                </button>
-              )}
-            </nav>
+            </div>
           </StepSaveLabelContext.Provider>
         )}
         </>
         )}
 
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-[14px]" aria-label="Liens du profil">
-          {returnTo ? (
-            <Link href={returnTo} className="font-medium text-zinc-500 hover:text-[#191224] hover:underline">
-              ← Revenir à la page précédente
-            </Link>
-          ) : (
-            <Link href={PROVIDER_DASHBOARD} className="font-medium text-zinc-500 hover:text-[#191224] hover:underline">
-              ← Retour au tableau de bord
-            </Link>
-          )}
-          {userId && hasProfile && mode === "wizard" && (
-            <Link href={`/profil/${userId}`} className="font-medium text-[#4C1D95] hover:underline">
-              Voir mon profil public
-            </Link>
-          )}
-          <Link href="/badge?returnTo=%2Fprofile" className="font-medium text-zinc-500 hover:text-[#191224] hover:underline">
-            Badge « Vérifié »
-          </Link>
-        </nav>
       </div>
     </div>
   );
@@ -694,6 +686,20 @@ function ProfileOverview({
           <span aria-hidden className="text-zinc-400">→</span>
         </Link>
       )}
+
+      {/* Facultatif, hors du parcours (2026-12-18) : assurance RC Pro, références et pièces —
+          ce qui donne droit au badge « Vérifié ». Sorti de l'étape Expérience. */}
+      <Link
+        href="/declarations"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-[14px] font-medium text-[#191224] shadow-sm hover:bg-zinc-50 transition"
+        style={{ textDecoration: "none" }}
+      >
+        <span>
+          Renforcer mon profil
+          <span className="ml-2 text-[14px] font-normal text-zinc-500">assurance, références · badge « Vérifié »</span>
+        </span>
+        <span aria-hidden className="text-zinc-400">→</span>
+      </Link>
 
       {notice && (
         <div

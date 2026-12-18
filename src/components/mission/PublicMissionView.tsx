@@ -77,7 +77,7 @@ export function PublicMissionView({
   // archivés (src/lib/mission-archive.ts), dont la place reste pourtant pourvue.
   const retenus = m.prestatairesRetenus ?? m.engagements?.length ?? 0;
   const placesFull = retenus >= places;
-  const applyLabel = m.isQuote ? "Envoyer un devis" : "Candidater";
+  const applyLabel = m.isQuote ? "Soumettre un devis" : "Candidater";
   // `status` n'est fourni qu'en vue propriétaire : absent = mission publiée (vue publique).
   const isPublished = !m.status || m.status === "publiee";
   const statusLabel = isPublished ? "Publique" : (MISSION_STATUS_STYLE[m.status as keyof typeof MISSION_STATUS_STYLE]?.label ?? m.status);

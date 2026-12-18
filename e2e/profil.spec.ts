@@ -118,7 +118,8 @@ test.describe("X — onglet Expérience en étapes", () => {
     // 6. Validation : tout l'obligatoire est fait.
     await expect(page.getByText("Étape 6 sur 6")).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Toutes les rubriques obligatoires sont complètes." })).toBeVisible();
-    await page.getByRole("button", { name: "Valider la section Expérience" }).click();
+    // Un seul bouton, au libellé du parcours (2026-12-18).
+    await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
     // Le profil passe à son étape suivante.
     await expect(page.getByText(/Expérience : enregistré\. Étape suivante/)).toBeVisible({ timeout: 30_000 });
 
@@ -156,7 +157,7 @@ test.describe("X — onglet Expérience en étapes", () => {
     await page.getByRole("button", { name: "Ajouter", exact: true }).click();
     await expect(page.getByText("Koffi Mensah")).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Suivant : Validation →" }).click();
-    await expect(page.getByRole("button", { name: "Valider la section Expérience" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Enregistrer et continuer" })).toBeEnabled();
   });
 });
 

@@ -21,6 +21,8 @@ import { countryFlag } from "@/components/person-card";
 import { PaymentModelPicker, PaymentModelBadge } from "@/components/financing/payment-model-picker";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { uuid } from "@/lib/uuid";
+import { DEFAULT_DEVIS_UNIT, devisUnitOptions, normalizeDevisUnit } from "@/lib/devis-units";
+import { QuantityInput } from "@/components/devis/QuantityInput";
 import { personFullName } from "@/lib/person-name";
 import { devisDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
@@ -75,7 +77,6 @@ type AttachmentItem = { id: string; fileName: string | null; uploaderEmail: stri
 
 type EditableItem = DevisLineItemInput & { id: string };
 
-const UNITS = ["forfait", "m2", "ml", "u", "h", "jour"];
 const DELAY_PRESETS = ["14 jours (2 semaines)", "21 jours (3 semaines)", "28 jours (4 semaines)"];
 
 const PROFESSIONAL_TYPE_LABEL: Record<string, string> = PROFESSIONAL_TYPE_LABELS;
@@ -193,7 +194,7 @@ export default function OffreCandidaturePage() {
         const blank = !current || (current.length === 1 && !current[0].description && !current[0].unitPrice);
         if (!blank) return;
         saveDevisDraft(missionId, restored);
-        setItems(restored.lineItems.map((i, idx) => ({ id: String(idx), ...i })));
+        setItems(restored.lineItems.map((i, idx) => ({ id: String(idx), ...i, unit: normalizeDevisUnit(i.unit) })));
         setDelay(restored.delay);
         const date = restorableDateDebut(restored);
         setDateDebut(date.value);
@@ -232,7 +233,7 @@ export default function OffreCandidaturePage() {
   useEffect(() => {
     if (myProposal === undefined || items !== null) return;
     if (devis?.lineItems?.length) {
-      setItems(devis.lineItems.map((i, idx) => ({ id: String(idx), description: i.description, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, echeance: i.echeance })));
+      setItems(devis.lineItems.map((i, idx) => ({ id: String(idx), description: i.description, quantity: i.quantity, unit: normalizeDevisUnit(i.unit), unitPrice: i.unitPrice, echeance: i.echeance })));
       setDelay(devis.delay);
       setMessage(devis.notes);
       setTvaRate(devis.tvaRate);
@@ -242,7 +243,7 @@ export default function OffreCandidaturePage() {
     }
     const draft = loadDevisDraft(missionId);
     if (draft) {
-      setItems(draft.lineItems.map((i, idx) => ({ id: String(idx), ...i })));
+      setItems(draft.lineItems.map((i, idx) => ({ id: String(idx), ...i, unit: normalizeDevisUnit(i.unit) })));
       setDelay(draft.delay);
       // Règle et motif dans restorableDateDebut : une date déjà passée n'est pas restaurée,
       // et le prestataire doit alors en choisir une nouvelle AVANT de pouvoir soumettre —
@@ -257,7 +258,7 @@ export default function OffreCandidaturePage() {
       setRestoredFromDraft(true);
       return;
     }
-    setItems([{ id: "1", description: "", quantity: 1, unit: "forfait", unitPrice: 0 }]);
+    setItems([{ id: "1", description: "", quantity: 1, unit: DEFAULT_DEVIS_UNIT, unitPrice: 0 }]);
     setDelay(DELAY_PRESETS[0]);
     setMessage("");
   }, [myProposal, devis, missionId, items]);
@@ -277,7 +278,7 @@ export default function OffreCandidaturePage() {
   const totals = items ? computeDevisData(items.map((i) => ({ description: i.description, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, echeance: i.echeance })), delay ?? "", message ?? "", tvaRate, laborCost) : null;
 
   function addItem() {
-    setItems((prev) => [...(prev ?? []), { id: uuid(), description: "", quantity: 1, unit: "forfait", unitPrice: 0 }]);
+    setItems((prev) => [...(prev ?? []), { id: uuid(), description: "", quantity: 1, unit: DEFAULT_DEVIS_UNIT, unitPrice: 0 }]);
   }
   function updateItem(id: string, patch: Partial<EditableItem>) {
     setItems((prev) => (prev ?? []).map((i) => (i.id === id ? { ...i, ...patch } : i)));
@@ -568,8 +569,8 @@ export default function OffreCandidaturePage() {
                     <tr>
                       <th className="text-left px-4 py-2.5 w-[56px]">#</th>
                       <th className="text-left px-3 py-2.5">Description</th>
-                      <th className="text-center px-2 py-2.5 w-[72px]">Qté</th>
-                      <th className="text-center px-2 py-2.5 w-[90px]">Unité</th>
+                      <th className="text-center px-2 py-2.5 w-[96px]">Qté</th>
+                      <th className="text-center px-2 py-2.5 w-[100px]">Unité</th>
                       <th className="text-right px-2 py-2.5 w-[110px]">PU HT</th>
                       <th className="text-right px-3 py-2.5 w-[110px]">Montant</th>
                       <th className="text-center px-2 py-2.5 w-[110px]">Échéance</th>
@@ -589,17 +590,17 @@ export default function OffreCandidaturePage() {
                           />
                         </td>
                         <td className="px-2 py-2">
-                          <input type="number" min={1} value={item.quantity} onChange={(e) => updateItem(item.id, { quantity: Math.max(1, Number(e.target.value)) })} className="w-full h-8 text-center rounded-md border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:border-[#4C1D95]" />
+                          <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="w-full h-8 px-2 text-center tabular-nums rounded-md border border-[#E7E2F0] bg-white text-[14px] text-[#191224] focus:outline-none focus:border-[#4C1D95]" />
                         </td>
                         <td className="px-2 py-2">
                           <select value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="w-full h-8 rounded-md border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:border-[#4C1D95]">
-                            {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+                            {devisUnitOptions(item.unit).map((u) => <option key={u} value={u}>{u}</option>)}
                           </select>
                         </td>
                         <td className="px-2 py-2">
                           <input type="number" min={0} step={0.01} value={item.unitPrice || ""} onChange={(e) => updateItem(item.id, { unitPrice: Math.max(0, parseFloat(e.target.value) || 0) })} className={`w-full h-8 text-right rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857] px-2 ${item.unitPrice <= 0 ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`} />
                         </td>
-                        <td className="px-3 py-2 text-right font-medium font-mono text-[14px]">{(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</td>
+                        <td className="px-3 py-2 text-right font-medium font-mono text-[14px]">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</td>
                         <td className="px-2 py-2">
                           <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="w-full h-8 text-center rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium focus:outline-none focus:border-[#4C1D95]" />
                         </td>
@@ -665,10 +666,16 @@ export default function OffreCandidaturePage() {
                     placeholder={`Description du ${lineWord}...`}
                     className={`mt-2 w-full text-sm font-medium border rounded-lg px-3 py-2 ${!item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
                   />
-                  <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2 mt-3">
+                  <div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-2 mt-3">
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Qté</div>
-                      <input type="number" min={1} value={item.quantity} onChange={(e) => updateItem(item.id, { quantity: Math.max(1, Number(e.target.value)) })} className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] px-2 text-sm" />
+                      <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm tabular-nums text-[#191224]" />
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Unité</div>
+                      <select aria-label="Unité" value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm">
+                        {devisUnitOptions(item.unit).map((u) => <option key={u} value={u}>{u}</option>)}
+                      </select>
                     </div>
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">PU HT</div>
@@ -676,7 +683,7 @@ export default function OffreCandidaturePage() {
                     </div>
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Montant</div>
-                      <div className="mt-1 h-9 flex items-center justify-end font-medium text-sm bg-white border border-[#E7E2F0] rounded-lg px-2">{(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</div>
+                      <div className="mt-1 h-9 flex items-center justify-end font-medium text-sm bg-white border border-[#E7E2F0] rounded-lg px-2">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</div>
                     </div>
                   </div>
                   <div className="mt-2">

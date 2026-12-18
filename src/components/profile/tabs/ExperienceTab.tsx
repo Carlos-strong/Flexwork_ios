@@ -19,7 +19,7 @@
 // Les redévelopper ici aurait créé deux écrans de déclaration à maintenir, avec deux façons
 // de sceller la même chose.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { hasRequiredGarants } from "@/lib/garant-rules";
@@ -46,6 +46,7 @@ import {
   btnSecondary,
   inputClass,
   PROFILE_ERROR_MESSAGES,
+  StepSaveLabelContext,
   type ProviderProfile,
 } from "@/components/profile/profile-shared";
 
@@ -195,6 +196,8 @@ export function ExperienceTab({
   showPortfolio?: boolean;
 }) {
   const router = useRouter();
+  // Libellé du parcours : « Enregistrer et continuer » / « … et terminer » / « … les modifications ».
+  const saveLabel = useContext(StepSaveLabelContext);
 
   // ── Niveau et années ──────────────────────────────────────────────────────────────────
   const [declaredLevel, setDeclaredLevel] = useState(profile?.declaredLevel ?? "");
@@ -1003,7 +1006,11 @@ export function ExperienceTab({
                   Complétez les rubriques marquées « ! » pour valider la section.
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap items-center gap-3">
+              {/* Un seul bouton, libellé du parcours (2026-12-18) : « Valider la section » doublait
+                  « Continuer » de l'ancienne barre du bas, et « Déclarations détaillées »
+                  (assurance, références — facultatif) faisait quitter le parcours : il est
+                  proposé dans la vue du profil complet. */}
+              <div className="mt-4">
                 <button
                   type="button"
                   disabled={!complete}
@@ -1013,11 +1020,8 @@ export function ExperienceTab({
                   }}
                   className={btnPrimary}
                 >
-                  Valider la section Expérience
+                  {saveLabel ?? "Enregistrer et continuer"}
                 </button>
-                <Link href="/declarations" className={btnSecondary}>
-                  Déclarations détaillées (assurance, références…)
-                </Link>
               </div>
             </ProfileCard>
           )}
