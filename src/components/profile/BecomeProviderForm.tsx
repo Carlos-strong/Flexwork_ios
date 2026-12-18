@@ -20,6 +20,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PROVIDER_ROLES, PROVIDER_ROLE_LABELS } from "@/lib/provider-options";
+import { withCallbackUrl } from "@/lib/safe-callback";
 
 // Les libellés viennent de la source unique (PROVIDER_ROLE_LABELS) ; seules les descriptions
 // vivent ici. Elles décrivent une FAÇON D'EXERCER, pas un métier : « Prestataire indépendant »
@@ -54,7 +55,18 @@ const BECOME_ERROR_LINKS: Record<string, string> = {
   kyc_required_for_age: "/kyc",
 };
 
-export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | null } = {}) {
+// Choix fait sur /bienvenue, s'il y en a un (voir src/app/devenir-prestataire/page.tsx).
+export type ProviderUsage = "provider" | "both";
+
+const USAGE_TITLES: Record<ProviderUsage, string> = {
+  provider: "Prestataire",
+  both: "Client et prestataire",
+};
+
+export function BecomeProviderForm({
+  returnTo = null,
+  usage = null,
+}: { returnTo?: string | null; usage?: ProviderUsage | null } = {}) {
   const router = useRouter();
   const [providerType, setProviderType] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -98,34 +110,41 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
   return (
     <div className="min-h-screen bg-zinc-50 py-10 px-4">
       <div className="mx-auto fluid-form [--fw:720px] space-y-5">
+        {/* Le choix de /bienvenue est REPRIS (2026-12-18). L'ancien bloc « Vous êtes
+            actuellement : CLIENT (PAR DÉFAUT) » contredisait l'utilisateur qui venait de choisir
+            « Prestataire », et le « Bienvenue, votre compte est prêt » répétait l'écran précédent. */}
         <div>
-          <h1 className="text-[22px] font-bold text-[#191224]">Bienvenue sur Jobkito 👋</h1>
-          <p className="mt-1 text-[14px] text-zinc-500">Votre compte est prêt.</p>
-        </div>
-
-        {/* L'état actuel est affiché AVANT toute action : « vous êtes client » n'est pas une
-            étape à franchir, c'est un point de départ qui reste valable si l'on ne fait rien. */}
-        <div className="bg-white rounded-[20px] border border-gray-100 p-5">
-          <p className="text-[14px] text-zinc-500">Vous êtes actuellement :</p>
-          <p className="mt-1 inline-flex items-center rounded-full bg-[#191224] px-4 py-1.5 text-[13px] font-semibold uppercase tracking-wider text-white">
-            Client (par défaut)
-          </p>
-          <p className="mt-3 text-[13px] text-zinc-500">
-            Vous pouvez déjà publier des missions et acheter des offres.
-          </p>
+          {usage ? (
+            <>
+              <p className="text-[13px] font-medium text-zinc-500">Vous avez choisi :</p>
+              <h1 className="mt-1 inline-flex items-center rounded-full bg-[#4C1D95] px-4 py-1.5 text-[14px] font-semibold uppercase tracking-wider text-white">
+                {USAGE_TITLES[usage]}
+              </h1>
+              <p className="mt-3 text-[14px] text-zinc-500">
+                {usage === "both"
+                  ? "Dernière étape : indiquez votre type d'activité. Vous pourrez toujours publier des missions comme client."
+                  : "Dernière étape : indiquez votre type d'activité."}
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-[22px] font-bold text-[#191224]">Proposer mes services</h1>
+              <p className="mt-1 text-[14px] text-zinc-500">
+                Ouvrez votre espace prestataire. Votre compte client reste actif.
+              </p>
+            </>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="bg-white rounded-[20px] border border-gray-100 p-6">
-            <h2 className="text-[15px] font-semibold text-[#191224]">Souhaitez-vous proposer vos services ?</h2>
+            <h2 className="text-[15px] font-semibold text-[#191224]">Votre type d&apos;activité</h2>
             <p className="mt-1 text-[13px] text-zinc-500">
               L&apos;espace prestataire permet de répondre aux missions et de publier des offres. Il faudra aussi vérifier votre identité.
             </p>
 
             <fieldset className="mt-4 space-y-2">
-              <legend className="text-[14px] font-medium text-zinc-700 mb-2">
-                Type d&apos;activité <span className="text-[#B42318]">*</span>
-              </legend>
+              <legend className="sr-only">Type d&apos;activité</legend>
               {PROVIDER_ROLES.map((role) => (
                 <label
                   key={role}
@@ -159,12 +178,14 @@ export function BecomeProviderForm({ returnTo = null }: { returnTo?: string | nu
               >
                 {submitting ? "Activation..." : "Activer l'espace prestataire"}
               </button>
+              {/* Venu de /bienvenue : on revient sur le choix, pas vers un « rester client » qui
+                  le contredirait. Sinon (lien depuis une mission, le tableau de bord) : plus tard. */}
               <Link
-                href="/client/dashboard"
+                href={usage ? withCallbackUrl("/bienvenue", returnTo) : "/client/dashboard"}
                 className="h-10 px-5 rounded-full bg-white border border-zinc-200 text-[14px] font-medium text-zinc-600 flex items-center hover:bg-zinc-50"
                 style={{ textDecoration: "none" }}
               >
-                Plus tard — rester client
+                {usage ? "← Modifier mon choix" : "Plus tard"}
               </Link>
             </div>
             {msg && (

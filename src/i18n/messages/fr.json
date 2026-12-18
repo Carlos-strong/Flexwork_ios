@@ -101,16 +101,14 @@
     "dialHint": "L'indicatif {dial} suit le pays sélectionné.",
     "email": "Email",
     "emailPlaceholder": "prenom@entreprise.com",
-    "proEmailTip": "Conseil : une adresse pro inspire plus confiance.",
-    "continueWithEmail": "Continuer avec cet email",
-    "emailAccepted": "✓ Adresse acceptée.",
-    "consent": "J'accepte les <terms>conditions générales</terms> et la <privacy>politique de confidentialité</privacy> — version {version}, en vigueur depuis le {date}.",
+    "emailSuggestion": "Vouliez-vous dire <b>{email}</b> ?",
+    "emailDomainInvalid": "Cette adresse ne peut pas recevoir d'e-mails : le domaine « {domain} » n'existe pas. Vérifiez l'orthographe.",
+    "consent": "J'accepte les <terms>conditions générales</terms> et la <privacy>politique de confidentialité</privacy>",
     "back": "Retour",
     "creating": "Création en cours…",
     "submit": "Créer un compte → OTP",
-    "nextTitle": "Ce qui suit",
-    "nextBody": "Vous recevrez un code par e-mail (valable 5 min).",
-    "escrowFooter": "Paiement libéré après validation du travail"
+    "nextLine": "Un code de vérification vous sera envoyé par e-mail (valable 5 min).",
+    "securityFooter": "Connexion par code à usage unique · Échanges chiffrés"
   },
   "otp": {
     "loading": "Chargement...",
@@ -126,6 +124,25 @@
     "title": "Vérification",
     "sentTo": "Un code à 6 chiffres a été envoyé à <b>{identifier}</b>.",
     "changeIdentifier": "Modifier l'identifiant",
+    "changeEmail": {
+      "open": "Mauvaise adresse ? Modifier l'e-mail",
+      "label": "Adresse e-mail correcte",
+      "suggestion": "Vouliez-vous dire <b>{email}</b> ?",
+      "cancel": "Annuler",
+      "submit": "Envoyer un nouveau code",
+      "sending": "Envoi…",
+      "errors": {
+        "signup_session_expired": "La modification n'est plus possible depuis ce navigateur (plus de 30 minutes). Recommencez l'inscription.",
+        "invalid_email": "Adresse e-mail invalide.",
+        "same_email": "C'est déjà l'adresse utilisée.",
+        "email_domain_invalid": "Cette adresse ne peut pas recevoir d'e-mails : le domaine n'existe pas.",
+        "account_already_exists": "Un compte existe déjà avec cette adresse.",
+        "already_verified": "Cette adresse a déjà été vérifiée ; elle ne peut plus être modifiée ici.",
+        "too_many_requests": "Trop de tentatives. Réessayez dans quelques minutes.",
+        "network": "Connexion impossible. Vérifiez votre réseau.",
+        "generic": "La modification a échoué. Réessayez."
+      }
+    },
     "expiryHint": "Le code expire dans 5 minutes. Saisis-le ci-dessous pour valider, ou demandes-en un nouveau.",
     "missingIdentifier": "Lien incomplet : aucun email n'est indiqué.",
     "restartSignin": "Recommencer la connexion",

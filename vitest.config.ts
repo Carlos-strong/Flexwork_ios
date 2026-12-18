@@ -12,7 +12,7 @@ export default defineConfig({
     environment: "node",
     // Base DÉDIÉE aux tests (2026-10-01), jamais `flexwork_dev` : préparée par
     // `npm run test:db:prepare`, et vérifiée avant chaque fichier (src/test/assert-test-db.ts).
-    env: { DATABASE_URL: TEST_DATABASE_URL },
+    env: { DATABASE_URL: TEST_DATABASE_URL, EMAIL_DOMAIN_CHECK: "off" },
     setupFiles: ["./src/test/assert-test-db.ts"],
     // Tests navigateur (Playwright, `npx playwright test`) : autre exécuteur, autre base.
     exclude: [...configDefaults.exclude, "e2e/**"],

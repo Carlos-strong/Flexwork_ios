@@ -22,6 +22,8 @@ import SecteurBoard, { type SecteurBoardCategorie } from "@/components/admin/Sec
 interface Categorie {
   id: string;
   libelle: string;
+  // Anglais (2026-12-18) : affichage seulement, vide = repli sur le français côté utilisateur.
+  libelleEn?: string | null;
   description?: string;
   icon?: string;
   // Barrière d'âge (A13, 2026-09-24) : cochée, la catégorie impose une date de naissance
@@ -42,6 +44,7 @@ interface Metier {
   id: string;
   categorieId: string;
   libelle: string;
+  libelleEn?: string | null;
   riskLevel?: string;
   _count?: { services?: number };
 }
@@ -78,6 +81,7 @@ interface ServiceItem {
   id: string;
   metierId: string;
   libelle: string;
+  libelleEn?: string | null;
   description?: string;
   dureeEstimee?: number;
 }
@@ -92,17 +96,17 @@ export default function BackOfficeCatalogPage() {
   const [loadingServices, setLoadingServices] = useState(false);
 
   // Formulaires d'ajout
-  const [newCat, setNewCat] = useState({ libelle: "", description: "", icon: "", requiresAgeCheck: false, allowsOprVerification: false, secteur: "" });
-  const [newMetier, setNewMetier] = useState({ libelle: "", riskLevel: "low" });
-  const [newService, setNewService] = useState({ libelle: "", description: "", dureeEstimee: "" });
+  const [newCat, setNewCat] = useState({ libelle: "", libelleEn: "", description: "", icon: "", requiresAgeCheck: false, allowsOprVerification: false, secteur: "" });
+  const [newMetier, setNewMetier] = useState({ libelle: "", libelleEn: "", riskLevel: "low" });
+  const [newService, setNewService] = useState({ libelle: "", libelleEn: "", description: "", dureeEstimee: "" });
   const [adding, setAdding] = useState(false);
   const [addingMetier, setAddingMetier] = useState(false);
   const [addingService, setAddingService] = useState(false);
 
   // Édition inline
-  const [editCat, setEditCat] = useState<{ id: string; libelle: string; requiresAgeCheck: boolean; allowsOprVerification: boolean; secteur: string } | null>(null);
-  const [editMetier, setEditMetier] = useState<{ id: string; libelle: string; riskLevel: string } | null>(null);
-  const [editService, setEditService] = useState<{ id: string; libelle: string; dureeEstimee: string } | null>(null);
+  const [editCat, setEditCat] = useState<{ id: string; libelle: string; libelleEn: string; requiresAgeCheck: boolean; allowsOprVerification: boolean; secteur: string } | null>(null);
+  const [editMetier, setEditMetier] = useState<{ id: string; libelle: string; libelleEn: string; riskLevel: string } | null>(null);
+  const [editService, setEditService] = useState<{ id: string; libelle: string; libelleEn: string; dureeEstimee: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; type: string; label: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -121,6 +125,7 @@ export default function BackOfficeCatalogPage() {
       const reason =
         res.status === 401 ? "session expirée — reconnectez-vous" :
         res.status === 403 ? "votre rôle ne permet pas de modifier la taxonomie" :
+        data.error === "libelle_en_invalid" ? "libellé anglais trop long (200 caractères au plus)" :
         data.error ?? `erreur HTTP ${res.status}`;
       setNotice({ tone: "error", text: `Échec : ${reason}.` });
     } catch {
@@ -181,13 +186,14 @@ export default function BackOfficeCatalogPage() {
     try {
       const ok = await call("/api/categories", "POST", {
         libelle: newCat.libelle,
+        libelleEn: newCat.libelleEn || undefined,
         description: newCat.description || undefined,
         icon: newCat.icon || undefined,
         requiresAgeCheck: newCat.requiresAgeCheck,
         allowsOprVerification: newCat.allowsOprVerification,
         secteur: newCat.secteur || null,
       }, `Catégorie « ${newCat.libelle} » ajoutée — secteur ${secteurLabel(newCat.secteur)}.`);
-      if (ok) setNewCat({ libelle: "", description: "", icon: "", requiresAgeCheck: false, allowsOprVerification: false, secteur: "" });
+      if (ok) setNewCat({ libelle: "", libelleEn: "", description: "", icon: "", requiresAgeCheck: false, allowsOprVerification: false, secteur: "" });
       await load();
     } finally { setAdding(false); }
   };
@@ -201,10 +207,10 @@ export default function BackOfficeCatalogPage() {
       const ok = await call(
         "/api/categories",
         "POST",
-        { categorieId: selected.id, metierLibelle: newMetier.libelle, riskLevel: newMetier.riskLevel },
+        { categorieId: selected.id, metierLibelle: newMetier.libelle, libelleEn: newMetier.libelleEn || undefined, riskLevel: newMetier.riskLevel },
         `Métier « ${newMetier.libelle} » ajouté — risque ${riskLevelLabel(newMetier.riskLevel)}.`,
       );
-      if (ok) setNewMetier({ libelle: "", riskLevel: "low" });
+      if (ok) setNewMetier({ libelle: "", libelleEn: "", riskLevel: "low" });
       await load();
     } finally { setAddingMetier(false); }
   };
@@ -216,10 +222,11 @@ export default function BackOfficeCatalogPage() {
       const ok = await call("/api/services", "POST", {
         metierId: selectedMetier.id,
         libelle: newService.libelle,
+        libelleEn: newService.libelleEn || undefined,
         description: newService.description || undefined,
         dureeEstimee: newService.dureeEstimee ? Number(newService.dureeEstimee) : undefined,
       }, `Service « ${newService.libelle} » ajouté.`);
-      if (ok) setNewService({ libelle: "", description: "", dureeEstimee: "" });
+      if (ok) setNewService({ libelle: "", libelleEn: "", description: "", dureeEstimee: "" });
       await loadServicesForMetier(selectedMetier.id);
       await load(); // refresh counts
     } finally { setAddingService(false); }
@@ -238,6 +245,8 @@ export default function BackOfficeCatalogPage() {
       {
         id: editCat.id,
         libelle: editCat.libelle,
+        // Envoyé même vide : effacer la traduction est un choix (repli sur le français).
+        libelleEn: editCat.libelleEn,
         requiresAgeCheck: editCat.requiresAgeCheck,
         allowsOprVerification: editCat.allowsOprVerification,
         secteur: editCat.secteur || null,
@@ -273,7 +282,7 @@ export default function BackOfficeCatalogPage() {
     await call(
       "/api/categories",
       "PUT",
-      { id: editMetier.id, libelle: editMetier.libelle, riskLevel: editMetier.riskLevel, type: "metier" },
+      { id: editMetier.id, libelle: editMetier.libelle, libelleEn: editMetier.libelleEn, riskLevel: editMetier.riskLevel, type: "metier" },
       "Métier modifié.",
     );
     setEditMetier(null);
@@ -284,7 +293,7 @@ export default function BackOfficeCatalogPage() {
   const saveService = async () => {
     if (!editService || !editService.libelle.trim()) return;
     setSaving(true);
-    await call("/api/services", "PUT", { id: editService.id, libelle: editService.libelle, dureeEstimee: editService.dureeEstimee }, "Service modifié.");
+    await call("/api/services", "PUT", { id: editService.id, libelle: editService.libelle, libelleEn: editService.libelleEn, dureeEstimee: editService.dureeEstimee }, "Service modifié.");
     setEditService(null);
     setSaving(false);
     await loadServicesForMetier(selectedMetier!.id);
@@ -357,6 +366,7 @@ export default function BackOfficeCatalogPage() {
                 {editCat?.id === cat.id ? (
                   <span className={`flex-1 inline-flex items-center gap-1 px-4 py-3 text-[14px] ${selected?.id === cat.id ? "bg-[#F0EAFF]" : ""}`}>
                     <input value={editCat.libelle} onChange={(e) => setEditCat((p) => p ? { ...p, libelle: e.target.value } : null)} className="flex-1 min-w-0 rounded border px-1 text-xs" autoFocus onKeyDown={(e) => e.key === "Enter" && saveCategory()} />
+                    <input value={editCat.libelleEn} onChange={(e) => setEditCat((p) => p ? { ...p, libelleEn: e.target.value } : null)} className="w-36 rounded border px-1 text-xs italic" placeholder="EN" title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)." />
                     <select
                       value={editCat.secteur}
                       onChange={(e) => setEditCat((p) => p ? { ...p, secteur: e.target.value } : null)}
@@ -409,11 +419,12 @@ export default function BackOfficeCatalogPage() {
                         OPR
                       </span>
                     )}
+                    <span className={`block text-[12px] font-normal italic ${cat.libelleEn ? "text-[#6B6478]" : "text-[#B54708]"}`} title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique).">EN : {cat.libelleEn || "à traduire"}</span>
                   </button>
                 )}
                 {!readOnly && !editCat && (
                   <span className="flex pr-2 gap-0.5">
-                    <button onClick={() => setEditCat({ id: cat.id, libelle: cat.libelle, requiresAgeCheck: cat.requiresAgeCheck === true, allowsOprVerification: cat.allowsOprVerification === true, secteur: cat.secteur ?? "" })} className="p-1 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
+                    <button onClick={() => setEditCat({ id: cat.id, libelle: cat.libelle, libelleEn: cat.libelleEn ?? "", requiresAgeCheck: cat.requiresAgeCheck === true, allowsOprVerification: cat.allowsOprVerification === true, secteur: cat.secteur ?? "" })} className="p-1 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
                     <button onClick={() => setConfirmDelete({ id: cat.id, type: "category", label: cat.libelle })} className="p-1 text-xs text-[#6B6478] hover:text-[#B42318]" title="Supprimer">🗑️</button>
                   </span>
                 )}
@@ -429,6 +440,13 @@ export default function BackOfficeCatalogPage() {
               placeholder="Nom de la catégorie…"
               className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
               onKeyDown={(e) => e.key === "Enter" && addCategory()}
+            />
+            <input
+              value={newCat.libelleEn}
+              onChange={(e) => setNewCat((p) => ({ ...p, libelleEn: e.target.value }))}
+              placeholder="Nom en anglais (facultatif)"
+              title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)."
+              className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8] italic"
             />
             <div className="flex gap-2">
               <input
@@ -509,6 +527,7 @@ export default function BackOfficeCatalogPage() {
                 {editMetier?.id === m.id ? (
                   <span className={`flex-1 inline-flex items-center gap-1 px-4 py-3 text-[14px] ${selectedMetier?.id === m.id ? "bg-[#F0EAFF]" : ""}`}>
                     <input value={editMetier.libelle} onChange={(e) => setEditMetier((p) => p ? { ...p, libelle: e.target.value } : null)} className="flex-1 rounded border px-1 text-xs" autoFocus onKeyDown={(e) => e.key === "Enter" && saveMetier()} />
+                    <input value={editMetier.libelleEn} onChange={(e) => setEditMetier((p) => p ? { ...p, libelleEn: e.target.value } : null)} className="w-36 rounded border px-1 text-xs italic" placeholder="EN" title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)." />
                     <select
                       value={editMetier.riskLevel}
                       onChange={(e) => setEditMetier((p) => p ? { ...p, riskLevel: e.target.value } : null)}
@@ -534,11 +553,12 @@ export default function BackOfficeCatalogPage() {
                     >
                       {riskLevelLabel(m.riskLevel).toUpperCase()}
                     </span>
+                    <span className={`block text-[12px] font-normal italic ${m.libelleEn ? "text-[#6B6478]" : "text-[#B54708]"}`} title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique).">EN : {m.libelleEn || "à traduire"}</span>
                   </button>
                 )}
                 {!readOnly && !editMetier && (
                   <span className="flex pr-2 gap-0.5">
-                    <button onClick={() => setEditMetier({ id: m.id, libelle: m.libelle, riskLevel: m.riskLevel ?? "low" })} className="p-1 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
+                    <button onClick={() => setEditMetier({ id: m.id, libelle: m.libelle, libelleEn: m.libelleEn ?? "", riskLevel: m.riskLevel ?? "low" })} className="p-1 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
                     <button onClick={() => setConfirmDelete({ id: m.id, type: "metier", label: m.libelle })} className="p-1 text-xs text-[#6B6478] hover:text-[#B42318]" title="Supprimer">🗑️</button>
                   </span>
                 )}
@@ -573,6 +593,14 @@ export default function BackOfficeCatalogPage() {
                   {addingMetier ? "…" : "+"}
                 </button>
               </div>
+              <input
+                value={newMetier.libelleEn}
+                onChange={(e) => setNewMetier({ ...newMetier, libelleEn: e.target.value })}
+                placeholder="Nom en anglais (facultatif)"
+                title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)."
+                className="mt-2 w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8] italic"
+                onKeyDown={(e) => e.key === "Enter" && addMetier()}
+              />
               <p className="mt-1.5 text-[12px] text-[#6B6478]">
                 Risque « {riskLevelLabel(newMetier.riskLevel)} » :{" "}
                 {RISK_LEVELS.find((r) => r.value === newMetier.riskLevel)?.hint}
@@ -604,17 +632,18 @@ export default function BackOfficeCatalogPage() {
                 {editService?.id === s.id ? (
                   <span className="flex-1 flex gap-1 items-center">
                     <input value={editService.libelle} onChange={(e) => setEditService((p) => p ? { ...p, libelle: e.target.value } : null)} className="flex-1 rounded border px-1 text-xs" autoFocus onKeyDown={(e) => e.key === "Enter" && saveService()} />
+                    <input value={editService.libelleEn} onChange={(e) => setEditService((p) => p ? { ...p, libelleEn: e.target.value } : null)} className="w-36 rounded border px-1 text-xs italic" placeholder="EN" title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)." />
                     <input value={editService.dureeEstimee} onChange={(e) => setEditService((p) => p ? { ...p, dureeEstimee: e.target.value } : null)} type="number" className="w-14 rounded border px-1 text-xs text-center" placeholder="min" />
                     <button onClick={saveService} disabled={saving} className="text-xs text-[#3B1578] hover:underline">✓</button>
                     <button onClick={() => setEditService(null)} className="text-xs text-[#6B6478] hover:underline">✕</button>
                   </span>
                 ) : (
                   <>
-                    <span className="text-[#191224]">• {s.libelle}</span>
+                    <span className="text-[#191224]">• {s.libelle}<span className={`block text-[12px] italic ${s.libelleEn ? "text-[#6B6478]" : "text-[#B54708]"}`} title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique).">EN : {s.libelleEn || "à traduire"}</span></span>
                     <span className="flex items-center gap-2">
                       {s.dureeEstimee && <span className="text-[13px] text-[#6B6478]">{s.dureeEstimee} min</span>}
                       {!readOnly && <span className="flex gap-0.5">
-                        <button onClick={() => setEditService({ id: s.id, libelle: s.libelle, dureeEstimee: s.dureeEstimee?.toString() || "" })} className="p-0.5 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
+                        <button onClick={() => setEditService({ id: s.id, libelle: s.libelle, libelleEn: s.libelleEn ?? "", dureeEstimee: s.dureeEstimee?.toString() || "" })} className="p-0.5 text-xs text-[#6B6478] hover:text-[#191224]" title="Modifier">✏️</button>
                         <button onClick={() => setConfirmDelete({ id: s.id, type: "service", label: s.libelle })} className="p-0.5 text-xs text-[#6B6478] hover:text-[#B42318]" title="Supprimer">🗑️</button>
                       </span>}
                     </span>
@@ -631,6 +660,13 @@ export default function BackOfficeCatalogPage() {
                 placeholder="Nom du service…"
                 className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8]"
                 onKeyDown={(e) => e.key === "Enter" && addService()}
+              />
+              <input
+                value={newService.libelleEn}
+                onChange={(e) => setNewService((p) => ({ ...p, libelleEn: e.target.value }))}
+                placeholder="Nom en anglais (facultatif)"
+                title="Libellé anglais affiché aux utilisateurs en anglais. Le libellé français reste la référence (rapprochement, historique)."
+                className="w-full rounded-[10px] border border-[#E7E2F0] bg-white px-3 py-2 text-[13px] text-[#191224] focus:border-[#4C1D95] focus:ring-1 focus:ring-[#4C1D95] outline-none placeholder:text-[#9A93A8] italic"
               />
               <input
                 value={newService.description}

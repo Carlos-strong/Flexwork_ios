@@ -47,7 +47,9 @@ export async function GET(req: NextRequest) {
         where: { metierId },
         // `description` porte la prestation dont relève la compétence pour les domaines
         // importés à quatre niveaux — c'est ce qui permet de grouper l'affichage.
-        select: { id: true, libelle: true, description: true },
+        // Libellés anglais servis AVEC le français (2026-12-18) : la réponse est mise en cache
+        // publiquement, elle ne peut donc pas dépendre de la langue du visiteur — l'écran choisit.
+        select: { id: true, libelle: true, libelleEn: true, description: true, descriptionEn: true },
         orderBy: { libelle: "asc" },
       });
       return NextResponse.json({ services }, { headers: { "Cache-Control": CACHE } });
@@ -58,6 +60,7 @@ export async function GET(req: NextRequest) {
       select: {
         id: true,
         libelle: true,
+        libelleEn: true,
         icon: true,
         // Pôle de la marketplace (DIGITAL / BTP / SERVICES, 2026-09-28) — `null` tant que
         // l'administrateur ne l'a pas classée ; aux écrans de la ranger sous « Autres ».
@@ -66,7 +69,7 @@ export async function GET(req: NextRequest) {
         // mode « OPR / responsable chantier » que pour ces catégories.
         allowsOprVerification: true,
         metiers: {
-          select: { id: true, libelle: true, riskLevel: true },
+          select: { id: true, libelle: true, libelleEn: true, riskLevel: true },
           orderBy: { libelle: "asc" },
         },
       },

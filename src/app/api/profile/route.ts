@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { providerKindForRole } from "@/lib/provider-options";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { profileSchema, declaredLevelSchema } from "@/lib/validation";
@@ -128,7 +129,17 @@ export async function POST(req: Request) {
   };
   const profile = existing
     ? await prisma.profile.update({ where: { id: existing.id }, data })
-    : await prisma.profile.create({ data: { userId, label: "Principal", isDefault: true, ...data, mainDomain: data.mainDomain! } });
+    : await prisma.profile.create({
+        data: {
+          userId,
+          label: "Principal",
+          isDefault: true,
+          // Type de prestataire repris du type d'activité choisi à l'activation (2026-12-18).
+          providerKind: providerKindForRole(user.role) ?? undefined,
+          ...data,
+          mainDomain: data.mainDomain!,
+        },
+      });
 
   // Pourcentage à jour joint à la réponse (2026-12-10) : l'écran passe à l'étape suivante sans
   // refaire un GET /api/profile/completion. Les champs du profil restent à la racine, comme avant.

@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { normalizeIdentifier, verifyOtp, type OtpFailure } from "@/lib/otp";
 import { isSessionRevoked, newSessionId, revokeSession } from "@/lib/session-revocation";
 import type { OtpPurpose } from "@prisma/client";
+import { cookies } from "next/headers";
+import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, isLocale } from "@/i18n/config";
 
 // Échec de connexion PRÉCIS (2026-11-09). `authorize` rendait `null` pour tout : l'écran
 // /verify-otp ne pouvait qu'afficher « Code invalide ou expiré », que le code soit faux,
@@ -73,7 +75,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: identifier.includes("@")
             ? { email: identifier }
             : { tel: identifier },
-          select: { id: true, email: true, tel: true, role: true, status: true, isAdmin: true },
+          select: { id: true, email: true, tel: true, role: true, status: true, isAdmin: true, locale: true },
         });
         if (!user) throw new OtpSigninError("account_not_found");
 
@@ -93,6 +95,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             where: { id: user.id },
             data: { emailVerified: new Date() },
           });
+        }
+
+        // La langue suit le COMPTE (2026-12-18) : à la connexion, le cookie reprend celle
+        // enregistrée sur l'utilisateur (pays d'inscription, puis son dernier choix FR/EN), y
+        // compris sur un nouvel appareil. Un échec ici ne doit jamais bloquer la connexion.
+        if (isLocale(user.locale)) {
+          try {
+            cookies().set(LOCALE_COOKIE, user.locale, LOCALE_COOKIE_OPTIONS);
+          } catch (err) {
+            console.error("[auth] cookie de langue non posé :", err);
+          }
         }
 
         return { id: user.id, email: user.email, name: user.tel, role: user.role, isAdmin: user.isAdmin };

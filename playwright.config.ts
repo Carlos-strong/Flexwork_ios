@@ -68,6 +68,9 @@ export default defineConfig({
         AUTH_URL: BASE_URL,
         // Comme en recette (PLAN_TESTS_GLOBAL.md §0.1) : un paiement se confirme dans /psp-sandbox.
         ESCROW_STUB_AUTOCONFIRM: "false",
+        // Comptes de test en `@e2e.flexwork.test`, domaine qui n'existe pas : le contrôle DNS
+        // des adresses (src/lib/email-domain.ts) les refuserait.
+        EMAIL_DOMAIN_CHECK: "off",
       },
     },
   ],

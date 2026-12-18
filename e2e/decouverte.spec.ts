@@ -193,7 +193,8 @@ test.describe("E — découverte", () => {
     // Venu d'une mission : la carte prestataire est déjà choisie.
     await expect(page.getByRole("radio", { name: /Je propose mes services/ })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: "Continuer" }).click();
-    await expect(page).toHaveURL(/\/devenir-prestataire\?returnTo=/);
+    // Le choix fait sur /bienvenue suit (`usage=provider`, 2026-12-18), la destination aussi.
+    await expect(page).toHaveURL(/\/devenir-prestataire\?usage=provider&returnTo=/);
     await page.locator("input[name=providerType][value=expert_digital]").check();
     await page.getByRole("button", { name: "Activer l'espace prestataire" }).click();
 

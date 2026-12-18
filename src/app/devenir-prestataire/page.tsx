@@ -11,16 +11,28 @@ import { BecomeProviderForm } from "@/components/profile/BecomeProviderForm";
 //
 // `?returnTo=` (2026-11-03) : page d'origine — une mission ouverte par « Candidater » sur
 // l'accueil. Une fois l'espace ouvert, le prestataire y retourne pour candidater.
-export default async function DevenirPrestatairePage({ searchParams }: { searchParams: Promise<{ returnTo?: string | string[] }> }) {
-  const raw = (await searchParams).returnTo;
+//
+// `?usage=provider|both` (2026-12-18) : choix fait sur /bienvenue. L'écran le reprend au lieu de
+// rappeler « vous êtes client » — absent (lien depuis une mission, un tableau de bord), l'écran
+// reste neutre.
+export default async function DevenirPrestatairePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ returnTo?: string | string[]; usage?: string | string[] }>;
+}) {
+  const sp = await searchParams;
+  const raw = sp.returnTo;
   const returnTo = safeCallbackUrl(typeof raw === "string" ? raw : null);
+  const usage = sp.usage === "provider" || sp.usage === "both" ? sp.usage : null;
 
   const session = await auth();
-  if (!session?.user) redirect(withCallbackUrl("/signin", withCallbackUrl("/devenir-prestataire", returnTo, "returnTo")));
+  if (!session?.user) {
+    redirect(withCallbackUrl("/signin", withCallbackUrl(`/devenir-prestataire${usage ? `?usage=${usage}` : ""}`, returnTo, "returnTo")));
+  }
 
   const userId = (session.user as typeof session.user & { id: string }).id;
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isProvider: true } });
   if (user?.isProvider) redirect(returnTo ?? "/profile");
 
-  return <BecomeProviderForm returnTo={returnTo} />;
+  return <BecomeProviderForm returnTo={returnTo} usage={usage} />;
 }

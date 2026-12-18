@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { translateCatalog } from "./translate-catalog";
 
 // Catalogue de départ de la taxonomie (2026-09-23) : 23 domaines, 220 spécialités,
 // 1 306 compétences. Les trois niveaux du catalogue métier se posent tels quels sur les trois
@@ -418,6 +419,10 @@ export async function seedCatalog(prisma: PrismaClient) {
   }
 
   console.log(`   ✅ ${categories} catégories, ${metiers} métiers, ${services} services créés`);
+
+  // Libellés anglais (2026-12-18), posés depuis prisma/catalog-en.json.
+  const { updated, missing } = await translateCatalog(prisma);
+  console.log(`   🌍 ${updated} libellé(s) anglais posé(s)${missing.length ? ` — ${missing.length} sans traduction` : ""}`);
 
   // ========== BILAN ==========
   const totalCategories = await prisma.categorie.count();

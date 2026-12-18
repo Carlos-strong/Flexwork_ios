@@ -5,6 +5,7 @@ import { requireFrontendEditor } from "@/lib/frontend-admin-guard";
 import { logAdminAction } from "@/lib/admin-audit";
 import { isRiskLevel, riskLevelLabel } from "@/lib/metier-risk";
 import { parseSecteurInput, secteurLabel } from "@/lib/secteur";
+import { parseEnglishLabel } from "@/lib/catalog-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -56,10 +57,13 @@ export async function POST(req: NextRequest) {
       if (body.riskLevel !== undefined && !isRiskLevel(body.riskLevel)) {
         return NextResponse.json({ error: "risk_level_invalid" }, { status: 400 });
       }
+      const metierEn = parseEnglishLabel(body.libelleEn);
+      if (!metierEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
       const metier = await prisma.metier.create({
         data: {
           categorieId: body.categorieId,
           libelle: body.metierLibelle,
+          libelleEn: metierEn.value ?? null,
           description: body.description,
           riskLevel: body.riskLevel ?? "low",
         },
@@ -88,8 +92,20 @@ export async function POST(req: NextRequest) {
     // naître « non classée » — mais une valeur inconnue est refusée, jamais ignorée.
     const secteur = parseSecteurInput(body.secteur);
     if (!secteur.ok) return NextResponse.json({ error: "secteur_invalid" }, { status: 400 });
+    const libelleEn = parseEnglishLabel(body.libelleEn);
+    const descriptionEn = parseEnglishLabel(body.descriptionEn);
+    if (!libelleEn.ok || !descriptionEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
     const cat = await prisma.categorie.create({
-      data: { libelle, description, icon, requiresAgeCheck, allowsOprVerification, secteur: secteur.value ?? null },
+      data: {
+        libelle,
+        libelleEn: libelleEn.value ?? null,
+        description,
+        descriptionEn: descriptionEn.value ?? null,
+        icon,
+        requiresAgeCheck,
+        allowsOprVerification,
+        secteur: secteur.value ?? null,
+      },
     });
     await logAdminAction({
       adminId: guard.user.id,
@@ -130,10 +146,13 @@ export async function PUT(req: NextRequest) {
       // Le palier peut être changé sans renommer le métier : c'est une révision de la règle, pas
       // une correction de libellé. `undefined` (clé absente) le laisse intact — un écran qui ne
       // connaît pas le risque ne doit pas le remettre à « faible » par omission.
+      const metierEn = parseEnglishLabel(body.libelleEn);
+      if (!metierEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
       const metier = await prisma.metier.update({
         where: { id },
         data: {
           libelle: body.libelle,
+          ...(metierEn.value !== undefined ? { libelleEn: metierEn.value } : {}),
           ...(body.riskLevel !== undefined ? { riskLevel: body.riskLevel } : {}),
         },
       });
@@ -152,6 +171,12 @@ export async function PUT(req: NextRequest) {
     if (body.libelle?.trim()) data.libelle = body.libelle;
     if (body.icon !== undefined) data.icon = body.icon;
     if (body.description !== undefined) data.description = body.description;
+    // Libellés anglais (2026-12-18) : même règle — clé absente = colonne intacte.
+    const libelleEn = parseEnglishLabel(body.libelleEn);
+    const descriptionEn = parseEnglishLabel(body.descriptionEn);
+    if (!libelleEn.ok || !descriptionEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
+    if (libelleEn.value !== undefined) data.libelleEn = libelleEn.value;
+    if (descriptionEn.value !== undefined) data.descriptionEn = descriptionEn.value;
     // `undefined` (clé absente) laisse le marqueur intact — un écran qui ne connaît pas la règle
     // ne doit pas la désactiver par omission. C'est la valeur qui parle, jamais l'absence.
     if (body.requiresAgeCheck !== undefined) data.requiresAgeCheck = body.requiresAgeCheck === true;

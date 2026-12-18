@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
 import Link from "next/link";
-import { Shield } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { COUNTRIES, type Country } from "@/lib/countries";
 import type frMessages from "@/i18n/messages/fr.json";
-import { CURRENT_TERMS } from "@/lib/terms";
 import { useLocale, useTranslations } from "next-intl";
+import { followLocale } from "@/i18n/follow-locale";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { intlLocale } from "@/i18n/config";
+import { suggestEmail } from "@/lib/email-typo";
 
 // ── Écran d'inscription P2 (identité) — 2026-09-23 ─────────────────────────────────────────
 //
@@ -40,11 +40,12 @@ import { intlLocale } from "@/i18n/config";
 
 type CountryCode = keyof (typeof frMessages)["countries"];
 
-type ErrorKind = "account_exists" | "duplicate" | "too_many_requests" | "network" | "generic" | null;
+type ErrorKind = "account_exists" | "duplicate" | "too_many_requests" | "email_domain" | "network" | "generic" | null;
 
-// Domaines grand public signalés — jamais refusés. Liste volontairement courte : elle sert à
-// CONSEILLER, pas à filtrer, donc une liste incomplète ne coûte qu'un conseil non donné.
-const PUBLIC_EMAIL_DOMAINS = ["gmail.com", "yahoo.fr", "yahoo.com", "hotmail.fr", "hotmail.com", "outlook.fr", "outlook.com", "live.fr"];
+// Plus de conseil « adresse pro » (2026-12-18) : il bloquait l'envoi au premier clic pour toute
+// adresse Gmail, Yahoo ou Outlook — c'est-à-dire pour presque tout le monde — sans rien
+// apporter. Ce qui compte est que l'adresse REÇOIVE le code : faute de frappe proposée à la
+// correction ici, domaine vérifié par le serveur, adresse corrigeable sur /verify-otp.
 
 const fieldClass =
   "mt-1.5 w-full h-11 rounded-xl border border-[#E7E2F0] px-3.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] transition";
@@ -63,8 +64,9 @@ export function InscriptionScreens() {
   const [submitting, setSubmitting] = useState(false);
   const [country, setCountry] = useState("BJ");
   const [email, setEmail] = useState("");
-  // Deuxième clic sur « Continuer avec cet email » = acceptation explicite.
-  const [publicEmailAccepted, setPublicEmailAccepted] = useState(false);
+  // Adresse relue à la sortie du champ : la suggestion n'apparaît pas pendant la frappe.
+  const [checkedEmail, setCheckedEmail] = useState("");
+  const [rejectedDomain, setRejectedDomain] = useState("");
   // Arrivée depuis la porte de publication d'une mission (2026-11-09) : `?email=` (identifiant
   // inconnu, déjà saisi) ou `?nouveau=1` — on passe directement au formulaire, email pré-rempli.
   const [fromUnknownEmail, setFromUnknownEmail] = useState<string | null>(null);
@@ -81,21 +83,11 @@ export function InscriptionScreens() {
   }, []);
 
   const selectedCountry = COUNTRIES.find((c) => c.code === country) ?? COUNTRIES[0];
-  const isPublicEmail = PUBLIC_EMAIL_DOMAINS.some((d) => email.trim().toLowerCase().endsWith(`@${d}`));
-  const showsProEmailNudge = isPublicEmail && !publicEmailAccepted;
+  const emailSuggestion = checkedEmail === email ? suggestEmail(email) : null;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-
-    // Le premier clic sur une adresse grand public n'envoie RIEN : il explique et propose de
-    // continuer. Le clic suivant part réellement — c'est la logique « accepté au 2e clic »,
-    // et elle évite qu'un utilisateur découvre après coup pourquoi on lui a conseillé autre
-    // chose.
-    if (showsProEmailNudge) {
-      setPublicEmailAccepted(true);
-      return;
-    }
 
     const form = new FormData(e.currentTarget);
     setSubmitting(true);
@@ -138,6 +130,10 @@ export function InscriptionScreens() {
       if (data.error === "account_already_exists") setError("account_exists");
       else if (data.error === "duplicate_account_suspected") setError("duplicate");
       else if (data.error === "too_many_requests") setError("too_many_requests");
+      else if (data.error === "email_domain_invalid") {
+        setRejectedDomain(String(payload.email ?? "").split("@").pop() ?? "");
+        setError("email_domain");
+      }
       else setError("generic");
       return;
     }
@@ -148,7 +144,8 @@ export function InscriptionScreens() {
     const email = created.email ?? String(payload.email);
     const sent = created.otpSent === false ? "&sent=0" : "";
     // Destination d'origine (/signup?callbackUrl=, relayée par /signin) : suit jusqu'à /bienvenue.
-    router.push(withCallbackUrl(`/verify-otp?identifier=${encodeURIComponent(email)}&purpose=signup${sent}`, currentCallbackUrl()));
+    // Le compte a pu recevoir la langue de son pays (cookie posé par /api/auth/signup).
+    followLocale(locale, withCallbackUrl(`/verify-otp?identifier=${encodeURIComponent(email)}&purpose=signup${sent}`, currentCallbackUrl()), router.push);
   }
 
   // ── P2 — Étape 1/2 : identité ───────────────────────────────────────────────────────────
@@ -190,6 +187,11 @@ export function InscriptionScreens() {
         {error === "too_many_requests" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
             {ta("errors.tooManyRequests")}
+          </div>
+        )}
+        {error === "email_domain" && (
+          <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
+            {t("emailDomainInvalid", { domain: rejectedDomain })}
           </div>
         )}
         {error === "network" && (
@@ -249,7 +251,7 @@ export function InscriptionScreens() {
                   type="tel"
                   required
                   autoComplete="tel-national"
-                  placeholder="96 12 34 56"
+                  placeholder={selectedCountry.phonePlaceholder}
                   className="flex-1 min-w-0 h-full px-3.5 text-sm bg-transparent focus:outline-none"
                 />
               </div>
@@ -267,28 +269,24 @@ export function InscriptionScreens() {
                 autoComplete="email"
                 placeholder={t("emailPlaceholder")}
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setPublicEmailAccepted(false);
-                }}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={(e) => setCheckedEmail(e.target.value)}
                 className={fieldClass}
               />
-              {showsProEmailNudge && (
-                <div className="mt-2 rounded-lg bg-[#FFF6E3] border border-amber-200 p-2.5 text-[12px] flex items-start justify-between gap-2">
-                  <span className="text-zinc-700">
-                    {t("proEmailTip")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPublicEmailAccepted(true)}
-                    className="shrink-0 px-2 py-1 rounded-full bg-[#191224] text-white text-[11px]"
-                  >
-                    {t("continueWithEmail")}
-                  </button>
-                </div>
-              )}
-              {isPublicEmail && publicEmailAccepted && (
-                <p className="mt-2 text-[12px] text-[#4C1D95]">{t("emailAccepted")}</p>
+              {emailSuggestion && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmail(emailSuggestion);
+                    setCheckedEmail(emailSuggestion);
+                  }}
+                  className="mt-2 text-left text-[13px] text-zinc-600 hover:text-[#191224]"
+                >
+                  {t.rich("emailSuggestion", {
+                    email: emailSuggestion,
+                    b: (c) => <span className="font-semibold text-[#4C1D95] underline">{c}</span>,
+                  })}
+                </button>
               )}
             </div>
           </div>
@@ -299,9 +297,9 @@ export function InscriptionScreens() {
           <label className="mt-5 flex items-start gap-2 cursor-pointer">
             <input type="checkbox" name="cgvAccepted" required className="mt-0.5 w-4 h-4 rounded border-zinc-300 text-[#4C1D95] focus:ring-[#4C1D95]" />
             <span className="text-[13px] text-zinc-500 leading-relaxed">
+              {/* La version des CGU et sa date ne sont plus affichées : elles restent ENREGISTRÉES
+                  avec l'acceptation (src/lib/terms.ts), qui est la preuve qui compte. */}
               {t.rich("consent", {
-                version: CURRENT_TERMS.version,
-                date: new Date(CURRENT_TERMS.effectiveAt).toLocaleDateString(intlLocale(locale)),
                 terms: (c) => <Link href="/cgu" className="text-[#4C1D95] underline font-medium">{c}</Link>,
                 privacy: (c) => <Link href="/confidentialite" className="text-[#4C1D95] underline font-medium">{c}</Link>,
               })}
@@ -324,20 +322,22 @@ export function InscriptionScreens() {
               disabled={submitting}
               className="h-11 px-6 rounded-full bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitting ? t("creating") : showsProEmailNudge ? t("continueWithEmail") : t("submit")}
+              {submitting ? t("creating") : t("submit")}
             </button>
           </div>
         </form>
 
-        {/* Où va l'utilisateur ensuite — dit une fois, honnêtement, plutôt que découvert. */}
-        <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-zinc-600">
-          <div className="font-semibold text-[#191224]">{t("nextTitle")}</div>
-          <p className="mt-1">{t("nextBody")}</p>
-        </div>
+        {/* Où va l'utilisateur ensuite — une ligne. */}
+        <p className="mt-6 flex items-center gap-2 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] px-4 py-2.5 text-[13px] text-zinc-600">
+          <Mail className="w-4 h-4 shrink-0 text-[#4C1D95]" aria-hidden />
+          <span>{t("nextLine")}</span>
+        </p>
 
+        {/* Sécurité du compte, et non plus le séquestre : la mention du paiement revient déjà sur
+            une trentaine d'écrans. Deux faits vrais : connexion par code, site en HTTPS. */}
         <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[12px] text-zinc-400">
-          <Shield className="w-3.5 h-3.5 text-[#4C1D95]" />
-          {t("escrowFooter")}
+          <Lock className="w-3.5 h-3.5 text-[#4C1D95]" aria-hidden />
+          {t("securityFooter")}
         </div>
       </div>
     </div>

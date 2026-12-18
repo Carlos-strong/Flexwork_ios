@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireFrontendEditor } from "@/lib/frontend-admin-guard";
 import { logAdminAction } from "@/lib/admin-audit";
+import { parseEnglishLabel } from "@/lib/catalog-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -81,11 +82,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Métier introuvable" }, { status: 404 });
     }
 
+    const libelleEn = parseEnglishLabel(body.libelleEn);
+    const descriptionEn = parseEnglishLabel(body.descriptionEn);
+    if (!libelleEn.ok || !descriptionEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
     const service = await prisma.service.create({
       data: {
         metierId,
         libelle,
+        libelleEn: libelleEn.value ?? null,
         description,
+        descriptionEn: descriptionEn.value ?? null,
         dureeEstimee,
       },
       include: {
@@ -125,6 +131,11 @@ export async function PUT(req: NextRequest) {
     if (libelle?.trim()) data.libelle = libelle;
     if (description !== undefined) data.description = description;
     if (dureeEstimee !== undefined) data.dureeEstimee = dureeEstimee ? Number(dureeEstimee) : null;
+    const libelleEn = parseEnglishLabel(body.libelleEn);
+    const descriptionEn = parseEnglishLabel(body.descriptionEn);
+    if (!libelleEn.ok || !descriptionEn.ok) return NextResponse.json({ error: "libelle_en_invalid" }, { status: 400 });
+    if (libelleEn.value !== undefined) data.libelleEn = libelleEn.value;
+    if (descriptionEn.value !== undefined) data.descriptionEn = descriptionEn.value;
 
     const service = await prisma.service.update({ where: { id }, data });
     await logAdminAction({

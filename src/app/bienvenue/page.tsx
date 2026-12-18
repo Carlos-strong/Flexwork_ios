@@ -120,7 +120,9 @@ export default function BienvenuePage() {
     // activer, c'est déjà l'état du compte. Les deux autres passent par la qualification de la
     // filière, qui relaie la destination d'origine.
     router.push(
-      usage === "client" ? callbackUrl ?? "/client/dashboard" : withCallbackUrl("/devenir-prestataire", callbackUrl, "returnTo")
+      // Le choix SUIT (2026-12-18) : l'écran suivant affichait « Client (par défaut) » à qui
+      // venait de choisir « Prestataire », faute de savoir ce qui avait été choisi.
+      usage === "client" ? callbackUrl ?? "/client/dashboard" : withCallbackUrl(`/devenir-prestataire?usage=${usage}`, callbackUrl, "returnTo")
     );
   }
 

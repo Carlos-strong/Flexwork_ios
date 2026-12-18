@@ -101,16 +101,14 @@
     "dialHint": "The {dial} code follows the selected country.",
     "email": "Email",
     "emailPlaceholder": "firstname@company.com",
-    "proEmailTip": "Tip: a business address inspires more trust.",
-    "continueWithEmail": "Continue with this email",
-    "emailAccepted": "✓ Address accepted.",
-    "consent": "I accept the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy> — version {version}, in effect since {date}.",
+    "emailSuggestion": "Did you mean <b>{email}</b>?",
+    "emailDomainInvalid": "This address cannot receive email: the domain “{domain}” does not exist. Please check the spelling.",
+    "consent": "I accept the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy>",
     "back": "Back",
     "creating": "Creating account…",
     "submit": "Create account → Code",
-    "nextTitle": "What's next",
-    "nextBody": "You'll receive a code by email (valid for 5 min).",
-    "escrowFooter": "Payment released once the work is approved"
+    "nextLine": "A verification code will be sent to you by email (valid for 5 min).",
+    "securityFooter": "One-time code sign-in · Encrypted connection"
   },
   "otp": {
     "loading": "Loading...",
@@ -126,6 +124,25 @@
     "title": "Verification",
     "sentTo": "A 6-digit code was sent to <b>{identifier}</b>.",
     "changeIdentifier": "Change identifier",
+    "changeEmail": {
+      "open": "Wrong address? Change the email",
+      "label": "Correct email address",
+      "suggestion": "Did you mean <b>{email}</b>?",
+      "cancel": "Cancel",
+      "submit": "Send a new code",
+      "sending": "Sending…",
+      "errors": {
+        "signup_session_expired": "The address can no longer be changed from this browser (over 30 minutes). Please sign up again.",
+        "invalid_email": "Invalid email address.",
+        "same_email": "This is already the address in use.",
+        "email_domain_invalid": "This address cannot receive email: the domain does not exist.",
+        "account_already_exists": "An account already exists with this address.",
+        "already_verified": "This address has already been verified; it can no longer be changed here.",
+        "too_many_requests": "Too many attempts. Please try again in a few minutes.",
+        "network": "Unable to connect. Check your network.",
+        "generic": "The change failed. Please try again."
+      }
+    },
     "expiryHint": "The code expires in 5 minutes. Enter it below to confirm, or request a new one.",
     "missingIdentifier": "Incomplete link: no email was provided.",
     "restartSignin": "Start signing in again",

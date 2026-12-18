@@ -2583,6 +2583,10 @@ model Categorie {
   id                       String                   @id @default(cuid())
   libelle                  String                   @unique
   description              String?
+  // Libellé anglais (2026-12-18), facultatif : vide = affichage du français. Le libellé français
+  // reste la référence (unicité, tags, Mission.domaine) — l'anglais n'est que de l'affichage.
+  libelleEn                String?
+  descriptionEn            String?
   icon                     String? // Icône ou emoji
   ordre                    Int                      @default(0) // Ordre d'affichage
   // ── Barrière d'âge portée par la CATÉGORIE (2026-09-24) ───────────────────────────────
@@ -2624,11 +2628,15 @@ model Categorie {
 }
 
 model Metier {
-  id          String    @id @default(cuid())
-  categorieId String
-  categorie   Categorie @relation(fields: [categorieId], references: [id])
-  libelle     String // "Plombier", "Électricien", "Maçon", etc.
-  description String?
+  id            String    @id @default(cuid())
+  categorieId   String
+  categorie     Categorie @relation(fields: [categorieId], references: [id])
+  libelle       String // "Plombier", "Électricien", "Maçon", etc.
+  description   String?
+  // Libellé anglais (2026-12-18), facultatif : vide = affichage du français. Le libellé français
+  // reste la référence (unicité, tags, Mission.domaine) — l'anglais n'est que de l'affichage.
+  libelleEn     String?
+  descriptionEn String?
   // ── Palier de risque DU MÉTIER (2026-09-23) ────────────────────────────────────────────
   // Il appartenait à `DomainRiskLevel`, une table indexée sur un libellé libre qui ne
   // correspondait à aucun métier du catalogue : 4 lignes sur 220, et les 4 lignes « high »
@@ -2644,10 +2652,10 @@ model Metier {
   // `insuranceRequired` n'est PAS une colonne : la règle du modèle est « obligatoire si et
   // seulement si le palier est `high` » (modele-skillafrica-v3 §7.2), et un booléen séparé
   // serait une seconde vérité à tenir d'accord avec la première.
-  riskLevel   RiskLevel @default(low)
-  services    Service[]
-  missions    Mission[]
-  profiles    Profile[]
+  riskLevel     RiskLevel @default(low)
+  services      Service[]
+  missions      Mission[]
+  profiles      Profile[]
 
   @@unique([categorieId, libelle])
   @@index([categorieId])
@@ -2655,12 +2663,16 @@ model Metier {
 }
 
 model Service {
-  id           String  @id @default(cuid())
-  metierId     String
-  metier       Metier  @relation(fields: [metierId], references: [id])
-  libelle      String // "Réparation de fuite", "Installation robinet", etc.
-  description  String?
-  dureeEstimee Int? // Durée estimée en minutes
+  id            String  @id @default(cuid())
+  metierId      String
+  metier        Metier  @relation(fields: [metierId], references: [id])
+  libelle       String // "Réparation de fuite", "Installation robinet", etc.
+  description   String?
+  // Libellé anglais (2026-12-18), facultatif : vide = affichage du français. Le libellé français
+  // reste la référence (unicité, tags, Mission.domaine) — l'anglais n'est que de l'affichage.
+  libelleEn     String?
+  descriptionEn String?
+  dureeEstimee  Int? // Durée estimée en minutes
 
   @@unique([metierId, libelle])
   @@index([metierId])
@@ -2928,6 +2940,7 @@ model WorkerHeartbeat {
 model QualificationSpecialty {
   id          String     @id @default(cuid())
   libelle     String
+  libelleEn   String? // affichage anglais (2026-12-18), facultatif
   normalized  String     @unique
   categorieId String?
   categorie   Categorie? @relation(fields: [categorieId], references: [id], onDelete: SetNull)

@@ -19,7 +19,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { firstname: true, lastname: true, tel: true, email: true, avatarPath: true, garantRequired: true },
+    select: { firstname: true, lastname: true, tel: true, email: true, avatarPath: true, garantRequired: true, role: true },
   });
   if (!user) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -38,5 +38,8 @@ export async function GET() {
     // défaut. Les vues prestataire s'y réfèrent au lieu d'annoncer « garant obligatoire »
     // en dur pour toute la filière chantier (2026-09-09).
     garantRequired: user.garantRequired,
+    // Type d'activité du compte (son propre rôle) : l'onglet Présentation en déduit le type
+    // de prestataire à afficher (2026-12-18).
+    role: user.role,
   });
 }

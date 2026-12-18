@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { LOCALE_COOKIE, isLocale } from "@/i18n/config";
+import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, isLocale } from "@/i18n/config";
 
 // Changement de langue (sélecteur FR/EN, 2026-12-18). Pose le cookie lu par src/i18n/request.ts
 // et, pour un compte connecté, enregistre le choix sur l'utilisateur : les e-mails et
@@ -20,11 +20,6 @@ export async function POST(req: Request) {
   }
 
   const res = NextResponse.json({ locale });
-  res.cookies.set(LOCALE_COOKIE, locale, {
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-  });
+  res.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
   return res;
 }

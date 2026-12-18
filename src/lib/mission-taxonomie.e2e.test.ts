@@ -87,7 +87,7 @@ describe("GET /api/taxonomy — l'arbre servi à la cascade", () => {
     const res = await taxonomy(new NextRequest(`http://localhost/api/taxonomy?metierId=${metierId}`));
     const { services } = await res.json();
     expect(services.length).toBeGreaterThan(0);
-    expect(Object.keys(services[0]).sort()).toEqual(["description", "id", "libelle"]);
+    expect(Object.keys(services[0]).sort()).toEqual(["description", "descriptionEn", "id", "libelle", "libelleEn"]);
   });
 
   it("reste lisible sans authentification, comme le reste du catalogue", async () => {

@@ -8,9 +8,28 @@ import Link from "next/link";
 import { KeyRound, ArrowRight, Info, Shield, Users, CreditCard, Mail, RefreshCw, PencilLine } from "lucide-react";
 import { ROLE_DASHBOARD } from "@/lib/role-dashboard";
 import { otpErrorView, otpScreenError, resendMessage, type OtpErrorView, type ResendKey } from "@/lib/otp-messages";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { followLocale } from "@/i18n/follow-locale";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
+import { suggestEmail } from "@/lib/email-typo";
+
+// Refus de POST /api/auth/signup/email, chacun avec son message (otp.changeEmail.errors).
+const EMAIL_CHANGE_ERRORS = [
+  "signup_session_expired",
+  "invalid_email",
+  "same_email",
+  "email_domain_invalid",
+  "account_already_exists",
+  "already_verified",
+  "too_many_requests",
+  "network",
+  "generic",
+] as const;
+type EmailChangeError = (typeof EMAIL_CHANGE_ERRORS)[number];
+function isEmailChangeError(value: unknown): value is EmailChangeError {
+  return typeof value === "string" && (EMAIL_CHANGE_ERRORS as readonly string[]).includes(value);
+}
 
 // Vérification OTP — étape commune signup/login.
 // Aligné sur formulaires-flexwork-tous-profils.html.
@@ -20,6 +39,7 @@ function VerifyOtpForm() {
   const ta = useTranslations("auth");
   const params = useSearchParams();
   const router = useRouter();
+  const locale = useLocale();
   const identifier = params.get("identifier") ?? "";
   // Seuls deux usages existent ; toute autre valeur d'URL retombe sur la connexion.
   const purpose: "login" | "signup" = params.get("purpose") === "signup" ? "signup" : "login";
@@ -27,6 +47,13 @@ function VerifyOtpForm() {
   const notSent = params.get("sent") === "0";
 
   const [code, setCode] = useState("");
+  // Correction de l'adresse d'une inscription (2026-12-18) : un code qui n'arrive pas vient
+  // souvent d'une faute dans l'adresse. Le compte n'est pas encore vérifié, l'adresse se corrige
+  // ici et un nouveau code part — au lieu de rester bloqué (« compte déjà existant »).
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [emailChangeError, setEmailChangeError] = useState<EmailChangeError | null>(null);
   const [error, setError] = useState<OtpErrorView | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -80,6 +107,9 @@ function VerifyOtpForm() {
     // Session ouverte : le cache du routeur client garde les pages rendues SANS session (porte
     // d'identification de /missions/new, 2026-11-09) — on l'invalide avant d'y retourner.
     router.refresh();
+    // La connexion a pu remettre la langue du compte (cookie posé par src/auth.ts) : dans ce
+    // cas, rechargement complet vers la destination plutôt que navigation du routeur.
+    const go = (url: string) => followLocale(locale, url, router.push);
 
     if (purpose === "signup") {
       // Écran P4 — et non plus l'assistant KYC (2026-09-23, décision « Option C »).
@@ -95,7 +125,7 @@ function VerifyOtpForm() {
       //
       // La destination d'origine (bouton « Candidater » / « Commander » de l'accueil) suit :
       // /bienvenue y renvoie une fois l'usage choisi.
-      router.push(withCallbackUrl("/bienvenue", params.get("callbackUrl")));
+      go(withCallbackUrl("/bienvenue", params.get("callbackUrl")));
       return;
     }
 
@@ -109,7 +139,7 @@ function VerifyOtpForm() {
     // Retour à la page d'origine (?callbackUrl=, relayé par /signin) avant le tableau de bord.
     const callbackUrl = safeCallbackUrl(params.get("callbackUrl"));
     if (callbackUrl) {
-      router.push(callbackUrl);
+      go(callbackUrl);
       return;
     }
 
@@ -118,11 +148,11 @@ function VerifyOtpForm() {
     // ils atterrissent sur /dashboard/client comme n'importe quel client (même correctif
     // que src/app/dashboard/page.tsx, dupliqué ici car cette page évite ce relais serveur).
     if (session?.user?.isAdmin) {
-      router.push("/admin");
+      go("/admin");
       return;
     }
     const role = session?.user?.role;
-    router.push(role ? ROLE_DASHBOARD[role] ?? "/client/dashboard" : "/client/dashboard");
+    go(role ? ROLE_DASHBOARD[role] ?? "/client/dashboard" : "/client/dashboard");
   }
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -175,6 +205,40 @@ function VerifyOtpForm() {
     if (!pasted) return;
     e.preventDefault();
     commitDigits(pasted);
+  }
+
+  async function handleChangeEmail(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (changingEmail) return;
+    setChangingEmail(true);
+    setEmailChangeError(null);
+    let data: { email?: string; otpSent?: boolean; error?: unknown } = {};
+    let ok = false;
+    try {
+      const res = await fetch("/api/auth/signup/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: newEmail }),
+      });
+      ok = res.ok;
+      data = await res.json().catch(() => ({}));
+    } catch {
+      data = { error: "network" };
+    }
+    setChangingEmail(false);
+    if (!ok || !data.email) {
+      setEmailChangeError(isEmailChangeError(data.error) ? data.error : "generic");
+      return;
+    }
+    // Nouvelle adresse dans l'URL : c'est elle que la vérification et le renvoi utilisent.
+    const sent = data.otpSent === false ? "&sent=0" : "";
+    setEditingEmail(false);
+    setNewEmail("");
+    setCode("");
+    setError(null);
+    setResendMsg(data.otpSent === false ? { key: "notSent", ok: false } : null);
+    setResendIn(data.otpSent === false ? 0 : 30);
+    router.replace(withCallbackUrl(`/verify-otp?identifier=${encodeURIComponent(data.email)}&purpose=signup${sent}`, params.get("callbackUrl")));
   }
 
   async function handleResend() {
@@ -279,6 +343,65 @@ function VerifyOtpForm() {
               <Link href="/signin" className="inline-flex items-center justify-center gap-1 mt-2 text-[13px] text-[#4C1D95] font-semibold hover:underline">
                 <PencilLine className="w-3.5 h-3.5" /> {t("changeIdentifier")}
               </Link>
+            )}
+            {purpose === "signup" && identifier && !editingEmail && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingEmail(true);
+                  setNewEmail(identifier);
+                  setEmailChangeError(null);
+                }}
+                className="inline-flex items-center justify-center gap-1 mt-2 text-[13px] text-[#4C1D95] font-semibold hover:underline"
+              >
+                <PencilLine className="w-3.5 h-3.5" /> {t("changeEmail.open")}
+              </button>
+            )}
+            {purpose === "signup" && editingEmail && (
+              <form onSubmit={handleChangeEmail} className="mt-4 text-left rounded-xl border border-[#E7E2F0] bg-white p-4">
+                <label htmlFor="newEmail" className="block text-[13px] font-medium text-zinc-700">{t("changeEmail.label")}</label>
+                <input
+                  id="newEmail"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  autoFocus
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="mt-1.5 w-full h-11 rounded-xl border border-[#E7E2F0] px-3.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+                />
+                {suggestEmail(newEmail) && (
+                  <button
+                    type="button"
+                    onClick={() => setNewEmail(suggestEmail(newEmail) ?? newEmail)}
+                    className="mt-2 text-left text-[13px] text-zinc-600 hover:text-[#191224]"
+                  >
+                    {t.rich("changeEmail.suggestion", {
+                      email: suggestEmail(newEmail) ?? "",
+                      b: (c) => <span className="font-semibold text-[#4C1D95] underline">{c}</span>,
+                    })}
+                  </button>
+                )}
+                {emailChangeError && (
+                  <p role="alert" className="mt-2 text-[13px] text-red-700">
+                    {t(`changeEmail.errors.${emailChangeError}`)}
+                    {emailChangeError === "signup_session_expired" && (
+                      <>
+                        {" "}
+                        <Link href={withCallbackUrl("/signup", params.get("callbackUrl"))} className="font-semibold underline">{ta("createAccount")}</Link>
+                      </>
+                    )}
+                  </p>
+                )}
+                <div className="mt-3 flex gap-2 justify-end">
+                  <button type="button" onClick={() => setEditingEmail(false)} className="h-9 px-4 rounded-full border border-zinc-200 text-[13px] text-zinc-600 hover:bg-zinc-50">
+                    {t("changeEmail.cancel")}
+                  </button>
+                  <button type="submit" disabled={changingEmail} className="h-9 px-4 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] disabled:opacity-50">
+                    {changingEmail ? t("changeEmail.sending") : t("changeEmail.submit")}
+                  </button>
+                </div>
+              </form>
             )}
           </div>
 

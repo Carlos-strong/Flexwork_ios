@@ -2,7 +2,8 @@
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { SECTEURS, secteurLabel } from "@/lib/secteur";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { pickLabel } from "@/lib/catalog-i18n";
 
 // Cascade Catégorie → Métier → Compétences, adossée à GET /api/taxonomy.
 //
@@ -33,12 +34,16 @@ import { useTranslations } from "next-intl";
 //     sans ce partage, passer de l'un à l'autre re-téléchargeait les 16 Ko à chaque montage.
 //     Le cache vit le temps de l'onglet — la taxonomie ne change pas pendant une session.
 
-export type TaxonomyMetier = { id: string; libelle: string; riskLevel?: RiskLevelValue };
+// `libelleEn` (2026-12-18) : libellé anglais, affichage seulement. Le libellé français reste la
+// VALEUR de la sélection — il est enregistré (métier du profil, tags de la mission) et comparé
+// (rapprochement `hasSome`) : le traduire là casserait le rapprochement.
+export type TaxonomyMetier = { id: string; libelle: string; libelleEn?: string | null; riskLevel?: RiskLevelValue };
 // `secteur` (2026-09-28) : pôle DIGITAL / BTP / SERVICES posé par l'administrateur, `null` tant
 // que la catégorie n'est pas classée (voir src/lib/secteur.ts).
 export type TaxonomyCategorie = {
   id: string;
   libelle: string;
+  libelleEn?: string | null;
   icon: string | null;
   secteur: string | null;
   // Vérification OPR autorisée pour cette catégorie (2026-10-01). Facultatif : une taxonomie
@@ -46,7 +51,13 @@ export type TaxonomyCategorie = {
   allowsOprVerification?: boolean;
   metiers: TaxonomyMetier[];
 };
-export type TaxonomyService = { id: string; libelle: string; description: string | null };
+export type TaxonomyService = {
+  id: string;
+  libelle: string;
+  libelleEn?: string | null;
+  description: string | null;
+  descriptionEn?: string | null;
+};
 
 // Le palier vient du métier lui-même (voir src/lib/metier-risk.ts) : la cascade le transporte
 // comme le libellé, plutôt que de laisser chaque écran redemander la règle au serveur — c'est
@@ -114,6 +125,64 @@ function loadTree(): Promise<TaxonomyCategorie[]> {
       });
   }
   return treeRequest;
+}
+
+/** Compétences d'un métier, partagées avec la cascade par le cache du module. */
+async function fetchServices(metierId: string): Promise<TaxonomyService[]> {
+  const cached = serviceCache.get(metierId);
+  if (cached) return cached;
+  const res = await fetch(`/api/taxonomy?metierId=${encodeURIComponent(metierId)}`);
+  if (!res.ok) throw new Error("services");
+  const services = ((await res.json()).services ?? []) as TaxonomyService[];
+  serviceCache.set(metierId, services);
+  return services;
+}
+
+/**
+ * Libellés du référentiel dans la langue de l'interface, pour les écrans qui AFFICHENT une
+ * sélection sans monter la cascade (récapitulatif du tunnel, bandeau d'invitation). Toujours un
+ * repli sur le libellé français reçu : tant que l'arbre n'est pas chargé, ou pour une entrée
+ * retirée du catalogue depuis, on affiche ce qu'on a plutôt que rien.
+ */
+export function useCatalogLabels(metierId?: string) {
+  const locale = useLocale();
+  const [tree, setTree] = useState<TaxonomyCategorie[] | null>(null);
+  const [services, setServices] = useState<TaxonomyService[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadTree().then((t) => alive && setTree(t)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    if (metierId) fetchServices(metierId).then((s) => alive && setServices(s)).catch(() => {});
+    else setServices([]);
+    return () => {
+      alive = false;
+    };
+  }, [metierId]);
+
+  return useMemo(() => {
+    const categories = new Map((tree ?? []).map((c) => [c.id, c]));
+    const metiers = new Map((tree ?? []).flatMap((c) => c.metiers).map((m) => [m.id, m]));
+    const competences = new Map(services.map((s) => [s.libelle, s]));
+    return {
+      categorie: (id: string, fallback: string) => {
+        const c = categories.get(id);
+        return c ? pickLabel(c, locale) : fallback;
+      },
+      metier: (id: string, fallback: string) => {
+        const m = metiers.get(id);
+        return m ? pickLabel(m, locale) : fallback;
+      },
+      competence: (libelle: string) => {
+        const s = competences.get(libelle);
+        return s ? pickLabel(s, locale) : libelle;
+      },
+    };
+  }, [tree, services, locale]);
 }
 
 /**
@@ -195,6 +264,7 @@ function TaxonomyCascadeImpl({
 }) {
   const t = useTranslations("taxonomy");
   const tl = useTranslations("labels.secteur");
+  const locale = useLocale();
   const [categories, setCategories] = useState<TaxonomyCategorie[]>([]);
   const [loadingTree, setLoadingTree] = useState(true);
   const [treeError, setTreeError] = useState(false);
@@ -402,7 +472,7 @@ function TaxonomyCascadeImpl({
         {visibleCategories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.icon ? `${c.icon} ` : ""}
-            {c.libelle}
+            {pickLabel(c, locale)}
           </option>
         ))}
       </select>
@@ -424,7 +494,7 @@ function TaxonomyCascadeImpl({
         <option value="">{value.categorieId ? t("selectTrade") : t("chooseCategoryFirst")}</option>
         {metiers.map((m) => (
           <option key={m.id} value={m.id}>
-            {m.libelle}
+            {pickLabel(m, locale)}
           </option>
         ))}
       </select>
@@ -491,7 +561,7 @@ function TaxonomyCascadeImpl({
                   onClick={() => toggleCompetence(s.libelle)}
                   disabled={blocked}
                   aria-pressed={selected}
-                  title={s.description ?? undefined}
+                  title={(locale === "en" && s.descriptionEn ? s.descriptionEn : s.description) ?? undefined}
                   className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
                     selected
                       ? "bg-[#4C1D95] border-[#4C1D95] text-white"
@@ -500,7 +570,7 @@ function TaxonomyCascadeImpl({
                         : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                   }`}
                 >
-                  {s.libelle}
+                  {pickLabel(s, locale)}
                 </button>
               );
             })}

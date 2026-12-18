@@ -4,6 +4,10 @@ import { requestOtp, isUnderIpRequestLimit, getClientIp, recordOtpRequestAttempt
 import { findAccountConflicts } from "@/lib/dedupe";
 import { signupSchema } from "@/lib/validation";
 import { recordTermsAcceptance } from "@/lib/terms";
+import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS } from "@/i18n/config";
+import { signupLocale } from "@/i18n/account-locale";
+import { checkMailDomain } from "@/lib/email-domain";
+import { SIGNUP_PENDING_COOKIE, SIGNUP_PENDING_COOKIE_OPTIONS, signPendingSignup } from "@/lib/signup-pending";
 
 // US-101 : création de compte email + téléphone, vérifiés par OTP.
 // US-1308 : bloque la création de comptes multiples via empreinte device + téléphone
@@ -38,6 +42,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "account_already_exists" }, { status: 409 });
   }
 
+  // Domaine qui ne reçoit aucun courrier (2026-12-18) : refusé AVANT de créer le compte —
+  // sinon le code part dans le vide et le compte reste bloqué sur ce téléphone.
+  if ((await checkMailDomain(email)) === "no_mail") {
+    return NextResponse.json({ error: "email_domain_invalid" }, { status: 400 });
+  }
+
   const conflict = await findAccountConflicts({ deviceFingerprint, tel });
   if (conflict.conflict) {
     return NextResponse.json(
@@ -59,6 +69,17 @@ export async function POST(req: Request) {
   // Conséquence assumée : si l'acceptation ne peut pas être écrite, l'inscription échoue et
   // AUCUN compte n'est créé — l'utilisateur peut réessayer. C'est préférable au compte
   // à demi-complet, impossible à recréer puisque son email serait désormais pris.
+  // Langue du compte (2026-12-18) : celle du pays d'inscription, sauf choix FR/EN déjà fait.
+  // Lu sur la requête elle-même, pas via `cookies()` de next/headers : la route reste
+  // appelable hors du contexte de rendu Next (tests e2e qui l'invoquent directement).
+  const chosen = req.headers
+    .get("cookie")
+    ?.split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${LOCALE_COOKIE}=`))
+    ?.slice(LOCALE_COOKIE.length + 1);
+  const locale = signupLocale({ chosen, country, acceptLanguage: req.headers.get("accept-language") });
+
   const user = await prisma.$transaction(async (tx) => {
     const created = await tx.user.create({
       data: {
@@ -72,6 +93,7 @@ export async function POST(req: Request) {
         locality,
         address,
         deviceFingerprint,
+        locale,
         cgvAcceptedAt: new Date(),
       },
     });
@@ -95,5 +117,15 @@ export async function POST(req: Request) {
     otpSent = false;
   }
 
-  return NextResponse.json({ userId: user.id, email, otpSent });
+  // Le cookie suit le compte dès maintenant : /verify-otp s'affiche déjà dans sa langue.
+  const res = NextResponse.json({ userId: user.id, email, otpSent, locale });
+  res.cookies.set(LOCALE_COOKIE, locale, LOCALE_COOKIE_OPTIONS);
+  // Droit de corriger l'adresse depuis /verify-otp tant qu'elle n'est pas vérifiée. Sans
+  // secret de signature, la correction est indisponible — l'inscription, elle, aboutit.
+  try {
+    res.cookies.set(SIGNUP_PENDING_COOKIE, signPendingSignup(user.id), SIGNUP_PENDING_COOKIE_OPTIONS);
+  } catch (err) {
+    console.error("[signup] jeton de correction d'adresse non émis :", err);
+  }
+  return res;
 }

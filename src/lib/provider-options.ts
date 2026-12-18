@@ -82,6 +82,21 @@ export const PROVIDER_KIND_LABELS: Record<string, string> = Object.fromEntries(
   PROVIDER_KINDS.map((o) => [o.value, o.label]),
 );
 
+// Type de prestataire DÉDUIT du type d'activité choisi à l'activation (2026-12-18). Les deux
+// listes portent les mêmes quatre réponses : les demander deux fois (à l'activation, puis dans
+// l'onglet Présentation) faisait croire à l'utilisateur que son choix n'avait pas été retenu.
+// La valeur déduite est enregistrée à la création du profil ; elle reste modifiable dans
+// l'onglet Présentation (un artisan installé en société peut s'y déclarer « Entreprise »).
+const KIND_BY_ROLE: Record<string, (typeof PROVIDER_KIND_VALUES)[number]> = {
+  expert_digital: "independant",
+  expert_btp_autres: "entreprise",
+  artisan: "artisan",
+  manoeuvre: "manoeuvre",
+};
+export function providerKindForRole(role: string | null | undefined): (typeof PROVIDER_KIND_VALUES)[number] | null {
+  return (role && KIND_BY_ROLE[role]) || null;
+}
+
 // ── Onglet 4 — Localisation ───────────────────────────────────────────────────────────────
 // Valeurs ALIGNÉES sur `Mission.mode` (presentiel | distance | hybride) : le filtre
 // « ce prestataire peut-il prendre cette mission » se lit alors sans table de correspondance.

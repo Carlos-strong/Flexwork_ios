@@ -54,6 +54,7 @@ export type ProviderIdentity = {
   lastname: string | null;
   fullName: string;
   avatarUrl: string | null;
+  role?: string | null;
 };
 
 export const inputClass =

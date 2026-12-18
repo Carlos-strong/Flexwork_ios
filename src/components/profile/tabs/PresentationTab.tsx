@@ -12,7 +12,7 @@
 
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { PROVIDER_KINDS } from "@/lib/provider-options";
+import { PROVIDER_KINDS, PROVIDER_KIND_LABELS, providerKindForRole } from "@/lib/provider-options";
 import { LANGUAGES, LANGUAGE_LEVELS, MAX_LANGUAGES, readLanguages, type SpokenLanguage } from "@/lib/languages";
 import {
   Field,
@@ -38,6 +38,12 @@ export function PresentationTab({
   onIdentity: (identity: ProviderIdentity) => void;
 }) {
   const [providerKind, setProviderKind] = useState(profile?.providerKind ?? "");
+  // Type de prestataire (2026-12-18) : déjà répondu à l'activation de l'espace (type
+  // d'activité). Il s'affiche donc comme une réponse acquise, modifiable sur demande, au lieu
+  // d'une question « À compléter » qui reposait la même question.
+  const derivedKind = providerKindForRole(identity?.role);
+  const effectiveKind = providerKind || derivedKind || "";
+  const [editingKind, setEditingKind] = useState(false);
   const [title, setTitle] = useState(profile?.title ?? "");
   const [description, setDescription] = useState(profile?.description ?? "");
   // Second texte long, distinct de la bio courte : celle-ci tient sur une carte, celui-ci
@@ -118,7 +124,7 @@ export function PresentationTab({
         // `update({ data })`, donc une clé absente laisse la colonne intacte. Pour VIDER un
         // titre, il faut donc envoyer la chaîne vide — que le barème de complétion compte
         // comme non renseignée (il ignore les chaînes blanches).
-        providerKind: providerKind || undefined,
+        providerKind: effectiveKind || undefined,
         title: title.trim(),
         description: description.trim(),
         overview: overview.trim(),
@@ -203,14 +209,29 @@ export function PresentationTab({
       <ProfileCard
         title="Type de prestataire"
         description="Déclaratif : cela change la façon dont vous vous présentez, pas vos droits."
-        aside={<Criterion done={!!providerKind} />}
+        aside={<Criterion done={!!effectiveKind} />}
       >
+        {effectiveKind && !editingKind ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex items-center rounded-full border border-[#4C1D95] bg-[#4C1D95]/5 px-3.5 py-1.5 text-[14px] font-medium text-[#191224]">
+                {PROVIDER_KIND_LABELS[effectiveKind] ?? effectiveKind}
+              </span>
+              {!providerKind && (
+                <p className="mt-1.5 text-[12px] text-zinc-500">Repris du type d&apos;activité choisi à l&apos;ouverture de votre espace.</p>
+              )}
+            </div>
+            <button type="button" onClick={() => setEditingKind(true)} className={btnSecondary}>
+              Modifier
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-2">
           {PROVIDER_KINDS.map((option) => (
             <label
               key={option.value}
               className={`flex items-center gap-2.5 px-3 sm:px-4 py-3 rounded-xl border text-[14px] leading-tight cursor-pointer transition-colors duration-200 ${
-                providerKind === option.value
+                effectiveKind === option.value
                   ? "border-[#4C1D95] bg-[#4C1D95]/5 text-[#191224] font-medium"
                   : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"
               }`}
@@ -219,7 +240,7 @@ export function PresentationTab({
                 type="radio"
                 name="providerKind"
                 value={option.value}
-                checked={providerKind === option.value}
+                checked={effectiveKind === option.value}
                 onChange={() => setProviderKind(option.value)}
                 className="accent-[#4C1D95] shrink-0"
               />
@@ -227,6 +248,7 @@ export function PresentationTab({
             </label>
           ))}
         </div>
+        )}
       </ProfileCard>
 
       <ProfileCard title="Présentation" aside={<Criterion done={bioLength >= BIO_MIN} />}>

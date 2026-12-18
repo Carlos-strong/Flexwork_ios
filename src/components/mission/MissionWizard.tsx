@@ -21,7 +21,7 @@ import {
   MISSION_TITRE_MIN,
   MISSION_TITRE_SAISIE_MIN,
 } from "@/lib/mission-limits";
-import { TaxonomyCascade, type TaxonomySelection } from "@/components/mission/TaxonomyCascade";
+import { TaxonomyCascade, useCatalogLabels, type TaxonomySelection } from "@/components/mission/TaxonomyCascade";
 import { loadMissionDraft, saveMissionDraft, clearMissionDraft, type MissionDraft } from "@/lib/mission-draft";
 import type { RepublishPrefill } from "@/lib/mission-republish";
 import { DraftAttachments } from "@/components/mission/DraftAttachments";
@@ -207,6 +207,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(emptyState);
   const [taxonomy, setTaxonomy] = useState<TaxonomySelection>({ categorieId: "", categorieLabel: "", metierId: "", metierLabel: "", competences: [] });
+  // Référentiel affiché dans la langue de l'interface ; la sélection, elle, garde le français.
+  const catalog = useCatalogLabels(taxonomy.metierId || undefined);
   const [financingModes, setFinancingModes] = useState<FinancingModeOption[]>([]);
   // Seul un mode au TEMPS se pose à la publication, dérivé de l'unité de taux. Fixe ou par
   // jalons, c'est le devis du prestataire qui le propose (2026-10-01).
@@ -225,7 +227,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   // Mission lancée depuis le profil public d'un prestataire (2026-11-08) :
   // /missions/new?metierId=…&pour=<id>&nom=… — le métier du prestataire est pré-rempli et, à
   // la publication, ce prestataire est invité à candidater. Le serveur revérifie tout.
-  const [invitation, setInvitation] = useState<{ providerId: string; name: string | null; metierLabel: string } | null>(null);
+  const [invitation, setInvitation] = useState<{ providerId: string; name: string | null; metierId: string; metierLabel: string } | null>(null);
 
   const set = useCallback(<K extends keyof typeof emptyState>(key: K, value: (typeof emptyState)[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -372,7 +374,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             allowsOprVerification: c.allowsOprVerification ?? false,
           });
           if (providerId && /^[A-Za-z0-9_-]{1,64}$/.test(providerId)) {
-            setInvitation({ providerId, name: sp.get("nom")?.slice(0, 80) || null, metierLabel: m.libelle });
+            setInvitation({ providerId, name: sp.get("nom")?.slice(0, 80) || null, metierId: m.id, metierLabel: m.libelle });
           }
           return;
         }
@@ -539,7 +541,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         metierId: taxonomy.metierId || undefined,
         // Invitation retenue seulement si le métier choisi est resté celui du prestataire.
         invitedProviderId:
-          invitation && taxonomy.metierLabel === invitation.metierLabel ? invitation.providerId : undefined,
+          invitation && taxonomy.metierId === invitation.metierId ? invitation.providerId : undefined,
         tags: taxonomy.competences,
         professionalType: form.professionalType || undefined,
         level: (levelApplies(form.professionalType) && form.level) || undefined,
@@ -789,10 +791,10 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
         {invitation && step === 0 && (
           <div role="status" className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
-            {taxonomy.metierLabel === invitation.metierLabel
+            {taxonomy.metierId === invitation.metierId
               ? invitation.name
-                ? t.rich("invitation.named", { trade: invitation.metierLabel, name: invitation.name, b: (c) => <strong>{c}</strong> })
-                : t.rich("invitation.anonymous", { trade: invitation.metierLabel, b: (c) => <strong>{c}</strong> })
+                ? t.rich("invitation.named", { trade: catalog.metier(invitation.metierId, invitation.metierLabel), name: invitation.name, b: (c) => <strong>{c}</strong> })
+                : t.rich("invitation.anonymous", { trade: catalog.metier(invitation.metierId, invitation.metierLabel), b: (c) => <strong>{c}</strong> })
               : invitation.name
                 ? t("invitation.changedNamed", { name: invitation.name })
                 : t("invitation.changed")}
@@ -1304,9 +1306,9 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     : "—"
                 }
               />
-              <Line label={t("recap.category")} value={taxonomy.categorieLabel} />
-              <Line label={t("recap.trade")} value={taxonomy.metierLabel} />
-              <Line label={t("recap.skills")} value={taxonomy.competences.join(", ") || "—"} />
+              <Line label={t("recap.category")} value={catalog.categorie(taxonomy.categorieId, taxonomy.categorieLabel)} />
+              <Line label={t("recap.trade")} value={catalog.metier(taxonomy.metierId, taxonomy.metierLabel)} />
+              <Line label={t("recap.skills")} value={taxonomy.competences.map(catalog.competence).join(", ") || "—"} />
               <Line
                 label={t("recap.professional")}
                 value={
