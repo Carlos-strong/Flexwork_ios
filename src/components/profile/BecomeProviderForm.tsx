@@ -42,11 +42,7 @@ const BECOME_ERRORS: Record<string, string> = {
   // l'équipe KYC. Sur les trois filières chantier, ce refus est donc la PREMIÈRE marche à
   // franchir — il doit dire quoi faire, et où.
   kyc_required_for_age:
-    "Votre identité doit d'abord être vérifiée : la date de naissance est relevée sur votre pièce d'identité par l'équipe KYC. Ouvrez votre dossier — la filière s'activera ensuite.",
-  // Identité DÉJÀ vérifiée, date manquante : renvoyer vers le dossier n'aurait aucun sens, il
-  // n'y a plus rien à y déposer.
-  birth_date_missing:
-    "Votre identité est vérifiée, mais la date de naissance n'a pas été relevée sur votre pièce. Elle est obligatoire pour cette filière : signalez-le au support pour qu'elle soit complétée.",
+    "Votre identité doit d'abord être vérifiée : l'équipe KYC constate votre âge sur votre pièce d'identité. Ouvrez votre dossier — la filière s'activera ensuite.",
 };
 
 // Vers où envoyer celui dont l'identité manque. Sans ce lien, le refus est une impasse : rien

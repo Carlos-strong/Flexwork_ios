@@ -73,6 +73,16 @@ describe("isCategorieAgeOk — A13 par catégorie de métier", () => {
     expect(result).toEqual({ ok: false, reason: "no_birth_date" });
   });
 
+  it("identité vérifiée sans date : majorité constatée sur la pièce par l'Admin KYC (2026-12-18)", async () => {
+    categorieFindUnique.mockResolvedValue({ requiresAgeCheck: true });
+    requirementFindFirst.mockResolvedValue(null);
+    expect(await isCategorieAgeOk({ categorieId: "cat-btp", role: "artisan", country: "BJ", dateNaissance: null, kycVerified: true })).toEqual({ ok: true });
+    // Une date déjà relevée reste appliquée, même identité vérifiée.
+    expect(
+      await isCategorieAgeOk({ categorieId: "cat-btp", role: "artisan", country: "BJ", dateNaissance: new Date("2012-01-01"), kycVerified: true }),
+    ).toEqual({ ok: false, reason: "under_minimum_age" });
+  });
+
   it("catégorie inexistante en base : aucun contrôle (la FK garantit le cas, on ne bloque pas sur une donnée manquante)", async () => {
     categorieFindUnique.mockResolvedValue(null);
     const result = await isCategorieAgeOk({

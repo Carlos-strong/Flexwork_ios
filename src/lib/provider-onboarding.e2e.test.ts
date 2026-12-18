@@ -257,16 +257,14 @@ describe("barrière d'âge : portée par la CATÉGORIE du métier, plus par la f
     expect(await prisma.profile.findFirst({ where: { userId: u.id } })).toBeNull();
   });
 
-  it("distingue « identité déjà vérifiée, date manquante » — le renvoyer vérifier serait une boucle", async () => {
-    // Cas atteint en rejouant le parcours : le dossier est validé, donc `kycStatus = verifie`,
-    // mais la date n'a jamais été relevée. L'écran KYC n'a plus rien à demander : renvoyer vers
-    // lui est un mensonge, et il n'existe aucun endroit où saisir la date.
+  it("identité vérifiée sans date : la majorité constatée sur la pièce suffit (2026-12-18)", async () => {
+    // La date de naissance n'est plus saisie à la validation KYC : l'admin valide chaque pièce
+    // après l'avoir visualisée, et constate la majorité sur la pièce d'identité.
     const u = await nouveauSansDate("age5");
     await prisma.user.update({ where: { id: u.id }, data: { kycStatus: "verifie", telVerified: true } });
     as(u.id);
     const res = await saveProfile(json("http://localhost/api/profile", { metierId: metierMarqueId }));
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ error: "birth_date_missing" });
+    expect(res.status).toBe(200);
   });
 
   it("refuse un MINEUR en nommant l'âge, cette fois", async () => {

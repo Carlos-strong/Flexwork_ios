@@ -16,8 +16,6 @@ const schema = z.object({
   // Motif exigé UNIQUEMENT pour un rejet (voir plus bas) — valider un document conforme
   // n'a pas besoin d'être justifié.
   justification: z.string().optional(),
-  // A13 — date de naissance lue sur la pièce d'identité, saisie au moment de la décision.
-  dateNaissance: z.coerce.date().optional(),
 });
 
 // Décision par document KYC (extension du tableau de validation) : l'admin visualise tous
@@ -64,18 +62,9 @@ export async function POST(
 
   // Synchronisation de l'état global du compte depuis l'état réel de ses documents.
   const allDocs = await prisma.kycDocument.findMany({ where: { userId } });
-  const derivedRaw = deriveKycStatus(allDocs);
-  // A13 — on ne devient PAS « verifie » sans date de naissance, quelle que soit la filière
-  // (2026-09-24). La validation PAR DOCUMENT ne doit pas court-circuiter cette exigence via
-  // deriveKycStatus : le document est validé, mais le compte reste « en_attente » — donc dans la
-  // file — tant que la validation finale n'apporte pas la date.
-  //
-  // La condition portait auparavant sur les filières chantier, ce qui était circulaire : la
-  // filière n'est écrite qu'à l'activation de l'espace prestataire, alors que la date doit être
-  // relevée bien avant. Un compte validé document par document pouvait donc devenir « verifie »
-  // sans âge, sortir de la file d'attente, et n'avoir plus aucun chemin vers une date.
-  const dateManquantePourVerifier = derivedRaw === "verifie" && !parsed.data.dateNaissance;
-  const derived = dateManquantePourVerifier ? "en_attente" : derivedRaw;
+  // Le compte devient « verifie » quand chacune de ses pièces a été visualisée et validée
+  // (2026-12-18 : plus de date de naissance à saisir — la majorité se constate sur la pièce).
+  const derived = deriveKycStatus(allDocs);
   // Statut AVANT la décision : les missions en attente de publication ne sont signalées qu'au
   // PASSAGE à « verifie », pas à chaque décision sur un compte déjà vérifié.
   const wasVerified =
@@ -84,13 +73,6 @@ export async function POST(
     where: { id: userId },
     data: {
       kycStatus: derived,
-      ...(parsed.data.dateNaissance && parsed.data.status === "verifie"
-        ? {
-            dateNaissance: parsed.data.dateNaissance,
-            dateNaissanceSetById: guard.user.id,
-            dateNaissanceSetAt: new Date(),
-          }
-        : {}),
     },
   });
 
@@ -164,9 +146,5 @@ export async function POST(
   return NextResponse.json({
     document: updated,
     kycStatus: user.kycStatus,
-    // Dit à l'admin POURQUOI le compte n'est pas passé à « verifie » : sans ce drapeau, il
-    // validerait la dernière pièce, verrait le dossier rester en attente, et n'aurait aucun
-    // moyen de savoir que c'est la date de naissance qui le retient.
-    dateNaissanceRequise: dateManquantePourVerifier,
   });
 }

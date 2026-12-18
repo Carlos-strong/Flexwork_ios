@@ -92,13 +92,12 @@ export async function POST(req: Request) {
       role: user.role,
       country: user.country,
       dateNaissance: user.dateNaissance,
+      kycVerified: user.kycStatus === "verifie",
     });
     if (!ageOk.ok) {
       const error =
         ageOk.reason === "no_birth_date"
-          ? user.kycStatus === "verifie"
-            ? "birth_date_missing"
-            : "kyc_required_for_age"
+          ? "kyc_required_for_age"
           : "profile_below_minimum_age";
       return NextResponse.json({ error }, { status: 403 });
     }

@@ -31,7 +31,7 @@ export async function checkCandidatureEligibility(
   // une mission d'une autre catégorie que la sienne.
   const provider = await prisma.user.findUnique({
     where: { id: providerId },
-    select: { role: true, dateNaissance: true, country: true, garantRequired: true },
+    select: { role: true, dateNaissance: true, country: true, garantRequired: true, kycStatus: true },
   });
   if (!provider) {
     return { ok: false, status: 403, error: "provider_not_found" };
@@ -41,6 +41,7 @@ export async function checkCandidatureEligibility(
     role: provider.role,
     country: provider.country,
     dateNaissance: provider.dateNaissance,
+    kycVerified: provider.kycStatus === "verifie",
   });
   if (!ageOk.ok) {
     return {
@@ -49,7 +50,7 @@ export async function checkCandidatureEligibility(
       error: ageOk.reason === "no_birth_date" ? "kyc_required_for_age" : "age_under_minimum",
       message:
         ageOk.reason === "no_birth_date"
-          ? "Votre identité (KYC) doit être vérifiée : la date de naissance est requise pour cette mission."
+          ? "Votre identité (KYC) doit être vérifiée pour candidater à cette mission."
           : "Vous devez avoir l'âge minimum requis pour candidater à cette mission.",
     };
   }

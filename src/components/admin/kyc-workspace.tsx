@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, FileSearch, RefreshCw, Trash2, X } from "lucide-react";
+import { FileSearch, RefreshCw, Trash2, X } from "lucide-react";
 import { CHANTIER_ROLES } from "@/lib/age-gate";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import { AdminPageHeader, IconAction, KpiStrip, btnSecondary } from "@/components/admin/admin-ui";
@@ -73,7 +73,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
 
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [justifications, setJustifications] = useState<Record<string, string>>({});
-  const [dates, setDates] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<string | null>(null);
   // Modal de visualisation des documents + validation par document.
   const [viewing, setViewing] = useState<{ userId: string; email: string; role: string } | null>(null);
@@ -84,7 +83,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
   // l'utilisateur) en cas de rejet — plus besoin de retaper deux fois la même idée.
   const [docInputs, setDocInputs] = useState<Record<string, string>>({});
   const [docBusy, setDocBusy] = useState<string | null>(null);
-  const [viewDateNaissance, setViewDateNaissance] = useState("");
   // Compte dont le toggle « Garant requis » est en cours (POST .../garant-requirement).
   const [garantBusy, setGarantBusy] = useState<string | null>(null);
   // Comptes de filière chantier pilotables pour l'exigence de garant (indépendant de la file KYC).
@@ -116,19 +114,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
       setFeedback("Motif de rejet obligatoire avant de rejeter un dossier.");
       return;
     }
-    const item = queue?.find((q) => q.userId === userId);
-    // A13 — la date de naissance (lue sur la pièce) est obligatoire pour valider une filière
-    // chantier ; le serveur la refuse sinon (date_naissance_required). On prévient ici pour
-    // ne pas laisser croire que la validation a abouti.
-    if (
-      status === "verifie" &&
-      item &&
-      (CHANTIER_ROLES as readonly string[]).includes(item.role) &&
-      !(dates[userId] ?? "").trim()
-    ) {
-      setFeedback("Date de naissance obligatoire : dossier de filière chantier (A13). Saisissez la date lue sur la pièce d'identité avant de valider.");
-      return;
-    }
     setFeedback(null);
     const res = await fetch(`/api/admin/kyc/${userId}/decision`, {
       method: "POST",
@@ -137,7 +122,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
         status,
         rejectionReason: status === "rejete" ? justification : undefined,
         justification,
-        dateNaissance: dates[userId] || undefined,
       }),
     });
     if (res.ok) {
@@ -146,11 +130,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
     } else {
       const data = await res.json().catch(() => ({}));
       setFeedback(
-        data.error === "date_naissance_required"
-          ? "Date de naissance obligatoire pour cette filière chantier (A13) — saisissez la date lue sur la pièce d'identité."
-          : data.error === "kyc_rate_limit_exceeded"
-            ? "Quota de 30 validations/heure atteint."
-            : "Échec de la décision."
+        data.error === "kyc_rate_limit_exceeded" ? "Quota de 30 validations/heure atteint." : "Échec de la décision."
       );
     }
   }
@@ -160,7 +140,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
     setViewing({ userId: item.userId, email: item.email, role: item.role });
     setViewDocs(null);
     setDocInputs({});
-    setViewDateNaissance("");
     const res = await fetch(`/api/admin/kyc/${item.userId}/documents`);
     if (res.ok) setViewDocs((await res.json()).documents);
     else setViewDocs([]);
@@ -188,7 +167,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
           status,
           rejectionReason: status === "rejete" ? reason : undefined,
           justification: reason,
-          dateNaissance: viewDateNaissance || undefined,
         }),
       });
       setDocBusy(null);
@@ -201,11 +179,9 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
       } else {
         const data = await res.json().catch(() => ({}));
         setFeedback(
-          data.error === "date_naissance_required"
-            ? "Date de naissance obligatoire pour cette filière chantier (A13) — saisissez la date lue sur la pièce d'identité."
-            : data.error === "kyc_rate_limit_exceeded"
-              ? "Quota de 30 validations/heure atteint."
-              : `Échec de la décision du document (${res.status}).`
+          data.error === "kyc_rate_limit_exceeded"
+            ? "Quota de 30 validations/heure atteint."
+            : `Échec de la décision du document (${res.status}).`
         );
       }
     } catch {
@@ -305,9 +281,10 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
         )}
 
         <div className="rounded-xl border border-[#E7E2F0] bg-white p-3.5 text-[14px] text-[#6B6478] leading-relaxed">
-          <strong className="text-[#191224]">Seule vérification effective de Jobkito.</strong> Max 30 validations/heure. Motif obligatoire
-          uniquement en cas de rejet. La date de naissance saisie ici est la seule donnée d&apos;âge faisant foi (A13), obligatoire pour
-          valider une filière chantier.
+          <strong className="text-[#191224]">Seule vérification effective de Jobkito.</strong> Max 30 validations/heure. Une identité se valide
+          uniquement après visualisation : ouvrez les documents (« Voir les documents ») et validez chaque pièce — le compte est
+          vérifié dès que toutes le sont. Vérifiez la majorité du titulaire sur la pièce d&apos;identité. Motif obligatoire
+          uniquement en cas de rejet.
           Les rejets requièrent une <strong className="text-[#191224]">double validation</strong>.
         </div>
 
@@ -323,7 +300,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                 <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Utilisateur</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Documents</th>
-                  <th className="text-left py-2.5 px-3 font-semibold">Date de naissance (lue sur pièce)</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Motif de rejet</th>
                   <th className="text-left py-2.5 px-3 font-semibold">Garant requis</th>
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Décision</th>
@@ -331,7 +307,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
               </thead>
               <tbody>
                 {visible.map((item) => {
-                  const allVerified = item.documents.length > 0 && item.documents.every((d) => d.status === "verifie");
                   return (
                     <tr key={item.userId} className="border-b border-[#EFEAF8] last:border-0">
                       <td className="py-2.5 px-4 lg:px-5 text-[#6B6478]">{item.email}<br /><span className="text-[12px] text-[#9A93A8]">{item.tel}</span></td>
@@ -344,14 +319,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                             </IconAction>
                           </div>
                         )}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="date"
-                          value={dates[item.userId] ?? ""}
-                          onChange={(e) => setDates((prev) => ({ ...prev, [item.userId]: e.target.value }))}
-                          className={`${inputClass} h-9`}
-                        />
                       </td>
                       <td className="py-2.5 px-3">
                         <input
@@ -389,15 +356,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                       <td className="py-2.5 px-4 lg:px-5">
                         {canAct ? (
                           <div className="flex gap-1">
-                            <IconAction
-                              label="Valider l’identité"
-                              tone="success"
-                              disabled={!allVerified}
-                              disabledReason="Validez d'abord chaque document individuellement"
-                              onClick={() => decide(item.userId, "verifie")}
-                            >
-                              <Check size={16} />
-                            </IconAction>
                             <IconAction label="Rejeter le dossier" tone="danger" onClick={() => decide(item.userId, "rejete")}>
                               <X size={16} />
                             </IconAction>
@@ -416,7 +374,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
                     </tr>
                   );
                 })}
-                {queue && visible.length === 0 && <tr><td colSpan={6} className="py-6 px-4 lg:px-5 text-center text-[#9A93A8]">Aucun dossier en attente.</td></tr>}
+                {queue && visible.length === 0 && <tr><td colSpan={5} className="py-6 px-4 lg:px-5 text-center text-[#9A93A8]">Aucun dossier en attente.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -449,16 +407,6 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
             {feedback && (
               <div className={`px-3 py-2 rounded-[10px] mb-3 text-[13px] font-semibold border ${feedback.startsWith("✅") ? "bg-[#E7F7EF] text-[#047857] border-[#bbf7d0]" : "bg-[#FEECEB] text-[#B42318] border-[#fecaca]"}`}>{feedback}</div>
             )}
-
-            <label className="block mt-3 mb-1 text-[13px] text-[#6B6478]">
-              Date de naissance (lue sur la pièce — A13, envoyée avec la validation)
-            </label>
-            <input
-              type="date"
-              value={viewDateNaissance}
-              onChange={(e) => setViewDateNaissance(e.target.value)}
-              className="h-[38px] px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] mb-4"
-            />
 
             {viewDocs === null ? (
               <p className="text-[14px] text-[#6B6478]">Chargement des documents…</p>

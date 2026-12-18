@@ -70,9 +70,8 @@ test.describe("D — KYC", () => {
 
     await login(page, await createUser({ label: "admkyc", adminRole: "kyc" }));
     await openDossier(page, user);
-    // A13 : la date de naissance lue sur la pièce accompagne la validation, sans elle le compte
-    // reste en file.
-    await page.locator("input[type=date]").last().fill("1990-05-12");
+    // Plus de date de naissance à saisir (2026-12-18) : chaque pièce est validée après visualisation.
+    await expect(page.locator("input[type=date]")).toHaveCount(0);
     for (const label of ["Recto", "Verso", "Selfie", "Selfie+pièce"]) {
       const carte = docCard(page, label.replace("+", "\\+") + "$");
       await carte.getByRole("button", { name: "Valider" }).click();
@@ -80,7 +79,7 @@ test.describe("D — KYC", () => {
       await expect(carte.getByText("Validé", { exact: true })).toBeVisible({ timeout: 30_000 });
     }
     await expect.poll(() => kycStatus(user)).toBe("verifie");
-    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).dateNaissance?.toISOString()).toMatch(/^1990-05-12/);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).dateNaissance).toBeNull();
   });
 
   test("D-03 une pièce rejetée puis renvoyée ramène le dossier en attente", async ({ page }) => {
@@ -237,8 +236,13 @@ test.describe("D — candidature en attente de vérification", () => {
     // 5. L'Admin KYC valide l'identité : la candidature part seule, dans sa dernière version.
     await logout(page);
     await login(page, await createUser({ label: "kycdadm", adminRole: "kyc" }));
-    const res = await page.request.post(`/api/admin/kyc/${presta.id}/decision`, { data: { status: "verifie", dateNaissance: "1990-05-12" } });
-    expect(res.ok(), await res.text()).toBe(true);
+    // Validation pièce par pièce, seule voie depuis le 2026-12-18 (sans date de naissance).
+    for (const type of ["piece_identite_recto", "piece_identite_verso", "selfie", "selfie_avec_piece"] as const) {
+      const doc = await prisma.kycDocument.create({ data: { userId: presta.id, type, filePath: `e2e/${presta.id}-${type}.png` } });
+      const res = await page.request.post(`/api/admin/kyc/${presta.id}/documents/${doc.id}/decision`, { data: { status: "verifie" } });
+      expect(res.ok(), await res.text()).toBe(true);
+    }
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: presta.id } })).kycStatus).toBe("verifie");
     const sent = await prisma.missionProposal.findUniqueOrThrow({ where: { missionId_providerId: { missionId: mission.id, providerId: presta.id } } });
     expect(sent).toMatchObject({ montant: 135000, status: "envoyee" });
     expect(await prisma.proposalDraft.count({ where: { providerId: presta.id } })).toBe(0);

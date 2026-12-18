@@ -4,16 +4,9 @@ import { requireAnyAdminRole } from "@/lib/adminGuard";
 
 // US-103 : file d'attente KYC triée par date de dépôt, pour revue admin.
 //
-// Deux populations, et la seconde est un RATTRAPAGE (2026-09-24) :
-//
-//   1. les dossiers déposés et non encore instruits (`en_attente`) — le cas ordinaire ;
-//   2. les comptes dont l'identité est DÉJÀ vérifiée mais dont la date de naissance n'a jamais
-//      été relevée. Ils sortaient de cette file, et comme c'est ici — et nulle part ailleurs —
-//      que l'équipe lit la pièce d'identité, leur âge ne pouvait plus être établi. Tant que la
-//      barrière d'âge portait sur la filière choisie à l'activation, ils passaient pour des cas
-//      limites ; depuis qu'elle porte sur la catégorie du métier, ils sont bloqués au moment de
-//      choisir leur métier, sans aucun recours. Les faire réapparaître ici est ce qui rend la
-//      barrière praticable.
+// Dossiers déposés et non encore instruits (`en_attente`). Les comptes vérifiés sans date de
+// naissance n'y reviennent plus (2026-12-18) : la date n'est plus relevée, une identité
+// vérifiée vaut majorité constatée sur la pièce (src/lib/age-categorie.ts).
 export async function GET() {
   const guard = await requireAnyAdminRole(["kyc", "superviseur"]);
   if ("error" in guard) {
@@ -22,10 +15,7 @@ export async function GET() {
 
   const pendingUsers = await prisma.user.findMany({
     where: {
-      OR: [
-        { kycStatus: "en_attente" },
-        { kycStatus: "verifie", dateNaissance: null, isProvider: true },
-      ],
+      kycStatus: "en_attente",
     },
     include: {
       kycDocuments: { orderBy: { createdAt: "asc" } },
@@ -47,9 +37,7 @@ export async function GET() {
       isAdmin: u.isAdmin,
       adminRole: u.adminRole,
       createdAt: u.createdAt,
-      // Pourquoi ce dossier est ici. L'écran s'en sert pour ne pas proposer un rejet sur un
-      // compte dont l'identité est déjà vérifiée : il n'y a qu'une chose à faire, saisir la date.
-      reason: u.kycStatus === "en_attente" ? "dossier_a_instruire" : "date_naissance_manquante",
+      reason: "dossier_a_instruire",
       documents: u.kycDocuments.map((d) => ({
         id: d.id,
         type: d.type,

@@ -42,6 +42,12 @@ export async function isCategorieAgeOk(params: {
   role: UserRole;
   country: string | null;
   dateNaissance: Date | null;
+  /**
+   * Identité vérifiée par l'Admin KYC (2026-12-18) : la date de naissance n'est plus saisie à
+   * la validation ; l'admin constate la majorité en visualisant la pièce. Sans date connue, un
+   * compte vérifié satisfait donc la barrière ; une date déjà relevée reste appliquée.
+   */
+  kycVerified?: boolean;
 }): Promise<AgeGateResult> {
   if (!params.categorieId) return { ok: true };
 
@@ -54,6 +60,8 @@ export async function isCategorieAgeOk(params: {
   const requirement = await prisma.countryAgeRequirement.findFirst({
     where: { country: params.country ?? "", profileType: params.role, domain: null },
   });
+
+  if (!params.dateNaissance && params.kycVerified) return { ok: true };
 
   const satisfied = isMinimumAgeSatisfied({
     dateNaissance: params.dateNaissance,

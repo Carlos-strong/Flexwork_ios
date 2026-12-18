@@ -19,10 +19,6 @@ const schema = z.object({
   // plus jamais requis ici : voir logAdminAction plus bas pour la valeur de repli utilisée
   // quand aucune n'est fournie.
   justification: z.string().optional(),
-  // A13 — date de naissance extraite de la pièce d'identité, saisie par l'Admin KYC au
-  // moment de la décision. Jamais déclarée par l'utilisateur (etat-consolide-Flexwork.md
-  // §2, A13) : c'est la seule donnée d'âge faisant foi pour les filières chantier.
-  dateNaissance: z.coerce.date().optional(),
 });
 
 // US-202 (Phase 2) : l'Admin KYC valide ou rejette un dossier, justification obligatoire,
@@ -53,25 +49,21 @@ export async function POST(
     return NextResponse.json({ error: "rejection_reason_required" }, { status: 400 });
   }
 
-  // A13 — la date de naissance (lue sur la pièce d'identité) est OBLIGATOIRE pour valider un
-  // KYC, QUELLE QUE SOIT LA FILIÈRE (2026-09-24).
-  //
-  // L'exigence était réservée aux filières chantier. La barrière d'âge portant désormais sur la
-  // CATÉGORIE du métier choisi, n'importe quel compte peut la rencontrer : l'activation de
-  // l'espace prestataire est ouverte à tous, y compris à un client qui le demandera dans trois
-  // mois. Une identité vérifiée sans âge est donc un dossier incomplet, et ici seulement la
-  // pièce est sous les yeux de l'équipe — c'est le seul moment où cette donnée peut être
-  // relevée. Laisser passer ce moment, c'était fabriquer des comptes « verifie » incapables de
-  // choisir un métier, sans aucun endroit où réparer (le dossier sortait de la file d'attente).
-  if (parsed.data.status === "verifie" && parsed.data.dateNaissance === undefined) {
-    return NextResponse.json(
-      {
-        error: "date_naissance_required",
-        message:
-          "La date de naissance (lue sur la pièce d'identité) est obligatoire pour valider le KYC : elle est la seule donnée d'âge faisant foi, et aucune autre route ne peut l'écrire.",
-      },
-      { status: 400 },
-    );
+  // Validation UNIQUEMENT après visualisation des pièces (2026-12-18) : l'identité ne se
+  // valide plus d'un clic sur le dossier entier. Chaque pièce est d'abord ouverte et validée
+  // une à une (route documents/[docId]/decision) ; cette route ne fait que confirmer un dossier
+  // dont toutes les pièces le sont déjà. Le rejet du dossier entier reste possible.
+  if (parsed.data.status === "verifie") {
+    const docs = await prisma.kycDocument.findMany({ where: { userId }, select: { status: true } });
+    if (docs.length === 0 || docs.some((d) => d.status !== "verifie")) {
+      return NextResponse.json(
+        {
+          error: "documents_not_reviewed",
+          message: "Visualisez et validez chaque pièce avant de valider l'identité.",
+        },
+        { status: 409 },
+      );
+    }
   }
 
   const match = await runSelfieMatch(userId, "kyc_review");
@@ -94,13 +86,6 @@ export async function POST(
     where: { id: userId },
     data: {
       kycStatus: parsed.data.status,
-      ...(parsed.data.dateNaissance
-        ? {
-            dateNaissance: parsed.data.dateNaissance,
-            dateNaissanceSetById: guard.user.id,
-            dateNaissanceSetAt: new Date(),
-          }
-        : {}),
     },
   });
 

@@ -77,11 +77,7 @@ export const PROFILE_ERROR_MESSAGES: Record<string, string> = {
   // par l'équipe KYC, jamais saisie par l'intéressé. Le dire change tout — l'un se règle en
   // ouvrant son dossier, l'autre ne se règle pas.
   kyc_required_for_age:
-    "Votre identité doit d'abord être vérifiée : la date de naissance est relevée sur votre pièce d'identité par l'équipe KYC.",
-  // Identité déjà vérifiée, date manquante : ne pas renvoyer l'intéressé vers un dossier qui
-  // n'attend plus rien de lui.
-  birth_date_missing:
-    "Votre identité est vérifiée, mais la date de naissance n'a pas été relevée sur votre pièce. Elle est obligatoire pour cette filière : signalez-le au support.",
+    "Votre identité doit d'abord être vérifiée : l'équipe KYC constate votre âge sur votre pièce d'identité.",
   not_found: "Compte introuvable — reconnectez-vous puis réessayez.",
   // Le métier a été retiré ou renommé dans le catalogue entre l'ouverture de l'onglet et
   // l'enregistrement : le seul geste utile est d'en choisir un autre.
