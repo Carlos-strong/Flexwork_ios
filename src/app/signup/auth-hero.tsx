@@ -1,5 +1,6 @@
 import { Shield, Zap, Users } from "lucide-react";
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
+import { useTranslations } from "next-intl";
 
 // Panneau de branding statique — aucun state/hook requis, donc rendu côté
 // serveur (pas de "use client") pour ne pas alourdir le bundle JS envoyé
@@ -8,15 +9,17 @@ import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 // ni note de satisfaction à revendiquer (voir la règle appliquée au Hero de l'accueil :
 // un chiffre affiché doit pouvoir être recalculé). L'escrow libère les fonds après
 // validation, et l'identité (KYC) est le seul fait vérifié par la plateforme.
-const FEATURES = [
-  { icon: <Zap className="w-4 h-4" />, label: "Paiement Mobile Money FCFA", sub: "MTN MoMo · Moov · Orange Money" },
-  { icon: <Shield className="w-4 h-4" />, label: "Paiement protégé", sub: "Libéré après validation du travail" },
-  { icon: <Users className="w-4 h-4" />, label: "Identité vérifiée (KYC)", sub: "Obligatoire avant toute mise en relation" },
-];
 
 // Sous lg (mobile, tablette), seul le bandeau titre reste : l'argumentaire complet repoussait
 // le formulaire sous la ligne de flottaison (audit 2026-10-02).
 export function AuthHero() {
+  const t = useTranslations("signup.hero");
+  const ta = useTranslations("auth");
+  const FEATURES = [
+    { icon: <Zap className="w-4 h-4" />, label: t("featureMomo"), sub: t("featureMomoSub") },
+    { icon: <Shield className="w-4 h-4" />, label: ta("protectedPayment"), sub: t("featureEscrowSub") },
+    { icon: <Users className="w-4 h-4" />, label: ta("verifiedIdentity"), sub: t("featureKycSub") },
+  ];
   return (
     <div className="lg:w-[45%] xl:w-[42%] bg-[#191224] text-white flex flex-col justify-between p-6 md:p-10 lg:p-12 relative overflow-hidden">
       {/* Decorative gradient orbs */}
@@ -30,12 +33,12 @@ export function AuthHero() {
         </div>
 
         <h1 className="text-[24px] md:text-[34px] lg:text-[38px] font-extrabold leading-tight lg:mb-4">
-          Le talent <span className="text-[#6D28D9]">vérifié</span>,<br />
-          la mission <span className="text-[#FCD116]">sécurisée</span>
+          {t.rich("titleVerified", { v: (c) => <span className="text-[#6D28D9]">{c}</span> })}
+          <br />
+          {t.rich("titleSecured", { s: (c) => <span className="text-[#FCD116]">{c}</span> })}
         </h1>
         <p className="hidden lg:block text-white/60 text-[15px] leading-relaxed max-w-[420px] mb-8">
-          Identité vérifiée avant toute mise en relation. Contrat signé, paiement sous
-          séquestre en FCFA.
+          {t("subtitle")}
         </p>
 
         {/* Feature pills */}
@@ -59,17 +62,17 @@ export function AuthHero() {
           une filière, et le KYC n'est plus présenté comme une étape d'entrée mais comme la
           condition de la mise en relation — ce qu'il est réellement (§9). */}
       <div className="hidden lg:block relative z-10 mt-8 p-4 rounded-2xl bg-white/[0.04] border border-white/[0.06]">
-        <p className="text-[13px] font-semibold text-white/80 mb-2">Comment ça se passe</p>
+        <p className="text-[13px] font-semibold text-white/80 mb-2">{t("howTitle")}</p>
         <ol className="space-y-1.5 text-[13px] text-white/70">
-          <li>1. Crée ton compte — sans choisir de rôle</li>
-          <li>2. Publie une mission, ou propose tes services quand tu veux</li>
-          <li>3. Vérifie ton identité (KYC) avant la mise en relation</li>
+          <li>{t("how1")}</li>
+          <li>{t("how2")}</li>
+          <li>{t("how3")}</li>
         </ol>
       </div>
 
       {/* Footer */}
       <div className="hidden lg:flex relative z-10 mt-6 items-center gap-2 text-[13px] text-white/50">
-        <span>© 2026 Jobkito</span> <span>•</span> <span>Identité vérifiée</span> <span>•</span> <span>Paiement protégé</span>
+        <span>© 2026 Jobkito</span> <span>•</span> <span>{t("footerVerified")}</span> <span>•</span> <span>{ta("protectedPayment")}</span>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { MissionWizard } from "@/components/mission/MissionWizard";
 import { PublishAuthGate } from "@/components/mission/PublishAuthGate";
 import { prisma } from "@/lib/db";
 import { REPUBLISHABLE_STATUSES, republishPrefill } from "@/lib/mission-republish";
+import { getTranslations } from "next-intl/server";
 
 // Publication d'une mission — tunnel en quatre étapes (2026-09-23), en remplacement du
 // formulaire d'une seule page. Tout l'état vit dans le composant client : un tunnel partage
@@ -47,16 +48,16 @@ export default async function PublishMissionPage({
   return <MissionWizard />;
 }
 
-function SelfPublishBlocked({ userId }: { userId: string }) {
+async function SelfPublishBlocked({ userId }: { userId: string }) {
+  const t = await getTranslations("missionWizard.selfBlocked");
   return (
     <main className="min-h-screen bg-[#F6F5FA] flex items-start md:items-center justify-center p-4 pt-8 md:p-8">
       <div role="alert" className="w-full max-w-[480px] bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">
         <h1 className="text-[20px] md:text-[22px] font-bold text-[#191224] leading-tight">
-          Vous ne pouvez pas publier une mission sur votre propre profil
+          {t("title")}
         </h1>
         <p className="mt-3 text-[14px] text-zinc-600 leading-relaxed">
-          Ce bouton de votre page publique permet aux <span className="font-semibold">clients</span> de vous confier une mission
-          dans votre domaine. Vous ne pouvez pas vous l&apos;adresser à vous-même.
+          {t.rich("body", { b: (c) => <span className="font-semibold">{c}</span> })}
         </p>
         <div className="mt-6 flex flex-col sm:flex-row gap-3">
           <Link
@@ -64,14 +65,14 @@ function SelfPublishBlocked({ userId }: { userId: string }) {
             className="h-11 px-5 inline-flex items-center justify-center rounded-full bg-[#191224] text-white text-[14px] font-semibold hover:bg-[#2A2338]"
             style={{ textDecoration: "none" }}
           >
-            Voir mon profil
+            {t("viewProfile")}
           </Link>
           <Link
             href="/dashboard"
             className="h-11 px-5 inline-flex items-center justify-center rounded-xl border border-[#E7E2F0] bg-white text-[14px] font-medium text-zinc-700 hover:bg-zinc-50"
             style={{ textDecoration: "none" }}
           >
-            Mon tableau de bord
+            {t("myDashboard")}
           </Link>
         </div>
       </div>

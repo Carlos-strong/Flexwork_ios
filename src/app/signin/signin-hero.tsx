@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
+import { useTranslations } from "next-intl";
 
 // Panneau gauche de /signin — logo, titre, et un seul diaporama « story » de 3 métiers (15 s)
 // avec barre de progression synchronisée et zoom lent (2026-12-15 : les autres cartes du
@@ -10,12 +11,14 @@ import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 // flottaison (audit 2026-10-02).
 
 const SLIDES = [
-  { src: "/images/lagos_developer_coworking.webp", label: "Développement web", pos: "object-[62%_center]" },
-  { src: "/images/ankara_video_editor.webp", label: "Montage vidéo", pos: "object-[55%_center]" },
-  { src: "/images/african_designer_studio.webp", label: "Design & identité", pos: "object-[45%_center]" },
-];
+  { src: "/images/lagos_developer_coworking.webp", label: "slideWeb", pos: "object-[62%_center]" },
+  { src: "/images/ankara_video_editor.webp", label: "slideVideo", pos: "object-[55%_center]" },
+  { src: "/images/african_designer_studio.webp", label: "slideDesign", pos: "object-[45%_center]" },
+] as const;
 
 export function SigninHero() {
+  const t = useTranslations("signin.hero");
+  const ta = useTranslations("auth");
   return (
     <div className="lg:w-[52%] xl:w-[62%] 2xl:w-[65%] bg-white flex flex-col px-5 py-4 md:px-10 lg:p-12 relative overflow-hidden lg:h-screen lg:sticky lg:top-0 lg:self-start">
       {/* Fond : motif de points + halos violet / émeraude */}
@@ -33,18 +36,18 @@ export function SigninHero() {
       {/* Titre — juste sous le logo */}
       <div className="hidden lg:block relative z-10 mt-8 xl:mt-10">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0EAFF] px-3 py-1 text-[13px] font-semibold text-[#4C1D95] mb-3">
-          <Sparkles className="w-3.5 h-3.5" /> Bénin · Nigeria · Sénégal · Côte d&apos;Ivoire
+          <Sparkles className="w-3.5 h-3.5" /> {t("countries")}
         </span>
         <p className="font-display text-[#191224] text-[34px] xl:text-[44px] font-semibold leading-[1.08] tracking-tight max-w-[460px] xl:max-w-[300px]">
-          Le bon talent,{" "}
+          {t("titleStart")}{" "}
           <span className="relative whitespace-nowrap">
-            <span className="relative z-10">en confiance</span>
+            <span className="relative z-10">{t("titleHighlight")}</span>
             <span className="absolute left-0 right-0 bottom-[0.08em] h-[0.32em] rounded-sm bg-[#FCD116]/70" />
           </span>
           .
         </p>
         <p className="mt-3 text-[14px] text-[#6B6478] max-w-[380px] xl:max-w-[290px]">
-          Identité vérifiée, contrat signé, paiement Mobile Money protégé.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -59,7 +62,7 @@ export function SigninHero() {
                 <div key={s.src} className="fw-slide absolute inset-0" style={{ animationDelay: `${i * 5}s` }}>
                   <Image src={s.src} alt="" fill sizes="(min-width: 1280px) 520px, 600px" className={`object-cover fw-kenburns ${s.pos}`} />
                   <span className="absolute top-[4.6rem] left-4 rounded-lg bg-white px-2.5 py-1 text-[13px] font-semibold text-[#191224] shadow">
-                    {s.label}
+                    {t(s.label)}
                   </span>
                 </div>
               ))}
@@ -73,7 +76,7 @@ export function SigninHero() {
                 ))}
               </div>
               <span className="absolute top-9 left-4 inline-flex items-center gap-1.5 rounded-full border-2 border-white/90 bg-black/20 backdrop-blur-sm px-3 py-1 text-[13px] font-semibold text-white">
-                <ShieldCheck className="w-3.5 h-3.5" /> Paiement protégé
+                <ShieldCheck className="w-3.5 h-3.5" /> {ta("protectedPayment")}
               </span>
             </div>
           </div>

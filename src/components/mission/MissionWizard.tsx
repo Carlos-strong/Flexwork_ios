@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { PROFESSIONAL_TYPE_LABELS } from "@/lib/provider-options";
 import { allowedProfessionalTypes, isProfessionalTypeAllowed } from "@/lib/secteur";
-import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL, type AttendanceValidation, type RateUnit } from "@/lib/spot-time";
+import { ATTENDANCE_VALIDATION_LABEL, type AttendanceValidation, type RateUnit } from "@/lib/spot-time";
 import { COUNTRIES } from "@/lib/countries";
 import { citiesFor } from "@/lib/cities";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currencies";
@@ -28,6 +27,8 @@ import type { RepublishPrefill } from "@/lib/mission-republish";
 import { DraftAttachments } from "@/components/mission/DraftAttachments";
 import { VALIDATION_MODE_LABEL, oprAllowedForMissionMode, type ValidationMode } from "@/lib/validation-mode";
 import { uuid } from "@/lib/uuid";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@/i18n/config";
 
 // Tunnel de création de mission en quatre étapes (M2 → M6), 2026-09-23.
 //
@@ -63,22 +64,17 @@ type FinancingModeOption = {
 // Formulation du geste de paiement, du point de vue du CLIENT qui va payer. Dérivée des
 // primitives, jamais écrite mode par mode : un mode ajouté au catalogue hérite de la bonne
 // phrase, et aucun texte ne peut se désynchroniser du comportement réel.
-function paymentCadence(m: FinancingModeOption): string {
-  if (m.family === "temps") {
-    return "Vous déposez le plafond une fois. Le reste vous revient à la fin.";
-  }
-  if (!m.usesJalons) return "Vous payez une seule fois, à la signature du contrat.";
-  return m.fundingGranularity === "upfront"
-    ? "Vous payez le total une seule fois, au départ."
-    : "Vous payez chaque étape au fur et à mesure.";
+// Renvoie la clé du catalogue (missionWizard.cadence.*), traduite par l'écran.
+function paymentCadence(m: FinancingModeOption): "time" | "single" | "upfront" | "perMilestone" {
+  if (m.family === "temps") return "time";
+  if (!m.usesJalons) return "single";
+  return m.fundingGranularity === "upfront" ? "upfront" : "perMilestone";
 }
 
-const PROFESSIONAL_TYPES = [
-  { value: "EXPERT_DIGITAL", label: PROFESSIONAL_TYPE_LABELS.EXPERT_DIGITAL },
-  { value: "EXPERT_BTP", label: PROFESSIONAL_TYPE_LABELS.EXPERT_BTP },
-  { value: "ARTISAN", label: PROFESSIONAL_TYPE_LABELS.ARTISAN },
-  { value: "MANOEUVRE", label: PROFESSIONAL_TYPE_LABELS.MANOEUVRE },
-];
+// Libellés : catalogue labels.professionalType.* (mêmes mots que PROFESSIONAL_TYPE_LABELS).
+const PROFESSIONAL_TYPES = ["EXPERT_DIGITAL", "EXPERT_BTP", "ARTISAN", "MANOEUVRE"] as const;
+type ProfessionalTypeKey = (typeof PROFESSIONAL_TYPES)[number];
+const isProfessionalTypeKey = (v: string): v is ProfessionalTypeKey => (PROFESSIONAL_TYPES as readonly string[]).includes(v);
 
 // Le niveau requis n'a de sens que pour une personne ciblée : ni pour une entreprise, ni pour
 // un ciblage « Indifférent » (2026-10-06) — le champ est alors masqué et sa valeur effacée.
@@ -86,23 +82,41 @@ function levelApplies(professionalType: string): boolean {
   return professionalType !== "" && professionalType !== "EXPERT_BTP";
 }
 
-const LEVELS = ["Débutant", "Junior", "Intermédiaire", "Senior", "Expert"];
+// Valeurs ENREGISTRÉES (en français, comme avant) ; seul l'affichage passe par labels.level.*.
+const LEVELS = ["Débutant", "Junior", "Intermédiaire", "Senior", "Expert"] as const;
+type LevelKey = (typeof LEVELS)[number];
+const isLevelKey = (v: string): v is LevelKey => (LEVELS as readonly string[]).includes(v);
 
-const MISSION_MODES = [
-  { value: "presentiel", label: "Présentiel", hint: "Sur site, supervision possible" },
-  { value: "distance", label: "À distance", hint: "Livrables numériques, aucun déplacement" },
-  { value: "hybride", label: "Hybride", hint: "Sur site et à distance, à définir" },
-];
+// Libellés : labels.missionMode.<valeur>.label / .hint
+const MISSION_MODES = ["presentiel", "distance", "hybride"] as const;
+type MissionModeKey = (typeof MISSION_MODES)[number];
+const isMissionModeKey = (v: string): v is MissionModeKey => (MISSION_MODES as readonly string[]).includes(v);
+
+const MATERIELS = ["client", "prestataire", "mixte"] as const;
+type MaterielKey = (typeof MATERIELS)[number];
+const isMaterielKey = (v: string): v is MaterielKey => (MATERIELS as readonly string[]).includes(v);
 
 // Modèle de contrat (2026-09-28) — les trois modèles du parcours, dans l'ordre où le client se
 // les représente. Aucun n'est présélectionné : chacun ouvre ses propres champs (montant, taux
 // et plafond, fourchette de devis) ET son propre choix de financement, qui n'ont de sens
 // qu'une fois le modèle connu.
-const BUDGET_TYPES = [
-  { value: "FIXED", label: "Prix fixe", hint: "Vous fixez le prix ; le prestataire l'accepte ou non." },
-  { value: "RATE", label: "Au temps", hint: "Vous payez le temps réellement constaté, sous un plafond." },
-  { value: "QUOTE", label: "Devis", hint: "Le prix vient des devis détaillés des prestataires." },
-];
+// Libellés : labels.budgetType.<valeur>.label / .hint
+const BUDGET_TYPES = ["FIXED", "RATE", "QUOTE"] as const;
+type BudgetTypeKey = (typeof BUDGET_TYPES)[number];
+const isBudgetTypeKey = (v: string): v is BudgetTypeKey => (BUDGET_TYPES as readonly string[]).includes(v);
+
+type CurrencyKey = "XOF" | "NGN" | "EUR" | "USD";
+const CURRENCY_KEYS: readonly string[] = ["XOF", "NGN", "EUR", "USD"];
+const isCurrencyKey = (v: string): v is CurrencyKey => CURRENCY_KEYS.includes(v);
+type CountryKey = "BJ" | "TG" | "SN" | "CI" | "BF" | "NE" | "NG";
+const COUNTRY_KEYS: readonly string[] = ["BJ", "TG", "SN", "CI", "BF", "NE", "NG"];
+const isCountryKey = (v: string): v is CountryKey => COUNTRY_KEYS.includes(v);
+type SecteurKey = "digital" | "btp" | "services";
+const isSecteurKey = (v: string | null | undefined): v is SecteurKey => v === "digital" || v === "btp" || v === "services";
+// Modes au temps, seuls posés à la publication : libellé traduit (labels.financingMode.*),
+// repli sur celui du catalogue (src/lib/financing-modes.ts) pour tout autre mode.
+type TimeModeKey = "S2H" | "S2J" | "S2W" | "S2M";
+const isTimeModeKey = (v: string): v is TimeModeKey => v === "S2H" || v === "S2J" || v === "S2W" || v === "S2M";
 
 // Seules unités que le schéma connaît (`enum RateUnit`), et chacune a son mode au catalogue.
 const RATE_UNITS: { value: RateUnit; modeKey: string }[] = [
@@ -116,26 +130,30 @@ const RATE_UNITS: { value: RateUnit; modeKey: string }[] = [
 // était recopiée à l'identique ici, dans le profil client et dans le profil prestataire. Une
 // devise ajoutée au catalogue doit apparaître partout sans être retapée trois fois.
 
-const STEPS = ["Décrire", "Lieu et dates", "Rémunération", "Récapitulatif"];
+// Titres d'étape : missionWizard.steps.<clé>.
+const STEPS = ["describe", "place", "pay", "recap"] as const;
 
-const SAVE_ERRORS: Record<string, string> = {
-  kyc_not_verified: "Votre identité doit être vérifiée avant de publier une mission.",
-  self_invitation: "Vous ne pouvez pas publier une mission sur votre propre profil de prestataire.",
-  professional_type_incompatible: "Ce type de professionnel ne peut pas être ciblé pour le secteur de cette catégorie.",
-  budget_required_to_publish: "Le budget est obligatoire pour publier la mission (sauf en mode « Demande de devis »).",
-  time_terms_required_to_publish: "Indiquez le tarif et la quantité maximale : ils fixent le plafond du contrat au temps.",
-  budget_range_inverted: "Le budget minimum ne peut pas dépasser le maximum.",
-  domaine_required: "Choisissez une catégorie et un métier.",
-  opr_not_allowed_for_remote_mission: "La vérification par un OPR / responsable chantier n'est proposée que pour une mission sur site ou hybride.",
-  site_manager_user_not_found: "Aucun compte actif ne correspond à cet e-mail ou téléphone de responsable chantier.",
-  site_manager_not_a_site_manager: "Ce compte n'est pas un compte « Responsable chantier ».",
-  site_manager_invalid_site_manager: "Vous ne pouvez pas vous désigner vous-même comme responsable chantier.",
-  metier_not_found: "Ce métier n'existe plus — reprenez la catégorisation.",
-  metier_categorie_mismatch: "Le métier choisi n'appartient pas à cette catégorie.",
-  // 400 du schéma : dire CE QUI manque plutôt que « échec de l'enregistrement ». Sans cette
-  // entrée, un refus parfaitement explicite du serveur devenait un message générique.
-  invalid_payload: "Certains champs ne sont pas encore remplis. Complétez le titre, la description et le métier.",
-};
+// Motifs de refus de POST /api/missions traduits à l'écran (missionWizard.saveErrors.*).
+// `invalid_payload` (400 du schéma) : dire CE QUI manque plutôt que « échec de
+// l'enregistrement » — sans cette entrée, un refus explicite du serveur devenait générique.
+const SAVE_ERRORS = [
+  "kyc_not_verified",
+  "self_invitation",
+  "professional_type_incompatible",
+  "budget_required_to_publish",
+  "time_terms_required_to_publish",
+  "budget_range_inverted",
+  "domaine_required",
+  "opr_not_allowed_for_remote_mission",
+  "site_manager_user_not_found",
+  "site_manager_not_a_site_manager",
+  "site_manager_invalid_site_manager",
+  "metier_not_found",
+  "metier_categorie_mismatch",
+  "invalid_payload",
+] as const;
+type SaveError = (typeof SAVE_ERRORS)[number];
+const isSaveError = (v: unknown): v is SaveError => (SAVE_ERRORS as readonly unknown[]).includes(v);
 
 const emptyState = {
   titre: "",
@@ -173,14 +191,18 @@ const emptyState = {
   currency: DEFAULT_CURRENCY,
 };
 
-const xof = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
-
 // Aperçu d'un texte long dans le récapitulatif : assez pour reconnaître ce qu'on a écrit,
 // pas assez pour noyer la page.
 const preview = (text: string, max = 120) =>
   text.trim().length > max ? `${text.trim().slice(0, max)}…` : text.trim();
 
 export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) {
+  const t = useTranslations("missionWizard");
+  const tl = useTranslations("labels");
+  const tc = useTranslations("countries");
+  const locale = useLocale();
+  const xof = (n: number) => new Intl.NumberFormat(intlLocale(locale)).format(n);
+  const modeLabel = (key: string, fallback?: string) => (isTimeModeKey(key) ? tl(`financingMode.${key}`) : fallback ?? key);
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(emptyState);
@@ -396,7 +418,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   );
   const isTimeMode = form.budgetType === "RATE";
   const isQuote = form.budgetType === "QUOTE";
-  const unitLabel = RATE_UNIT_LABEL[form.rateUnit];
+  const unitLabel = { one: tl(`rateUnit.${form.rateUnit}.one`), many: tl(`rateUnit.${form.rateUnit}.many`) };
   const timeCeiling =
     Number(form.timeRate) > 0 && Number(form.timeMaxQuantity) > 0
       ? Math.round(Number(form.timeRate) * Number(form.timeMaxQuantity))
@@ -434,52 +456,52 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
     if (step === 0) {
       // Mêmes bornes que la route, lues depuis la même source : l'écran et le serveur ne
       // peuvent plus diverger sur ce qu'est une mission publiable.
-      if (form.titre.trim().length < MISSION_TITRE_MIN) e.push(`Le titre doit faire au moins ${MISSION_TITRE_MIN} caractères.`);
-      if (form.description.trim().length < MISSION_DESCRIPTION_MIN) e.push(`La description doit faire au moins ${MISSION_DESCRIPTION_MIN} caractères.`);
-      if (!taxonomy.categorieId || !taxonomy.metierId) e.push("Choisissez une catégorie et un métier.");
+      if (form.titre.trim().length < MISSION_TITRE_MIN) e.push(t("stepErrors.titleMin", { min: MISSION_TITRE_MIN }));
+      if (form.description.trim().length < MISSION_DESCRIPTION_MIN) e.push(t("stepErrors.descriptionMin", { min: MISSION_DESCRIPTION_MIN }));
+      if (!taxonomy.categorieId || !taxonomy.metierId) e.push(t("stepErrors.domain"));
       // Obligatoires au même titre que la catégorie et le métier : ce sont elles qui
       // alimentent `tags`, que `Profile.tags` compare par `hasSome` — une mission sans
       // compétence perd le rapprochement le plus fin.
       if (taxonomy.metierId && taxonomy.competences.length === 0) {
-        e.push("Choisissez au moins une compétence recherchée.");
+        e.push(t("stepErrors.competence"));
       }
       // Cas d'un brouillon repris après un reclassement de la catégorie : le choix enregistré
       // peut ne plus être admis par son secteur.
       if (!isProfessionalTypeAllowed(taxonomy.secteur, form.professionalType)) {
-        e.push("Ce type de professionnel ne peut pas être ciblé pour une mission de ce secteur.");
+        e.push(t("stepErrors.professionalType"));
       }
       // Saisie libre (entier naturel) : vide = 1 prestataire ; sinon mêmes bornes que la route.
       if (form.maxCandidatures) {
         const n = Number(form.maxCandidatures);
         if (!Number.isInteger(n) || n < 1 || n > MISSION_MAX_CANDIDATURES_MAX) {
-          e.push(`Prestataires recherchés : un nombre entier entre 1 et ${MISSION_MAX_CANDIDATURES_MAX}.`);
+          e.push(t("stepErrors.maxCandidatures", { max: MISSION_MAX_CANDIDATURES_MAX }));
         }
       }
       if (!isPublicationDuration(Number(form.dureePublicationJours))) {
-        e.push("Choisissez la durée de publication de la mission.");
+        e.push(t("stepErrors.duration"));
       }
     }
     if (step === 1) {
-      if (needsPlace && !form.ville.trim()) e.push("Indiquez la ville de la mission.");
+      if (needsPlace && !form.ville.trim()) e.push(t("stepErrors.city"));
       // Exigé uniquement quand le lieu a un sens : une mission à distance n'a pas de
       // quartier, et le réclamer bloquerait sa publication.
-      if (needsPlace && !form.quartier.trim()) e.push("Indiquez le quartier de la mission.");
-      if (!form.delaiJours || Number(form.delaiJours) < MISSION_DELAI_MIN) e.push("Indiquez la durée estimée, en jours.");
-      else if (Number(form.delaiJours) > MISSION_DELAI_MAX) e.push(`La durée estimée ne peut pas dépasser ${MISSION_DELAI_MAX} jours.`);
-      if (!form.validationMode) e.push("Indiquez qui vérifie et valide : vous-même, ou un OPR / responsable chantier.");
+      if (needsPlace && !form.quartier.trim()) e.push(t("stepErrors.district"));
+      if (!form.delaiJours || Number(form.delaiJours) < MISSION_DELAI_MIN) e.push(t("stepErrors.delay"));
+      else if (Number(form.delaiJours) > MISSION_DELAI_MAX) e.push(t("stepErrors.delayMax", { max: MISSION_DELAI_MAX }));
+      if (!form.validationMode) e.push(t("stepErrors.validation"));
     }
     if (step === 2) {
-      if (!form.budgetType) e.push("Choisissez un modèle de contrat.");
-      if (isTimeMode && !timeCeiling) e.push(`Indiquez le tarif par ${unitLabel.one} et la quantité maximale.`);
-      if (isTimeMode && !form.attendanceValidation) e.push("Choisissez le mode de pointage : validation totale ou partielle des relevés.");
-      if (!isTimeMode && form.budgetType === "FIXED" && !form.amount) e.push("Indiquez le montant de la mission.");
+      if (!form.budgetType) e.push(t("stepErrors.budgetType"));
+      if (isTimeMode && !timeCeiling) e.push(t("stepErrors.timeTerms", { unit: unitLabel.one }));
+      if (isTimeMode && !form.attendanceValidation) e.push(t("stepErrors.attendance"));
+      if (!isTimeMode && form.budgetType === "FIXED" && !form.amount) e.push(t("stepErrors.amount"));
       if (isQuote && form.budgetMin && form.budgetMax && Number(form.budgetMin) > Number(form.budgetMax)) {
-        e.push("Le budget minimum ne peut pas dépasser le maximum.");
+        e.push(t("stepErrors.budgetInverted"));
       }
-      if (isTimeMode && !financingModeKey) e.push("Choisissez un mode de financement.");
+      if (isTimeMode && !financingModeKey) e.push(t("stepErrors.financing"));
     }
     return e;
-  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel, financingModeKey]);
+  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel.one, financingModeKey, t]);
 
   const canContinue = stepErrors.length === 0;
 
@@ -562,10 +584,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
     if (!res.ok) {
       setSubmitting(false);
       const data = await res.json().catch(() => ({}));
+      const code: unknown = data.error;
       setError(
         data.error === "financing_mode_unavailable" || data.error === "publication_suspended"
-          ? (data.reason ?? "Ce mode de financement n'est pas encore disponible à la publication.")
-          : (SAVE_ERRORS[data.error] ?? "Échec de l'enregistrement de la mission."),
+          ? (data.reason ?? t("saveErrors.financingUnavailable"))
+          : isSaveError(code)
+            ? t(`saveErrors.${code}`)
+            : t("saveErrors.failed"),
       );
       return;
     }
@@ -603,7 +628,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   const professionalTypeField = useMemo(
     () => (
       <div>
-        <label htmlFor="professionalType" className={labelClass}>Type de professionnel</label>
+        <label htmlFor="professionalType" className={labelClass}>{t("describe.professionalType")}</label>
         <select
           id="professionalType"
           value={form.professionalType}
@@ -615,21 +640,21 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
           }}
           className={inputClass}
         >
-          <option value="">Indifférent</option>
-          {PROFESSIONAL_TYPES.filter((p) => allowedProfessionalTypes(effectiveSecteur).includes(p.value)).map((p) => (
-            <option key={p.value} value={p.value}>{p.label}</option>
+          <option value="">{t("describe.indifferent")}</option>
+          {PROFESSIONAL_TYPES.filter((p) => allowedProfessionalTypes(effectiveSecteur).includes(p)).map((p) => (
+            <option key={p} value={p}>{tl(`professionalType.${p}`)}</option>
           ))}
         </select>
         {/* Préférence, pas barrière (A16) : la filière dit QUI exerce, le secteur QUEL
             travail — les deux ne se déduisent pas l'un de l'autre. */}
         <p className="text-[12px] text-zinc-400 mt-1">
           {effectiveSecteur === "digital"
-            ? "Secteur Digital : seuls un prestataire indépendant ou une entreprise peuvent être ciblés."
-            : "Le type de professionnel recherché."}
+            ? t("describe.professionalTypeHintDigital")
+            : t("describe.professionalTypeHint")}
         </p>
       </div>
     ),
-    [form.professionalType, effectiveSecteur, inputClass, labelClass],
+    [form.professionalType, effectiveSecteur, inputClass, labelClass, t, tl],
   );
 
   const card = "bg-white rounded-2xl border border-zinc-200 shadow-sm p-6";
@@ -646,26 +671,29 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         <div className="mx-auto max-w-[560px] text-center">
           <div className="text-5xl mb-4">{isPublished ? "✅" : "📝"}</div>
           <h1 className="text-[24px] font-bold text-[#191224]">
-            {isPublished ? "Mission publiée avec succès !" : "Brouillon enregistré"}
+            {isPublished ? t("done.publishedTitle") : t("done.draftTitle")}
           </h1>
           <p className="text-[14px] text-zinc-500 mt-2">
             {isPublished
-              ? "Votre mission est maintenant visible par les prestataires de ce métier."
-              : "Votre mission est enregistrée. Elle ne sera visible qu'une fois publiée."}
+              ? t("done.publishedBody")
+              : t("done.draftBody")}
           </p>
           {isPublished && (
             <p className="text-[14px] text-zinc-700 font-medium mt-1">
-              Candidatures ouvertes {form.dureePublicationJours} jours · {placesLabel(form.maxCandidatures)}.
+              {t("done.openFor", {
+                days: form.dureePublicationJours,
+                places: t("done.places", { count: Number(form.maxCandidatures) || 1 }),
+              })}
             </p>
           )}
 
           {isPublished && (
             <div className={`${card} mt-8 text-left`}>
-              <h2 className="text-[14px] font-bold text-zinc-900 mb-3">Prochaines étapes</h2>
+              <h2 className="text-[14px] font-bold text-zinc-900 mb-3">{t("done.nextTitle")}</h2>
               <ul className="space-y-2 text-[14px] text-zinc-600">
-                <li>• Recevoir des propositions des prestataires du métier</li>
-                <li>• Comparer les devis reçus</li>
-                <li>• Choisir un prestataire et signer le contrat</li>
+                <li>• {t("done.next1")}</li>
+                <li>• {t("done.next2")}</li>
+                <li>• {t("done.next3")}</li>
               </ul>
             </div>
           )}
@@ -679,10 +707,10 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 statut et le rôle. La page contrat reste réservée aux écrans où un contrat
                 existe réellement (onglet « Contrats signés », DevisContratsSection.tsx). */}
             <Link href={`/missions/${published.id}`} className={btnPrimary + " inline-flex items-center"} style={{ textDecoration: "none" }}>
-              Voir ma mission
+              {t("done.viewMission")}
             </Link>
             <Link href="/client/dashboard" className={btnSecondary + " inline-flex items-center"} style={{ textDecoration: "none" }}>
-              Retour au tableau de bord
+              {t("done.backDashboard")}
             </Link>
           </div>
         </div>
@@ -701,10 +729,10 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               onClick={() => (step === 0 ? router.push("/client/dashboard") : setStep(step - 1))}
               className="min-h-6 text-[14px] text-zinc-500 hover:text-zinc-800"
             >
-              ← {step === 0 ? "Tableau de bord" : STEPS[step - 1]}
+              ← {step === 0 ? t("dashboard") : t(`steps.${STEPS[step - 1]}`)}
             </button>
             <span className="text-[13px] font-semibold text-zinc-500">
-              Étape {step + 1} sur {STEPS.length}
+              {t("stepOf", { n: step + 1, total: STEPS.length })}
             </span>
           </div>
           <div className="h-2 rounded-full bg-zinc-200 overflow-hidden">
@@ -713,7 +741,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
             />
           </div>
-          <h1 className="text-[22px] font-bold text-[#191224] mt-4">{STEPS[step]}</h1>
+          <h1 className="text-[22px] font-bold text-[#191224] mt-4">{t(`steps.${STEPS[step]}`)}</h1>
         </div>
 
         {abandons?.banner && (
@@ -724,32 +752,25 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             }`}
           >
             {abandons.suspendedUntil ? (
-              <>
-                <strong>Publication suspendue jusqu&apos;au {new Date(abandons.suspendedUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</strong>{" "}
-                Trop de sélections annulées. Contactez le support pour contester. Vous pouvez préparer un brouillon.
-              </>
+              t.rich("abandons.suspended", {
+                date: new Date(abandons.suspendedUntil).toLocaleDateString(intlLocale(locale), { day: "numeric", month: "long" }),
+                b: (c) => <strong>{c}</strong>,
+              })
             ) : abandons.prefundingRequired ? (
-              <>
-                <strong>Paiement rapide exigé.</strong> Après la signature, vous aurez {abandons.fundingHours ?? 2} h pour déposer
-                l&apos;argent, sinon la sélection sera annulée.
-              </>
+              t.rich("abandons.prefunding", { hours: abandons.fundingHours ?? 2, b: (c) => <strong>{c}</strong> })
             ) : (
-              <>
-                <strong>Des sélections n&apos;ont pas abouti.</strong> Pensez à signer et payer à temps : chaque mission menée à
-                terme efface un abandon.
-              </>
+              t.rich("abandons.failed", { b: (c) => <strong>{c}</strong> })
             )}
           </div>
         )}
         {republishedFrom && step === 0 && (
           <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
-            Republication de « {republishedFrom} » — les conditions sont reprises. Vérifiez-les, fixez les nouvelles
-            dates et redéposez les pièces jointes avant de publier.
+            {t("republish", { title: republishedFrom })}
           </div>
         )}
         {restored && step === 0 && (
           <div className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700 flex items-center justify-between gap-3">
-            <span>Brouillon restauré — vous reprenez où vous en étiez.</span>
+            <span>{t("restored")}</span>
             <button
               type="button"
               onClick={() => {
@@ -761,32 +782,26 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               }}
               className="text-[13px] font-semibold text-[#4C1D95] hover:underline shrink-0"
             >
-              Repartir de zéro
+              {t("restart")}
             </button>
           </div>
         )}
 
         {invitation && step === 0 && (
           <div role="status" className="px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
-            {taxonomy.metierLabel === invitation.metierLabel ? (
-              <>
-                Mission dans le domaine <strong>{invitation.metierLabel}</strong>
-                {invitation.name ? <> de {invitation.name}</> : null}. À la publication,{" "}
-                {invitation.name ?? "ce prestataire"} sera invité(e) à candidater directement, avec les autres prestataires du
-                domaine.
-              </>
-            ) : (
-              <>
-                Vous avez changé de métier : {invitation.name ?? "le prestataire"} ne sera pas invité(e), la mission sera
-                proposée aux prestataires du nouveau domaine.
-              </>
-            )}
+            {taxonomy.metierLabel === invitation.metierLabel
+              ? invitation.name
+                ? t.rich("invitation.named", { trade: invitation.metierLabel, name: invitation.name, b: (c) => <strong>{c}</strong> })
+                : t.rich("invitation.anonymous", { trade: invitation.metierLabel, b: (c) => <strong>{c}</strong> })
+              : invitation.name
+                ? t("invitation.changedNamed", { name: invitation.name })
+                : t("invitation.changed")}
           </div>
         )}
 
         {kycVerified === false && (
           <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-900">
-            Vous pouvez publier sans vérification. Elle sera demandée avant de choisir un prestataire.
+            {t("kycNotice")}
           </div>
         )}
 
@@ -815,31 +830,31 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {/* Niveau requis : sans objet pour une entreprise ou un ciblage « Indifférent ». */}
             {levelApplies(form.professionalType) && (
               <div className="md:w-1/2 md:pr-2">
-                <label htmlFor="level" className={labelClass}>Niveau requis</label>
+                <label htmlFor="level" className={labelClass}>{t("describe.level")}</label>
                 <select id="level" value={form.level} onChange={(e) => set("level", e.target.value)} className={inputClass}>
-                  <option value="">Indifférent</option>
-                  {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+                  <option value="">{t("describe.indifferent")}</option>
+                  {LEVELS.map((l) => <option key={l} value={l}>{tl(`level.${l}`)}</option>)}
                 </select>
               </div>
             )}
 
             <div>
               <label htmlFor="titre" className={labelClass}>
-                Titre de la mission <span className="text-[#B42318]">*</span>
+                {t("describe.title")} <span className="text-[#B42318]">*</span>
               </label>
               <input
                 id="titre"
                 value={form.titre}
                 onChange={(e) => set("titre", e.target.value)}
                 maxLength={MISSION_TITRE_MAX}
-                placeholder="Ex : Rénovation d'une salle de bain"
+                placeholder={t("describe.titlePlaceholder")}
                 className={inputClass}
               />
             </div>
 
             <div>
               <label htmlFor="description" className={labelClass}>
-                Description de la mission <span className="text-[#B42318]">*</span>
+                {t("describe.description")} <span className="text-[#B42318]">*</span>
               </label>
               <textarea
                 id="description"
@@ -847,7 +862,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 onChange={(e) => set("description", e.target.value)}
                 rows={5}
                 maxLength={MISSION_DESCRIPTION_MAX}
-                placeholder={`Décrivez le besoin (${MISSION_DESCRIPTION_MIN} caractères minimum)...`}
+                placeholder={t("describe.descriptionPlaceholder", { min: MISSION_DESCRIPTION_MIN })}
                 className={areaClass}
               />
               <p className="text-[12px] text-zinc-400 mt-1">{form.description.trim().length} / {MISSION_DESCRIPTION_MAX}</p>
@@ -855,7 +870,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
             <div>
               <label htmlFor="cahierDesCharges" className={labelClass}>
-                Cahier des charges
+                {t("describe.spec")}
               </label>
               <textarea
                 id="cahierDesCharges"
@@ -863,20 +878,20 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 onChange={(e) => set("cahierDesCharges", e.target.value)}
                 rows={4}
                 maxLength={MISSION_CAHIER_MAX}
-                placeholder="Contraintes, attendus détaillés, références, accès au site..."
+                placeholder={t("describe.specPlaceholder")}
                 className={areaClass}
               />
               {/* Honnêteté sur ce que la plateforme sait faire : l'endpoint de pièces jointes
                   existant exige une mission déjà acceptée (règle anti-travail-test gratuit
                   US-1302), il ne peut pas recevoir un cahier des charges avant création. */}
-              <p className="text-[12px] text-zinc-400 mt-1">Optionnel.</p>
+              <p className="text-[12px] text-zinc-400 mt-1">{t("describe.optional")}</p>
             </div>
 
             <DraftAttachments draftId={draftId} labelClass={labelClass} onCountChange={setAttachmentCount} />
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="maxCandidatures" className={labelClass}>Prestataires recherchés</label>
+                <label htmlFor="maxCandidatures" className={labelClass}>{t("describe.maxCandidatures")}</label>
                 <input
                   id="maxCandidatures"
                   type="text"
@@ -891,13 +906,12 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 {/* Nombre de prestataires que le client RETIENDRA (2026-11-10), chacun avec son
                     propre contrat. Ne limite plus les candidatures reçues. */}
                 <p className="text-[12px] text-zinc-400 mt-1">
-                  Combien de prestataires comptez-vous retenir (1 à {MISSION_MAX_CANDIDATURES_MAX}) ? Chacun aura son propre contrat.
-                  Le nombre de candidatures reçues n&apos;est pas limité.
+                  {t("describe.maxCandidaturesHint", { max: MISSION_MAX_CANDIDATURES_MAX })}
                 </p>
               </div>
               <div>
                 <label htmlFor="dureePublicationJours" className={labelClass}>
-                  Durée de publication <span className="text-[#B42318]">*</span>
+                  {t("describe.duration")} <span className="text-[#B42318]">*</span>
                 </label>
                 <select
                   id="dureePublicationJours"
@@ -907,20 +921,20 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 >
                   {PUBLICATION_DURATIONS.map((d) => (
                     <option key={d} value={String(d)}>
-                      {d} jours
+                      {t("describe.durationOption", { days: d })}
                     </option>
                   ))}
                 </select>
                 <p className="text-[12px] text-zinc-400 mt-1">
-                  Après cette durée, l&apos;annonce se ferme.
+                  {t("describe.durationHint")}
                 </p>
               </div>
               <div>
-                <span id="mw-urgence" className={labelClass}>Urgence</span>
+                <span id="mw-urgence" className={labelClass}>{t("describe.urgency")}</span>
                 <div role="group" aria-labelledby="mw-urgence" className="flex gap-2">
                   {[
-                    { value: false, label: "Normale" },
-                    { value: true, label: "Urgente" },
+                    { value: false, label: t("describe.normal") },
+                    { value: true, label: t("describe.urgent") },
                   ].map((o) => (
                     <button
                       key={String(o.value)}
@@ -946,24 +960,24 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         {step === 1 && (
           <div className={`${card} space-y-5`}>
             <div>
-              <span id="mw-mode" className={labelClass}>Type de mission <span className="text-[#B42318]">*</span></span>
+              <span id="mw-mode" className={labelClass}>{t("place.missionType")} <span className="text-[#B42318]">*</span></span>
               <div role="group" aria-labelledby="mw-mode" className="grid sm:grid-cols-3 gap-3">
                 {MISSION_MODES.map((m) => (
                   <button
-                    key={m.value}
+                    key={m}
                     type="button"
-                    onClick={() => set("mode", m.value)}
-                    aria-pressed={form.mode === m.value}
+                    onClick={() => set("mode", m)}
+                    aria-pressed={form.mode === m}
                     className={`p-3 rounded-xl border text-left transition ${
-                      form.mode === m.value ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
+                      form.mode === m ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                     }`}
                   >
-                    <span className="block text-[14px] font-semibold text-zinc-800">{m.label}</span>
-                    <span className="block text-[12px] text-zinc-400 mt-0.5">{m.hint}</span>
+                    <span className="block text-[14px] font-semibold text-zinc-800">{tl(`missionMode.${m}.label`)}</span>
+                    <span className="block text-[12px] text-zinc-400 mt-0.5">{tl(`missionMode.${m}.hint`)}</span>
                   </button>
                 ))}
               </div>
-              <p className="text-[12px] text-zinc-400 mt-1">Détermine les exigences pour les prestataires (garants, assurance).</p>
+              <p className="text-[12px] text-zinc-400 mt-1">{t("place.missionTypeHint")}</p>
             </div>
 
             {/* Le lieu disparaît pour une mission à distance : réclamer un quartier n'aurait
@@ -971,7 +985,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {needsPlace && (
               <div className="grid md:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor="pays" className={labelClass}>Pays</label>
+                  <label htmlFor="pays" className={labelClass}>{t("place.country")}</label>
                   <select
                     id="pays"
                     value={form.pays}
@@ -982,11 +996,11 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     }}
                     className={inputClass}
                   >
-                    {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} {c.name}</option>)}
+                    {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.flag} {isCountryKey(c.code) ? tc(c.code) : c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="ville" className={labelClass}>Ville <span className="text-[#B42318]">*</span></label>
+                  <label htmlFor="ville" className={labelClass}>{t("place.city")} <span className="text-[#B42318]">*</span></label>
                   {/* Liste + saisie libre : le référentiel couvre les villes principales, pas
                       toutes. Une mission à Ouidah doit rester publiable. */}
                   <input
@@ -1002,7 +1016,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   </datalist>
                 </div>
                 <div>
-                  <label htmlFor="quartier" className={labelClass}>Quartier <span className="text-[#B42318]">*</span></label>
+                  <label htmlFor="quartier" className={labelClass}>{t("place.district")} <span className="text-[#B42318]">*</span></label>
                   <input id="quartier" value={form.quartier} onChange={(e) => set("quartier", e.target.value)} placeholder="Fidjrossè" className={inputClass} />
                 </div>
               </div>
@@ -1010,22 +1024,20 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="dateDebut" className={labelClass}>Date de début souhaitée</label>
+                <label htmlFor="dateDebut" className={labelClass}>{t("place.startDate")}</label>
                 <input id="dateDebut" type="date" value={form.dateDebut} onChange={(e) => set("dateDebut", e.target.value)} className={inputClass} />
               </div>
               <div>
-                <label htmlFor="delaiJours" className={labelClass}>Durée estimée (jours) <span className="text-[#B42318]">*</span></label>
+                <label htmlFor="delaiJours" className={labelClass}>{t("place.duration")} <span className="text-[#B42318]">*</span></label>
                 <input id="delaiJours" type="number" min={MISSION_DELAI_MIN} max={MISSION_DELAI_MAX} value={form.delaiJours} onChange={(e) => set("delaiJours", e.target.value)} placeholder="5" className={inputClass} />
               </div>
             </div>
 
             <div>
-              <label htmlFor="materiel" className={labelClass}>Matériel</label>
+              <label htmlFor="materiel" className={labelClass}>{t("place.equipment")}</label>
               <select id="materiel" value={form.materiel} onChange={(e) => set("materiel", e.target.value)} className={inputClass}>
-                <option value="">Non précisé</option>
-                <option value="client">Fourni par le client</option>
-                <option value="prestataire">À la charge du prestataire</option>
-                <option value="mixte">Mixte</option>
+                <option value="">{t("place.notSpecified")}</option>
+                {MATERIELS.map((m) => <option key={m} value={m}>{tl(`materiel.${m}`)}</option>)}
               </select>
             </div>
 
@@ -1033,7 +1045,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 2026-12-16). L'option OPR n'est proposée que sur site ou en hybride.
                 Boutons radio : les deux modes s'excluent, une mission n'a qu'un circuit. */}
             <fieldset>
-              <legend className={labelClass}>Mode de vérification et de validation <span className="text-[#B42318]">*</span></legend>
+              <legend className={labelClass}>{t("place.validation")} <span className="text-[#B42318]">*</span></legend>
               <div className="grid md:grid-cols-2 gap-2" role="radiogroup">
                 {(Object.keys(VALIDATION_MODE_LABEL) as ValidationMode[]).filter((mode) => mode !== "opr" || oprAutorise).map((mode) => {
                   const coche = form.validationMode === mode;
@@ -1053,8 +1065,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                         className="mt-0.5 w-4 h-4 accent-[#4C1D95]"
                       />
                       <span>
-                        <span className="block text-[14px] font-semibold text-zinc-800">{VALIDATION_MODE_LABEL[mode].label}</span>
-                        <span className="block text-[13px] text-zinc-500 mt-0.5">{VALIDATION_MODE_LABEL[mode].definition}</span>
+                        <span className="block text-[14px] font-semibold text-zinc-800">{tl(`validationMode.${mode}.label`)}</span>
+                        <span className="block text-[13px] text-zinc-500 mt-0.5">{tl(`validationMode.${mode}.definition`)}</span>
                       </span>
                     </label>
                   );
@@ -1063,26 +1075,24 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               {form.validationMode === "opr" && (
                 <div className="mt-3 p-3 rounded-xl bg-zinc-50 border border-zinc-100">
                   <label htmlFor="siteManagerIdentifier" className={labelClass}>
-                    Responsable chantier (facultatif maintenant)
+                    {t("place.siteManager")}
                   </label>
                   <input
                     id="siteManagerIdentifier"
                     type="text"
                     value={form.siteManagerIdentifier}
                     onChange={(e) => set("siteManagerIdentifier", e.target.value)}
-                    placeholder="E-mail ou téléphone de son compte Jobkito"
+                    placeholder={t("place.siteManagerPlaceholder")}
                     className={inputClass}
                   />
                   <p className="text-[12px] text-zinc-500 mt-1">
-                    Il doit avoir un compte « Responsable chantier ». Vous pouvez le désigner plus tard,
-                    mais <strong>avant le paiement</strong>.
+                    {t.rich("place.siteManagerHint", { b: (c) => <strong>{c}</strong> })}
                   </p>
                 </div>
               )}
               {!oprAutorise && (
                 <p className="text-[12px] text-zinc-500 mt-1">
-                  Mission à distance : vous vérifiez et validez vous-même. La délégation à un responsable
-                  chantier est proposée pour les missions sur site ou hybrides.
+                  {t("place.remoteValidation")}
                 </p>
               )}
             </fieldset>
@@ -1093,20 +1103,20 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         {step === 2 && (
           <div className={`${card} space-y-5`}>
             <div>
-              <span id="mw-modele" className={labelClass}>Modèle de contrat <span className="text-[#B42318]">*</span></span>
+              <span id="mw-modele" className={labelClass}>{t("pay.contractModel")} <span className="text-[#B42318]">*</span></span>
               <div role="group" aria-labelledby="mw-modele" className="grid sm:grid-cols-3 gap-3">
                 {BUDGET_TYPES.map((b) => (
                   <button
-                    key={b.value}
+                    key={b}
                     type="button"
-                    onClick={() => set("budgetType", b.value)}
-                    aria-pressed={form.budgetType === b.value}
+                    onClick={() => set("budgetType", b)}
+                    aria-pressed={form.budgetType === b}
                     className={`p-3 rounded-xl border text-left transition ${
-                      form.budgetType === b.value ? "border-[#047857] bg-[#047857]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
+                      form.budgetType === b ? "border-[#047857] bg-[#047857]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                     }`}
                   >
-                    <span className="block text-[14px] font-semibold text-zinc-800">{b.label}</span>
-                    <span className="block text-[12px] text-zinc-400 mt-0.5">{b.hint}</span>
+                    <span className="block text-[14px] font-semibold text-zinc-800">{tl(`budgetType.${b}.label`)}</span>
+                    <span className="block text-[12px] text-zinc-400 mt-0.5">{tl(`budgetType.${b}.hint`)}</span>
                   </button>
                 ))}
               </div>
@@ -1116,7 +1126,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {isTimeMode && (
               <div className="space-y-4 p-4 rounded-xl bg-zinc-50 border border-zinc-100">
                 <div>
-                  <span id="mw-taux" className={labelClass}>Type de taux</span>
+                  <span id="mw-taux" className={labelClass}>{t("pay.rateType")}</span>
                   <div role="group" aria-labelledby="mw-taux" className="flex flex-wrap gap-2">
                     {RATE_UNITS.map((u) => (
                       <button
@@ -1130,29 +1140,29 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                             : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50"
                         }`}
                       >
-                        Par {RATE_UNIT_LABEL[u.value].one}
+                        {t("pay.perUnit", { unit: tl(`rateUnit.${u.value}.one`) })}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="grid md:grid-cols-3 gap-4">
                   <div>
-                    <label htmlFor="timeRate" className={labelClass}>Tarif par {unitLabel.one} (XOF)</label>
+                    <label htmlFor="timeRate" className={labelClass}>{t("pay.rate", { unit: unitLabel.one })}</label>
                     <input id="timeRate" type="number" min={1} value={form.timeRate} onChange={(e) => set("timeRate", e.target.value)} placeholder="5000" className={inputClass} />
                   </div>
                   <div>
-                    <label htmlFor="timeMaxQuantity" className={labelClass}>Quantité max ({unitLabel.many})</label>
+                    <label htmlFor="timeMaxQuantity" className={labelClass}>{t("pay.maxQuantity", { units: unitLabel.many })}</label>
                     <input id="timeMaxQuantity" type="number" min={0.5} step={0.5} value={form.timeMaxQuantity} onChange={(e) => set("timeMaxQuantity", e.target.value)} placeholder="40" className={inputClass} />
                   </div>
                   <div>
-                    <span className={labelClass}>Plafond séquestré</span>
+                    <span className={labelClass}>{t("pay.ceiling")}</span>
                     <div className="h-10 px-3 rounded-xl border border-zinc-200 bg-white flex items-center text-[14px] font-semibold tabular-nums">
                       {timeCeiling ? `${xof(timeCeiling)} XOF` : "—"}
                     </div>
                   </div>
                 </div>
                 <p className="text-[12px] text-zinc-500">
-                  Tarif × quantité max. Vous ne payez que le temps réel.
+                  {t("pay.ceilingHint")}
                 </p>
 
                 {/* Mode de pointage — comment les relevés de présence seront validés. Posé ici
@@ -1160,7 +1170,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     L'outil de pointage horodaté (A12) reste à part : facultatif, après contrat,
                     avec le consentement des deux parties. */}
                 <div>
-                  <span id="mw-pointage" className={labelClass}>Mode de pointage <span className="text-[#B42318]">*</span></span>
+                  <span id="mw-pointage" className={labelClass}>{t("pay.attendance")} <span className="text-[#B42318]">*</span></span>
                   <div role="group" aria-labelledby="mw-pointage" className="grid md:grid-cols-2 gap-2">
                     {(Object.keys(ATTENDANCE_VALIDATION_LABEL) as AttendanceValidation[]).map((rule) => (
                       <button
@@ -1172,8 +1182,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                           form.attendanceValidation === rule ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
                         }`}
                       >
-                        <span className="block text-[14px] font-semibold text-zinc-800">{ATTENDANCE_VALIDATION_LABEL[rule].label}</span>
-                        <span className="block text-[12px] text-zinc-500 mt-0.5">{ATTENDANCE_VALIDATION_LABEL[rule].definition}</span>
+                        <span className="block text-[14px] font-semibold text-zinc-800">{tl(`attendance.${rule}.label`)}</span>
+                        <span className="block text-[12px] text-zinc-500 mt-0.5">{tl(`attendance.${rule}.definition`)}</span>
                       </button>
                     ))}
                   </div>
@@ -1186,22 +1196,22 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               <div className="space-y-4 p-4 rounded-xl bg-zinc-50 border border-zinc-100">
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="budgetMin" className={labelClass}>Budget indicatif min (XOF)</label>
+                    <label htmlFor="budgetMin" className={labelClass}>{t("pay.budgetMin")}</label>
                     <input id="budgetMin" type="number" min={500} step={500} value={form.budgetMin} onChange={(e) => set("budgetMin", e.target.value)} placeholder="400000" className={inputClass} />
                   </div>
                   <div>
-                    <label htmlFor="budgetMax" className={labelClass}>Budget indicatif max (XOF)</label>
+                    <label htmlFor="budgetMax" className={labelClass}>{t("pay.budgetMax")}</label>
                     <input id="budgetMax" type="number" min={500} step={500} value={form.budgetMax} onChange={(e) => set("budgetMax", e.target.value)} placeholder="900000" className={inputClass} />
                   </div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="maxRevisionRounds" className={labelClass}>Tours de négociation</label>
+                    <label htmlFor="maxRevisionRounds" className={labelClass}>{t("pay.rounds")}</label>
                     <input id="maxRevisionRounds" type="number" min={1} max={20} value={form.maxRevisionRounds} onChange={(e) => set("maxRevisionRounds", e.target.value)} className={inputClass} />
                   </div>
                 </div>
                 <p className="text-[12px] text-zinc-500">
-                  Indicatif, sans engagement.
+                  {t("pay.indicative")}
                 </p>
               </div>
             )}
@@ -1209,7 +1219,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             {/* Sous-formulaire C — Montant fixe */}
             {form.budgetType === "FIXED" && (
               <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-100">
-                <label htmlFor="amount" className={labelClass}>Montant (XOF) <span className="text-[#B42318]">*</span></label>
+                <label htmlFor="amount" className={labelClass}>{t("pay.amount")} <span className="text-[#B42318]">*</span></label>
                 {/* `min` aligné sur `step` : un minimum qui n'est pas un multiple du pas rend
                     la valeur inatteignable pour la validation native du navigateur, et la
                     soumission échouait silencieusement. */}
@@ -1221,30 +1231,30 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 dépendent de lui (un contrat au temps n'a qu'un mode possible). */}
             {!form.budgetType ? (
               <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
-                Choisissez un modèle de contrat pour afficher ses paramètres.
+                {t("pay.chooseModel")}
               </p>
             ) : (
             <>
             <div className="md:w-1/2">
-              <label htmlFor="currency" className={labelClass}>Devise</label>
+              <label htmlFor="currency" className={labelClass}>{t("pay.currency")}</label>
               <select id="currency" value={form.currency} onChange={(e) => set("currency", e.target.value)} className={inputClass}>
-                {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                {CURRENCIES.map((c) => <option key={c.value} value={c.value}>{isCurrencyKey(c.value) ? tl(`currency.${c.value}`) : c.label}</option>)}
               </select>
-              <p className="text-[12px] text-zinc-400 mt-1">Pré-remplie depuis votre profil client.</p>
+              <p className="text-[12px] text-zinc-400 mt-1">{t("pay.currencyHint")}</p>
             </div>
 
             {/* Financement — dérivé pour le taux ; sinon défini par le devis du prestataire. */}
             <div>
-              <span className={labelClass}>Mode de financement {isTimeMode && <span className="text-[#B42318]">*</span>}</span>
+              <span className={labelClass}>{t("pay.financing")} {isTimeMode && <span className="text-[#B42318]">*</span>}</span>
               {isTimeMode ? (
                 <div className="p-4 rounded-xl border border-[#4C1D95] bg-[#4C1D95]/[0.04]">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[14px] font-bold text-zinc-900">{selectedMode?.label ?? derivedTimeMode}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#047857] text-white font-semibold">Déterminé</span>
+                    <span className="text-[14px] font-bold text-zinc-900">{modeLabel(selectedMode?.key ?? derivedTimeMode, selectedMode?.label)}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#047857] text-white font-semibold">{t("pay.determined")}</span>
                   </div>
                   <p className="text-[13px] text-zinc-600">
-                    Un taux par {unitLabel.one} désigne un seul mode de financement : celui qui sait le payer.
-                    {selectedMode && ` ${paymentCadence(selectedMode)}`}
+                    {t("pay.rateDetermines", { unit: unitLabel.one })}
+                    {selectedMode && ` ${t(`cadence.${paymentCadence(selectedMode)}`)}`}
                   </p>
                 </div>
               ) : (
@@ -1252,11 +1262,11 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 // l'accepte avec le prix. Le dire ici évite qu'il cherche ce choix plus loin.
                 <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[14px] font-bold text-zinc-900">Prix fixe ou par jalons</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">Défini par le devis</span>
+                    <span className="text-[14px] font-bold text-zinc-900">{t("pay.fixedOrMilestones")}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">{t("pay.byQuote")}</span>
                   </div>
                   <p className="text-[13px] text-zinc-600">
-                    Chaque prestataire le précise dans son devis. Vous choisissez en acceptant un devis.
+                    {t("pay.byQuoteBody")}
                   </p>
                 </div>
               )}
@@ -1269,14 +1279,14 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         {/* ── M5 — Récapitulatif ───────────────────────────────────────────────────── */}
         {step === 3 && (
           <div className={`${card} space-y-5`}>
-            <Recap title="Besoin">
-              <Line label="Titre" value={form.titre} />
-              <Line label="Description" value={preview(form.description)} />
+            <Recap title={t("recap.need")}>
+              <Line label={t("recap.title")} value={form.titre} />
+              <Line label={t("recap.description")} value={preview(form.description)} />
               <Line
-                label="Cahier des charges"
+                label={t("recap.spec")}
                 value={[
                   form.cahierDesCharges ? preview(form.cahierDesCharges) : null,
-                  attachmentCount > 0 ? `${attachmentCount} fichier(s) joint(s)` : null,
+                  attachmentCount > 0 ? t("recap.files", { count: attachmentCount }) : null,
                 ].filter(Boolean).join(" · ") || "—"}
               />
               {/* La catégorisation est ce que le client vient de choisir en cascade : elle
@@ -1284,67 +1294,102 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   de vérifier la décision la plus structurante de l'étape 1. */}
               {/* Le secteur se lit à travers la catégorie (A16) : « Non classé » tant que
                   l'administrateur ne l'a pas rangée — jamais un secteur deviné. */}
-              <Line label="Secteur" value={taxonomy.categorieId ? taxonomy.secteurLabel || "Non classé" : "—"} />
-              <Line label="Catégorie" value={taxonomy.categorieLabel} />
-              <Line label="Métier" value={taxonomy.metierLabel} />
-              <Line label="Compétences" value={taxonomy.competences.join(", ") || "—"} />
-              <Line
-                label="Professionnel recherché"
-                value={[form.professionalType ? PROFESSIONAL_TYPE_LABELS[form.professionalType] ?? form.professionalType : null, form.level || null].filter(Boolean).join(" — ") || "Indifférent"}
+            <Line
+                label={t("recap.sector")}
+                value={
+                  taxonomy.categorieId
+                    ? isSecteurKey(taxonomy.secteur)
+                      ? tl(`secteur.${taxonomy.secteur}`)
+                      : t("recap.unclassified")
+                    : "—"
+                }
               />
-              <Line label="Urgence" value={form.urgent ? "Urgente" : "Normale"} />
-              <Line label="Prestataires recherchés" value={form.maxCandidatures || "1"} />
-              <Line label="Candidatures" value={`${form.dureePublicationJours} jours à compter de la publication`} />
+              <Line label={t("recap.category")} value={taxonomy.categorieLabel} />
+              <Line label={t("recap.trade")} value={taxonomy.metierLabel} />
+              <Line label={t("recap.skills")} value={taxonomy.competences.join(", ") || "—"} />
+              <Line
+                label={t("recap.professional")}
+                value={
+                  [
+                    form.professionalType
+                      ? isProfessionalTypeKey(form.professionalType)
+                        ? tl(`professionalType.${form.professionalType}`)
+                        : form.professionalType
+                      : null,
+                    form.level ? (isLevelKey(form.level) ? tl(`level.${form.level}`) : form.level) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" — ") || t("describe.indifferent")
+                }
+              />
+              <Line label={t("recap.urgency")} value={form.urgent ? t("describe.urgent") : t("describe.normal")} />
+              <Line label={t("recap.providers")} value={form.maxCandidatures || "1"} />
+              <Line label={t("recap.applications")} value={t("recap.applicationsValue", { days: form.dureePublicationJours })} />
             </Recap>
 
-            <Recap title="Lieu et dates">
-              <Line label="Type" value={MISSION_MODES.find((m) => m.value === form.mode)?.label ?? form.mode} />
+            <Recap title={t("recap.placeAndDates")}>
+              <Line label={t("recap.type")} value={isMissionModeKey(form.mode) ? tl(`missionMode.${form.mode}.label`) : form.mode} />
               {needsPlace && (
                 <Line
-                  label="Lieu"
-                  value={[COUNTRIES.find((c) => c.code === form.pays)?.name, form.ville, form.quartier].filter(Boolean).join(" — ")}
+                  label={t("recap.place")}
+                  value={[
+                    isCountryKey(form.pays) ? tc(form.pays) : COUNTRIES.find((c) => c.code === form.pays)?.name,
+                    form.ville,
+                    form.quartier,
+                  ]
+                    .filter(Boolean)
+                    .join(" — ")}
                 />
               )}
-              <Line label="Début" value={form.dateDebut || "Dès que possible"} />
-              <Line label="Durée" value={`${form.delaiJours} jour(s)`} />
-              <Line label="Matériel" value={form.materiel || "Non précisé"} />
               <Line
-                label="Vérification"
+                label={t("recap.start")}
+                value={form.dateDebut ? new Date(`${form.dateDebut}T00:00:00`).toLocaleDateString(intlLocale(locale)) : t("recap.asap")}
+              />
+              <Line label={t("recap.duration")} value={t("recap.durationValue", { days: Number(form.delaiJours) || 0 })} />
+              <Line
+                label={t("recap.equipment")}
+                value={form.materiel ? (isMaterielKey(form.materiel) ? tl(`materiel.${form.materiel}`) : form.materiel) : t("place.notSpecified")}
+              />
+              <Line
+                label={t("recap.verification")}
                 value={
                   !oprAutorise
-                    ? VALIDATION_MODE_LABEL.client.label
+                    ? tl("validationMode.client.label")
                     : form.validationMode
                     ? form.validationMode === "opr" && form.siteManagerIdentifier.trim()
-                      ? `${VALIDATION_MODE_LABEL.opr.label} — ${form.siteManagerIdentifier.trim()}`
-                      : VALIDATION_MODE_LABEL[form.validationMode].label
+                      ? `${tl("validationMode.opr.label")} — ${form.siteManagerIdentifier.trim()}`
+                      : tl(`validationMode.${form.validationMode}.label`)
                     : "—"
                 }
               />
             </Recap>
 
-            <Recap title="Rémunération et financement">
-              <Line label="Modèle de contrat" value={BUDGET_TYPES.find((b) => b.value === form.budgetType)?.label ?? "—"} />
-              {isTimeMode && <Line label="Tarif" value={`${xof(Number(form.timeRate) || 0)} ${form.currency} / ${unitLabel.one}`} />}
-              {isTimeMode && <Line label="Plafond" value={timeCeiling ? `${xof(timeCeiling)} ${form.currency}` : "—"} />}
+            <Recap title={t("recap.payTitle")}>
+              <Line label={t("recap.contractModel")} value={isBudgetTypeKey(form.budgetType) ? tl(`budgetType.${form.budgetType}.label`) : "—"} />
+              {isTimeMode && <Line label={t("recap.rate")} value={`${xof(Number(form.timeRate) || 0)} ${form.currency} / ${unitLabel.one}`} />}
+              {isTimeMode && <Line label={t("recap.ceiling")} value={timeCeiling ? `${xof(timeCeiling)} ${form.currency}` : "—"} />}
               {isTimeMode && (
                 <Line
-                  label="Mode de pointage"
-                  value={form.attendanceValidation ? ATTENDANCE_VALIDATION_LABEL[form.attendanceValidation].label : "—"}
+                  label={t("recap.attendance")}
+                  value={form.attendanceValidation ? tl(`attendance.${form.attendanceValidation}.label`) : "—"}
                 />
               )}
-              {form.budgetType === "FIXED" && <Line label="Montant" value={`${xof(Number(form.amount) || 0)} ${form.currency}`} />}
+              {form.budgetType === "FIXED" && <Line label={t("recap.amount")} value={`${xof(Number(form.amount) || 0)} ${form.currency}`} />}
               {form.budgetType === "QUOTE" && (
                 <Line
-                  label="Budget indicatif"
-                  value={form.budgetMin || form.budgetMax ? `${xof(Number(form.budgetMin) || 0)} — ${xof(Number(form.budgetMax) || 0)} ${form.currency}` : "Non précisé"}
+                  label={t("recap.indicativeBudget")}
+                  value={form.budgetMin || form.budgetMax ? `${xof(Number(form.budgetMin) || 0)} — ${xof(Number(form.budgetMax) || 0)} ${form.currency}` : t("place.notSpecified")}
                 />
               )}
-              <Line label="Financement" value={isTimeMode ? (selectedMode?.label ?? "—") : "Fixe ou par jalons — défini par le devis du prestataire"} />
-              <Line label="Devise" value={CURRENCIES.find((c) => c.value === form.currency)?.label ?? form.currency} />
+              <Line label={t("recap.financing")} value={isTimeMode ? (selectedMode ? modeLabel(selectedMode.key, selectedMode.label) : "—") : t("recap.financingByQuote")} />
+              <Line
+                label={t("recap.currency")}
+                value={isCurrencyKey(form.currency) ? tl(`currency.${form.currency}`) : form.currency}
+              />
             </Recap>
 
             <div className="text-[13px] text-zinc-500 border-t border-zinc-100 pt-4">
-              Publiée, la mission est visible des prestataires. Un brouillon reste privé.
+              {t("recap.footer")}
             </div>
           </div>
         )}
@@ -1359,16 +1404,16 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         <div className="flex flex-wrap items-center gap-3">
           {step > 0 && (
             <button type="button" onClick={() => setStep(step - 1)} className={btnSecondary}>
-              Retour
+              {t("actions.back")}
             </button>
           )}
           {step < STEPS.length - 1 ? (
             <button type="button" disabled={!canContinue} onClick={() => setStep(step + 1)} className={btnPrimary}>
-              Continuer
+              {t("actions.continue")}
             </button>
           ) : (
             <button type="button" disabled={submitting} onClick={() => submit(true)} className={btnPrimary}>
-              {submitting ? "Publication..." : "Publier la mission"}
+              {submitting ? t("actions.publishing") : t("actions.publish")}
             </button>
           )}
           <button
@@ -1378,11 +1423,11 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             title={
               canSaveDraft
                 ? undefined
-                : `Un brouillon demande au moins un titre (${MISSION_TITRE_SAISIE_MIN} caractères), une description (${MISSION_DESCRIPTION_SAISIE_MIN}) et un métier.`
+                : t("actions.draftNeeds", { titleMin: MISSION_TITRE_SAISIE_MIN, descriptionMin: MISSION_DESCRIPTION_SAISIE_MIN })
             }
             className={btnSecondary}
           >
-            Enregistrer comme brouillon
+            {t("actions.saveDraft")}
           </button>
         </div>
       </div>
@@ -1406,10 +1451,4 @@ function Line({ label, value }: { label: string; value: string }) {
       <dd className="text-zinc-900 font-medium break-words">{value || "—"}</dd>
     </div>
   );
-}
-
-/** « 1 prestataire recherché », « 3 prestataires recherchés ». */
-function placesLabel(v: string): string {
-  const n = Number(v) || 1;
-  return `${n} prestataire${n > 1 ? "s" : ""} recherché${n > 1 ? "s" : ""}`;
 }

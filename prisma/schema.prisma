@@ -80,6 +80,9 @@ model User {
   // utilisateurs qui la voient dans les cartes de mission/candidature. Null = pas de photo,
   // repli sur les initiales côté vue (voir src/components/avatar.tsx).
   avatarPath           String?
+  // Langue de l'interface choisie par l'utilisateur (« fr » | « en », 2026-12-18) — la même
+  // que le cookie NEXT_LOCALE, gardée ici pour ce qui part hors requête (e-mails, notifications).
+  locale               String     @default("fr")
   country              String?
   state                String?
   city                 String?

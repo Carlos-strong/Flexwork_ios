@@ -4,6 +4,8 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { UserIdentityProvider } from "@/components/user-identity";
 import { auth } from "@/auth";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import { getPublishedFrontendConfig, resolveMenu, resolveSetting } from "@/lib/frontend-config";
 import SiteHeader from "@/components/SiteHeader";
 import { CountryFlagPolyfill } from "@/components/CountryFlagPolyfill";
@@ -68,20 +70,27 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [session, config] = await Promise.all([auth(), getPublishedFrontendConfig()]);
+  const [session, config, locale, messages] = await Promise.all([
+    auth(),
+    getPublishedFrontendConfig(),
+    getLocale(),
+    getMessages(),
+  ]);
 
   return (
-    <html lang="fr">
+    <html lang={locale}>
       <body className={`overflow-x-hidden ${body.variable} ${display.variable}`}>
         <CountryFlagPolyfill />
-        <Providers session={session}>
-          <UserIdentityProvider>
-            {/* Barre de navigation globale, identique sur toutes les pages (sauf consoles
-                d'administration et écrans d'authentification — voir SiteHeader). */}
-            <SiteHeader exploreLinks={resolveMenu(config, "header_explore")} />
-            {children}
-          </UserIdentityProvider>
-        </Providers>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <Providers session={session}>
+            <UserIdentityProvider>
+              {/* Barre de navigation globale, identique sur toutes les pages (sauf consoles
+                  d'administration et écrans d'authentification — voir SiteHeader). */}
+              <SiteHeader exploreLinks={resolveMenu(config, "header_explore")} />
+              {children}
+            </UserIdentityProvider>
+          </Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

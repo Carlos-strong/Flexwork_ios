@@ -5,8 +5,12 @@ import { useRouter } from "next/navigation";
 import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
 import Link from "next/link";
 import { Shield } from "lucide-react";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, type Country } from "@/lib/countries";
+import type frMessages from "@/i18n/messages/fr.json";
 import { CURRENT_TERMS } from "@/lib/terms";
+import { useLocale, useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { intlLocale } from "@/i18n/config";
 
 // ── Écran d'inscription P2 (identité) — 2026-09-23 ─────────────────────────────────────────
 //
@@ -34,6 +38,8 @@ import { CURRENT_TERMS } from "@/lib/terms";
 //     clic : bloquer sur le domaine de messagerie écarterait la majorité des artisans, sans
 //     rien protéger.
 
+type CountryCode = keyof (typeof frMessages)["countries"];
+
 type ErrorKind = "account_exists" | "duplicate" | "too_many_requests" | "network" | "generic" | null;
 
 // Domaines grand public signalés — jamais refusés. Liste volontairement courte : elle sert à
@@ -45,6 +51,13 @@ const fieldClass =
 const labelClass = "text-[13px] font-medium text-zinc-700";
 
 export function InscriptionScreens() {
+  const t = useTranslations("signup");
+  const ta = useTranslations("auth");
+  const tc = useTranslations("countries");
+  const locale = useLocale();
+  // Nom du pays dans la langue de l'interface ; repli sur le nom de la liste pour un pays
+  // ajouté à src/lib/countries.ts sans traduction.
+  const countryName = (c: Country) => (tc.has(c.code as CountryCode) ? tc(c.code as CountryCode) : c.name);
   const router = useRouter();
   const [error, setError] = useState<ErrorKind>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -140,63 +153,68 @@ export function InscriptionScreens() {
 
   // ── P2 — Étape 1/2 : identité ───────────────────────────────────────────────────────────
   return (
-    <div className="flex-1 flex items-center justify-center p-4 md:p-8 lg:p-12">
+    <div className="flex-1 flex flex-col items-center justify-center p-4 md:p-8 lg:p-12">
+      <div className="w-full max-w-[560px] flex justify-end mb-2">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-[560px] bg-white border border-[#E7E2F0] rounded-xl p-6 md:p-8">
         <div className="flex items-center justify-between mb-6 gap-3">
-          <h2 className="text-[18px] font-semibold text-[#191224]">Étape 1/2 — Identité</h2>
+          <h2 className="text-[18px] font-semibold text-[#191224]">{t("step")}</h2>
           <span className="shrink-0 text-[12px] px-2 py-1 rounded-full bg-slate-100 text-zinc-600">
-            Sans mot de passe • OTP uniquement
+            {t("noPassword")}
           </span>
         </div>
 
         {fromUnknownEmail && !error && (
           <div role="status" className="mb-5 px-4 py-3 rounded-xl bg-[#F0EAFF] border border-[#4C1D95]/20 text-[14px] text-zinc-700">
-            Aucun compte n&apos;existe encore avec <span className="font-semibold text-[#191224]">{fromUnknownEmail}</span>.
-            Créez le vôtre : vous reviendrez ensuite à votre mission pour la publier.
+            {t.rich("unknownEmail", {
+              email: fromUnknownEmail,
+              b: (c) => <span className="font-semibold text-[#191224]">{c}</span>,
+            })}
           </div>
         )}
         {error === "account_exists" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px]">
-            <div className="font-bold text-amber-800 mb-1">⚠️ Compte existant</div>
-            <p className="text-zinc-700">Un compte existe déjà avec cet email ou ce téléphone.</p>
+            <div className="font-bold text-amber-800 mb-1">{t("accountExistsTitle")}</div>
+            <p className="text-zinc-700">{t("accountExists")}</p>
             <Link href={signinHref} className="inline-flex items-center gap-1 mt-2 text-[#4C1D95] font-semibold hover:underline">
-              → Se connecter
+              {t("goSignIn")}
             </Link>
           </div>
         )}
         {error === "duplicate" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
-            ⚠️ Une activité suspecte a été détectée. Veuillez contacter le support.
+            {t("duplicate")}
           </div>
         )}
         {error === "too_many_requests" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
-            Trop de demandes — réessayez dans quelques minutes.
+            {ta("errors.tooManyRequests")}
           </div>
         )}
         {error === "network" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
-            Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.
+            {ta("errors.network")}
           </div>
         )}
         {error === "generic" && (
           <div role="alert" className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-[14px] text-red-700 font-medium">
-            Impossible de créer le compte. Veuillez réessayer.
+            {t("generic")}
           </div>
         )}
 
         <form onSubmit={handleSubmit}>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="firstname" className={labelClass}>Prénom <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="firstname" className={labelClass}>{t("firstname")} <span className="text-[#B42318]">*</span></label>
               <input id="firstname" name="firstname" type="text" required autoComplete="given-name" placeholder="Koffi" className={fieldClass} />
             </div>
             <div>
-              <label htmlFor="lastname" className={labelClass}>Nom <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="lastname" className={labelClass}>{t("lastname")} <span className="text-[#B42318]">*</span></label>
               <input id="lastname" name="lastname" type="text" required autoComplete="family-name" placeholder="Adjovi" className={fieldClass} />
             </div>
             <div>
-              <label htmlFor="country" className={labelClass}>Pays <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="country" className={labelClass}>{t("country")} <span className="text-[#B42318]">*</span></label>
               <select
                 id="country"
                 name="country"
@@ -207,20 +225,20 @@ export function InscriptionScreens() {
                 className={fieldClass}
               >
                 {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
+                  <option key={c.code} value={c.code}>{c.flag} {countryName(c)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="city" className={labelClass}>Ville <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="city" className={labelClass}>{t("city")} <span className="text-[#B42318]">*</span></label>
               <input id="city" name="city" type="text" required autoComplete="address-level2" placeholder="Cotonou" className={fieldClass} />
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="phone" className={labelClass}>Téléphone <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="phone" className={labelClass}>{t("phone")} <span className="text-[#B42318]">*</span></label>
               <div className="mt-1.5 flex items-stretch h-11 rounded-xl border border-[#E7E2F0] bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#4C1D95]/20 focus-within:border-[#4C1D95] transition">
                 <span
                   className="flex items-center gap-1.5 pl-3.5 pr-2.5 border-r border-[#E7E2F0] bg-[#F6F5FA] text-sm font-medium text-zinc-600 shrink-0"
-                  title={`Indicatif ${selectedCountry.name}`}
+                  title={t("dialCodeOf", { country: countryName(selectedCountry) })}
                 >
                   <span aria-hidden="true">{selectedCountry.flag}</span>
                   <span>{selectedCountry.dial}</span>
@@ -236,18 +254,18 @@ export function InscriptionScreens() {
                 />
               </div>
               <p className="mt-1 text-[12px] text-zinc-400">
-                L&apos;indicatif {selectedCountry.dial} suit le pays sélectionné.
+                {t("dialHint", { dial: selectedCountry.dial })}
               </p>
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="email" className={labelClass}>Email <span className="text-[#B42318]">*</span></label>
+              <label htmlFor="email" className={labelClass}>{t("email")} <span className="text-[#B42318]">*</span></label>
               <input
                 id="email"
                 name="email"
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="prenom@entreprise.com"
+                placeholder={t("emailPlaceholder")}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -258,19 +276,19 @@ export function InscriptionScreens() {
               {showsProEmailNudge && (
                 <div className="mt-2 rounded-lg bg-[#FFF6E3] border border-amber-200 p-2.5 text-[12px] flex items-start justify-between gap-2">
                   <span className="text-zinc-700">
-                    Conseil : une adresse pro inspire plus confiance.
+                    {t("proEmailTip")}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPublicEmailAccepted(true)}
                     className="shrink-0 px-2 py-1 rounded-full bg-[#191224] text-white text-[11px]"
                   >
-                    Continuer avec cet email
+                    {t("continueWithEmail")}
                   </button>
                 </div>
               )}
               {isPublicEmail && publicEmailAccepted && (
-                <p className="mt-2 text-[12px] text-[#4C1D95]">✓ Adresse acceptée.</p>
+                <p className="mt-2 text-[12px] text-[#4C1D95]">{t("emailAccepted")}</p>
               )}
             </div>
           </div>
@@ -281,12 +299,12 @@ export function InscriptionScreens() {
           <label className="mt-5 flex items-start gap-2 cursor-pointer">
             <input type="checkbox" name="cgvAccepted" required className="mt-0.5 w-4 h-4 rounded border-zinc-300 text-[#4C1D95] focus:ring-[#4C1D95]" />
             <span className="text-[13px] text-zinc-500 leading-relaxed">
-              J&apos;accepte les{" "}
-              <Link href="/cgu" className="text-[#4C1D95] underline font-medium">conditions générales</Link>{" "}
-              et la{" "}
-              <Link href="/confidentialite" className="text-[#4C1D95] underline font-medium">politique de confidentialité</Link>
-              {" "}— version {CURRENT_TERMS.version}, en vigueur depuis le{" "}
-              {new Date(CURRENT_TERMS.effectiveAt).toLocaleDateString("fr-FR")}.
+              {t.rich("consent", {
+                version: CURRENT_TERMS.version,
+                date: new Date(CURRENT_TERMS.effectiveAt).toLocaleDateString(intlLocale(locale)),
+                terms: (c) => <Link href="/cgu" className="text-[#4C1D95] underline font-medium">{c}</Link>,
+                privacy: (c) => <Link href="/confidentialite" className="text-[#4C1D95] underline font-medium">{c}</Link>,
+              })}
             </span>
           </label>
 
@@ -299,27 +317,27 @@ export function InscriptionScreens() {
               }}
               className="h-11 px-4 rounded-xl border border-[#E7E2F0] text-sm text-zinc-700 hover:bg-zinc-50"
             >
-              Retour
+              {t("back")}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="h-11 px-6 rounded-full bg-[#4C1D95] text-white text-sm font-semibold hover:bg-[#3B1578] transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitting ? "Création en cours…" : showsProEmailNudge ? "Continuer avec cet email" : "Créer un compte → OTP"}
+              {submitting ? t("creating") : showsProEmailNudge ? t("continueWithEmail") : t("submit")}
             </button>
           </div>
         </form>
 
         {/* Où va l'utilisateur ensuite — dit une fois, honnêtement, plutôt que découvert. */}
         <div className="mt-6 rounded-xl bg-[#F6F5FA] border border-[#E7E2F0] p-4 text-[12px] leading-5 text-zinc-600">
-          <div className="font-semibold text-[#191224]">Ce qui suit</div>
-          <p className="mt-1">Vous recevrez un code par e-mail (valable 5 min).</p>
+          <div className="font-semibold text-[#191224]">{t("nextTitle")}</div>
+          <p className="mt-1">{t("nextBody")}</p>
         </div>
 
         <div className="flex items-center justify-center gap-2 pt-5 mt-5 border-t border-zinc-100 text-[12px] text-zinc-400">
           <Shield className="w-3.5 h-3.5 text-[#4C1D95]" />
-          Paiement libéré après validation du travail
+          {t("escrowFooter")}
         </div>
       </div>
     </div>

@@ -25,8 +25,12 @@ import { ArrowRight, Shield, UserCheck } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { withCallbackUrl } from "@/lib/safe-callback";
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
+import { useTranslations } from "next-intl";
 
 export function PublishAuthGate() {
+  const t = useTranslations("publishGate");
+  const ta = useTranslations("auth");
+  const ts = useTranslations("signin");
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,11 +58,11 @@ export function PublishAuthGate() {
     const raw = identifier.trim();
     const value = raw.includes("@") ? raw.toLowerCase() : raw.replace(/\s/g, "");
     if (value.length < 3) {
-      setError("Saisissez votre adresse email ou votre numéro de téléphone.");
+      setError(t("identifierRequired"));
       return;
     }
     if (!value.includes("@") && !value.startsWith("+")) {
-      setError("Saisissez le numéro avec l'indicatif du pays, par exemple +229 01 97 00 00 00.");
+      setError(t("phoneNeedsDial"));
       return;
     }
 
@@ -86,12 +90,12 @@ export function PublishAuthGate() {
     setSubmitting(false);
     setError(
       data.error === "too_many_requests"
-        ? "Trop de demandes — réessayez dans quelques minutes."
+        ? ta("errors.tooManyRequests")
         : data.error === "account_inactive"
-          ? "Ce compte est désactivé. Contactez le support."
+          ? ta("errors.accountInactive")
           : data.error === "otp_send_failed"
-            ? "Le code n'a pas pu être envoyé. Réessayez."
-            : "Une erreur est survenue. Réessayez.",
+            ? ts("errors.otpSendFailed")
+            : ta("errors.generic"),
     );
   }
 
@@ -104,18 +108,14 @@ export function PublishAuthGate() {
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 md:p-8">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F0EAFF] text-[#4C1D95] text-[12px] font-semibold">
-            <UserCheck className="w-3.5 h-3.5" /> Étape préalable
+            <UserCheck className="w-3.5 h-3.5" /> {t("badge")}
           </span>
-          <h1 className="mt-3 text-[22px] md:text-[24px] font-bold text-[#191224] leading-tight">Publier une mission</h1>
+          <h1 className="mt-3 text-[22px] md:text-[24px] font-bold text-[#191224] leading-tight">{t("title")}</h1>
           <p className="mt-2 text-[14px] text-zinc-600 leading-relaxed">
-            {invitedName ? (
-              <>
-                Pour proposer votre mission à <span className="font-semibold text-[#191224]">{invitedName}</span>, identifiez-vous.
-              </>
-            ) : (
-              <>Pour publier votre mission, identifiez-vous.</>
-            )}{" "}
-            Si vous avez déjà un compte, vous recevrez un code de connexion ; sinon, vous créerez votre compte en deux étapes.
+            {invitedName
+              ? t.rich("introNamed", { name: invitedName, b: (c) => <span className="font-semibold text-[#191224]">{c}</span> })
+              : t("intro")}{" "}
+            {t("introRest")}
           </p>
 
           {error && (
@@ -127,7 +127,7 @@ export function PublishAuthGate() {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
             <div>
               <label htmlFor="publish-identifier" className="block text-[14px] font-semibold text-zinc-700 mb-1.5">
-                Email ou numéro de téléphone
+                {t("label")}
               </label>
               <input
                 id="publish-identifier"
@@ -136,7 +136,7 @@ export function PublishAuthGate() {
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
                 autoComplete="username"
-                placeholder="koffi@exemple.bj ou +229 01 97 00 00 00"
+                placeholder={t("placeholder")}
                 className="w-full h-11 rounded-xl border border-[#E7E2F0] px-3.5 text-[14px] bg-white focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
               />
             </div>
@@ -145,9 +145,9 @@ export function PublishAuthGate() {
               disabled={submitting}
               className="w-full h-11 rounded-xl bg-[#6D28D9] text-white text-[14px] font-bold hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {submitting ? "Vérification…" : (
+              {submitting ? t("verifying") : (
                 <>
-                  Continuer <ArrowRight className="w-4 h-4" />
+                  {t("continue")} <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
@@ -156,15 +156,14 @@ export function PublishAuthGate() {
           <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-[14px] text-amber-900 leading-relaxed">
             <Shield className="w-4 h-4 mt-0.5 shrink-0" />
             <span>
-              Nouveau sur Jobkito ? Vous pourrez publier votre mission dès la création du compte. La vérification
-              d&apos;identité (KYC) sera demandée ensuite pour retenir un prestataire, signer le contrat et verser les fonds.
+              {t("newcomer")}
             </span>
           </div>
 
           <p className="mt-5 text-center text-[14px] text-zinc-500">
-            Pas encore de compte ?{" "}
+            {ta("noAccountYet")}{" "}
             <Link href={withCallbackUrl("/signup?nouveau=1", destination)} className="font-semibold text-[#4C1D95] hover:underline">
-              Créer un compte
+              {ta("createAccount")}
             </Link>
           </p>
         </div>

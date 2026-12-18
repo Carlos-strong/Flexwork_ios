@@ -8,6 +8,8 @@ import ProfileMenu, { AccountMenuSections, useAccountBadges } from '@/components
 import { DEFAULT_MENUS } from '@/lib/frontend-defaults'
 import { Menu, X } from 'lucide-react'
 import { JobkitoLogo } from '@/components/brand/JobkitoLogo'
+import { useTranslations } from 'next-intl'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
 // Lien du menu mobile : 44 px de hauteur tactile au minimum.
 const MOBILE_LINK = 'block py-3 px-1 text-base font-medium hover:text-[#6D28D9] transition'
@@ -28,6 +30,7 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
     ? exploreLinks
     : DEFAULT_MENUS.header_explore.items
 
+  const t = useTranslations('header')
   const { status } = useSession()
   const router = useRouter()
   // Compteurs du menu du compte (messages non lus, candidatures…) — partagés par le menu
@@ -76,14 +79,14 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
             <JobkitoLogo className="h-11 lg:h-12" priority />
           </Link>
           <form onSubmit={submitSearch} role="search" className="hidden xl:flex items-center gap-1 bg-gray-50 rounded-full px-4 py-2 w-[240px] 2xl:w-[280px] focus-within:ring-2 focus-within:ring-[#6D28D9]/30">
-            <button type="submit" aria-label="Rechercher" className="text-gray-400 hover:text-[#6D28D9] transition">
+            <button type="submit" aria-label={t('search')} className="text-gray-400 hover:text-[#6D28D9] transition">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
             </button>
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Quel service cherchez-vous ?"
-              aria-label="Rechercher un prestataire"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchProvider')}
               // border-0/p-0/shadow-none : neutralise la règle globale des champs (globals.css),
               // qui dessinait un second cadre à l'intérieur de la pilule de recherche.
               className="bg-transparent outline-none border-0 p-0 rounded-none focus:shadow-none flex-1 text-sm ml-2 placeholder:text-gray-400"
@@ -93,7 +96,7 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
 
         {/* Nav */}
         <nav className="hidden lg:flex items-center gap-5 text-[15px] font-medium whitespace-nowrap">
-          <Link href="/comment-ca-marche" className="hover:text-[#6D28D9] transition">Comment ça marche</Link>
+          <Link href="/comment-ca-marche" className="hover:text-[#6D28D9] transition">{t('howItWorks')}</Link>
 
           <div className="relative" ref={exploreRef}>
             <button
@@ -103,7 +106,7 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
               aria-haspopup="true"
               className="flex items-center gap-1 hover:text-[#6D28D9] transition"
             >
-              Explorer <span aria-hidden className={`transition-transform ${exploreOpen ? 'rotate-180' : ''}`}>▾</span>
+              {t('explore')} <span aria-hidden className={`transition-transform ${exploreOpen ? 'rotate-180' : ''}`}>▾</span>
             </button>
             {exploreOpen && (
               <div className="absolute left-0 top-full mt-2 w-[320px] bg-white rounded-2xl shadow-xl border border-violet-100 p-2">
@@ -122,6 +125,8 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
             )}
           </div>
 
+          <LanguageSwitcher />
+
           {status === "authenticated" ? (
             <>
               <NotificationsBell />
@@ -131,11 +136,11 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
             </>
           ) : (
             <>
-              <Link href="/signup" className="hover:text-[#6D28D9] transition">Devenir prestataire</Link>
-              <Link href="/signin" className="hover:text-[#6D28D9] transition">Connexion</Link>
+              <Link href="/signup" className="hover:text-[#6D28D9] transition">{t('becomeProvider')}</Link>
+              <Link href="/signin" className="hover:text-[#6D28D9] transition">{t('signIn')}</Link>
               <Link href="/signup"
                 className="bg-[#6D28D9] hover:bg-[#5B21B6] text-white px-4 py-2 rounded-full font-semibold transition">
-                Rejoindre
+                {t('join')}
               </Link>
             </>
           )}
@@ -153,7 +158,7 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-label={mobileOpen ? t('closeMenu') : t('openMenu')}
           className="order-first lg:hidden w-11 h-11 -ml-2 flex items-center justify-center rounded-full hover:bg-violet-50 transition"
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -168,30 +173,31 @@ export default function Header({ exploreLinks }: { exploreLinks?: ExploreLink[] 
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un prestataire..."
-              aria-label="Rechercher un prestataire"
+              placeholder={t('searchProviderMobile')}
+              aria-label={t('searchProvider')}
               className="bg-transparent py-3 px-0 outline-none border-0 rounded-none focus:shadow-none flex-1 text-base"
             />
             {/* Cible tactile de 44 px (elle faisait 21 × 20 px). */}
-            <button type="submit" className="min-h-11 min-w-11 -mr-2 px-2 text-[#6D28D9] font-bold text-sm">OK</button>
+            <button type="submit" className="min-h-11 min-w-11 -mr-2 px-2 text-[#6D28D9] font-bold text-sm">{t('searchSubmit')}</button>
           </form>
           {/* Compte connecté : son espace d'abord (l'ancien sidebar), la découverte ensuite. */}
           {status === "authenticated" && (
-            <div role="menu" aria-label="Menu du compte" className="mb-3 -mx-2 rounded-2xl border border-gray-100 p-2">
+            <div role="menu" aria-label={t('accountMenu')} className="mb-3 -mx-2 rounded-2xl border border-gray-100 p-2">
               <AccountMenuSections badges={accountBadges} onNavigate={() => setMobileOpen(false)} />
             </div>
           )}
-          <Link href="/comment-ca-marche" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>Comment ça marche</Link>
+          <Link href="/comment-ca-marche" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>{t('howItWorks')}</Link>
           {/* Sans doublon : le menu « Explorer » peut lui aussi contenir « Comment ça marche ». */}
           {EXPLORE_LINKS.filter((l) => l.href !== '/comment-ca-marche').map((l) => (
             <Link key={l.href} href={l.href} className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>{l.label}</Link>
           ))}
           {status !== "authenticated" && (
             <>
-              <Link href="/signup" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>Devenir prestataire</Link>
-              <Link href="/signin" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>Connexion</Link>
+              <Link href="/signup" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>{t('becomeProvider')}</Link>
+              <Link href="/signin" className={MOBILE_LINK} onClick={() => setMobileOpen(false)}>{t('signIn')}</Link>
             </>
           )}
+          <LanguageSwitcher className="mt-3 pt-3 border-t border-gray-100" />
         </div>
       )}
     </header>

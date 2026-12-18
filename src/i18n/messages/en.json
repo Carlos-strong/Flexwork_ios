@@ -1,0 +1,554 @@
+{
+  "language": {
+    "label": "Language",
+    "fr": "Français",
+    "en": "English"
+  },
+  "header": {
+    "search": "Search",
+    "searchPlaceholder": "What service are you looking for?",
+    "searchProvider": "Search for a provider",
+    "searchProviderMobile": "Search for a provider...",
+    "searchSubmit": "Go",
+    "howItWorks": "How it works",
+    "explore": "Explore",
+    "becomeProvider": "Become a provider",
+    "signIn": "Sign in",
+    "join": "Join",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "accountMenu": "Account menu"
+  },
+  "auth": {
+    "verifiedIdentity": "Verified identity (KYC)",
+    "protectedPayment": "Protected payment",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support",
+    "noAccountYet": "Don't have an account yet?",
+    "createAccount": "Create an account",
+    "errors": {
+      "network": "Unable to reach the server. Check your connection, then try again.",
+      "tooManyRequests": "Too many requests — try again in a few minutes.",
+      "accountNotFound": "No account is linked to this identifier.",
+      "accountInactive": "This account is disabled. Please contact support.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "signin": {
+    "title": "Sign in",
+    "codeByEmail": "A verification code will be sent to your email.",
+    "codeBySms": "A verification code will be sent by SMS.",
+    "noPassword": "100% code-based sign-in — no password",
+    "alreadySignedIn": "You are already signed in.",
+    "alreadySignedInAs": "You are already signed in as <b>{email}</b>.",
+    "continue": "Continue",
+    "signOut": "Sign out",
+    "email": "Email",
+    "phone": "Phone",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "koffi@example.com",
+    "emailHint": "Encrypted • No spam",
+    "phoneLabel": "Phone number",
+    "dialCode": "Country code",
+    "phoneHint": "Secure SMS • 6-digit code",
+    "sending": "Sending code...",
+    "submit": "Get a sign-in code",
+    "orContinueWith": "Or continue with",
+    "errors": {
+      "accountNotFound": "No account is linked to this identifier. Sign up to continue.",
+      "otpSendFailed": "The code could not be sent. Please try again."
+    },
+    "hero": {
+      "countries": "Benin · Nigeria · Senegal · Côte d'Ivoire",
+      "titleStart": "The right talent,",
+      "titleHighlight": "with confidence",
+      "subtitle": "Verified identity, signed contract, protected Mobile Money payment.",
+      "slideWeb": "Web development",
+      "slideVideo": "Video editing",
+      "slideDesign": "Design & branding"
+    }
+  },
+  "signup": {
+    "hero": {
+      "titleVerified": "<v>Verified</v> talent,",
+      "titleSecured": "<s>secure</s> missions",
+      "subtitle": "Identity verified before any match. Signed contract, payment held in escrow in FCFA.",
+      "featureMomo": "Mobile Money payment in FCFA",
+      "featureMomoSub": "MTN MoMo · Moov · Orange Money",
+      "featureEscrowSub": "Released once the work is approved",
+      "featureKycSub": "Required before any match",
+      "howTitle": "How it works",
+      "how1": "1. Create your account — no role to choose",
+      "how2": "2. Post a mission, or offer your services whenever you like",
+      "how3": "3. Verify your identity (KYC) before being matched",
+      "footerVerified": "Verified identity"
+    },
+    "step": "Step 1/2 — Identity",
+    "noPassword": "No password • Code only",
+    "unknownEmail": "There is no account yet for <b>{email}</b>. Create yours: you'll then return to your mission to post it.",
+    "accountExistsTitle": "⚠️ Account already exists",
+    "accountExists": "An account already exists with this email or phone number.",
+    "goSignIn": "→ Sign in",
+    "duplicate": "⚠️ Suspicious activity was detected. Please contact support.",
+    "generic": "The account could not be created. Please try again.",
+    "firstname": "First name",
+    "lastname": "Last name",
+    "country": "Country",
+    "city": "City",
+    "phone": "Phone",
+    "dialCodeOf": "{country} country code",
+    "dialHint": "The {dial} code follows the selected country.",
+    "email": "Email",
+    "emailPlaceholder": "firstname@company.com",
+    "proEmailTip": "Tip: a business address inspires more trust.",
+    "continueWithEmail": "Continue with this email",
+    "emailAccepted": "✓ Address accepted.",
+    "consent": "I accept the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy> — version {version}, in effect since {date}.",
+    "back": "Back",
+    "creating": "Creating account…",
+    "submit": "Create account → Code",
+    "nextTitle": "What's next",
+    "nextBody": "You'll receive a code by email (valid for 5 min).",
+    "escrowFooter": "Payment released once the work is approved"
+  },
+  "otp": {
+    "loading": "Loading...",
+    "otherCountries": "+4 countries",
+    "heroTitle1": "One code,",
+    "heroTitle2": "and you're in",
+    "heroSubtitle": "Verify your identity in seconds — no sensitive data is stored.",
+    "statKyc": "Verified identity",
+    "statMomo": "FCFA payment",
+    "statEscrow": "Funds in escrow",
+    "statOtp": "Code sign-in",
+    "heroFooter": "© 2026 Jobkito • Verified talent, zero scams",
+    "title": "Verification",
+    "sentTo": "A 6-digit code was sent to <b>{identifier}</b>.",
+    "changeIdentifier": "Change identifier",
+    "expiryHint": "The code expires in 5 minutes. Enter it below to confirm, or request a new one.",
+    "missingIdentifier": "Incomplete link: no email was provided.",
+    "restartSignin": "Start signing in again",
+    "codeLabel": "Code received",
+    "digitLabel": "Digit {n} of 6",
+    "codeHint": "Single-use code • Never asked again",
+    "verifying": "Verifying...",
+    "submit": "Confirm code",
+    "resending": "Sending...",
+    "resendIn": "Resend by email ({seconds}s)",
+    "resend": "Resend by email",
+    "notSent": "The code could not be sent. Click “Resend by email”.",
+    "errors": {
+      "invalid_code": "Incorrect code. Check the six digits you received by email. After 5 attempts, you'll need to request a new code.",
+      "expired": "This code has expired (valid for 5 minutes). Request a new one.",
+      "too_many_attempts": "Too many attempts with this code: it is now blocked. Request a new code.",
+      "no_pending_otp": "No pending code for this account. Request a new code.",
+      "account_not_found": "No account is linked to this identifier.",
+      "account_inactive": "This account is disabled. Please contact support.",
+      "invalid_request": "Enter the six digits of the code you received.",
+      "network": "Unable to reach the server. Check your connection, then try again.",
+      "server": "Something went wrong. Please try again in a moment."
+    },
+    "resendResult": {
+      "sent": "A new code has been sent.",
+      "too_many_requests": "Too many requests — try again in a few minutes.",
+      "account_not_found": "No account is linked to this identifier.",
+      "account_inactive": "This account is disabled. Please contact support.",
+      "network": "Unable to reach the server. Check your connection, then try again.",
+      "failed": "The code could not be sent. Please try again."
+    }
+  },
+  "welcome": {
+    "home": "Jobkito home",
+    "help": "Help",
+    "hello": "Hello",
+    "helloName": "Hello {name}",
+    "welcomeTo": "Welcome to <brand>Jobkito</brand>",
+    "question": "How do you want to use Jobkito?",
+    "choiceLabel": "Choose how you'll use Jobkito",
+    "usages": {
+      "client": {
+        "badge": "Default",
+        "title": "I'm looking for a provider",
+        "sub": "Client",
+        "desc": "Post a mission, funds secured."
+      },
+      "provider": {
+        "badge": "Recommended",
+        "title": "I offer my services",
+        "sub": "Provider",
+        "desc": "Offer your services, at your own pace."
+      },
+      "both": {
+        "badge": "Flexible",
+        "title": "Both",
+        "sub": "Dual workspace",
+        "desc": "Switch between both workspaces."
+      }
+    },
+    "oneAccount": "One account — switch at any time.",
+    "later": "Later",
+    "wait": "One moment…",
+    "continue": "Continue"
+  },
+  "countries": {
+    "BJ": "Benin",
+    "TG": "Togo",
+    "SN": "Senegal",
+    "CI": "Côte d'Ivoire",
+    "BF": "Burkina Faso",
+    "NE": "Niger",
+    "NG": "Nigeria"
+  },
+  "labels": {
+    "professionalType": {
+      "EXPERT_DIGITAL": "Independent provider",
+      "EXPERT_BTP": "Company",
+      "ARTISAN": "Tradesperson",
+      "MANOEUVRE": "Labourer"
+    },
+    "level": {
+      "Débutant": "Beginner",
+      "Junior": "Junior",
+      "Intermédiaire": "Intermediate",
+      "Senior": "Senior",
+      "Expert": "Expert"
+    },
+    "missionMode": {
+      "presentiel": {
+        "label": "On site",
+        "hint": "On site, supervision possible"
+      },
+      "distance": {
+        "label": "Remote",
+        "hint": "Digital deliverables, no travel"
+      },
+      "hybride": {
+        "label": "Hybrid",
+        "hint": "On site and remote, to be agreed"
+      }
+    },
+    "budgetType": {
+      "FIXED": {
+        "label": "Fixed price",
+        "hint": "You set the price; the provider accepts it or not."
+      },
+      "RATE": {
+        "label": "Time-based",
+        "hint": "You pay for the time actually recorded, up to a cap."
+      },
+      "QUOTE": {
+        "label": "Quote",
+        "hint": "The price comes from providers' detailed quotes."
+      }
+    },
+    "rateUnit": {
+      "hour": {
+        "one": "hour",
+        "many": "hours"
+      },
+      "day": {
+        "one": "day",
+        "many": "days"
+      },
+      "week": {
+        "one": "week",
+        "many": "weeks"
+      },
+      "month": {
+        "one": "month",
+        "many": "months"
+      }
+    },
+    "attendance": {
+      "totale": {
+        "label": "Full approval",
+        "definition": "Each time record is approved in full. If it is inaccurate, it is rejected with a reason (the provider corrects it) or part of it is disputed."
+      },
+      "partielle": {
+        "label": "Partial approval allowed",
+        "definition": "The approver may accept only part of a time record: only the approved part is paid, the rest stays in escrow."
+      }
+    },
+    "validationMode": {
+      "client": {
+        "label": "Myself",
+        "definition": "You check the attendance records yourself and approve the mission's milestones or tasks."
+      },
+      "opr": {
+        "label": "OPR / site manager",
+        "definition": "A site manager checks the records and verifies the milestones or tasks, then sends you the results: you give final approval."
+      }
+    },
+    "materiel": {
+      "client": "Provided by the client",
+      "prestataire": "Provided by the provider",
+      "mixte": "Shared"
+    },
+    "secteur": {
+      "digital": "Digital",
+      "btp": "Construction",
+      "services": "Services",
+      "autres": "Other",
+      "all": "All sectors"
+    },
+    "currency": {
+      "XOF": "CFA franc (XOF)",
+      "NGN": "Naira (NGN)",
+      "EUR": "Euro (EUR)",
+      "USD": "Dollar (USD)"
+    },
+    "financingMode": {
+      "S2H": "Time-based — hourly rate",
+      "S2J": "Time-based — daily rate",
+      "S2W": "Time-based — weekly rate",
+      "S2M": "Time-based — monthly rate"
+    }
+  },
+  "taxonomy": {
+    "loadError": "The trade catalogue could not be loaded. Reload the page to try again.",
+    "sector": "Sector",
+    "sectorHint": "Broad area of the need — filters the categories.",
+    "category": "Category",
+    "loading": "Loading...",
+    "selectCategory": "Select a category",
+    "trade": "Trade",
+    "selectTrade": "Select a trade",
+    "chooseCategoryFirst": "Choose a category first",
+    "competencesSought": "Skills required",
+    "chooseTrade": "Choose a trade to see its skills.",
+    "noCompetence": "No skills are listed for this trade. Skills you already saved are kept as they are."
+  },
+  "attachments": {
+    "title": "Plans and documents",
+    "add": "📎 Add files",
+    "uploading": "Uploading...",
+    "full": "Maximum of {max} files reached",
+    "hint": "PDF, JPG, PNG or WEBP — 10 MB per file, {max} maximum. Only providers with a verified identity can download them.",
+    "errors": {
+      "unsupported_file_type": "Unsupported format — PDF, JPG, PNG or WEBP only.",
+      "file_too_large": "File too large — 10 MB maximum.",
+      "too_many_files": "Maximum {max} files.",
+      "unauthenticated": "Your session has expired — sign in again, then try again."
+    },
+    "fileFailed": "“{name}” could not be uploaded.",
+    "added": "{count, plural, one {# file added.} other {# files added.}}",
+    "tooBig": "“{name}” is larger than 10 MB.",
+    "tooMany": "Maximum {max} files ({count} already uploaded).",
+    "removeFailed": "Could not remove the file.",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "sizeMb": "{size} MB",
+    "sizeKb": "{size} KB"
+  },
+  "publishGate": {
+    "badge": "Before you start",
+    "title": "Post a mission",
+    "introNamed": "To offer your mission to <b>{name}</b>, identify yourself.",
+    "intro": "To post your mission, identify yourself.",
+    "introRest": "If you already have an account, you'll receive a sign-in code; otherwise, you'll create your account in two steps.",
+    "identifierRequired": "Enter your email address or phone number.",
+    "phoneNeedsDial": "Enter the number with the country code, for example +229 01 97 00 00 00.",
+    "label": "Email or phone number",
+    "placeholder": "koffi@example.com or +229 01 97 00 00 00",
+    "verifying": "Checking…",
+    "continue": "Continue",
+    "newcomer": "New to Jobkito? You can post your mission as soon as your account is created. Identity verification (KYC) will be required later to select a provider, sign the contract and deposit the funds."
+  },
+  "missionWizard": {
+    "steps": {
+      "describe": "Describe",
+      "place": "Location and dates",
+      "pay": "Payment",
+      "recap": "Summary"
+    },
+    "cadence": {
+      "time": "You deposit the cap once. Whatever is left comes back to you at the end.",
+      "single": "You pay once, when the contract is signed.",
+      "upfront": "You pay the full amount once, at the start.",
+      "perMilestone": "You pay for each milestone as you go."
+    },
+    "saveErrors": {
+      "kyc_not_verified": "Your identity must be verified before you post a mission.",
+      "self_invitation": "You can't post a mission on your own provider profile.",
+      "professional_type_incompatible": "This type of professional can't be targeted for this category's sector.",
+      "budget_required_to_publish": "A budget is required to post the mission (except in “Request a quote” mode).",
+      "time_terms_required_to_publish": "Enter the rate and the maximum quantity: they set the cap of the time-based contract.",
+      "budget_range_inverted": "The minimum budget can't be higher than the maximum.",
+      "domaine_required": "Choose a category and a trade.",
+      "opr_not_allowed_for_remote_mission": "Verification by an OPR / site manager is only available for on-site or hybrid missions.",
+      "site_manager_user_not_found": "No active account matches this site manager email or phone number.",
+      "site_manager_not_a_site_manager": "This account is not a “Site manager” account.",
+      "site_manager_invalid_site_manager": "You can't appoint yourself as site manager.",
+      "metier_not_found": "This trade no longer exists — choose the category again.",
+      "metier_categorie_mismatch": "The selected trade doesn't belong to this category.",
+      "invalid_payload": "Some fields are not filled in yet. Complete the title, description and trade.",
+      "financingUnavailable": "This financing mode is not yet available for posting.",
+      "failed": "The mission could not be saved."
+    },
+    "stepErrors": {
+      "titleMin": "The title must be at least {min} characters long.",
+      "descriptionMin": "The description must be at least {min} characters long.",
+      "domain": "Choose a category and a trade.",
+      "competence": "Choose at least one required skill.",
+      "professionalType": "This type of professional can't be targeted for a mission in this sector.",
+      "maxCandidatures": "Providers needed: a whole number between 1 and {max}.",
+      "duration": "Choose how long the mission stays posted.",
+      "city": "Enter the mission's city.",
+      "district": "Enter the mission's neighbourhood.",
+      "delay": "Enter the estimated duration, in days.",
+      "delayMax": "The estimated duration can't exceed {max} days.",
+      "validation": "Choose who checks and approves: yourself, or an OPR / site manager.",
+      "budgetType": "Choose a contract model.",
+      "timeTerms": "Enter the rate per {unit} and the maximum quantity.",
+      "attendance": "Choose the time-tracking mode: full or partial approval of records.",
+      "amount": "Enter the mission amount.",
+      "budgetInverted": "The minimum budget can't be higher than the maximum.",
+      "financing": "Choose a financing mode."
+    },
+    "done": {
+      "publishedTitle": "Mission posted successfully!",
+      "draftTitle": "Draft saved",
+      "publishedBody": "Your mission is now visible to providers in this trade.",
+      "draftBody": "Your mission is saved. It will only be visible once posted.",
+      "openFor": "Applications open for {days} days · {places}.",
+      "places": "{count, plural, one {# provider needed} other {# providers needed}}",
+      "nextTitle": "Next steps",
+      "next1": "Receive proposals from providers in this trade",
+      "next2": "Compare the quotes you receive",
+      "next3": "Choose a provider and sign the contract",
+      "viewMission": "View my mission",
+      "backDashboard": "Back to dashboard"
+    },
+    "dashboard": "Dashboard",
+    "stepOf": "Step {n} of {total}",
+    "abandons": {
+      "suspended": "<b>Posting suspended until {date}.</b> Too many cancelled selections. Contact support to dispute this. You can still prepare a draft.",
+      "prefunding": "<b>Fast payment required.</b> After signing, you'll have {hours} h to deposit the money, otherwise the selection will be cancelled.",
+      "failed": "<b>Some selections fell through.</b> Remember to sign and pay on time: each completed mission clears one cancellation."
+    },
+    "republish": "Reposting “{title}” — the terms have been copied. Check them, set the new dates and upload the attachments again before posting.",
+    "restored": "Draft restored — you're picking up where you left off.",
+    "restart": "Start over",
+    "invitation": {
+      "named": "Mission in <b>{trade}</b>, {name}'s field. When you post it, {name} will be invited to apply directly, along with the other providers in this field.",
+      "anonymous": "Mission in <b>{trade}</b>. When you post it, this provider will be invited to apply directly, along with the other providers in this field.",
+      "changedNamed": "You changed the trade: {name} won't be invited, and the mission will be offered to providers in the new field.",
+      "changed": "You changed the trade: the provider won't be invited, and the mission will be offered to providers in the new field."
+    },
+    "kycNotice": "You can post without verification. It will be required before you choose a provider.",
+    "describe": {
+      "professionalType": "Type of professional",
+      "indifferent": "Any",
+      "professionalTypeHintDigital": "Digital sector: only an independent provider or a company can be targeted.",
+      "professionalTypeHint": "The type of professional you're looking for.",
+      "level": "Required level",
+      "title": "Mission title",
+      "titlePlaceholder": "E.g. Bathroom renovation",
+      "description": "Mission description",
+      "descriptionPlaceholder": "Describe what you need ({min} characters minimum)...",
+      "spec": "Specifications",
+      "specPlaceholder": "Constraints, detailed expectations, references, site access...",
+      "optional": "Optional.",
+      "maxCandidatures": "Providers needed",
+      "maxCandidaturesHint": "How many providers do you plan to select (1 to {max})? Each will have their own contract. The number of applications you receive is not limited.",
+      "duration": "Posting duration",
+      "durationOption": "{days} days",
+      "durationHint": "After this period, the listing closes.",
+      "urgency": "Urgency",
+      "normal": "Normal",
+      "urgent": "Urgent"
+    },
+    "place": {
+      "missionType": "Mission type",
+      "missionTypeHint": "Determines the requirements for providers (guarantors, insurance).",
+      "country": "Country",
+      "city": "City",
+      "district": "Neighbourhood",
+      "startDate": "Preferred start date",
+      "duration": "Estimated duration (days)",
+      "equipment": "Equipment",
+      "notSpecified": "Not specified",
+      "validation": "Verification and approval",
+      "siteManager": "Site manager (optional for now)",
+      "siteManagerPlaceholder": "Email or phone number of their Jobkito account",
+      "siteManagerHint": "They must have a “Site manager” account. You can appoint them later, but <b>before payment</b>.",
+      "remoteValidation": "Remote mission: you check and approve the work yourself. Delegating to a site manager is available for on-site or hybrid missions."
+    },
+    "pay": {
+      "contractModel": "Contract model",
+      "rateType": "Rate type",
+      "perUnit": "Per {unit}",
+      "rate": "Rate per {unit} (XOF)",
+      "maxQuantity": "Max quantity ({units})",
+      "ceiling": "Cap held in escrow",
+      "ceilingHint": "Rate × max quantity. You only pay for the actual time.",
+      "attendance": "Time-tracking mode",
+      "budgetMin": "Indicative budget min (XOF)",
+      "budgetMax": "Indicative budget max (XOF)",
+      "rounds": "Negotiation rounds",
+      "indicative": "Indicative, non-binding.",
+      "amount": "Amount (XOF)",
+      "chooseModel": "Choose a contract model to see its settings.",
+      "currency": "Currency",
+      "currencyHint": "Pre-filled from your client profile.",
+      "financing": "Financing mode",
+      "determined": "Set automatically",
+      "rateDetermines": "A rate per {unit} leads to a single financing mode: the one that can pay it.",
+      "fixedOrMilestones": "Fixed price or milestones",
+      "byQuote": "Set by the quote",
+      "byQuoteBody": "Each provider specifies it in their quote. You choose by accepting a quote."
+    },
+    "recap": {
+      "need": "Need",
+      "title": "Title",
+      "description": "Description",
+      "spec": "Specifications",
+      "files": "{count, plural, one {# file attached} other {# files attached}}",
+      "sector": "Sector",
+      "unclassified": "Unclassified",
+      "category": "Category",
+      "trade": "Trade",
+      "skills": "Skills",
+      "professional": "Professional needed",
+      "urgency": "Urgency",
+      "providers": "Providers needed",
+      "applications": "Applications",
+      "applicationsValue": "{days} days from posting",
+      "placeAndDates": "Location and dates",
+      "type": "Type",
+      "place": "Location",
+      "start": "Start",
+      "asap": "As soon as possible",
+      "duration": "Duration",
+      "durationValue": "{days, plural, one {# day} other {# days}}",
+      "equipment": "Equipment",
+      "verification": "Verification",
+      "payTitle": "Payment and financing",
+      "contractModel": "Contract model",
+      "rate": "Rate",
+      "ceiling": "Cap",
+      "attendance": "Time-tracking mode",
+      "amount": "Amount",
+      "indicativeBudget": "Indicative budget",
+      "financing": "Financing",
+      "financingByQuote": "Fixed or milestones — set by the provider's quote",
+      "currency": "Currency",
+      "footer": "Once posted, the mission is visible to providers. A draft stays private."
+    },
+    "actions": {
+      "back": "Back",
+      "continue": "Continue",
+      "publishing": "Posting...",
+      "publish": "Post the mission",
+      "saveDraft": "Save as draft",
+      "draftNeeds": "A draft needs at least a title ({titleMin} characters), a description ({descriptionMin}) and a trade."
+    },
+    "selfBlocked": {
+      "title": "You can't post a mission on your own profile",
+      "body": "This button on your public page lets <b>clients</b> give you a mission in your field. You can't send one to yourself.",
+      "viewProfile": "View my profile",
+      "myDashboard": "My dashboard"
+    }
+  }
+}

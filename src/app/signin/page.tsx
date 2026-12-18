@@ -8,6 +8,8 @@ import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
 import { Mail, Shield, ArrowRight } from "lucide-react";
 import { logout } from "@/lib/logout";
 import { SigninHero } from "./signin-hero";
+import { useTranslations } from "next-intl";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 const COUNTRY_CODES = [
   { value: "+229", label: "+229", flag: "🇧🇯" },
@@ -17,6 +19,8 @@ const COUNTRY_CODES = [
 ];
 
 export default function SigninPage() {
+  const t = useTranslations("signin");
+  const ta = useTranslations("auth");
   const router = useRouter();
   const { data: session, status } = useSession();
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +63,7 @@ export default function SigninPage() {
       });
     } catch {
       setSubmitting(false);
-      setError("Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.");
+      setError(ta("errors.network"));
       return;
     }
 
@@ -68,14 +72,14 @@ export default function SigninPage() {
       const data = await res.json().catch(() => ({}));
       setError(
         data.error === "too_many_requests"
-          ? "Trop de demandes — réessayez dans quelques minutes."
+          ? ta("errors.tooManyRequests")
           : data.error === "account_not_found"
-            ? "Aucun compte n'est associé à cet identifiant. Inscrivez-vous pour continuer."
+            ? t("errors.accountNotFound")
             : data.error === "account_inactive"
-              ? "Ce compte est désactivé. Contactez le support."
+              ? ta("errors.accountInactive")
               : data.error === "otp_send_failed"
-                ? "Le code n'a pas pu être envoyé. Réessayez."
-                : "Une erreur est survenue. Réessayez."
+                ? t("errors.otpSendFailed")
+                : ta("errors.generic")
       );
       return;
     }
@@ -97,6 +101,9 @@ export default function SigninPage() {
       <div className="flex-1 flex items-start lg:items-center justify-center p-4 pt-6 md:p-8 lg:p-12 lg:border-l lg:border-[#E7E2F0]">
         <div className="w-full max-w-[440px]">
           {/* Header */}
+          <div className="flex justify-end mb-2">
+            <LanguageSwitcher />
+          </div>
           <div className="text-center mb-8">
             <div className="flex items-center justify-center gap-1.5 mb-3">
               <span className="text-lg">🇧🇯</span>
@@ -104,14 +111,14 @@ export default function SigninPage() {
               <span className="text-lg">🇸🇳</span>
               <span className="text-lg">🇨🇮</span>
             </div>
-            <h1 className="text-[24px] md:text-[28px] font-bold text-[#191224]">Connexion</h1>
+            <h1 className="text-[24px] md:text-[28px] font-bold text-[#191224]">{t("title")}</h1>
             <p className="text-[14px] text-zinc-500 mt-1.5">
               {loginMethod === "email"
-                ? "Un code de vérification sera envoyé à votre email."
-                : "Un code de vérification sera envoyé par SMS."}
+                ? t("codeByEmail")
+                : t("codeBySms")}
             </p>
             <p className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0EAFF] border border-[#4C1D95]/15 text-[13px] text-[#4C1D95] font-semibold">
-              <Shield className="w-3.5 h-3.5" /> Connexion 100% par code — aucun mot de passe
+              <Shield className="w-3.5 h-3.5" /> {t("noPassword")}
             </p>
           </div>
 
@@ -130,14 +137,12 @@ export default function SigninPage() {
           {status === "authenticated" && (
             <div role="status" className="mb-6 rounded-xl border border-[#4C1D95]/25 bg-[#4C1D95]/5 p-4">
               <p className="text-[14px] text-[#191224]">
-                Vous êtes déjà connecté(e)
-                {session?.user?.email ? (
-                  <>
-                    {" "}
-                    en tant que <span className="font-semibold">{session.user.email}</span>
-                  </>
-                ) : null}
-                .
+                {session?.user?.email
+                  ? t.rich("alreadySignedInAs", {
+                      email: session.user.email,
+                      b: (chunks) => <span className="font-semibold">{chunks}</span>,
+                    })
+                  : t("alreadySignedIn")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -145,14 +150,14 @@ export default function SigninPage() {
                   onClick={() => router.push(currentCallbackUrl() ?? "/dashboard")}
                   className="h-10 px-4 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578]"
                 >
-                  Continuer
+                  {t("continue")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void logout("/signin")}
                   className="h-10 px-4 rounded-full border border-zinc-200 bg-white text-[14px] font-medium text-zinc-700 hover:bg-zinc-50"
                 >
-                  Se déconnecter
+                  {t("signOut")}
                 </button>
               </div>
             </div>
@@ -168,7 +173,7 @@ export default function SigninPage() {
                   : "text-zinc-500 hover:text-zinc-700"
               }`}
             >
-              <Mail className="w-4 h-4" /> Email
+              <Mail className="w-4 h-4" /> {t("email")}
             </button>
             <button
               type="button"
@@ -179,7 +184,7 @@ export default function SigninPage() {
                   : "text-zinc-500 hover:text-zinc-700"
               }`}
             >
-              <span className="text-base">📱</span> Téléphone
+              <span className="text-base">📱</span> {t("phone")}
             </button>
           </div>
 
@@ -187,7 +192,7 @@ export default function SigninPage() {
             {/* Email input */}
             {loginMethod === "email" && (
               <div className="animate-[fadeIn_150ms_ease-out]">
-                <label htmlFor="signin-email" className="block text-[14px] font-semibold text-zinc-700 mb-2">Adresse email</label>
+                <label htmlFor="signin-email" className="block text-[14px] font-semibold text-zinc-700 mb-2">{t("emailLabel")}</label>
                 <div className="flex items-center gap-2 p-1.5 rounded-2xl border-2 border-gray-100 bg-white focus-within:border-[#6D28D9] focus-within:shadow-[0_0_0_4px_rgba(109,40,217,0.08)] transition-all">
                   <div className="pl-2.5 shrink-0">
                     <Mail className="w-4 h-4 text-zinc-400" />
@@ -197,13 +202,13 @@ export default function SigninPage() {
                     type="email"
                     name="email"
                     required
-                    placeholder="koffi@exemple.bj"
+                    placeholder={t("emailPlaceholder")}
                     className="flex-1 h-10 px-2 bg-transparent text-[14px] placeholder:text-zinc-400 focus:outline-none"
                     autoComplete="email"
                   />
                 </div>
                 <p className="flex items-center gap-1 mt-2 text-[12px] text-zinc-400">
-                  <span className="text-[#4C1D95]">✓</span> Protégé par chiffrement • Aucun spam
+                  <span className="text-[#4C1D95]">✓</span> {t("emailHint")}
                 </p>
               </div>
             )}
@@ -211,11 +216,11 @@ export default function SigninPage() {
             {/* Phone input */}
             {loginMethod === "phone" && (
               <div className="animate-[fadeIn_150ms_ease-out]">
-                <label htmlFor="signin-phone" className="block text-[14px] font-semibold text-zinc-700 mb-2">Numéro de téléphone</label>
+                <label htmlFor="signin-phone" className="block text-[14px] font-semibold text-zinc-700 mb-2">{t("phoneLabel")}</label>
                 <div className="flex items-center gap-2 p-1.5 rounded-2xl border-2 border-gray-100 bg-white focus-within:border-[#6D28D9] focus-within:shadow-[0_0_0_4px_rgba(109,40,217,0.08)] transition-all">
                   <div className="relative shrink-0">
                     <select
-                      aria-label="Indicatif du pays"
+                      aria-label={t("dialCode")}
                       value={countryCode}
                       onChange={(e) => setCountryCode(e.target.value)}
                       className="appearance-none bg-gray-50 rounded-lg pl-2.5 pr-7 py-2 text-[13px] font-semibold text-zinc-600 cursor-pointer focus:outline-none"
@@ -237,7 +242,7 @@ export default function SigninPage() {
                   />
                 </div>
                 <p className="flex items-center gap-1 mt-2 text-[12px] text-zinc-400">
-                  <span className="text-[#4C1D95]">✓</span> SMS sécurisé • Code à 6 chiffres
+                  <span className="text-[#4C1D95]">✓</span> {t("phoneHint")}
                 </p>
               </div>
             )}
@@ -249,10 +254,10 @@ export default function SigninPage() {
               className="w-full h-12 rounded-xl bg-[#6D28D9] text-white text-[15px] font-bold hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_4px_16px_rgba(109,40,217,0.3)] flex items-center justify-center gap-2"
             >
               {submitting ? (
-                "Envoi du code..."
+                t("sending")
               ) : (
                 <>
-                  Recevoir un code de connexion
+                  {t("submit")}
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -261,7 +266,7 @@ export default function SigninPage() {
             {/* Divider */}
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-zinc-200" /></div>
-              <div className="relative flex justify-center"><span className="px-3 bg-[#F6F5FA] text-[13px] text-zinc-400">Ou continuer avec</span></div>
+              <div className="relative flex justify-center"><span className="px-3 bg-[#F6F5FA] text-[13px] text-zinc-400">{t("orContinueWith")}</span></div>
             </div>
 
             {/* Social buttons */}
@@ -276,16 +281,16 @@ export default function SigninPage() {
 
             {/* Signup link */}
             <p className="text-center text-[14px] text-zinc-500 pt-2">
-              Pas encore de compte ?{" "}
-              <Link href={signupHref} className="text-[#4C1D95] font-semibold hover:underline">Créer un compte</Link>
+              {ta("noAccountYet")}{" "}
+              <Link href={signupHref} className="text-[#4C1D95] font-semibold hover:underline">{ta("createAccount")}</Link>
             </p>
           </form>
 
           {/* Trust badges */}
           <div className="flex items-center justify-center gap-6 mt-8 pt-6 border-t border-zinc-100">
             {[
-              { icon: "👥", label: "Identité vérifiée (KYC)" },
-              { icon: "💳", label: "Paiement protégé" },
+              { icon: "👥", label: ta("verifiedIdentity") },
+              { icon: "💳", label: ta("protectedPayment") },
             ].map((b, i) => (
               <div key={i} className="flex items-center gap-1.5 text-[12px] text-zinc-400">
                 <span>{b.icon}</span> {b.label}
@@ -298,9 +303,9 @@ export default function SigninPage() {
             {/* Chemins explicites : `/${libellé.toLowerCase()}` produisait /confidentialité, /conditions et
                 /support, trois pages inexistantes (constaté à la vérification des parcours, 2026-09-16). */}
             {[
-              { label: "Confidentialité", href: "/confidentialite" },
-              { label: "Conditions", href: "/cgu" },
-              { label: "Support", href: "/contact" },
+              { label: ta("privacy"), href: "/confidentialite" },
+              { label: ta("terms"), href: "/cgu" },
+              { label: ta("support"), href: "/contact" },
             ].map((l) => (
               <Link key={l.href} href={l.href} className="text-[12px] text-zinc-400 hover:text-zinc-600">{l.label}</Link>
             ))}

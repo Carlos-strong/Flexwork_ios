@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { SECTEURS, secteurLabel } from "@/lib/secteur";
+import { useTranslations } from "next-intl";
 
 // Cascade Catégorie → Métier → Compétences, adossée à GET /api/taxonomy.
 //
@@ -156,7 +157,7 @@ function TaxonomyCascadeImpl({
   onChange,
   inputClass,
   labelClass,
-  competencesLabel = "Compétences recherchées",
+  competencesLabel,
   maxCompetences = MAX_COMPETENCES,
   onCatalogueCompetences,
   onMetierRisk,
@@ -192,6 +193,8 @@ function TaxonomyCascadeImpl({
   // intercalé AVANT qu'une catégorie soit choisie. Même précaution de ref que ci-dessus.
   onSecteurChange?: (secteur: string | null) => void;
 }) {
+  const t = useTranslations("taxonomy");
+  const tl = useTranslations("labels.secteur");
   const [categories, setCategories] = useState<TaxonomyCategorie[]>([]);
   const [loadingTree, setLoadingTree] = useState(true);
   const [treeError, setTreeError] = useState(false);
@@ -254,11 +257,11 @@ function TaxonomyCascadeImpl({
   // qui ne propose que « Tous » n'aide personne.
   const secteurOptions = useMemo(() => {
     const present = new Set(categories.map((c) => secteurKey(c)));
-    const options = SECTEURS.filter((s) => present.has(s.value)).map((s) => ({ value: s.value as string, label: s.label }));
+    const options = SECTEURS.filter((s) => present.has(s.value)).map((s) => ({ value: s.value as string, label: tl(s.value) }));
     if (options.length === 0) return [];
-    if (present.has(SECTEUR_OTHERS)) options.push({ value: SECTEUR_OTHERS, label: "Autres" });
+    if (present.has(SECTEUR_OTHERS)) options.push({ value: SECTEUR_OTHERS, label: tl("autres") });
     return options;
-  }, [categories]);
+  }, [categories, tl]);
 
   // La catégorie déjà choisie reste listée même si le filtre ne la couvre pas (sélection
   // restituée d'un brouillon ou d'un profil) : un <select> dont la valeur n'est pas parmi ses
@@ -355,7 +358,7 @@ function TaxonomyCascadeImpl({
   if (treeError) {
     return (
       <div className="px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-[14px] text-amber-800">
-        Le catalogue des métiers n&apos;a pas pu être chargé. Rechargez la page pour réessayer.
+        {t("loadError")}
       </div>
     );
   }
@@ -363,7 +366,7 @@ function TaxonomyCascadeImpl({
   const secteurField = secteurOptions.length > 0 && (
     <div>
       <label htmlFor="secteurFilter" className={labelClass}>
-        Secteur
+        {t("sector")}
       </label>
       <select
         id="secteurFilter"
@@ -372,20 +375,20 @@ function TaxonomyCascadeImpl({
         disabled={loadingTree}
         className={inputClass}
       >
-        <option value={SECTEUR_ALL}>Tous les secteurs</option>
+        <option value={SECTEUR_ALL}>{tl("all")}</option>
         {secteurOptions.map((s) => (
           <option key={s.value} value={s.value}>
             {s.label}
           </option>
         ))}
       </select>
-      <p className="text-[12px] text-zinc-400 mt-1">Grande famille du besoin — filtre les catégories.</p>
+      <p className="text-[12px] text-zinc-400 mt-1">{t("sectorHint")}</p>
     </div>
   );
   const categorieField = (
     <div>
       <label htmlFor="categorieId" className={labelClass}>
-        Catégorie <span className="text-[#B42318]">*</span>
+        {t("category")} <span className="text-[#B42318]">*</span>
       </label>
       <select
         id="categorieId"
@@ -395,7 +398,7 @@ function TaxonomyCascadeImpl({
         required
         className={inputClass}
       >
-        <option value="">{loadingTree ? "Chargement..." : "Sélectionner une catégorie"}</option>
+        <option value="">{loadingTree ? t("loading") : t("selectCategory")}</option>
         {visibleCategories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.icon ? `${c.icon} ` : ""}
@@ -408,7 +411,7 @@ function TaxonomyCascadeImpl({
   const metierField = (
     <div>
       <label htmlFor="metierId" className={labelClass}>
-        Métier <span className="text-[#B42318]">*</span>
+        {t("trade")} <span className="text-[#B42318]">*</span>
       </label>
       <select
         id="metierId"
@@ -418,7 +421,7 @@ function TaxonomyCascadeImpl({
         required
         className={`${inputClass} disabled:bg-zinc-50 disabled:text-zinc-400`}
       >
-        <option value="">{value.categorieId ? "Sélectionner un métier" : "Choisissez d'abord une catégorie"}</option>
+        <option value="">{value.categorieId ? t("selectTrade") : t("chooseCategoryFirst")}</option>
         {metiers.map((m) => (
           <option key={m.id} value={m.id}>
             {m.libelle}
@@ -451,7 +454,7 @@ function TaxonomyCascadeImpl({
 
       <div>
         <div className="flex items-baseline justify-between mb-1.5">
-          <span id={competencesLabelId} className={`${labelClass} mb-0`}>{competencesLabel} <span className="text-[#B42318]">*</span></span>
+          <span id={competencesLabelId} className={`${labelClass} mb-0`}>{competencesLabel ?? t("competencesSought")} <span className="text-[#B42318]">*</span></span>
           <span className={`text-[12px] ${atLimit ? "text-[#6D28D9] font-semibold" : "text-zinc-400"}`}>
             {value.competences.length} / {maxCompetences}
           </span>
@@ -459,7 +462,7 @@ function TaxonomyCascadeImpl({
 
         {!value.metierId ? (
           <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
-            Choisissez un métier pour voir ses compétences.
+            {t("chooseTrade")}
           </p>
         ) : loadingServices ? (
           <div className="flex flex-wrap gap-2" aria-busy="true">
@@ -472,8 +475,7 @@ function TaxonomyCascadeImpl({
           // compteur qui, lui, affiche un nombre. Un métier sans compétence listée (ou une
           // coupure réseau) doit se lire, pas se deviner.
           <p className="text-[13px] text-zinc-400 px-3 py-2.5 rounded-xl border border-dashed border-zinc-200">
-            Aucune compétence n&apos;est listée pour ce métier. Vos compétences déjà enregistrées sont
-            conservées telles quelles.
+            {t("noCompetence")}
           </p>
         ) : (
           <div role="group" aria-labelledby={competencesLabelId} className="flex flex-wrap gap-2">

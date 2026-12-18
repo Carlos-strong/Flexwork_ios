@@ -1,0 +1,554 @@
+{
+  "language": {
+    "label": "Langue",
+    "fr": "Français",
+    "en": "English"
+  },
+  "header": {
+    "search": "Rechercher",
+    "searchPlaceholder": "Quel service cherchez-vous ?",
+    "searchProvider": "Rechercher un prestataire",
+    "searchProviderMobile": "Rechercher un prestataire...",
+    "searchSubmit": "OK",
+    "howItWorks": "Comment ça marche",
+    "explore": "Explorer",
+    "becomeProvider": "Devenir prestataire",
+    "signIn": "Connexion",
+    "join": "Rejoindre",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "accountMenu": "Menu du compte"
+  },
+  "auth": {
+    "verifiedIdentity": "Identité vérifiée (KYC)",
+    "protectedPayment": "Paiement protégé",
+    "privacy": "Confidentialité",
+    "terms": "Conditions",
+    "support": "Support",
+    "noAccountYet": "Pas encore de compte ?",
+    "createAccount": "Créer un compte",
+    "errors": {
+      "network": "Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.",
+      "tooManyRequests": "Trop de demandes — réessayez dans quelques minutes.",
+      "accountNotFound": "Aucun compte n'est associé à cet identifiant.",
+      "accountInactive": "Ce compte est désactivé. Contactez le support.",
+      "generic": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "signin": {
+    "title": "Connexion",
+    "codeByEmail": "Un code de vérification sera envoyé à votre email.",
+    "codeBySms": "Un code de vérification sera envoyé par SMS.",
+    "noPassword": "Connexion 100% par code — aucun mot de passe",
+    "alreadySignedIn": "Vous êtes déjà connecté(e).",
+    "alreadySignedInAs": "Vous êtes déjà connecté(e) en tant que <b>{email}</b>.",
+    "continue": "Continuer",
+    "signOut": "Se déconnecter",
+    "email": "Email",
+    "phone": "Téléphone",
+    "emailLabel": "Adresse email",
+    "emailPlaceholder": "koffi@exemple.bj",
+    "emailHint": "Protégé par chiffrement • Aucun spam",
+    "phoneLabel": "Numéro de téléphone",
+    "dialCode": "Indicatif du pays",
+    "phoneHint": "SMS sécurisé • Code à 6 chiffres",
+    "sending": "Envoi du code...",
+    "submit": "Recevoir un code de connexion",
+    "orContinueWith": "Ou continuer avec",
+    "errors": {
+      "accountNotFound": "Aucun compte n'est associé à cet identifiant. Inscrivez-vous pour continuer.",
+      "otpSendFailed": "Le code n'a pas pu être envoyé. Réessayez."
+    },
+    "hero": {
+      "countries": "Bénin · Nigeria · Sénégal · Côte d'Ivoire",
+      "titleStart": "Le bon talent,",
+      "titleHighlight": "en confiance",
+      "subtitle": "Identité vérifiée, contrat signé, paiement Mobile Money protégé.",
+      "slideWeb": "Développement web",
+      "slideVideo": "Montage vidéo",
+      "slideDesign": "Design & identité"
+    }
+  },
+  "signup": {
+    "hero": {
+      "titleVerified": "Le talent <v>vérifié</v>,",
+      "titleSecured": "la mission <s>sécurisée</s>",
+      "subtitle": "Identité vérifiée avant toute mise en relation. Contrat signé, paiement sous séquestre en FCFA.",
+      "featureMomo": "Paiement Mobile Money FCFA",
+      "featureMomoSub": "MTN MoMo · Moov · Orange Money",
+      "featureEscrowSub": "Libéré après validation du travail",
+      "featureKycSub": "Obligatoire avant toute mise en relation",
+      "howTitle": "Comment ça se passe",
+      "how1": "1. Crée ton compte — sans choisir de rôle",
+      "how2": "2. Publie une mission, ou propose tes services quand tu veux",
+      "how3": "3. Vérifie ton identité (KYC) avant la mise en relation",
+      "footerVerified": "Identité vérifiée"
+    },
+    "step": "Étape 1/2 — Identité",
+    "noPassword": "Sans mot de passe • OTP uniquement",
+    "unknownEmail": "Aucun compte n'existe encore avec <b>{email}</b>. Créez le vôtre : vous reviendrez ensuite à votre mission pour la publier.",
+    "accountExistsTitle": "⚠️ Compte existant",
+    "accountExists": "Un compte existe déjà avec cet email ou ce téléphone.",
+    "goSignIn": "→ Se connecter",
+    "duplicate": "⚠️ Une activité suspecte a été détectée. Veuillez contacter le support.",
+    "generic": "Impossible de créer le compte. Veuillez réessayer.",
+    "firstname": "Prénom",
+    "lastname": "Nom",
+    "country": "Pays",
+    "city": "Ville",
+    "phone": "Téléphone",
+    "dialCodeOf": "Indicatif {country}",
+    "dialHint": "L'indicatif {dial} suit le pays sélectionné.",
+    "email": "Email",
+    "emailPlaceholder": "prenom@entreprise.com",
+    "proEmailTip": "Conseil : une adresse pro inspire plus confiance.",
+    "continueWithEmail": "Continuer avec cet email",
+    "emailAccepted": "✓ Adresse acceptée.",
+    "consent": "J'accepte les <terms>conditions générales</terms> et la <privacy>politique de confidentialité</privacy> — version {version}, en vigueur depuis le {date}.",
+    "back": "Retour",
+    "creating": "Création en cours…",
+    "submit": "Créer un compte → OTP",
+    "nextTitle": "Ce qui suit",
+    "nextBody": "Vous recevrez un code par e-mail (valable 5 min).",
+    "escrowFooter": "Paiement libéré après validation du travail"
+  },
+  "otp": {
+    "loading": "Chargement...",
+    "otherCountries": "+4 pays",
+    "heroTitle1": "Un code,",
+    "heroTitle2": "et te voilà connecté",
+    "heroSubtitle": "Vérifie ton identité en quelques secondes — aucune donnée sensible n'est stockée.",
+    "statKyc": "Identité vérifiée",
+    "statMomo": "Paiement FCFA",
+    "statEscrow": "Fonds séquestrés",
+    "statOtp": "Connexion par code",
+    "heroFooter": "© 2026 Jobkito • Talents vérifiés, zéro arnaque",
+    "title": "Vérification",
+    "sentTo": "Un code à 6 chiffres a été envoyé à <b>{identifier}</b>.",
+    "changeIdentifier": "Modifier l'identifiant",
+    "expiryHint": "Le code expire dans 5 minutes. Saisis-le ci-dessous pour valider, ou demandes-en un nouveau.",
+    "missingIdentifier": "Lien incomplet : aucun email n'est indiqué.",
+    "restartSignin": "Recommencer la connexion",
+    "codeLabel": "Code reçu",
+    "digitLabel": "Chiffre {n} sur 6",
+    "codeHint": "Code à usage unique • Jamais redemandé",
+    "verifying": "Vérification...",
+    "submit": "Valider le code",
+    "resending": "Envoi...",
+    "resendIn": "Renvoyer par email ({seconds}s)",
+    "resend": "Renvoyer par email",
+    "notSent": "Le code n'a pas pu être envoyé. Cliquez sur « Renvoyer par email ».",
+    "errors": {
+      "invalid_code": "Code incorrect. Vérifiez les six chiffres reçus par email. Au bout de 5 essais, il faudra demander un nouveau code.",
+      "expired": "Ce code a expiré (validité : 5 minutes). Demandez-en un nouveau.",
+      "too_many_attempts": "Trop d'essais avec ce code : il est bloqué. Demandez un nouveau code.",
+      "no_pending_otp": "Aucun code en attente pour ce compte. Demandez un nouveau code.",
+      "account_not_found": "Aucun compte n'est associé à cet identifiant.",
+      "account_inactive": "Ce compte est désactivé. Contactez le support.",
+      "invalid_request": "Saisissez les six chiffres du code reçu.",
+      "network": "Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.",
+      "server": "Une erreur est survenue. Réessayez dans un instant."
+    },
+    "resendResult": {
+      "sent": "Un nouveau code a été envoyé.",
+      "too_many_requests": "Trop de demandes — réessayez dans quelques minutes.",
+      "account_not_found": "Aucun compte n'est associé à cet identifiant.",
+      "account_inactive": "Ce compte est désactivé. Contactez le support.",
+      "network": "Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez.",
+      "failed": "Le code n'a pas pu être envoyé. Réessayez."
+    }
+  },
+  "welcome": {
+    "home": "Accueil Jobkito",
+    "help": "Aide",
+    "hello": "Hello",
+    "helloName": "Hello {name}",
+    "welcomeTo": "Bienvenue sur <brand>Jobkito</brand>",
+    "question": "Comment voulez-vous utiliser Jobkito ?",
+    "choiceLabel": "Choix de l'usage",
+    "usages": {
+      "client": {
+        "badge": "Défaut",
+        "title": "Je cherche un prestataire",
+        "sub": "Client",
+        "desc": "Publiez une mission, fonds sécurisés."
+      },
+      "provider": {
+        "badge": "Recommandé",
+        "title": "Je propose mes services",
+        "sub": "Prestataire",
+        "desc": "Proposez vos services, à votre rythme."
+      },
+      "both": {
+        "badge": "Mixte",
+        "title": "Les deux",
+        "sub": "Double espace",
+        "desc": "Basculez entre les deux espaces."
+      }
+    },
+    "oneAccount": "Un seul compte, changez à tout moment.",
+    "later": "Plus tard",
+    "wait": "Un instant…",
+    "continue": "Continuer"
+  },
+  "countries": {
+    "BJ": "Bénin",
+    "TG": "Togo",
+    "SN": "Sénégal",
+    "CI": "Côte d'Ivoire",
+    "BF": "Burkina Faso",
+    "NE": "Niger",
+    "NG": "Nigeria"
+  },
+  "labels": {
+    "professionalType": {
+      "EXPERT_DIGITAL": "Prestataire indépendant",
+      "EXPERT_BTP": "Entreprise",
+      "ARTISAN": "Artisan",
+      "MANOEUVRE": "Manœuvre"
+    },
+    "level": {
+      "Débutant": "Débutant",
+      "Junior": "Junior",
+      "Intermédiaire": "Intermédiaire",
+      "Senior": "Senior",
+      "Expert": "Expert"
+    },
+    "missionMode": {
+      "presentiel": {
+        "label": "Présentiel",
+        "hint": "Sur site, supervision possible"
+      },
+      "distance": {
+        "label": "À distance",
+        "hint": "Livrables numériques, aucun déplacement"
+      },
+      "hybride": {
+        "label": "Hybride",
+        "hint": "Sur site et à distance, à définir"
+      }
+    },
+    "budgetType": {
+      "FIXED": {
+        "label": "Prix fixe",
+        "hint": "Vous fixez le prix ; le prestataire l'accepte ou non."
+      },
+      "RATE": {
+        "label": "Au temps",
+        "hint": "Vous payez le temps réellement constaté, sous un plafond."
+      },
+      "QUOTE": {
+        "label": "Devis",
+        "hint": "Le prix vient des devis détaillés des prestataires."
+      }
+    },
+    "rateUnit": {
+      "hour": {
+        "one": "heure",
+        "many": "heures"
+      },
+      "day": {
+        "one": "jour",
+        "many": "jours"
+      },
+      "week": {
+        "one": "semaine",
+        "many": "semaines"
+      },
+      "month": {
+        "one": "mois",
+        "many": "mois"
+      }
+    },
+    "attendance": {
+      "totale": {
+        "label": "Validation totale",
+        "definition": "Chaque relevé se valide en entier. S'il est inexact, il est refusé avec un motif (le prestataire le corrige) ou une partie en est contestée."
+      },
+      "partielle": {
+        "label": "Validation partielle autorisée",
+        "definition": "Le validateur peut ne reconnaître qu'une partie d'un relevé : seule la part validée est payée, le reste demeure au séquestre."
+      }
+    },
+    "validationMode": {
+      "client": {
+        "label": "Moi-même",
+        "definition": "Vous constatez vous-même les relevés de présence et validez les jalons ou tâches de la mission."
+      },
+      "opr": {
+        "label": "OPR / responsable chantier",
+        "definition": "Un responsable de chantier constate les relevés et vérifie les jalons ou tâches, puis vous transmet ses vérifications : vous prononcez la validation définitive."
+      }
+    },
+    "materiel": {
+      "client": "Fourni par le client",
+      "prestataire": "À la charge du prestataire",
+      "mixte": "Mixte"
+    },
+    "secteur": {
+      "digital": "Digital",
+      "btp": "BTP",
+      "services": "Services",
+      "autres": "Autres",
+      "all": "Tous les secteurs"
+    },
+    "currency": {
+      "XOF": "F CFA (XOF)",
+      "NGN": "Naira (NGN)",
+      "EUR": "Euro (EUR)",
+      "USD": "Dollar (USD)"
+    },
+    "financingMode": {
+      "S2H": "Au temps — tarif horaire",
+      "S2J": "Au temps — tarif journalier",
+      "S2W": "Au temps — tarif hebdomadaire",
+      "S2M": "Au temps — tarif mensuel"
+    }
+  },
+  "taxonomy": {
+    "loadError": "Le catalogue des métiers n'a pas pu être chargé. Rechargez la page pour réessayer.",
+    "sector": "Secteur",
+    "sectorHint": "Grande famille du besoin — filtre les catégories.",
+    "category": "Catégorie",
+    "loading": "Chargement...",
+    "selectCategory": "Sélectionner une catégorie",
+    "trade": "Métier",
+    "selectTrade": "Sélectionner un métier",
+    "chooseCategoryFirst": "Choisissez d'abord une catégorie",
+    "competencesSought": "Compétences recherchées",
+    "chooseTrade": "Choisissez un métier pour voir ses compétences.",
+    "noCompetence": "Aucune compétence n'est listée pour ce métier. Vos compétences déjà enregistrées sont conservées telles quelles."
+  },
+  "attachments": {
+    "title": "Plans et documents",
+    "add": "📎 Ajouter des fichiers",
+    "uploading": "Envoi en cours...",
+    "full": "Maximum {max} fichiers atteint",
+    "hint": "PDF, JPG, PNG ou WEBP — 10 Mo par fichier, {max} maximum. Téléchargeables uniquement par les prestataires à l'identité vérifiée.",
+    "errors": {
+      "unsupported_file_type": "Format non supporté — PDF, JPG, PNG ou WEBP uniquement.",
+      "file_too_large": "Fichier trop volumineux — 10 Mo maximum.",
+      "too_many_files": "Maximum {max} fichiers.",
+      "unauthenticated": "Votre session a expiré — reconnectez-vous puis réessayez."
+    },
+    "fileFailed": "« {name} » n'a pas pu être envoyé.",
+    "added": "{count, plural, one {# fichier ajouté.} other {# fichiers ajoutés.}}",
+    "tooBig": "« {name} » dépasse 10 Mo.",
+    "tooMany": "Maximum {max} fichiers ({count} déjà déposés).",
+    "removeFailed": "Suppression impossible.",
+    "remove": "Retirer",
+    "removeLabel": "Retirer {name}",
+    "sizeMb": "{size} Mo",
+    "sizeKb": "{size} Ko"
+  },
+  "publishGate": {
+    "badge": "Étape préalable",
+    "title": "Publier une mission",
+    "introNamed": "Pour proposer votre mission à <b>{name}</b>, identifiez-vous.",
+    "intro": "Pour publier votre mission, identifiez-vous.",
+    "introRest": "Si vous avez déjà un compte, vous recevrez un code de connexion ; sinon, vous créerez votre compte en deux étapes.",
+    "identifierRequired": "Saisissez votre adresse email ou votre numéro de téléphone.",
+    "phoneNeedsDial": "Saisissez le numéro avec l'indicatif du pays, par exemple +229 01 97 00 00 00.",
+    "label": "Email ou numéro de téléphone",
+    "placeholder": "koffi@exemple.bj ou +229 01 97 00 00 00",
+    "verifying": "Vérification…",
+    "continue": "Continuer",
+    "newcomer": "Nouveau sur Jobkito ? Vous pourrez publier votre mission dès la création du compte. La vérification d'identité (KYC) sera demandée ensuite pour retenir un prestataire, signer le contrat et verser les fonds."
+  },
+  "missionWizard": {
+    "steps": {
+      "describe": "Décrire",
+      "place": "Lieu et dates",
+      "pay": "Rémunération",
+      "recap": "Récapitulatif"
+    },
+    "cadence": {
+      "time": "Vous déposez le plafond une fois. Le reste vous revient à la fin.",
+      "single": "Vous payez une seule fois, à la signature du contrat.",
+      "upfront": "Vous payez le total une seule fois, au départ.",
+      "perMilestone": "Vous payez chaque étape au fur et à mesure."
+    },
+    "saveErrors": {
+      "kyc_not_verified": "Votre identité doit être vérifiée avant de publier une mission.",
+      "self_invitation": "Vous ne pouvez pas publier une mission sur votre propre profil de prestataire.",
+      "professional_type_incompatible": "Ce type de professionnel ne peut pas être ciblé pour le secteur de cette catégorie.",
+      "budget_required_to_publish": "Le budget est obligatoire pour publier la mission (sauf en mode « Demande de devis »).",
+      "time_terms_required_to_publish": "Indiquez le tarif et la quantité maximale : ils fixent le plafond du contrat au temps.",
+      "budget_range_inverted": "Le budget minimum ne peut pas dépasser le maximum.",
+      "domaine_required": "Choisissez une catégorie et un métier.",
+      "opr_not_allowed_for_remote_mission": "La vérification par un OPR / responsable chantier n'est proposée que pour une mission sur site ou hybride.",
+      "site_manager_user_not_found": "Aucun compte actif ne correspond à cet e-mail ou téléphone de responsable chantier.",
+      "site_manager_not_a_site_manager": "Ce compte n'est pas un compte « Responsable chantier ».",
+      "site_manager_invalid_site_manager": "Vous ne pouvez pas vous désigner vous-même comme responsable chantier.",
+      "metier_not_found": "Ce métier n'existe plus — reprenez la catégorisation.",
+      "metier_categorie_mismatch": "Le métier choisi n'appartient pas à cette catégorie.",
+      "invalid_payload": "Certains champs ne sont pas encore remplis. Complétez le titre, la description et le métier.",
+      "financingUnavailable": "Ce mode de financement n'est pas encore disponible à la publication.",
+      "failed": "Échec de l'enregistrement de la mission."
+    },
+    "stepErrors": {
+      "titleMin": "Le titre doit faire au moins {min} caractères.",
+      "descriptionMin": "La description doit faire au moins {min} caractères.",
+      "domain": "Choisissez une catégorie et un métier.",
+      "competence": "Choisissez au moins une compétence recherchée.",
+      "professionalType": "Ce type de professionnel ne peut pas être ciblé pour une mission de ce secteur.",
+      "maxCandidatures": "Prestataires recherchés : un nombre entier entre 1 et {max}.",
+      "duration": "Choisissez la durée de publication de la mission.",
+      "city": "Indiquez la ville de la mission.",
+      "district": "Indiquez le quartier de la mission.",
+      "delay": "Indiquez la durée estimée, en jours.",
+      "delayMax": "La durée estimée ne peut pas dépasser {max} jours.",
+      "validation": "Indiquez qui vérifie et valide : vous-même, ou un OPR / responsable chantier.",
+      "budgetType": "Choisissez un modèle de contrat.",
+      "timeTerms": "Indiquez le tarif par {unit} et la quantité maximale.",
+      "attendance": "Choisissez le mode de pointage : validation totale ou partielle des relevés.",
+      "amount": "Indiquez le montant de la mission.",
+      "budgetInverted": "Le budget minimum ne peut pas dépasser le maximum.",
+      "financing": "Choisissez un mode de financement."
+    },
+    "done": {
+      "publishedTitle": "Mission publiée avec succès !",
+      "draftTitle": "Brouillon enregistré",
+      "publishedBody": "Votre mission est maintenant visible par les prestataires de ce métier.",
+      "draftBody": "Votre mission est enregistrée. Elle ne sera visible qu'une fois publiée.",
+      "openFor": "Candidatures ouvertes {days} jours · {places}.",
+      "places": "{count, plural, one {# prestataire recherché} other {# prestataires recherchés}}",
+      "nextTitle": "Prochaines étapes",
+      "next1": "Recevoir des propositions des prestataires du métier",
+      "next2": "Comparer les devis reçus",
+      "next3": "Choisir un prestataire et signer le contrat",
+      "viewMission": "Voir ma mission",
+      "backDashboard": "Retour au tableau de bord"
+    },
+    "dashboard": "Tableau de bord",
+    "stepOf": "Étape {n} sur {total}",
+    "abandons": {
+      "suspended": "<b>Publication suspendue jusqu'au {date}.</b> Trop de sélections annulées. Contactez le support pour contester. Vous pouvez préparer un brouillon.",
+      "prefunding": "<b>Paiement rapide exigé.</b> Après la signature, vous aurez {hours} h pour déposer l'argent, sinon la sélection sera annulée.",
+      "failed": "<b>Des sélections n'ont pas abouti.</b> Pensez à signer et payer à temps : chaque mission menée à terme efface un abandon."
+    },
+    "republish": "Republication de « {title} » — les conditions sont reprises. Vérifiez-les, fixez les nouvelles dates et redéposez les pièces jointes avant de publier.",
+    "restored": "Brouillon restauré — vous reprenez où vous en étiez.",
+    "restart": "Repartir de zéro",
+    "invitation": {
+      "named": "Mission dans le domaine <b>{trade}</b> de {name}. À la publication, {name} sera invité(e) à candidater directement, avec les autres prestataires du domaine.",
+      "anonymous": "Mission dans le domaine <b>{trade}</b>. À la publication, ce prestataire sera invité(e) à candidater directement, avec les autres prestataires du domaine.",
+      "changedNamed": "Vous avez changé de métier : {name} ne sera pas invité(e), la mission sera proposée aux prestataires du nouveau domaine.",
+      "changed": "Vous avez changé de métier : le prestataire ne sera pas invité(e), la mission sera proposée aux prestataires du nouveau domaine."
+    },
+    "kycNotice": "Vous pouvez publier sans vérification. Elle sera demandée avant de choisir un prestataire.",
+    "describe": {
+      "professionalType": "Type de professionnel",
+      "indifferent": "Indifférent",
+      "professionalTypeHintDigital": "Secteur Digital : seuls un prestataire indépendant ou une entreprise peuvent être ciblés.",
+      "professionalTypeHint": "Le type de professionnel recherché.",
+      "level": "Niveau requis",
+      "title": "Titre de la mission",
+      "titlePlaceholder": "Ex : Rénovation d'une salle de bain",
+      "description": "Description de la mission",
+      "descriptionPlaceholder": "Décrivez le besoin ({min} caractères minimum)...",
+      "spec": "Cahier des charges",
+      "specPlaceholder": "Contraintes, attendus détaillés, références, accès au site...",
+      "optional": "Optionnel.",
+      "maxCandidatures": "Prestataires recherchés",
+      "maxCandidaturesHint": "Combien de prestataires comptez-vous retenir (1 à {max}) ? Chacun aura son propre contrat. Le nombre de candidatures reçues n'est pas limité.",
+      "duration": "Durée de publication",
+      "durationOption": "{days} jours",
+      "durationHint": "Après cette durée, l'annonce se ferme.",
+      "urgency": "Urgence",
+      "normal": "Normale",
+      "urgent": "Urgente"
+    },
+    "place": {
+      "missionType": "Type de mission",
+      "missionTypeHint": "Détermine les exigences pour les prestataires (garants, assurance).",
+      "country": "Pays",
+      "city": "Ville",
+      "district": "Quartier",
+      "startDate": "Date de début souhaitée",
+      "duration": "Durée estimée (jours)",
+      "equipment": "Matériel",
+      "notSpecified": "Non précisé",
+      "validation": "Mode de vérification et de validation",
+      "siteManager": "Responsable chantier (facultatif maintenant)",
+      "siteManagerPlaceholder": "E-mail ou téléphone de son compte Jobkito",
+      "siteManagerHint": "Il doit avoir un compte « Responsable chantier ». Vous pouvez le désigner plus tard, mais <b>avant le paiement</b>.",
+      "remoteValidation": "Mission à distance : vous vérifiez et validez vous-même. La délégation à un responsable chantier est proposée pour les missions sur site ou hybrides."
+    },
+    "pay": {
+      "contractModel": "Modèle de contrat",
+      "rateType": "Type de taux",
+      "perUnit": "Par {unit}",
+      "rate": "Tarif par {unit} (XOF)",
+      "maxQuantity": "Quantité max ({units})",
+      "ceiling": "Plafond séquestré",
+      "ceilingHint": "Tarif × quantité max. Vous ne payez que le temps réel.",
+      "attendance": "Mode de pointage",
+      "budgetMin": "Budget indicatif min (XOF)",
+      "budgetMax": "Budget indicatif max (XOF)",
+      "rounds": "Tours de négociation",
+      "indicative": "Indicatif, sans engagement.",
+      "amount": "Montant (XOF)",
+      "chooseModel": "Choisissez un modèle de contrat pour afficher ses paramètres.",
+      "currency": "Devise",
+      "currencyHint": "Pré-remplie depuis votre profil client.",
+      "financing": "Mode de financement",
+      "determined": "Déterminé",
+      "rateDetermines": "Un taux par {unit} désigne un seul mode de financement : celui qui sait le payer.",
+      "fixedOrMilestones": "Prix fixe ou par jalons",
+      "byQuote": "Défini par le devis",
+      "byQuoteBody": "Chaque prestataire le précise dans son devis. Vous choisissez en acceptant un devis."
+    },
+    "recap": {
+      "need": "Besoin",
+      "title": "Titre",
+      "description": "Description",
+      "spec": "Cahier des charges",
+      "files": "{count, plural, one {# fichier joint} other {# fichiers joints}}",
+      "sector": "Secteur",
+      "unclassified": "Non classé",
+      "category": "Catégorie",
+      "trade": "Métier",
+      "skills": "Compétences",
+      "professional": "Professionnel recherché",
+      "urgency": "Urgence",
+      "providers": "Prestataires recherchés",
+      "applications": "Candidatures",
+      "applicationsValue": "{days} jours à compter de la publication",
+      "placeAndDates": "Lieu et dates",
+      "type": "Type",
+      "place": "Lieu",
+      "start": "Début",
+      "asap": "Dès que possible",
+      "duration": "Durée",
+      "durationValue": "{days, plural, one {# jour} other {# jours}}",
+      "equipment": "Matériel",
+      "verification": "Vérification",
+      "payTitle": "Rémunération et financement",
+      "contractModel": "Modèle de contrat",
+      "rate": "Tarif",
+      "ceiling": "Plafond",
+      "attendance": "Mode de pointage",
+      "amount": "Montant",
+      "indicativeBudget": "Budget indicatif",
+      "financing": "Financement",
+      "financingByQuote": "Fixe ou par jalons — défini par le devis du prestataire",
+      "currency": "Devise",
+      "footer": "Publiée, la mission est visible des prestataires. Un brouillon reste privé."
+    },
+    "actions": {
+      "back": "Retour",
+      "continue": "Continuer",
+      "publishing": "Publication...",
+      "publish": "Publier la mission",
+      "saveDraft": "Enregistrer comme brouillon",
+      "draftNeeds": "Un brouillon demande au moins un titre ({titleMin} caractères), une description ({descriptionMin}) et un métier."
+    },
+    "selfBlocked": {
+      "title": "Vous ne pouvez pas publier une mission sur votre propre profil",
+      "body": "Ce bouton de votre page publique permet aux <b>clients</b> de vous confier une mission dans votre domaine. Vous ne pouvez pas vous l'adresser à vous-même.",
+      "viewProfile": "Voir mon profil",
+      "myDashboard": "Mon tableau de bord"
+    }
+  }
+}

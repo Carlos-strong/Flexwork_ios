@@ -1,3 +1,9 @@
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Traductions FR/EN (2026-12-18) : le plugin relie next-intl à sa configuration par requête
+// (langue du cookie, catalogues de messages) — voir src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Landing page : src/app/page.tsx (Dashboard Artisan VJR, composants Next.js natifs)
@@ -47,4 +53,4 @@ const nextConfig = {
     serverComponentsExternalPackages: ["pdf-lib", "@pdf-lib/standard-fonts", "@pdf-lib/upng", "pako", "qrcode", "pngjs"],
   },
 };
-export default nextConfig;
+export default withNextIntl(nextConfig);

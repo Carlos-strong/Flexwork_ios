@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { intlLocale } from "@/i18n/config";
 
 // Dépôt du cahier des charges AVANT que la mission existe (2026-09-23).
 //
@@ -17,12 +19,10 @@ const MAX_FILES = 10;
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
-const UPLOAD_ERRORS: Record<string, string> = {
-  unsupported_file_type: "Format non supporté — PDF, JPG, PNG ou WEBP uniquement.",
-  file_too_large: "Fichier trop volumineux — 10 Mo maximum.",
-  too_many_files: `Maximum ${MAX_FILES} fichiers.`,
-  unauthenticated: "Votre session a expiré — reconnectez-vous puis réessayez.",
-};
+// Motifs de refus du serveur, traduits à l'écran (catalogue attachments.errors.*).
+const UPLOAD_ERRORS = ["unsupported_file_type", "file_too_large", "too_many_files", "unauthenticated"] as const;
+type UploadError = (typeof UPLOAD_ERRORS)[number];
+const isUploadError = (v: unknown): v is UploadError => (UPLOAD_ERRORS as readonly unknown[]).includes(v);
 
 export type DraftAttachment = {
   id: string;
@@ -32,8 +32,6 @@ export type DraftAttachment = {
   url: string;
 };
 
-const readableSize = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 
 export function DraftAttachments({
   draftId,
@@ -46,6 +44,12 @@ export function DraftAttachments({
   // plutôt que recompté par une requête de plus depuis le tunnel.
   onCountChange?: (count: number) => void;
 }) {
+  const t = useTranslations("attachments");
+  const locale = useLocale();
+  const readableSize = (bytes: number) =>
+    bytes >= 1024 * 1024
+      ? t("sizeMb", { size: (bytes / 1024 / 1024).toLocaleString(intlLocale(locale), { maximumFractionDigits: 1, minimumFractionDigits: 1 }) })
+      : t("sizeKb", { size: Math.max(1, Math.round(bytes / 1024)) });
   const [items, setItems] = useState<DraftAttachment[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -88,16 +92,16 @@ export function DraftAttachments({
           setItems((prev) => [...prev, created]);
           added += 1;
         } else {
-          const data = await res.json().catch(() => ({}));
-          lastError = UPLOAD_ERRORS[data.error] ?? `« ${file.name} » n'a pas pu être envoyé.`;
+          const code: unknown = (await res.json().catch(() => ({})))?.error;
+          lastError = isUploadError(code) ? t(`errors.${code}`, { max: MAX_FILES }) : t("fileFailed", { name: file.name });
         }
       }
 
       setBusy(false);
       if (lastError) setMsg({ text: lastError, ok: false });
-      else if (added > 0) setMsg({ text: `${added} fichier(s) ajouté(s).`, ok: true });
+      else if (added > 0) setMsg({ text: t("added", { count: added }), ok: true });
     },
-    [draftId],
+    [draftId, t],
   );
 
   async function handleSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -108,11 +112,11 @@ export function DraftAttachments({
     // Contrôlés côté client AUSSI, pour ne pas faire monter 10 Mo avant de les refuser.
     const tooBig = files.find((f) => f.size > MAX_SIZE_BYTES);
     if (tooBig) {
-      setMsg({ text: `« ${tooBig.name} » dépasse 10 Mo.`, ok: false });
+      setMsg({ text: t("tooBig", { name: tooBig.name }), ok: false });
       return;
     }
     if (items.length + files.length > MAX_FILES) {
-      setMsg({ text: `Maximum ${MAX_FILES} fichiers (${items.length} déjà déposés).`, ok: false });
+      setMsg({ text: t("tooMany", { max: MAX_FILES, count: items.length }), ok: false });
       return;
     }
     await upload(files);
@@ -130,7 +134,7 @@ export function DraftAttachments({
       setItems((prev) => prev.filter((i) => i.id !== id));
       setMsg(null);
     } else {
-      setMsg({ text: "Suppression impossible.", ok: false });
+      setMsg({ text: t("removeFailed"), ok: false });
     }
   }
 
@@ -138,7 +142,7 @@ export function DraftAttachments({
 
   return (
     <div>
-      <span className={labelClass}>Plans et documents</span>
+      <span className={labelClass}>{t("title")}</span>
 
       <input ref={inputRef} type="file" accept={ACCEPT} multiple onChange={handleSelect} className="hidden" />
       <button
@@ -147,10 +151,10 @@ export function DraftAttachments({
         disabled={busy || full}
         className="w-full p-4 border border-dashed border-zinc-300 rounded-xl text-[14px] text-zinc-500 hover:border-[#4C1D95] hover:text-[#4C1D95] disabled:opacity-50 disabled:cursor-not-allowed transition"
       >
-        {busy ? "Envoi en cours..." : full ? `Maximum ${MAX_FILES} fichiers atteint` : "📎 Ajouter des fichiers"}
+        {busy ? t("uploading") : full ? t("full", { max: MAX_FILES }) : t("add")}
       </button>
       <p className="text-[12px] text-zinc-400 mt-1">
-        PDF, JPG, PNG ou WEBP — 10 Mo par fichier, {MAX_FILES} maximum. Téléchargeables uniquement par les prestataires à l&apos;identité vérifiée.
+        {t("hint", { max: MAX_FILES })}
       </p>
 
       {msg && (
@@ -175,10 +179,10 @@ export function DraftAttachments({
                 type="button"
                 onClick={() => remove(f.id)}
                 disabled={busy}
-                aria-label={`Retirer ${f.fileName}`}
+                aria-label={t("removeLabel", { name: f.fileName })}
                 className="text-[13px] font-medium text-red-600 hover:underline disabled:opacity-50 shrink-0"
               >
-                Retirer
+                {t("remove")}
               </button>
             </li>
           ))}

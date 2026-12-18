@@ -7,6 +7,7 @@ import { ArrowLeftRight, ArrowRight, BriefcaseBusiness, Check, HelpCircle, Info,
 import { JobkitoLogo } from "@/components/brand/JobkitoLogo";
 import { Avatar } from "@/components/avatar";
 import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
+import { useTranslations } from "next-intl";
 
 // ── P4 — Choix de l'usage (2026-09-23) ────────────────────────────────────────────────────
 //
@@ -35,45 +36,30 @@ import { currentCallbackUrl, withCallbackUrl } from "@/lib/safe-callback";
 
 type Usage = "client" | "provider" | "both";
 
+// Textes (badge, titre, sous-titre, description) : catalogue welcome.usages.<id>.
 const USAGES: {
   id: Usage;
-  badge: string;
   badgeClass: string;
   badgeStar?: boolean;
-  title: string;
-  sub: string;
-  desc: string;
   icon: LucideIcon;
   iconClass: string;
 }[] = [
   {
     id: "client",
-    badge: "Défaut",
     badgeClass: "bg-slate-100 text-slate-600",
-    title: "Je cherche un prestataire",
-    sub: "Client",
-    desc: "Publiez une mission, fonds sécurisés.",
     icon: UserSearch,
     iconClass: "bg-[#F0EAFF] text-[#4C1D95]",
   },
   {
     id: "provider",
-    badge: "Recommandé",
     badgeClass: "bg-[#6D28D9] text-white",
     badgeStar: true,
-    title: "Je propose mes services",
-    sub: "Prestataire",
-    desc: "Proposez vos services, à votre rythme.",
     icon: BriefcaseBusiness,
     iconClass: "bg-[#F0EAFF] text-[#4C1D95]",
   },
   {
     id: "both",
-    badge: "Mixte",
     badgeClass: "bg-[#E6F0FF] text-[#1D4ED8]",
-    title: "Les deux",
-    sub: "Double espace",
-    desc: "Basculez entre les deux espaces.",
     icon: ArrowLeftRight,
     iconClass: "bg-[#E6F0FF] text-[#1D4ED8]",
   },
@@ -90,6 +76,7 @@ function initialsOf(name: string | null): string {
 }
 
 export default function BienvenuePage() {
+  const t = useTranslations("welcome");
   const router = useRouter();
   // « Client » est l'état par défaut du compte : la carte est présélectionnée (2026-12-16).
   const [usage, setUsage] = useState<Usage | null>("client");
@@ -144,11 +131,11 @@ export default function BienvenuePage() {
       <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 h-[460px] w-[460px] rounded-full bg-[#F1ECFB] opacity-80 blur-3xl" />
 
       <header className="relative z-10 flex items-center justify-between border-b border-[#EFEBF6] bg-white/70 px-4 py-3 backdrop-blur md:px-8">
-        <Link href="/" aria-label="Accueil Jobkito">
+        <Link href="/" aria-label={t("home")}>
           <JobkitoLogo variant="wordmark" className="h-7" priority />
         </Link>
         <div className="flex items-center gap-3">
-          <Link href="/faq" aria-label="Aide" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
+          <Link href="/faq" aria-label={t("help")} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
             <HelpCircle className="h-[18px] w-[18px]" aria-hidden />
           </Link>
           <div className="flex items-center gap-2">
@@ -160,14 +147,14 @@ export default function BienvenuePage() {
 
       <main className="relative z-10 mx-auto flex w-full max-w-[860px] flex-col items-center px-4 py-10 md:py-16">
         <h1 className="text-center text-[30px] font-extrabold leading-tight text-[#191224] md:text-[38px]">
-          Hello{displayName ? ` ${displayName}` : ""} <span aria-hidden>👋</span>
+          {displayName ? t("helloName", { name: displayName }) : t("hello")} <span aria-hidden>👋</span>
         </h1>
         <p className="mt-1 text-center text-[19px] font-bold text-[#191224] md:text-[22px]">
-          Bienvenue sur <span className="text-[#6D28D9]">Jobkito</span>
+          {t.rich("welcomeTo", { brand: (c) => <span className="text-[#6D28D9]">{c}</span> })}
         </p>
-        <p className="mt-2 text-center text-[14px] text-slate-500">Comment voulez-vous utiliser Jobkito ?</p>
+        <p className="mt-2 text-center text-[14px] text-slate-500">{t("question")}</p>
 
-        <div className="mt-8 grid w-full gap-3 md:grid-cols-3 md:gap-4" role="radiogroup" aria-label="Choix de l'usage">
+        <div className="mt-8 grid w-full gap-3 md:grid-cols-3 md:gap-4" role="radiogroup" aria-label={t("choiceLabel")}>
           {USAGES.map((u) => {
             const selected = usage === u.id;
             const Icon = u.icon;
@@ -185,17 +172,17 @@ export default function BienvenuePage() {
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-[#191224]">→ {u.sub}</span>
+                  <span className="text-[12px] font-semibold text-[#191224]">→ {t(`usages.${u.id}.sub`)}</span>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.badgeClass}`}>
                     {u.badgeStar && <Star className="h-3 w-3 fill-current" aria-hidden />}
-                    {u.badge}
+                    {t(`usages.${u.id}.badge`)}
                   </span>
                 </div>
                 <span className={`mt-5 inline-flex h-14 w-14 items-center justify-center rounded-full ${u.iconClass}`}>
                   <Icon className="h-7 w-7" strokeWidth={1.7} aria-hidden />
                 </span>
-                <span className="mt-4 text-[15px] font-bold leading-snug text-[#191224]">{u.title}</span>
-                <span className="mt-1 text-[12.5px] text-slate-500">{u.desc}</span>
+                <span className="mt-4 text-[15px] font-bold leading-snug text-[#191224]">{t(`usages.${u.id}.title`)}</span>
+                <span className="mt-1 text-[12.5px] text-slate-500">{t(`usages.${u.id}.desc`)}</span>
                 {selected && (
                   <span className="absolute bottom-3 right-3 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#6D28D9] text-white">
                     <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
@@ -208,7 +195,7 @@ export default function BienvenuePage() {
 
         <p className="mt-5 inline-flex items-center gap-1.5 text-[12.5px] text-slate-500">
           <Info className="h-3.5 w-3.5" aria-hidden />
-          Un seul compte, changez à tout moment.
+          {t("oneAccount")}
         </p>
 
         <div className="mt-6 flex items-center justify-center gap-3">
@@ -216,7 +203,7 @@ export default function BienvenuePage() {
             href={callbackUrl ?? "/client/dashboard"}
             className="inline-flex h-11 items-center rounded-xl border border-[#E7E2F0] bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            Plus tard
+            {t("later")}
           </Link>
           <button
             type="button"
@@ -224,7 +211,7 @@ export default function BienvenuePage() {
             onClick={continueTo}
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#6D28D9] px-6 text-sm font-semibold text-white transition hover:bg-[#5B21B6] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {leaving ? "Un instant…" : <>Continuer <ArrowRight className="h-4 w-4" aria-hidden /></>}
+            {leaving ? t("wait") : <>{t("continue")} <ArrowRight className="h-4 w-4" aria-hidden /></>}
           </button>
         </div>
       </main>
