@@ -11,11 +11,11 @@ import { parseHeroTitle } from '@/lib/frontend-config'
 // Ordinateur : titre en trois lignes à gauche, recherche à onglets ; à droite, des cartes
 // flottantes. Mobile : mise en page dédiée (badge, titre, recherche, photo, garanties).
 //
-// Cartes vitrine (2026-12-19, choix du client) : deux profils d'EXEMPLE aux détails fictifs
-// (nom, note, avis), illustrés par les photos du site et marqués « Exemple » — la plateforme ne
-// compte pas encore assez de prestataires vérifiés pour une vitrine réelle. Ils mènent à la
-// recherche du métier, jamais à un profil. Le compteur de prestataires vérifiés n'est plus
-// affiché. La carte mission, elle, reste la dernière mission réellement publiée.
+// Cartes vitrine (2026-12-19, choix du client) : deux profils illustratifs aux détails fictifs
+// (nom, note, avis) et aux portraits de la maquette — la plateforme ne compte pas encore assez
+// de prestataires vérifiés pour une vitrine réelle. Purement décoratives : ni lien ni profil.
+// Le compteur de prestataires vérifiés n'est plus affiché. La carte mission, elle, reste la
+// dernière mission réellement publiée.
 //
 // Les textes viennent des traductions (home.hero) et non plus de l'éditeur de contenu, saisi
 // en français seulement : le titre doit suivre la langue du visiteur.
@@ -26,14 +26,11 @@ type Showcase = {
   rating: string
   reviews: number
   photo: string
-  /** Position du visage dans la photo, en fraction de sa largeur et de sa hauteur (720 × 960). */
-  face: [number, number]
-  search: string
 }
 
 const SHOWCASE: Showcase[] = [
-  { key: 'showcase1', name: 'Sarah L.', rating: '5,0', reviews: 48, photo: '/images/services/design-identite.webp', face: [0.37, 0.29], search: 'Design' },
-  { key: 'showcase2', name: 'Ben Carlos', rating: '4,9', reviews: 32, photo: '/images/services/electricite.webp', face: [0.35, 0.25], search: 'Électricité' },
+  { key: 'showcase1', name: 'Sarah L.', rating: '5,0', reviews: 48, photo: '/images/showcase/sarah.webp' },
+  { key: 'showcase2', name: 'Ben Carlos', rating: '4,9', reviews: 32, photo: '/images/showcase/ben.webp' },
 ]
 
 /** Titre mobile : *mot* en italique violet. */
@@ -58,26 +55,7 @@ function MobileTitle({ text }: { text: string }) {
   )
 }
 
-// Vignette cadrée sur le visage : la photo, agrandie, est décalée pour centrer le visage.
 const THUMB = 68
-const ZOOM = 2.4
-function ShowcasePhoto({ src, face }: { src: string; face: [number, number] }) {
-  const w = THUMB * ZOOM
-  const h = (w * 960) / 720
-  return (
-    <span className="relative block overflow-hidden rounded-xl bg-[#EDE8F7]" style={{ width: THUMB, height: THUMB }}>
-      <Image
-        src={src}
-        alt=""
-        width={w}
-        height={h}
-        sizes="200px"
-        className="absolute max-w-none"
-        style={{ width: w, height: h, left: THUMB / 2 - face[0] * w, top: THUMB / 2 - face[1] * h }}
-      />
-    </span>
-  )
-}
 
 export default async function Hero() {
   const [t, locale, missions] = await Promise.all([getTranslations('home.hero'), getLocale(), getLatestMissions(1)])
@@ -135,20 +113,15 @@ export default async function Hero() {
           {/* Cartes flottantes : données réelles uniquement. */}
           <div className="relative h-[620px]">
             {SHOWCASE.map((p, i) => (
-              <Link
+              <div
                 key={p.key}
-                href={`/recherche?domaine=${encodeURIComponent(p.search)}`}
-                className={`absolute w-[340px] rounded-2xl bg-white/95 backdrop-blur border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] hover:-translate-y-0.5 transition ${
+                className={`absolute w-[340px] rounded-2xl bg-white/95 backdrop-blur border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] ${
                   i === 0 ? 'top-0 right-6 pb-9' : 'top-[196px] right-0'
                 }`}
-                style={{ textDecoration: 'none' }}
               >
-                <span className="absolute top-2 left-2 z-10 rounded-full bg-[#191224]/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                  {t('example')}
-                </span>
                 <div className="flex gap-4">
                   <div className="relative shrink-0 self-start">
-                    <ShowcasePhoto src={p.photo} face={p.face} />
+                    <Image src={p.photo} alt="" width={THUMB} height={THUMB} className="rounded-xl bg-[#EDE8F7] object-cover" style={{ width: THUMB, height: THUMB }} />
                     <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-[#22C55E] ring-2 ring-white" aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -190,7 +163,7 @@ export default async function Hero() {
                     </span>
                   </span>
                 )}
-              </Link>
+              </div>
             ))}
 
             {mission && (
