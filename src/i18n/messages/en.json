@@ -617,5 +617,67 @@
       "viewProfile": "View my profile",
       "myDashboard": "My dashboard"
     }
+  },
+  "home": {
+    "hero": {
+      "titleLines": "Work Without **Borders**.\nFind **Work**.\nGet Things **Done**.",
+      "mobileBadge": "Work Without Borders",
+      "mobileTitle": "Find work,\nget things *done*.",
+      "subtitle": "Hire verified digital experts, artisans and building professionals worldwide. Verified identity, signed contract, escrow-protected payment.",
+      "mobileSubtitle": "Verified talent worldwide. Signed contract, escrow-protected payment.",
+      "trustIdentity": "Identity verified",
+      "trustContract": "Signed contract",
+      "trustEscrow": "Escrow-protected payment",
+      "trustEscrowShort": "Escrow protected",
+      "verifiedCount": "{count, plural, one {# verified provider} other {# verified providers}}",
+      "verifiedWorldwide": "{count, plural, one {# verified talent} other {# verified talents}} worldwide",
+      "onJobkito": "Already on Jobkito",
+      "identityVerified": "Identity verified",
+      "reviews": "{count, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
+      "remote": "Remote",
+      "onSite": "On site",
+      "hybrid": "Hybrid",
+      "viewMission": "View mission",
+      "onQuote": "On quote",
+      "protectedPayment": "Protected payment",
+      "fundsInEscrow": "Funds held in escrow",
+      "securedUntil": "Released when the work is approved",
+      "escrowPhotoAlt": "An artisan and a designer at work",
+      "imageBadge": "Escrow protected"
+    },
+    "search": {
+      "tabsLabel": "I am…",
+      "needProvider": "I need a provider",
+      "needMissions": "I need missions",
+      "placeholderProvider": "A skill — e.g. plumbing, React, logo design",
+      "placeholderMissions": "A mission — e.g. painting, website",
+      "ariaProvider": "Search for a provider",
+      "ariaMissions": "Search for a mission",
+      "submit": "Search",
+      "suggestions": "Design|Web Development|Masonry|Plumbing|Electricity"
+    },
+    "latestMissions": {
+      "eyebrow": "Open missions",
+      "title": "Latest published missions",
+      "cta": "Apply to missions"
+    },
+    "missionCard": {
+      "client": "Client",
+      "clientCountry": "Client: {country}",
+      "verified": "Identity verified",
+      "notVerified": "Identity not verified",
+      "urgent": "Urgent",
+      "remote": "Remote",
+      "onSite": "On site",
+      "hybrid": "Hybrid",
+      "deadline": "Applications until {date} · {left}",
+      "lastDay": "last day",
+      "closed": "Applications closed",
+      "places": "{count, plural, one {# provider wanted} other {# providers wanted}}",
+      "retained": "{count, plural, one {# selected} other {# selected}}",
+      "onQuote": "On quote",
+      "apply": "Apply",
+      "applyAria": "Apply — {title}"
+    }
   }
 }

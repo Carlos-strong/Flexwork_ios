@@ -24,6 +24,8 @@ import { clientJalonsOf, imposedModeOf, withClientJalons } from "@/lib/client-pa
 import { uuid } from "@/lib/uuid";
 import { DEFAULT_DEVIS_UNIT, devisUnitOptions, normalizeDevisUnit } from "@/lib/devis-units";
 import { QuantityInput } from "@/components/devis/QuantityInput";
+import { AutoGrowTextarea } from "@/components/devis/AutoGrowTextarea";
+import { DEFAULT_DELAY_DAYS, DEFAULT_LABOR_RATE, MAX_DELAY_DAYS, delayDays, formatDelay, laborAmount, laborRateFrom, parseLaborRate } from "@/lib/devis-labor";
 import { personFullName } from "@/lib/person-name";
 import { devisDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
@@ -81,7 +83,8 @@ type AttachmentItem = { id: string; fileName: string | null; uploaderEmail: stri
 
 type EditableItem = DevisLineItemInput & { id: string };
 
-const DELAY_PRESETS = ["14 jours (2 semaines)", "21 jours (3 semaines)", "28 jours (4 semaines)"];
+// Sous-total HT des lignes — base de la main d'œuvre en pourcentage.
+const linesSubtotal = (lines: { quantity: number; unitPrice: number }[]) => lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0);
 
 const PROFESSIONAL_TYPE_LABEL: Record<string, string> = PROFESSIONAL_TYPE_LABELS;
 
@@ -146,7 +149,10 @@ export default function OffreCandidaturePage() {
   const [dateDebut, setDateDebut] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [tvaRate, setTvaRate] = useState(0);
-  const [laborCost, setLaborCost] = useState(0);
+  // Main d'œuvre en POURCENTAGE du sous-total des lignes (2026-12-19), 30 % par défaut ; le
+  // montant envoyé au serveur en découle (src/lib/devis-labor.ts).
+  const [laborRate, setLaborRate] = useState(DEFAULT_LABOR_RATE);
+  const [laborRateText, setLaborRateText] = useState(String(DEFAULT_LABOR_RATE));
   // Modèle de paiement (fixe ou par jalons) — c'est CE devis qui le fixe (2026-10-01), le
   // client l'accepte avec lui. Remplace l'ancien sélecteur « Prix fixe / Taux horaire », qui
   // n'était que cosmétique.
@@ -205,7 +211,7 @@ export default function OffreCandidaturePage() {
         if (date.expired) setExpiredDateDebut(date.expiredValue ?? null);
         setMessage(restored.notes);
         setTvaRate(restored.tvaRate);
-        setLaborCost(restored.laborCost);
+        restoreLaborRate(laborRateFrom(linesSubtotal(restored.lineItems), restored.laborCost));
         setPaymentModeKey(restored.financingModeKey ?? null);
         setRestoredFromDraft(true);
         setKycDraftSaved(!d!.kycVerified);
@@ -241,7 +247,7 @@ export default function OffreCandidaturePage() {
       setDelay(devis.delay);
       setMessage(devis.notes);
       setTvaRate(devis.tvaRate);
-      setLaborCost(devis.laborCost);
+      restoreLaborRate(laborRateFrom(linesSubtotal(devis.lineItems), devis.laborCost));
       setPaymentModeKey(devis.financingModeKey ?? null);
       return;
     }
@@ -257,13 +263,13 @@ export default function OffreCandidaturePage() {
       if (dateFromDraft.expired) setExpiredDateDebut(dateFromDraft.expiredValue ?? null);
       setMessage(draft.notes);
       setTvaRate(draft.tvaRate);
-      setLaborCost(draft.laborCost);
+      restoreLaborRate(laborRateFrom(linesSubtotal(draft.lineItems), draft.laborCost));
       setPaymentModeKey(draft.financingModeKey ?? null);
       setRestoredFromDraft(true);
       return;
     }
     setItems([{ id: "1", description: "", quantity: 1, unit: DEFAULT_DEVIS_UNIT, unitPrice: 0 }]);
-    setDelay(DELAY_PRESETS[0]);
+    setDelay(formatDelay(DEFAULT_DELAY_DAYS));
     setMessage("");
   }, [myProposal, devis, missionId, items]);
 
@@ -299,6 +305,8 @@ export default function OffreCandidaturePage() {
   const lineWord = isJalonModel ? "jalon" : "poste";
   const needsTwoLines = !!paymentModeKey && (getFinancingMode(paymentModeKey)?.primitives.retentionRate ?? 0) > 0;
 
+  const laborCost = laborAmount(linesSubtotal(items ?? []), laborRate);
+  const delayValue = delayDays(delay);
   const totals = items ? computeDevisData(items.map((i) => ({ description: i.description, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, echeance: i.echeance })), delay ?? "", message ?? "", tvaRate, laborCost) : null;
 
   function addItem() {
@@ -326,10 +334,11 @@ export default function OffreCandidaturePage() {
   const validItems = (items ?? []).every((i) => i.description.trim() && i.unitPrice > 0);
   const messageValid = (message ?? "").trim().length >= 20;
   const linesOk = !needsTwoLines || (items?.length ?? 0) >= 2;
-  const canSubmitForm = validItems && !!delay?.trim() && !!dateDebut && messageValid && !!paymentModeKey && linesOk;
+  const canSubmitForm = validItems && delayValue !== null && !!dateDebut && messageValid && !!paymentModeKey && linesOk;
 
   async function submit() {
     if (!items || !delay) return;
+    if (delayValue === null) { setFeedback({ ok: false, msg: "Indiquez le délai d'exécution en nombre de jours." }); return; }
     if (!paymentModeKey) { setFeedback({ ok: false, msg: "Choisissez le modèle de paiement : prix fixe ou par jalons." }); return; }
     if (!linesOk) { setFeedback({ ok: false, msg: "La retenue de garantie exige au moins deux jalons." }); return; }
     if (!validItems) { setFeedback({ ok: false, msg: `Vérifiez les ${lineWord}s (description + prix unitaire > 0).` }); return; }
@@ -380,6 +389,28 @@ export default function OffreCandidaturePage() {
       retention_requires_two_lines: "La retenue de garantie exige au moins deux jalons.",
     };
     setFeedback({ ok: false, msg: d.message ?? paymentErrors[d.error] ?? d.error ?? "Échec de la soumission." });
+  }
+
+  function restoreLaborRate(rate: number) {
+    setLaborRate(rate);
+    setLaborRateText(String(rate).replace(".", ","));
+  }
+  // Champ du taux de main d'œuvre, partagé entre le tableau et la vue mobile.
+  function laborRateInput(size: string) {
+    return (
+      <input
+        aria-label="Main d'œuvre en pourcentage du sous-total"
+        inputMode="decimal"
+        value={laborRateText}
+        onChange={(e) => {
+          setLaborRateText(e.target.value);
+          const rate = parseLaborRate(e.target.value);
+          if (rate !== null) setLaborRate(rate);
+        }}
+        onBlur={() => setLaborRateText(String(laborRate).replace(".", ","))}
+        className={`${size} py-0 px-1.5 text-center rounded-md border border-[#E7E2F0] bg-white text-[13px] text-[#191224]`}
+      />
+    );
   }
 
   function saveDraftNow() {
@@ -623,13 +654,14 @@ export default function OffreCandidaturePage() {
                       <tr key={item.id} className="border-b border-[#EFEAF8] hover:bg-[#FBFDFC] group">
                         <td className="pl-4 pr-1 py-2.5 font-mono text-[13px] font-semibold">{String(idx + 1).padStart(2, "0")}</td>
                         <td className="px-2 py-2">
-                          <input
+                          <AutoGrowTextarea
+                            aria-label={`Description du ${lineWord} ${idx + 1}`}
                             value={item.description}
                             onChange={(e) => updateItem(item.id, { description: e.target.value })}
                             readOnly={idx < lockedCount}
                             title={idx < lockedCount ? `Jalon défini par le client : ${item.description}` : item.description || undefined}
                             placeholder={`Description du ${lineWord}...`}
-                            className={`w-full h-8 py-0 px-2 rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] ${idx < lockedCount ? "border-transparent bg-[#F6F5FA] text-[#3F3850] cursor-default" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
+                            className={`block w-full min-h-8 py-1.5 px-2 rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] ${idx < lockedCount ? "border-transparent bg-[#F6F5FA] text-[#3F3850] cursor-default" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
                           />
                         </td>
                         <td className="px-1.5 py-2">
@@ -659,10 +691,14 @@ export default function OffreCandidaturePage() {
                   </tbody>
                   <tfoot className="bg-[#F6F5FA]">
                     <tr className="border-t border-[#E7E2F0]">
-                      <td colSpan={5} className="px-4 py-2.5 text-right text-[13px] font-medium text-[#6B6478]">Main d&apos;œuvre</td>
-                      <td className="px-3 py-2.5 text-right">
-                        <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-full h-7 py-0 text-right rounded-md border border-[#E7E2F0] bg-white text-[14px] px-2" />
+                      <td colSpan={5} className="px-4 py-2.5 text-right text-[13px] font-medium text-[#6B6478]">
+                        <span className="inline-flex items-center gap-1.5">
+                          Main d&apos;œuvre
+                          {laborRateInput("w-16 h-7")}
+                          % du sous-total
+                        </span>
                       </td>
+                      <td className="px-2 py-2.5 text-right font-mono">{laborCost.toLocaleString("fr-FR")}</td>
                       <td colSpan={2} />
                     </tr>
                     <tr className="border-t border-[#E7E2F0]">
@@ -703,12 +739,13 @@ export default function OffreCandidaturePage() {
                       <button onClick={() => setDeleteId(item.id)} disabled={idx < lockedCount || items.length <= 1} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-red-500 text-xs disabled:opacity-30">✕</button>
                     </div>
                   </div>
-                  <input
+                  <AutoGrowTextarea
+                    aria-label={`Description du ${lineWord} ${idx + 1}`}
                     value={item.description}
                     onChange={(e) => updateItem(item.id, { description: e.target.value })}
                     readOnly={idx < lockedCount}
                     placeholder={`Description du ${lineWord}...`}
-                    className={`mt-2 w-full text-sm font-medium border rounded-lg px-3 py-2 ${idx < lockedCount ? "border-transparent bg-white text-[#3F3850]" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
+                    className={`block mt-2 w-full text-sm font-medium border rounded-lg px-3 py-2 ${idx < lockedCount ? "border-transparent bg-white text-[#3F3850]" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
                   />
                   <div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-2 mt-3">
                     <div>
@@ -740,8 +777,8 @@ export default function OffreCandidaturePage() {
               {/* Totaux — équivalent mobile du tfoot du tableau desktop */}
               <div className="bg-white border border-[#E7E2F0] rounded-xl p-3 space-y-2 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6B6478]">Main d&apos;œuvre</span>
-                  <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-28 h-8 py-0 text-right rounded-md border border-[#E7E2F0] px-2 text-[14px]" />
+                  <span className="text-[#6B6478] flex items-center gap-1.5">Main d&apos;œuvre {laborRateInput("w-14 h-8")} %</span>
+                  <span className="font-medium">{laborCost.toLocaleString("fr-FR")}</span>
                 </div>
                 <div className="flex justify-between"><span className="text-[#6B6478]">Total HT</span><span className="font-medium">{totals.totalHT.toLocaleString("fr-FR")}</span></div>
                 <div className="flex items-center justify-between">
@@ -762,11 +799,31 @@ export default function OffreCandidaturePage() {
 
             <div className="grid lg:grid-cols-2 gap-4 mt-6">
               <div>
-                <label className="text-[12px] font-semibold tracking-wide uppercase text-[#6B6478] mb-1.5 block">Délai d&apos;exécution</label>
-                <select value={delay ?? ""} onChange={(e) => setDelay(e.target.value)} className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:border-[#4C1D95]">
-                  {DELAY_PRESETS.map((d) => <option key={d} value={d}>{d}</option>)}
-                  {delay && !DELAY_PRESETS.includes(delay) && <option value={delay}>{delay}</option>}
-                </select>
+                <label htmlFor="devis-delay" className="text-[12px] font-semibold tracking-wide uppercase text-[#6B6478] mb-1.5 block">Délai d&apos;exécution (jours)</label>
+                {/* Nombre de jours (2026-12-19) : il est repris tel quel comme délai du contrat. */}
+                <div className={`flex items-center h-10 rounded-lg border bg-white focus-within:border-[#4C1D95] ${delayValue === null ? "border-[#FCA5A5]" : "border-[#E7E2F0]"}`}>
+                  <input
+                    id="devis-delay"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_DELAY_DAYS}
+                    step={1}
+                    value={delayValue ?? ""}
+                    onChange={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      setDelay(Number.isFinite(n) && n >= 1 ? formatDelay(Math.min(n, MAX_DELAY_DAYS)) : "");
+                    }}
+                    placeholder="Ex. 21"
+                    className="flex-1 min-w-0 h-full py-0 px-3 !border-0 !shadow-none bg-transparent text-[14px] focus:outline-none"
+                  />
+                  <span className="pr-3 text-[14px] text-[#6B6478]">jour{(delayValue ?? 0) > 1 ? "s" : ""}</span>
+                </div>
+                {delayValue !== null && delayValue >= 7 && (
+                  <p className="mt-1 text-[12px] text-[#9A93A8]">
+                    Soit environ {Math.round((delayValue / 7) * 10) / 10} semaine{delayValue >= 14 ? "s" : ""}.
+                  </p>
+                )}
               </div>
               <div>
                 <label className="text-[12px] font-semibold tracking-wide uppercase text-[#6B6478] mb-1.5 block">Date début souhaitée</label>
@@ -887,7 +944,7 @@ export default function OffreCandidaturePage() {
                   !validItems && `Vérifiez les ${lineWord}s (description + prix > 0)`,
                   !messageValid && "Message min 20 caractères",
                   !dateDebut && "Date de début requise",
-                  !delay?.trim() && "Délai requis",
+                  delayValue === null && "Délai en jours requis",
                 ]
                   .filter(Boolean)
                   .map((m) => `• ${m}`)

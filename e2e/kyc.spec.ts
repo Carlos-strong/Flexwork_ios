@@ -48,6 +48,10 @@ test.describe("D — KYC", () => {
     await page.locator("input[name=selfie]").setInputFiles(png("selfie.png"));
     await page.locator("input[name=selfie_avec_piece]").setInputFiles(png("selfie-piece.png"));
     await page.getByRole("button", { name: "Soumettre pour vérification" }).click();
+    // Fenêtre de confirmation (2026-12-19), puis le tableau de bord sur demande.
+    const confirmation = page.getByRole("dialog", { name: "Vérification d'identité envoyée" });
+    await expect(confirmation).toBeVisible({ timeout: 30_000 });
+    await confirmation.getByRole("button", { name: "Aller à mon tableau de bord" }).click();
     await expect(page).not.toHaveURL(/\/kyc$/);
 
     const docs = await prisma.kycDocument.findMany({ where: { userId: user.id } });

@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import { ArrowRight } from 'lucide-react'
 import { getPublishedFrontendConfig, resolveSection } from '@/lib/frontend-config'
 import { getLatestMissions } from '@/lib/latest-missions'
 import MissionCard from './MissionCard'
@@ -17,36 +19,34 @@ import MissionCard from './MissionCard'
 // lien du titre la couvre) : un <a> ne peut pas en contenir un autre, d'où ce montage plutôt
 // qu'une carte-lien englobante.
 
+// Libellés traduits FR/EN (2026-12-19, maquette) : l'éditeur de contenu ne décide plus que de
+// l'affichage de la section (et du lien de son bouton) ; ses textes, saisis en français
+// seulement, ne pouvaient pas suivre la langue du visiteur.
 export default async function LatestMissions() {
-  const [missions, config] = await Promise.all([getLatestMissions(6), getPublishedFrontendConfig()])
+  const [missions, config, t] = await Promise.all([getLatestMissions(6), getPublishedFrontendConfig(), getTranslations('home.latestMissions')])
   const section = resolveSection(config, 'latest_missions')
   // Vide : la section est masquée plutôt que d'afficher une vitrine sans contenu (audit 2026-12-15).
   if (!section || missions.length === 0) return null
 
   return (
-    <section className="py-12 lg:py-16 bg-white">
-      <div className="page-shell">
-        {section.subtitle && (
-          <p className="text-sm font-medium uppercase tracking-[0.12em] text-[#5B21B6] mb-3">{section.subtitle}</p>
-        )}
+    <section className="relative py-12 lg:py-16 bg-gradient-to-b from-[#F6F3FD] to-white overflow-hidden">
+      <div className="page-shell relative">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#5B21B6] mb-3">{t('eyebrow')}</p>
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8 lg:mb-10">
-          <h2 className="text-[30px] md:text-[40px] leading-[1.1] font-semibold text-[#191224]">
-            {section.title ?? 'Dernières missions publiées'}
-          </h2>
-          {section.ctaText && (
-            <Link href={section.ctaLink ?? '/missions'} className="text-base font-semibold text-[#5B21B6] hover:underline">
-              {section.ctaText}
-            </Link>
-          )}
+          <h2 className="text-[30px] md:text-[40px] leading-[1.1] font-semibold text-[#191224]">{t('title')}</h2>
+          <Link href={section.ctaLink ?? '/missions'} className="inline-flex items-center gap-1.5 text-base font-semibold text-[#5B21B6] hover:underline">
+            {t('cta')}
+            <ArrowRight className="w-4 h-4" aria-hidden />
+          </Link>
         </div>
 
         <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
-            {missions.map((m) => (
-              <li key={m.id}>
-                <MissionCard m={m} />
-              </li>
-            ))}
-          </ul>
+          {missions.map((m) => (
+            <li key={m.id}>
+              <MissionCard m={m} />
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

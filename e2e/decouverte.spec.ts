@@ -61,7 +61,7 @@ test.describe("E — découverte", () => {
     await expect(carte).toBeVisible();
     // « Candidater » à la même place que « Commander » sur les services (2026-11-08) : en bas
     // de la carte, sur la ligne du montant, à sa droite.
-    const montant = carte.getByText("150 000 XOF");
+    const montant = carte.getByText("150 000 FCFA");
     const candidater = carte.getByRole("link", { name: /^Candidater/ });
     const [bm, bc] = [await montant.boundingBox(), await candidater.boundingBox()];
     expect(Math.abs(bm!.y + bm!.height / 2 - (bc!.y + bc!.height / 2))).toBeLessThan(4);
@@ -70,7 +70,7 @@ test.describe("E — découverte", () => {
     await expect(carte.getByRole("img", { name: "Client : Bénin" })).toHaveText("🇧🇯");
     // Client en attente de vérification : signalé comme sur la fiche (F-08), jamais nommé.
     await expect(carte).toContainText("Identité non vérifiée");
-    await expect(carte).toContainText("150 000 XOF");
+    await expect(carte).toContainText("150 000 FCFA");
     await expect(section).not.toContainText("Confidentiel");
 
     // Les brouillons ne sortent pas.

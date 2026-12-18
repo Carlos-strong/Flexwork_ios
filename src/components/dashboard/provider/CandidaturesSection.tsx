@@ -126,6 +126,7 @@ type Track = {
   action: string;
   next: string;
   actionRequired: boolean;
+  kycWaiting?: boolean;
 };
 
 const SEND_ERRORS: Record<string, string> = {
@@ -141,7 +142,7 @@ function draftFields(d: Draft, s: DraftsState): { status: CandidatureStatus; tra
   const t = trackPendingApplication(d, s);
   return {
     status: t.status,
-    track: { group: t.open ? "a_envoyer" : "close", action: t.action, next: t.next, actionRequired: t.actionRequired },
+    track: { group: t.open ? "a_envoyer" : "close", action: t.action, next: t.next, actionRequired: t.actionRequired, kycWaiting: t.kycWaiting },
   };
 }
 
@@ -469,9 +470,23 @@ export default function CandidaturesSection() {
                       {r.version > 1 && !accepted && !closed && <span className="ml-1.5 text-[11px] font-semibold text-gray-400">Version {r.version}</span>}
                     </td>
                     <td className="px-4 py-3 max-w-[260px]">
-                      {urgent && <div className="text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
-                      <div className={`font-semibold ${urgent ? "text-[#C2410C]" : "text-[#191224]"}`}>{r.track.action}</div>
-                      <div className="text-[13px] text-gray-500 mt-0.5">{r.track.next}</div>
+                      {r.track.kycWaiting ? (
+                        // Identité en cours de vérification (2026-12-19) : un bouton vers le
+                        // dossier plutôt qu'un texte d'attente. Il remplace celui de la colonne Actions.
+                        <Link
+                          href={kycHref}
+                          className="inline-block rounded-full bg-[#191224] hover:bg-black px-3.5 py-1.5 text-[13px] font-bold text-white whitespace-nowrap transition"
+                          style={{ textDecoration: "none" }}
+                        >
+                          Voir ma vérification
+                        </Link>
+                      ) : (
+                        <>
+                          {urgent && <div className="text-[11px] font-bold uppercase tracking-widest text-[#C2410C]">Action requise</div>}
+                          <div className={`font-semibold ${urgent ? "text-[#C2410C]" : "text-[#191224]"}`}>{r.track.action}</div>
+                          <div className="text-[13px] text-gray-500 mt-0.5">{r.track.next}</div>
+                        </>
+                      )}
                       {error && (
                         <div className="mt-1 text-[13px] text-red-600">
                           {error.text}
@@ -489,7 +504,7 @@ export default function CandidaturesSection() {
                         {d ? (
                           <>
                             {/* Pas encore envoyée : vérifier l'identité, envoyer, modifier, supprimer. */}
-                            {!drafts?.kycVerified && d.missionOpen && (
+                            {!drafts?.kycVerified && d.missionOpen && !r.track.kycWaiting && (
                               <Link
                                 href={kycHref}
                                 className={`rounded-full px-3.5 py-1.5 text-[13px] font-bold whitespace-nowrap transition ${urgent ? "bg-[#C2410C] hover:bg-[#9A3412] text-white" : "bg-[#191224] hover:bg-black text-white"}`}

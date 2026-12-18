@@ -16,10 +16,16 @@ export type LatestMission = {
   id: string;
   titre: string;
   metier: string;
+  /** Libellé anglais du métier (catalogue traduit), s'il existe. */
+  metierEn: string | null;
   icon: string | null;
   mode: "presentiel" | "distance" | "hybride";
   ville: string | null;
   budgetLabel: string;
+  /** Mission au devis : le libellé se traduit à l'affichage (« Sur devis » / « On quote »). */
+  isQuote: boolean;
+  budget: number;
+  currency: string;
   createdAt: Date;
   urgent: boolean;
   clientVerified: boolean;
@@ -46,7 +52,7 @@ const CARD_SELECT = {
   urgent: true,
   dateExpiration: true,
   maxCandidatures: true,
-  metier: { select: { libelle: true } },
+  metier: { select: { libelle: true, libelleEn: true } },
   categorie: { select: { icon: true } },
   client: { select: { kycStatus: true, country: true } },
   // Le nombre de candidatures n'est PAS lu (2026-12-16) : il reste interne au client
@@ -59,10 +65,14 @@ function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): La
     id: m.id,
     titre: m.titre,
     metier: m.metier?.libelle ?? m.domaine,
+    metierEn: m.metier?.libelleEn ?? null,
     icon: m.categorie?.icon ?? null,
     mode: m.mode,
     ville: m.ville,
     budgetLabel: m.budgetType === "QUOTE" ? "Sur devis" : `${m.budget.toLocaleString("fr-FR")} ${m.currency}`,
+    isQuote: m.budgetType === "QUOTE",
+    budget: m.budget,
+    currency: m.currency,
     createdAt: m.createdAt,
     urgent: m.urgent,
     clientVerified: m.client.kycStatus === "verifie",
@@ -175,18 +185,22 @@ export async function openMissionCategories(): Promise<OpenMissionCategory[]> {
   }
 }
 
-const RELATIVE = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
+const RELATIVE: Record<string, Intl.RelativeTimeFormat> = {
+  fr: new Intl.RelativeTimeFormat("fr", { numeric: "auto" }),
+  en: new Intl.RelativeTimeFormat("en", { numeric: "auto" }),
+};
 
 /** « il y a 3 heures », « hier », « il y a 2 semaines ». */
-export function publishedAgo(date: Date, now = new Date()): string {
+export function publishedAgo(date: Date, now = new Date(), locale: string = "fr"): string {
+  const rtf = RELATIVE[locale] ?? RELATIVE.fr;
   const minutes = Math.round((date.getTime() - now.getTime()) / 60_000);
-  if (minutes > -1) return "à l'instant";
-  if (minutes > -60) return RELATIVE.format(minutes, "minute");
+  if (minutes > -1) return locale === "en" ? "just now" : "à l'instant";
+  if (minutes > -60) return rtf.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
-  if (hours > -24) return RELATIVE.format(hours, "hour");
+  if (hours > -24) return rtf.format(hours, "hour");
   const days = Math.round(hours / 24);
-  if (days > -7) return RELATIVE.format(days, "day");
+  if (days > -7) return rtf.format(days, "day");
   const weeks = Math.round(days / 7);
-  if (weeks > -5) return RELATIVE.format(weeks, "week");
-  return RELATIVE.format(Math.round(days / 30), "month");
+  if (weeks > -5) return rtf.format(weeks, "week");
+  return rtf.format(Math.round(days / 30), "month");
 }

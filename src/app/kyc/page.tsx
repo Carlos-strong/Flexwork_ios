@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, Clock, BadgeCheck, Upload, ChevronRight, ArrowLeft, Check, AlertCircle, FileCheck } from "lucide-react";
 
@@ -57,6 +57,9 @@ export default function KycPage() {
   // Les 4 documents sont soumis et en attente de revue admin (ni manquants, ni rejetés) —
   // distinct de kycStatus "verifie" : ici rien n'a encore été décidé.
   const [pendingReview, setPendingReview] = useState(false);
+  // Fenêtre de confirmation après l'envoi du dossier (2026-12-19) : l'envoi est effectif, et
+  // le prestataire choisit d'aller à son tableau de bord (auparavant : redirection silencieuse).
+  const [submittedOk, setSubmittedOk] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -131,7 +134,7 @@ export default function KycPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stepsCompleted: ["blink", "turn_head"] }),
       });
-      router.push("/dashboard");
+      setSubmittedOk(true);
     } catch (err) {
       setError(uploadErrorMessage(err));
     } finally {
@@ -243,6 +246,10 @@ export default function KycPage() {
 
   // ---- Les 4 documents sont soumis, en attente de revue admin (donnée réelle : calculée
   // à partir de /api/kyc/documents, pas d'un simple flag local) ----
+  if (submittedOk) {
+    return <KycSubmittedDialog onDashboard={() => router.push("/dashboard")} />;
+  }
+
   if (pendingReview) {
     return (
       <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center p-6">
@@ -568,6 +575,43 @@ export default function KycPage() {
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function KycSubmittedDialog({ onDashboard }: { onDashboard: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kyc-submitted-title"
+        aria-describedby="kyc-submitted-body"
+        className="w-full max-w-[440px] rounded-[20px] bg-white p-6 text-center shadow-xl"
+      >
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600" aria-hidden>
+          <Check className="h-6 w-6" />
+        </div>
+        <h2 id="kyc-submitted-title" className="mt-3 text-[18px] font-bold text-[#191224]">
+          Vérification d&apos;identité envoyée
+        </h2>
+        <p id="kyc-submitted-body" className="mt-2 text-[14px] leading-relaxed text-zinc-600">
+          Vos pièces ont bien été transmises. L&apos;équipe Jobkito les examine et vous serez prévenu par e-mail et
+          notification dès que votre identité est validée.
+        </p>
+        <button
+          ref={ref}
+          type="button"
+          onClick={onDashboard}
+          className="mt-5 h-11 w-full rounded-full bg-[#4C1D95] px-5 text-[14px] font-semibold text-white hover:bg-[#3B1578] sm:w-auto"
+        >
+          Aller à mon tableau de bord
+        </button>
       </div>
     </div>
   );

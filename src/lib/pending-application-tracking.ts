@@ -1,3 +1,5 @@
+import { getFinancingMode } from "@/lib/financing-modes";
+
 // Suivi d'une candidature PAS ENCORE ENVOYÉE au client (2026-12-10) — brouillon serveur retenu
 // faute de KYC vérifié, ou dont l'envoi automatique a été refusé (src/lib/proposal-drafts.ts,
 // GET /api/proposal-drafts). Règle unique pour le tableau « Mes candidatures »
@@ -33,6 +35,8 @@ export type PendingApplicationTracking = {
   action: string;
   next: string;
   actionRequired: boolean;
+  /** Identité en cours de vérification : la prochaine étape s'affiche en bouton « Voir ma vérification » (2026-12-19). */
+  kycWaiting?: boolean;
 };
 
 export function trackPendingApplication(d: PendingApplication, s: Pick<PendingApplicationsState, "kycVerified" | "kycStatus">): PendingApplicationTracking {
@@ -63,16 +67,20 @@ export function trackPendingApplication(d: PendingApplication, s: Pick<PendingAp
     return t("Renvoyer mes justificatifs", "Vérification d'identité refusée : la candidature partira dès sa validation.", true);
   }
   if (s.kycStatus === "en_attente") {
-    return t("Attendre la vérification d'identité", "Elle partira automatiquement au client dès la validation de votre identité.", false);
+    return { ...t("Attendre la vérification d'identité", "Elle partira automatiquement au client dès la validation de votre identité.", false), kycWaiting: true };
   }
   return t("Vérifier mon identité", "La candidature partira automatiquement au client dès la validation de votre identité.", true);
 }
 
-/** Montant affiché d'une candidature en attente (devis : nombre de lignes). */
+/**
+ * Montant affiché d'une candidature en attente. Devis : nombre de JALONS (2026-12-19, au lieu
+ * de « lignes ») — de postes pour un devis au prix fixe, où une ligne n'est pas payée à part.
+ */
 export function pendingApplicationAmount(d: PendingApplication): string {
   if (d.kind === "devis") {
     const lines = Array.isArray(d.payload.lineItems) ? d.payload.lineItems.length : 0;
-    return `Devis · ${lines} ligne${lines > 1 ? "s" : ""}`;
+    const word = getFinancingMode(String(d.payload.financingModeKey ?? ""))?.family === "fixe" ? "poste" : "jalon";
+    return `Devis · ${lines} ${word}${lines > 1 ? "s" : ""}`;
   }
   const montant = typeof d.payload.montant === "number" ? d.payload.montant : 0;
   return `${montant.toLocaleString("fr-FR")} ${d.mission.currency}`;

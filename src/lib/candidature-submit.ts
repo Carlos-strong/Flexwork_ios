@@ -23,6 +23,7 @@ import {
 import { getFinancingMode, checkDevisPaymentMode, isDevisPaymentModeKey, DEVIS_FIXED_MODE_KEY } from "@/lib/financing-modes";
 import { checkAgainstClientModel, imposedModeOf } from "@/lib/client-payment-model";
 import { RATE_UNIT_LABEL, expectedMaxAmount } from "@/lib/spot-time";
+import { delayDays } from "@/lib/devis-labor";
 import { exceedsFixedBudget, overBudgetMessage } from "@/lib/fixed-budget";
 
 /** Prix fixe / au temps — corps de POST /api/missions/[id]/proposals, KYC déjà vérifié. */
@@ -326,11 +327,11 @@ export async function submitDevisAs({
     parsed.data.laborCost,
     paymentMode.mode.key
   );
-  // Contre-proposition en jours : `delay` est un texte libre (« 30 jours », « 2 semaines »…).
-  // On ne le reflète dans delaiPropose que s'il est un entier simple — sinon le contrat
-  // retombe sur mission.delaiJours (le texte reste consultable dans devisData.delay,
-  // purement informatif).
-  const delaiPropose = /^\d+$/.test(parsed.data.delay.trim()) ? parseInt(parsed.data.delay.trim(), 10) : null;
+  // Contre-proposition en jours : le devis saisit le délai en nombre de jours (« 21 jours »,
+  // 2026-12-19) ; les anciens libellés « 14 jours (2 semaines) » sont lus aussi. Un texte sans
+  // nombre de jours en tête laisse le contrat sur mission.delaiJours (le texte reste dans
+  // devisData.delay, informatif).
+  const delaiPropose = delayDays(parsed.data.delay);
   const newRound = check.round;
 
   const updated = await writeCandidature(existing?.id ?? null, existing?.roundActuel ?? 0, newRound, {

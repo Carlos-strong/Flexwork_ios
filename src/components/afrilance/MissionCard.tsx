@@ -1,93 +1,123 @@
 import Link from 'next/link'
-import { applicationDeadlineLabel } from '@/lib/mission-expiry'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { CalendarDays, MapPin, ShieldAlert, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { countryFlag } from '@/lib/country-flag'
 import { countryName } from '@/lib/world-countries'
 import { publishedAgo, type LatestMission } from '@/lib/latest-missions'
 
-// Carte d'une mission ouverte (2026-12-10) — extraite de LatestMissions.tsx pour être partagée
-// avec la page /missions : une mission se présente de la même façon partout. Composant serveur.
+// Carte d'une mission ouverte (2026-12-10) — partagée par l'accueil et la page /missions : une
+// mission se présente de la même façon partout. Composant serveur, traduit FR/EN (2026-12-19).
+//
+// Mise en page (2026-12-19, maquette « Dernières missions publiées ») : carte blanche bordée,
+// métier en pastille, ligne client, trois lignes d'informations à icône, pied séparé avec le
+// budget et « Candidater ».
 //
 // La carte entière est cliquable (le lien du titre la couvre) ; « Candidater » mène à
 // /missions/{id}?candidater=1, qui fait se connecter le visiteur puis ouvre le formulaire. Un
 // <a> ne peut pas en contenir un autre, d'où ce montage plutôt qu'une carte-lien englobante.
-const MODE_LABEL = { presentiel: 'Sur site', distance: 'À distance', hybride: 'Hybride' } as const
+const DAY_MS = 24 * 60 * 60 * 1000
 
-export default function MissionCard({ m }: { m: LatestMission }) {
+export default async function MissionCard({ m }: { m: LatestMission }) {
+  const [t, locale] = await Promise.all([getTranslations('home.missionCard'), getLocale()])
+  const intl = locale === 'en' ? 'en-GB' : 'fr-FR'
+  const metier = (locale === 'en' && m.metierEn) || m.metier
+  const mode = m.mode === 'distance' ? t('remote') : m.mode === 'hybride' ? t('hybrid') : t('onSite')
+  const place = m.mode === 'distance' ? mode : [mode, m.ville].filter(Boolean).join(' · ')
+  const budget = m.isQuote ? t('onQuote') : `${m.budget.toLocaleString(intl)} ${m.currency === 'XOF' ? 'FCFA' : m.currency}`
+  const country = m.clientCountry ? countryName(m.clientCountry) ?? m.clientCountry : null
+
+  let deadline: string | null = null
+  if (m.dateExpiration) {
+    const days = Math.ceil((new Date(m.dateExpiration).getTime() - Date.now()) / DAY_MS)
+    deadline =
+      days <= 0
+        ? t('closed')
+        : t('deadline', {
+            date: new Date(m.dateExpiration).toLocaleDateString(intl, { day: 'numeric', month: 'short' }),
+            left: days === 1 ? t('lastDay') : `${locale === 'en' ? 'D' : 'J'}-${days}`,
+          })
+  }
+
   return (
-    <div className="group relative h-full flex flex-col rounded-xl bg-[#F6F5FA] border border-transparent p-5 hover:border-[#6D28D9]/40 hover:bg-white hover:shadow-sm transition">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="min-w-0 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#191224] truncate">
-          {m.icon && <span aria-hidden className="mr-1">{m.icon}</span>}
-          {m.metier}
-        </span>
-        {m.urgent && (
-          <span className="ml-auto shrink-0 rounded-full bg-[#FFF1EB] px-2 py-0.5 text-[12px] font-semibold text-[#5B21B6]">Urgent</span>
-        )}
-      </div>
-      <h3 className="mt-3 text-[17px] font-semibold leading-snug text-[#191224] group-hover:text-[#5B21B6] transition line-clamp-2">
-        <Link
-          href={`/missions/${m.id}`}
-          className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
-          style={{ textDecoration: 'none', color: 'inherit' }}
-        >
-          {m.titre}
-        </Link>
-      </h3>
-
-      {/* Ligne « auteur » au modèle des cartes « Nouveaux services publiés » (LatestGigs) :
-          avatar · nom · drapeau · badge. Le client n'est jamais nommé sur une vitrine
-          publique (E-04) : avatar neutre et « Client » à la place de son nom et de sa
-          photo — son pays et son statut de vérification suffisent à situer la demande. */}
-      <div className="mt-3 flex items-center gap-2.5 min-w-0">
-        <span className="w-8 h-8 rounded-full bg-[#191224] text-white grid place-items-center shrink-0" aria-hidden>
-          <svg viewBox="0 0 20 20" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-            <circle cx="10" cy="7" r="3.2" />
-            <path d="M3.8 16.5c1.1-3 3.4-4.5 6.2-4.5s5.1 1.5 6.2 4.5" />
-          </svg>
-        </span>
-        <span className="text-[14px] font-medium text-[#191224] truncate">Client</span>
-        {m.clientCountry && (
-          <span
-            role="img"
-            aria-label={`Client : ${countryName(m.clientCountry) ?? m.clientCountry}`}
-            title={countryName(m.clientCountry) ?? m.clientCountry}
-            className="text-[16px] leading-none shrink-0"
-          >
-            {countryFlag(m.clientCountry)}
+    <div className="group relative h-full flex flex-col rounded-2xl bg-white border border-[#E7E2F0] shadow-[0_1px_2px_rgba(25,18,36,0.04)] hover:border-[#6D28D9]/40 hover:shadow-md transition">
+      <div className="p-5 flex-1 flex flex-col">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="min-w-0 inline-flex items-center gap-1.5 rounded-full bg-[#F0EAFF] px-2.5 py-1 text-[12px] font-semibold text-[#4C1D95] truncate">
+            {m.icon && <span aria-hidden>{m.icon}</span>}
+            <span className="truncate">{metier}</span>
           </span>
-        )}
-        {m.clientVerified ? (
-          <span className="shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">✓ Vérifié</span>
-        ) : (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-800">Identité non vérifiée</span>
-        )}
+          {m.urgent && (
+            <span className="ml-auto shrink-0 rounded-full bg-[#FFF1EB] px-2 py-0.5 text-[12px] font-semibold text-[#C2410C]">{t('urgent')}</span>
+          )}
+        </div>
+
+        <h3 className="mt-3 text-[17px] font-semibold leading-snug text-[#191224] group-hover:text-[#5B21B6] transition line-clamp-2">
+          <Link
+            href={`/missions/${m.id}`}
+            className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none"
+            style={{ textDecoration: 'none', color: 'inherit' }}
+          >
+            {m.titre}
+          </Link>
+        </h3>
+
+        {/* Le client n'est jamais nommé sur une vitrine publique (E-04) : avatar neutre et
+            « Client », son pays et son statut de vérification suffisent à situer la demande. */}
+        <div className="mt-3 pt-3 border-t border-[#F0EDF5] flex flex-wrap items-center gap-2 min-w-0">
+          <span className="w-7 h-7 rounded-full bg-[#191224] text-white grid place-items-center shrink-0" aria-hidden>
+            <UserRound className="w-3.5 h-3.5" />
+          </span>
+          <span className="text-[14px] font-medium text-[#191224]">{t('client')}</span>
+          {m.clientCountry && (
+            <span role="img" aria-label={t('clientCountry', { country: country ?? '' })} title={country ?? undefined} className="text-[15px] leading-none shrink-0">
+              {countryFlag(m.clientCountry)}
+            </span>
+          )}
+          {m.clientVerified ? (
+            <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-[#E7F7EF] px-2 py-0.5 text-[12px] font-semibold text-[#047857]">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden />
+              {t('verified')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-semibold text-amber-800">
+              <ShieldAlert className="w-3.5 h-3.5" aria-hidden />
+              {t('notVerified')}
+            </span>
+          )}
+        </div>
+
+        <ul className="mt-3 space-y-1.5 text-[14px] text-[#4A4258]">
+          <li className="flex items-center gap-2 min-w-0">
+            <MapPin className="w-4 h-4 shrink-0 text-[#9A93A8]" aria-hidden />
+            <span className="truncate">
+              {place} · <time dateTime={m.createdAt.toISOString()}>{publishedAgo(m.createdAt, new Date(), locale)}</time>
+            </span>
+          </li>
+          {deadline && (
+            <li className="flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 shrink-0 text-[#9A93A8]" aria-hidden />
+              <span>{deadline}</span>
+            </li>
+          )}
+          <li className="flex items-center gap-2">
+            <Users className="w-4 h-4 shrink-0 text-[#9A93A8]" aria-hidden />
+            <span>
+              {t('places', { count: m.placesRecherchees })}
+              {m.prestatairesRetenus > 0 ? ` · ${t('retained', { count: m.prestatairesRetenus })}` : ''}
+            </span>
+          </li>
+        </ul>
       </div>
 
-      <p className="mt-2 text-[14px] text-gray-500">
-        {m.mode === 'distance' ? MODE_LABEL.distance : [MODE_LABEL[m.mode], m.ville].filter(Boolean).join(' · ')}
-        {' · '}
-        <time dateTime={m.createdAt.toISOString()}>{publishedAgo(m.createdAt)}</time>
-      </p>
-      {/* Période de candidature et places (2026-11-10) : jusqu'à quand candidater, et
-          combien de prestataires le client recherche. */}
-      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[14px] text-[#4A4258]">
-        {applicationDeadlineLabel(m.dateExpiration) && <span>🗓 {applicationDeadlineLabel(m.dateExpiration)}</span>}
-        <span>
-          👥 {m.placesRecherchees} prestataire{m.placesRecherchees > 1 ? 's' : ''} recherché{m.placesRecherchees > 1 ? 's' : ''}
-          {m.prestatairesRetenus > 0 ? ` · ${m.prestatairesRetenus} retenu${m.prestatairesRetenus > 1 ? 's' : ''}` : ''}
-        </span>
-      </p>
-      {/* « Candidater » à la MÊME place que « Commander » sur les cartes de services
-          (LatestGigs) : en bas à droite, face au montant (2026-11-08). */}
-      <div className="mt-auto pt-4 flex items-center justify-between gap-3">
-        <span className="text-[15px] font-semibold text-[#191224]">{m.budgetLabel}</span>
+      <div className="px-5 py-3.5 border-t border-[#F0EDF5] flex items-center justify-between gap-3">
+        <span className="text-[15px] font-semibold text-[#191224]">{budget}</span>
         <Link
           href={`/missions/${m.id}?candidater=1`}
-          aria-label={`Candidater — ${m.titre}`}
+          aria-label={t('applyAria', { title: m.titre })}
           className="relative z-10 shrink-0 rounded-full bg-[#6D28D9] hover:bg-[#5B21B6] px-4 py-2 text-[14px] font-semibold text-white transition"
           style={{ textDecoration: 'none' }}
         >
-          Candidater
+          {t('apply')}
         </Link>
       </div>
     </div>

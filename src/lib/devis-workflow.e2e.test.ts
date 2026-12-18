@@ -179,7 +179,7 @@ describe("Workflow « mode devis » (QUOTE) — négociation → contrat → cl�
     expect(proposal.status).toBe("en_negociation");
     expect(proposal.montant).toBe(TOTAL_TTC_R1);
     expect(proposal.roundActuel).toBe(1);
-    expect(proposal.delaiPropose).toBeNull(); // delay "30 jours" non entier → fallback mission
+    expect(proposal.delaiPropose).toBe(30); // « 30 jours » : délai en jours repris dans le contrat (2026-12-19)
     const devis = proposal.devisData as { tvaRate: number; laborCost: number; totalHT: number };
     expect(devis.totalHT).toBe(200000);
     expect(devis.tvaRate).toBe(18);
