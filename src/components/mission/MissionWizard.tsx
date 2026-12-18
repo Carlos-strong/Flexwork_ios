@@ -27,6 +27,15 @@ import type { RepublishPrefill } from "@/lib/mission-republish";
 import { DraftAttachments } from "@/components/mission/DraftAttachments";
 import { VALIDATION_MODE_LABEL, oprAllowedForMissionMode, type ValidationMode } from "@/lib/validation-mode";
 import { uuid } from "@/lib/uuid";
+import {
+  ClientPaymentModelPicker,
+  PROVIDER_PROPOSES,
+  clientPaymentError,
+  clientPaymentPayload,
+  isClientModelKey,
+  type ClientPaymentModelValue,
+} from "@/components/financing/ClientPaymentModelPicker";
+import { getFinancingMode } from "@/lib/financing-modes";
 import { useLocale, useTranslations } from "next-intl";
 import { intlLocale } from "@/i18n/config";
 
@@ -175,6 +184,11 @@ const emptyState = {
   validationMode: "client" as "" | ValidationMode,
   siteManagerIdentifier: "",
   budgetType: "",
+  // Modèle de paiement choisi par le client (2026-12-18) : imposé au prestataire, ou laissé à
+  // sa proposition (PROVIDER). Rien de présélectionné : le choix engage le paiement.
+  paymentModel: "",
+  jalonsBy: "provider" as "client" | "provider",
+  clientJalons: [] as { description: string; echeance?: string }[],
   amount: "",
   budgetMin: "",
   budgetMax: "",
@@ -321,6 +335,9 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       validationMode: draft.validationMode || "client",
       siteManagerIdentifier: draft.siteManagerIdentifier ?? "",
       budgetType: draft.budgetType || f.budgetType,
+      paymentModel: draft.paymentModel ?? "",
+      jalonsBy: draft.jalonsBy === "client" ? "client" : "provider",
+      clientJalons: Array.isArray(draft.clientJalons) ? draft.clientJalons : [],
       amount: draft.amount,
       budgetMin: draft.budgetMin,
       budgetMax: draft.budgetMax,
@@ -420,6 +437,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
   );
   const isTimeMode = form.budgetType === "RATE";
   const isQuote = form.budgetType === "QUOTE";
+  const paymentValue: ClientPaymentModelValue = useMemo(
+    () => ({ model: form.paymentModel, jalonsBy: form.jalonsBy, jalons: form.clientJalons }),
+    [form.paymentModel, form.jalonsBy, form.clientJalons],
+  );
+  const setPaymentValue = useCallback((v: ClientPaymentModelValue) => {
+    setForm((f) => ({ ...f, paymentModel: v.model, jalonsBy: v.jalonsBy, clientJalons: v.jalons }));
+  }, []);
   const unitLabel = { one: tl(`rateUnit.${form.rateUnit}.one`), many: tl(`rateUnit.${form.rateUnit}.many`) };
   const timeCeiling =
     Number(form.timeRate) > 0 && Number(form.timeMaxQuantity) > 0
@@ -490,7 +514,6 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       if (needsPlace && !form.quartier.trim()) e.push(t("stepErrors.district"));
       if (!form.delaiJours || Number(form.delaiJours) < MISSION_DELAI_MIN) e.push(t("stepErrors.delay"));
       else if (Number(form.delaiJours) > MISSION_DELAI_MAX) e.push(t("stepErrors.delayMax", { max: MISSION_DELAI_MAX }));
-      if (!form.validationMode) e.push(t("stepErrors.validation"));
     }
     if (step === 2) {
       if (!form.budgetType) e.push(t("stepErrors.budgetType"));
@@ -501,9 +524,14 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
         e.push(t("stepErrors.budgetInverted"));
       }
       if (isTimeMode && !financingModeKey) e.push(t("stepErrors.financing"));
+      if (form.budgetType && !isTimeMode) {
+        const payErr = clientPaymentError(paymentValue, isQuote);
+        if (payErr) e.push(t(`stepErrors.${payErr}`));
+      }
+      if (!form.validationMode) e.push(t("stepErrors.validation"));
     }
     return e;
-  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel.one, financingModeKey, t]);
+  }, [step, form, taxonomy, needsPlace, isTimeMode, isQuote, timeCeiling, unitLabel.one, financingModeKey, paymentValue, t]);
 
   const canContinue = stepErrors.length === 0;
 
@@ -562,6 +590,8 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             : undefined,
         budgetType: form.budgetType,
         financingModeKey: isTimeMode && financingModeKey ? financingModeKey : undefined,
+        // Modèle imposé et jalons du client — sans objet au temps (mode dérivé du taux).
+        ...(isTimeMode ? {} : clientPaymentPayload(paymentValue, isQuote)),
         // Seuls les champs du modèle CHOISI partent (2026-09-28). Les champs des autres modèles
         // sont masqués mais gardent leur saisie — utile si le client revient en arrière, faux
         // si on les envoyait : un montant tapé en « Prix fixe » partait avec une mission
@@ -1043,61 +1073,6 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               </select>
             </div>
 
-            {/* Vérification / validation (2026-10-01, affiché pour toute mission depuis le
-                2026-12-16). L'option OPR n'est proposée que sur site ou en hybride.
-                Boutons radio : les deux modes s'excluent, une mission n'a qu'un circuit. */}
-            <fieldset>
-              <legend className={labelClass}>{t("place.validation")} <span className="text-[#B42318]">*</span></legend>
-              <div className="grid md:grid-cols-2 gap-2" role="radiogroup">
-                {(Object.keys(VALIDATION_MODE_LABEL) as ValidationMode[]).filter((mode) => mode !== "opr" || oprAutorise).map((mode) => {
-                  const coche = form.validationMode === mode;
-                  return (
-                    <label
-                      key={mode}
-                      className={`flex gap-3 p-3 rounded-xl border cursor-pointer transition ${
-                        coche ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="validationMode"
-                        value={mode}
-                        checked={coche}
-                        onChange={() => set("validationMode", mode)}
-                        className="mt-0.5 w-4 h-4 accent-[#4C1D95]"
-                      />
-                      <span>
-                        <span className="block text-[14px] font-semibold text-zinc-800">{tl(`validationMode.${mode}.label`)}</span>
-                        <span className="block text-[13px] text-zinc-500 mt-0.5">{tl(`validationMode.${mode}.definition`)}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {form.validationMode === "opr" && (
-                <div className="mt-3 p-3 rounded-xl bg-zinc-50 border border-zinc-100">
-                  <label htmlFor="siteManagerIdentifier" className={labelClass}>
-                    {t("place.siteManager")}
-                  </label>
-                  <input
-                    id="siteManagerIdentifier"
-                    type="text"
-                    value={form.siteManagerIdentifier}
-                    onChange={(e) => set("siteManagerIdentifier", e.target.value)}
-                    placeholder={t("place.siteManagerPlaceholder")}
-                    className={inputClass}
-                  />
-                  <p className="text-[12px] text-zinc-500 mt-1">
-                    {t.rich("place.siteManagerHint", { b: (c) => <strong>{c}</strong> })}
-                  </p>
-                </div>
-              )}
-              {!oprAutorise && (
-                <p className="text-[12px] text-zinc-500 mt-1">
-                  {t("place.remoteValidation")}
-                </p>
-              )}
-            </fieldset>
           </div>
         )}
 
@@ -1245,10 +1220,11 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
               <p className="text-[12px] text-zinc-400 mt-1">{t("pay.currencyHint")}</p>
             </div>
 
-            {/* Financement — dérivé pour le taux ; sinon défini par le devis du prestataire. */}
+            {/* Financement — dérivé pour le taux ; sinon choisi par le client (2026-12-18) :
+                imposé au prestataire, ou laissé à sa proposition. */}
+            {isTimeMode ? (
             <div>
-              <span className={labelClass}>{t("pay.financing")} {isTimeMode && <span className="text-[#B42318]">*</span>}</span>
-              {isTimeMode ? (
+              <span className={labelClass}>{t("pay.financing")} <span className="text-[#B42318]">*</span></span>
                 <div className="p-4 rounded-xl border border-[#4C1D95] bg-[#4C1D95]/[0.04]">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-[14px] font-bold text-zinc-900">{modeLabel(selectedMode?.key ?? derivedTimeMode, selectedMode?.label)}</span>
@@ -1259,20 +1235,67 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                     {selectedMode && ` ${t(`cadence.${paymentCadence(selectedMode)}`)}`}
                   </p>
                 </div>
-              ) : (
-                // Fixe ou par jalons : le prestataire le propose dans son devis, le client
-                // l'accepte avec le prix. Le dire ici évite qu'il cherche ce choix plus loin.
-                <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[14px] font-bold text-zinc-900">{t("pay.fixedOrMilestones")}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-600 font-semibold">{t("pay.byQuote")}</span>
-                  </div>
-                  <p className="text-[13px] text-zinc-600">
-                    {t("pay.byQuoteBody")}
+            </div>
+            ) : (
+              <ClientPaymentModelPicker value={paymentValue} onChange={setPaymentValue} quoteMode={isQuote} />
+            )}
+
+            {/* Vérification / validation (2026-10-01, affiché pour toute mission depuis le
+                2026-12-16, à l'étape Paiement depuis le 2026-12-18 : elle conditionne chaque
+                paiement). L'option OPR n'est proposée que sur site ou en hybride.
+                Boutons radio : les deux modes s'excluent, une mission n'a qu'un circuit. */}
+            <fieldset>
+              <legend className={labelClass}>{t("pay.verification")} <span className="text-[#B42318]">*</span></legend>
+              <div className="grid md:grid-cols-2 gap-2" role="radiogroup">
+                {(Object.keys(VALIDATION_MODE_LABEL) as ValidationMode[]).filter((mode) => mode !== "opr" || oprAutorise).map((mode) => {
+                  const coche = form.validationMode === mode;
+                  return (
+                    <label
+                      key={mode}
+                      className={`flex gap-3 p-3 rounded-xl border cursor-pointer transition ${
+                        coche ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="validationMode"
+                        value={mode}
+                        checked={coche}
+                        onChange={() => set("validationMode", mode)}
+                        className="mt-0.5 w-4 h-4 accent-[#4C1D95]"
+                      />
+                      <span>
+                        <span className="block text-[14px] font-semibold text-zinc-800">{tl(`validationMode.${mode}.label`)}</span>
+                        <span className="block text-[13px] text-zinc-500 mt-0.5">{tl(`validationMode.${mode}.definition`)}</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              {form.validationMode === "opr" && (
+                <div className="mt-3 p-3 rounded-xl bg-zinc-50 border border-zinc-100">
+                  <label htmlFor="siteManagerIdentifier" className={labelClass}>
+                    {t("place.siteManager")}
+                  </label>
+                  <input
+                    id="siteManagerIdentifier"
+                    type="text"
+                    value={form.siteManagerIdentifier}
+                    onChange={(e) => set("siteManagerIdentifier", e.target.value)}
+                    placeholder={t("place.siteManagerPlaceholder")}
+                    className={inputClass}
+                  />
+                  <p className="text-[12px] text-zinc-500 mt-1">
+                    {t.rich("place.siteManagerHint", { b: (c) => <strong>{c}</strong> })}
                   </p>
                 </div>
               )}
-            </div>
+              {!oprAutorise && (
+                <p className="text-[12px] text-zinc-500 mt-1">
+                  {t("place.remoteValidation")}
+                </p>
+              )}
+            </fieldset>
             </>
             )}
           </div>
@@ -1352,18 +1375,6 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                 label={t("recap.equipment")}
                 value={form.materiel ? (isMaterielKey(form.materiel) ? tl(`materiel.${form.materiel}`) : form.materiel) : t("place.notSpecified")}
               />
-              <Line
-                label={t("recap.verification")}
-                value={
-                  !oprAutorise
-                    ? tl("validationMode.client.label")
-                    : form.validationMode
-                    ? form.validationMode === "opr" && form.siteManagerIdentifier.trim()
-                      ? `${tl("validationMode.opr.label")} — ${form.siteManagerIdentifier.trim()}`
-                      : tl(`validationMode.${form.validationMode}.label`)
-                    : "—"
-                }
-              />
             </Recap>
 
             <Recap title={t("recap.payTitle")}>
@@ -1383,7 +1394,42 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
                   value={form.budgetMin || form.budgetMax ? `${xof(Number(form.budgetMin) || 0)} — ${xof(Number(form.budgetMax) || 0)} ${form.currency}` : t("place.notSpecified")}
                 />
               )}
-              <Line label={t("recap.financing")} value={isTimeMode ? (selectedMode ? modeLabel(selectedMode.key, selectedMode.label) : "—") : t("recap.financingByQuote")} />
+              {isTimeMode ? (
+                <Line label={t("recap.financing")} value={selectedMode ? modeLabel(selectedMode.key, selectedMode.label) : "—"} />
+              ) : (
+                <Line
+                  label={t("recap.paymentModel")}
+                  value={
+                    form.paymentModel === PROVIDER_PROPOSES
+                      ? t("recap.providerProposes")
+                      : isClientModelKey(form.paymentModel)
+                      ? t(`pay.models.${form.paymentModel}.label`)
+                      : "—"
+                  }
+                />
+              )}
+              {!isTimeMode && getFinancingMode(form.paymentModel)?.family === "jalon" && (
+                <Line
+                  label={t("recap.jalons")}
+                  value={
+                    isQuote && form.jalonsBy === "client"
+                      ? form.clientJalons.map((j, i) => `${i + 1}. ${j.description.trim()}`).join(" · ")
+                      : t("recap.jalonsByProvider")
+                  }
+                />
+              )}
+              <Line
+                label={t("recap.verification")}
+                value={
+                  !oprAutorise
+                    ? tl("validationMode.client.label")
+                    : form.validationMode
+                    ? form.validationMode === "opr" && form.siteManagerIdentifier.trim()
+                      ? `${tl("validationMode.opr.label")} — ${form.siteManagerIdentifier.trim()}`
+                      : tl(`validationMode.${form.validationMode}.label`)
+                    : "—"
+                }
+              />
               <Line
                 label={t("recap.currency")}
                 value={isCurrencyKey(form.currency) ? tl(`currency.${form.currency}`) : form.currency}

@@ -1,6 +1,6 @@
 import { withoutArchived } from "@/lib/mission-archive";
 import { NextResponse } from "next/server";
-import type { RiskLevel, Secteur } from "@prisma/client";
+import { Prisma, type RiskLevel, type Secteur } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { DEFAULT_PUBLICATION_DURATION, openAnnonceWhere, placesRecherchees, publicationExpiry } from "@/lib/mission-expiry";
@@ -11,6 +11,7 @@ import { clientPublicationRight, type KycBlock } from "@/lib/kyc-policy";
 import { insuranceRequiredFor } from "@/lib/metier-risk";
 import { isProfessionalTypeAllowed, secteurLabel } from "@/lib/secteur";
 import { getFinancingMode } from "@/lib/financing-modes";
+import { parseClientPaymentModel } from "@/lib/client-payment-model";
 import { expectedMaxAmount } from "@/lib/spot-time";
 import { missionDomainFilter } from "@/lib/domain-match";
 import { resolveSiteManager } from "@/lib/site-manager";
@@ -55,6 +56,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
   const userId = (session.user as typeof session.user & { id: string }).id;
+
+  // Modèle de paiement imposé par le client, et ses jalons (2026-12-18).
+  const clientModel = parseClientPaymentModel({
+    budgetType: isTimeMode ? "RATE" : (parsed.data.budgetType ?? ""),
+    imposedFinancingModeKey: parsed.data.imposedFinancingModeKey,
+    clientJalons: parsed.data.clientJalons,
+  });
+  if (!clientModel.ok) {
+    return NextResponse.json({ error: clientModel.error }, { status: 400 });
+  }
 
   // Mission lancée depuis SON PROPRE profil de prestataire (2026-11-09) : refusée, brouillon
   // compris. Un visiteur non connecté qui cliquait « Publier une mission » sur son profil puis
@@ -240,6 +251,9 @@ export async function POST(req: Request) {
       // une condition de la mission. Fixe ou par jalons, c'est le devis du prestataire qui le
       // propose et le client qui l'accepte avec lui — un mode envoyé ici est donc ignoré.
       financingModeKey: isTimeMode ? chosenMode!.key : null,
+      // …sauf si le client l'IMPOSE (2026-12-18) : le prestataire s'y conforme.
+      imposedFinancingModeKey: clientModel.value.imposedFinancingModeKey,
+      clientJalons: clientModel.value.clientJalons ?? Prisma.DbNull,
       timeRate,
       timeMaxQuantity,
       // Mode de pointage : posé à la publication avec le tarif et le plafond, seulement au temps.

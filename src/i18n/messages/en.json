@@ -421,7 +421,9 @@
       "attendance": "Choose the time-tracking mode: full or partial approval of records.",
       "amount": "Enter the mission amount.",
       "budgetInverted": "The minimum budget can't be higher than the maximum.",
-      "financing": "Choose a financing mode."
+      "financing": "Choose a financing mode.",
+      "paymentModel": "Choose the payment model.",
+      "clientJalons": "Describe each milestone, or remove empty lines."
     },
     "done": {
       "publishedTitle": "Mission posted successfully!",
@@ -514,7 +516,51 @@
       "rateDetermines": "A rate per {unit} leads to a single financing mode: the one that can pay it.",
       "fixedOrMilestones": "Fixed price or milestones",
       "byQuote": "Set by the quote",
-      "byQuoteBody": "Each provider specifies it in their quote. You choose by accepting a quote."
+      "byQuoteBody": "Each provider specifies it in their quote. You choose by accepting a quote.",
+      "paymentModel": "Payment model",
+      "paymentModelHint": "The provider will have to follow it in their quote or application.",
+      "modelFixed": "Fixed price",
+      "modelFixedHint": "A single payment, released at the end after approval.",
+      "modelMilestones": "By milestones",
+      "modelMilestonesHint": "Split payment: each milestone is paid once approved.",
+      "modelProvider": "Let the provider propose",
+      "modelProviderHint": "Each provider states it; you choose when accepting.",
+      "recommended": "Recommended",
+      "jalonsBy": "Who defines the milestones?",
+      "jalonsByClient": "I define the milestones",
+      "jalonsByClientHint": "The provider prices them and may add more.",
+      "jalonsByProvider": "The provider proposes them",
+      "jalonsByProviderHint": "Based on your specifications.",
+      "jalonN": "Milestone {n}",
+      "jalonPlaceholder": "E.g. Foundations",
+      "jalonEcheance": "Milestone {n} due date (optional)",
+      "jalonEcheancePlaceholder": "Due date (optional)",
+      "removeJalon": "Remove milestone {n}",
+      "addJalon": "+ Add a milestone",
+      "jalonsAtContract": "You will detail the milestones when the contract is generated.",
+      "verification": "Work verification",
+      "models": {
+        "F2": {
+          "label": "Fixed price",
+          "definition": "You lock the full amount at signing; it is paid in one go, after the work is approved."
+        },
+        "J1": {
+          "label": "Milestones at actual cost",
+          "definition": "Each milestone is paid its amount as soon as you approve its proof."
+        },
+        "J3": {
+          "label": "Milestones + progress",
+          "definition": "Each progress step you confirm releases its share, without waiting for the end of the milestone."
+        },
+        "J4": {
+          "label": "Milestones + retention",
+          "definition": "5% of each milestone stays locked until all milestones are approved."
+        },
+        "S1": {
+          "label": "Lump sum with sub-tasks",
+          "definition": "You fund the total once; each approved sub-task releases its share."
+        }
+      }
     },
     "recap": {
       "need": "Need",
@@ -551,7 +597,11 @@
       "financing": "Financing",
       "financingByQuote": "Fixed or milestones — set by the provider's quote",
       "currency": "Currency",
-      "footer": "Once posted, the mission is visible to providers. A draft stays private."
+      "footer": "Once posted, the mission is visible to providers. A draft stays private.",
+      "paymentModel": "Payment model",
+      "providerProposes": "Proposed by each provider",
+      "jalons": "Milestones",
+      "jalonsByProvider": "Proposed by the provider"
     },
     "actions": {
       "back": "Back",

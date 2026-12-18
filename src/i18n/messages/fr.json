@@ -421,7 +421,9 @@
       "attendance": "Choisissez le mode de pointage : validation totale ou partielle des relevés.",
       "amount": "Indiquez le montant de la mission.",
       "budgetInverted": "Le budget minimum ne peut pas dépasser le maximum.",
-      "financing": "Choisissez un mode de financement."
+      "financing": "Choisissez un mode de financement.",
+      "paymentModel": "Choisissez le modèle de paiement.",
+      "clientJalons": "Décrivez chaque jalon, ou retirez les lignes vides."
     },
     "done": {
       "publishedTitle": "Mission publiée avec succès !",
@@ -514,7 +516,51 @@
       "rateDetermines": "Un taux par {unit} désigne un seul mode de financement : celui qui sait le payer.",
       "fixedOrMilestones": "Prix fixe ou par jalons",
       "byQuote": "Défini par le devis",
-      "byQuoteBody": "Chaque prestataire le précise dans son devis. Vous choisissez en acceptant un devis."
+      "byQuoteBody": "Chaque prestataire le précise dans son devis. Vous choisissez en acceptant un devis.",
+      "paymentModel": "Modèle de paiement",
+      "paymentModelHint": "Le prestataire devra s'y conformer dans son devis ou sa candidature.",
+      "modelFixed": "Prix fixe",
+      "modelFixedHint": "Un seul paiement, libéré à la fin après validation.",
+      "modelMilestones": "Par jalons",
+      "modelMilestonesHint": "Paiement fractionné : chaque jalon est payé à sa validation.",
+      "modelProvider": "Laisser le prestataire proposer",
+      "modelProviderHint": "Chaque prestataire le précise ; vous choisissez en acceptant.",
+      "recommended": "Recommandé",
+      "jalonsBy": "Qui définit les jalons ?",
+      "jalonsByClient": "Je définis les jalons",
+      "jalonsByClientHint": "Le prestataire les chiffre et peut en ajouter.",
+      "jalonsByProvider": "Le prestataire les propose",
+      "jalonsByProviderHint": "Selon votre cahier des charges.",
+      "jalonN": "Jalon {n}",
+      "jalonPlaceholder": "Ex. Fondations",
+      "jalonEcheance": "Échéance du jalon {n} (facultatif)",
+      "jalonEcheancePlaceholder": "Échéance (facultatif)",
+      "removeJalon": "Retirer le jalon {n}",
+      "addJalon": "+ Ajouter un jalon",
+      "jalonsAtContract": "Vous détaillerez les jalons à la génération du contrat.",
+      "verification": "Vérification du travail",
+      "models": {
+        "F2": {
+          "label": "Prix fixe",
+          "definition": "Vous bloquez le montant total à la signature ; il est versé en une fois, après validation du travail."
+        },
+        "J1": {
+          "label": "Jalons au coût réel",
+          "definition": "Chaque jalon est payé à son montant, dès que vous validez ses preuves."
+        },
+        "J3": {
+          "label": "Jalons + progression",
+          "definition": "Chaque avancement que vous confirmez libère sa part, sans attendre la fin du jalon."
+        },
+        "J4": {
+          "label": "Jalons + retenue de garantie",
+          "definition": "5 % de chaque jalon restent bloqués jusqu'à la validation de tous les jalons."
+        },
+        "S1": {
+          "label": "Forfait avec sous-tâches",
+          "definition": "Vous financez le total une seule fois ; chaque sous-tâche validée libère sa part."
+        }
+      }
     },
     "recap": {
       "need": "Besoin",
@@ -551,7 +597,11 @@
       "financing": "Financement",
       "financingByQuote": "Fixe ou par jalons — défini par le devis du prestataire",
       "currency": "Devise",
-      "footer": "Publiée, la mission est visible des prestataires. Un brouillon reste privé."
+      "footer": "Publiée, la mission est visible des prestataires. Un brouillon reste privé.",
+      "paymentModel": "Modèle de paiement",
+      "providerProposes": "Proposé par chaque prestataire",
+      "jalons": "Jalons",
+      "jalonsByProvider": "Proposés par le prestataire"
     },
     "actions": {
       "back": "Retour",

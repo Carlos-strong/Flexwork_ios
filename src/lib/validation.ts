@@ -309,6 +309,14 @@ export const missionSchema = z.object({
   // catalogue ; sa DISPONIBILITÉ (un mode décrit mais pas encore implémenté, ex. F4) est
   // vérifiée côté route, qui seule sait si la mission est publiée ou encore en brouillon.
   financingModeKey: z.string().refine(isFinancingModeKey, "mode_de_financement_inconnu").optional(),
+  // Modèle de paiement IMPOSÉ par le client et, au devis par jalons, ses jalons (2026-12-18) :
+  // règles dans src/lib/client-payment-model.ts, appliquées par la route.
+  imposedFinancingModeKey: z.string().max(10).nullable().optional(),
+  clientJalons: z
+    .array(z.object({ description: z.string().max(200), echeance: z.string().max(60).optional() }))
+    .max(20)
+    .nullable()
+    .optional(),
   tags: z.array(z.string().min(1)).max(20).optional(),
   // Entier, même raison que `proposalSchema.montant` : un budget publié sert de prix de contrat
   // quand aucun devis ne le remplace. Le formulaire impose déjà `step={500}`.

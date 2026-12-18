@@ -60,6 +60,11 @@ export type MissionDraft = {
   // Vérification / validation (2026-10-01) — optionnels pour relire les anciens brouillons.
   validationMode?: "" | "client" | "opr";
   siteManagerIdentifier?: string;
+  // Modèle de paiement choisi par le client (2026-12-18) — optionnels pour relire les anciens
+  // brouillons. paymentModel : clé d'un mode, "PROVIDER" (le prestataire propose) ou "".
+  paymentModel?: string;
+  jalonsBy?: "client" | "provider";
+  clientJalons?: { description: string; echeance?: string }[];
   maxRevisionRounds: string;
   dateExpiration: string;
   // Durée de publication (2026-11-10) — optionnelle pour relire les anciens brouillons.

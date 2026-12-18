@@ -216,6 +216,10 @@ test.describe("V-04 — clavier et lecteur d'écran", () => {
           await page.getByRole("button", { name: /^Prix fixe/ }).focus();
           await page.keyboard.press("Enter");
           await page.locator("#amount").fill("250000");
+          // Modèle de paiement imposé au prestataire (2026-12-18) : ici, par jalons.
+          await page.getByRole("button", { name: /^Par jalons/ }).focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("button", { name: /^Par jalons/ })).toHaveAttribute("aria-pressed", "true");
         },
       },
       { nom: "Récapitulatif" },
@@ -239,6 +243,6 @@ test.describe("V-04 — clavier et lecteur d'écran", () => {
     await page.keyboard.press("Enter");
     await expect(page).not.toHaveURL(/\/missions\/new/, { timeout: 30_000 });
     const mission = await prisma.mission.findFirstOrThrow({ where: { clientId: client.id }, orderBy: { createdAt: "desc" } });
-    expect(mission).toMatchObject({ titre: "Tenue de la comptabilité trimestrielle — clavier", status: "publiee" });
+    expect(mission).toMatchObject({ titre: "Tenue de la comptabilité trimestrielle — clavier", status: "publiee", imposedFinancingModeKey: "J1", validationMode: "client" });
   });
 });

@@ -7,7 +7,8 @@ import { candidaturesHrefForRole, type Role } from "@/lib/role-dashboard";
 import { saveProposalDraft, loadProposalDraft, clearProposalDraft } from "@/lib/proposal-draft";
 import { proposalDraftFromPayload } from "@/lib/proposal-draft-restore";
 import { FinancingModeNotice } from "@/components/financing/financing-mode-notice";
-import { PaymentModelPicker } from "@/components/financing/payment-model-picker";
+import { PaymentModelBadge, PaymentModelPicker } from "@/components/financing/payment-model-picker";
+import { imposedModeOf } from "@/lib/client-payment-model";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL } from "@/lib/spot-time";
 import { exceedsFixedBudget, fixedBudgetCap, overBudgetMessage } from "@/lib/fixed-budget";
@@ -20,6 +21,8 @@ export type ApplyFormMission = {
   delaiJours: number;
   budgetType: string | null;
   financingModeKey: string | null;
+  // Modèle de paiement imposé par le client à la publication (2026-12-18).
+  imposedFinancingModeKey?: string | null;
   timeRate: number | null;
   timeMaxQuantity: number | null;
   attendanceValidation: "totale" | "partielle" | null;
@@ -128,6 +131,11 @@ export function ProposalApplyForm({
 
   // Mission publiée avant 2026-10-01 avec un mode fixe/jalons : point de départ du choix, que
   // le prestataire reste libre de changer.
+  // Modèle imposé par le client (2026-12-18) : il l'emporte sur tout autre choix ou brouillon.
+  const imposedMode = imposedModeOf(mission);
+  useEffect(() => {
+    if (imposedMode && applyModeKey !== imposedMode.key) setApplyModeKey(imposedMode.key);
+  }, [imposedMode, applyModeKey]);
   useEffect(() => {
     if (applyModeKey || !mission.financingModeKey) return;
     const legacy = getFinancingMode(mission.financingModeKey);
@@ -211,6 +219,7 @@ export function ProposalApplyForm({
       }
       const messages: Record<string, string> = {
         already_applied: "Vous avez déjà candidaté à cette mission.",
+        payment_mode_imposed: "Le client a imposé le modèle de paiement de cette mission : rechargez la page pour l'appliquer.",
         mission_not_open: "Cette mission n'est plus ouverte aux candidatures.",
         kyc_not_verified: "Votre identité doit être vérifiée avant de candidater.",
         payment_mode_invalid: "Ce modèle de paiement n'est pas proposé — choisissez prix fixe ou par jalons.",
@@ -255,7 +264,18 @@ export function ProposalApplyForm({
       ) : (
         // Fixe ou par jalons : c'est la candidature qui le propose (2026-10-01), le client
         // l'accepte avec le prix. Affiché une fois le formulaire ouvert, avec le montant.
-        applying && <PaymentModelPicker value={applyModeKey} onChange={setApplyModeKey} quoteMode={false} className="mb-3" />
+        applying &&
+        (imposedMode ? (
+          <div className="mb-3 rounded-lg border border-[#E7E2F0] bg-[#F6F5FA] px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-semibold text-[#191224]">Modèle de paiement imposé par le client</span>
+              <PaymentModelBadge modeKey={imposedMode.key} />
+            </div>
+            <p className="text-[13px] text-[#6B6478] mt-1">{imposedMode.definition}</p>
+          </div>
+        ) : (
+          <PaymentModelPicker value={applyModeKey} onChange={setApplyModeKey} quoteMode={false} className="mb-3" />
+        ))
       )}
 
       {kycDraftSaved && (

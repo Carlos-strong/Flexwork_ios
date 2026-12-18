@@ -988,6 +988,16 @@ model Mission {
   // client). Cette colonne ne porte plus qu'un mode au TEMPS (S2*) ; une valeur fixe/jalons n'y
   // subsiste que sur les missions antérieures, comme repli (effectiveFinancingModeKey).
   financingModeKey       String?
+  // Modèle de paiement IMPOSÉ par le client à la publication (2026-12-18) : clé d'un mode
+  // fixe ou par jalons (listDevisPaymentModes). Le prestataire s'y conforme — son devis ou sa
+  // candidature porte ce mode, le serveur refuse tout autre. Null : le client a laissé le
+  // prestataire proposer (règle du 2026-10-01, inchangée pour les missions antérieures).
+  imposedFinancingModeKey String?
+  // Jalons définis par le client (2026-12-18), mission au devis avec un modèle par jalons :
+  // [{ description, echeance? }]. Ils ouvrent le devis du prestataire, dans cet ordre, sans
+  // pouvoir être retirés ni renommés ; il les chiffre et peut en ajouter après eux.
+  // Null : le prestataire découpe lui-même selon le cahier des charges.
+  clientJalons           Json?
   // Conditions d'un contrat au TEMPS (modes S2, 2026-09-15), posées par le client à la
   // publication : un tarif indicatif par unité et une quantité maximale (20 jours, 200 heures…).
   // L'unité elle-même vient du mode (S2H/S2J/S2M), jamais d'une colonne. Le budget publié en

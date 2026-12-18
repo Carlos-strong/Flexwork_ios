@@ -21,6 +21,7 @@ import {
   computeDevisData,
 } from "@/lib/devis";
 import { getFinancingMode, checkDevisPaymentMode, isDevisPaymentModeKey, DEVIS_FIXED_MODE_KEY } from "@/lib/financing-modes";
+import { checkAgainstClientModel, imposedModeOf } from "@/lib/client-payment-model";
 import { RATE_UNIT_LABEL, expectedMaxAmount } from "@/lib/spot-time";
 import { exceedsFixedBudget, overBudgetMessage } from "@/lib/fixed-budget";
 
@@ -112,8 +113,14 @@ export async function submitProposalAs({
   if (timeMode?.family !== "temps") {
     const previousModeKey = (existing?.devisData as { financingModeKey?: string } | null)?.financingModeKey;
     const legacyMissionKey = isDevisPaymentModeKey(mission.financingModeKey) ? mission.financingModeKey : null;
+    // Modèle imposé par le client à la publication (2026-12-18) : il s'applique d'office ; un
+    // autre mode envoyé explicitement est refusé plutôt que remplacé en silence.
+    const imposed = imposedModeOf(mission);
+    if (imposed && parsed.data.financingModeKey && parsed.data.financingModeKey !== imposed.key) {
+      return NextResponse.json({ error: "payment_mode_imposed", imposed: imposed.key }, { status: 400 });
+    }
     const paymentMode = checkDevisPaymentMode(
-      parsed.data.financingModeKey ?? previousModeKey ?? legacyMissionKey ?? DEVIS_FIXED_MODE_KEY,
+      imposed?.key ?? parsed.data.financingModeKey ?? previousModeKey ?? legacyMissionKey ?? DEVIS_FIXED_MODE_KEY,
       { lineCount: 1, quoteMode: false }
     );
     if (!paymentMode.ok) {
@@ -290,8 +297,18 @@ export async function submitDevisAs({
   // sur une mission antérieure à cette règle. Sans aucun des trois, le devis ne dit pas comment
   // il sera payé — le client accepterait un prix sans savoir quand il le décaisse.
   const previousModeKey = (existing?.devisData as { financingModeKey?: string } | null)?.financingModeKey;
+  // Ce que le client a imposé à la publication (2026-12-18) : son modèle de paiement, et ses
+  // jalons en tête du devis, dans l'ordre. Le prestataire peut ajouter des lignes après eux.
+  const imposed = imposedModeOf(mission);
+  const conform = checkAgainstClientModel(mission, {
+    financingModeKey: parsed.data.financingModeKey ?? imposed?.key ?? null,
+    lineItems: parsed.data.lineItems,
+  });
+  if (!conform.ok) {
+    return NextResponse.json({ error: conform.error, imposed: imposed?.key ?? null }, { status: 400 });
+  }
   const paymentMode = checkDevisPaymentMode(
-    parsed.data.financingModeKey ?? previousModeKey ?? (isDevisPaymentModeKey(mission.financingModeKey) ? mission.financingModeKey : null),
+    imposed?.key ?? parsed.data.financingModeKey ?? previousModeKey ?? (isDevisPaymentModeKey(mission.financingModeKey) ? mission.financingModeKey : null),
     { lineCount: parsed.data.lineItems.length, quoteMode: true }
   );
   if (!paymentMode.ok) {

@@ -7,6 +7,7 @@
 // Volontairement NON repris : les dates (début, expiration — celles d'origine sont passées), le
 // responsable de chantier désigné (à re-désigner), et les pièces jointes (à redéposer).
 import type { MissionDraft } from "@/lib/mission-draft";
+import { clientJalonsOf } from "@/lib/client-payment-model";
 
 export type RepublishSource = {
   titre: string;
@@ -29,6 +30,9 @@ export type RepublishSource = {
   materiel: string | null;
   budgetType: string | null;
   financingModeKey: string | null;
+  // Modèle imposé et jalons du client (2026-12-18) — optionnels pour les sources plus anciennes.
+  imposedFinancingModeKey?: string | null;
+  clientJalons?: unknown;
   budget: number;
   budgetMin: number | null;
   budgetMax: number | null;
@@ -76,6 +80,11 @@ export function republishPrefill(m: RepublishSource): RepublishPrefill {
     materiel: m.materiel ?? "",
     budgetType: m.budgetType ?? "",
     financingModeKey: m.financingModeKey ?? "",
+    // Mission au temps : le mode est dérivé, pas de modèle à choisir. Sinon, sans modèle imposé,
+    // le prestataire proposait : c'est ce que l'annonce d'origine disait.
+    paymentModel: m.budgetType === "RATE" ? "" : m.imposedFinancingModeKey ?? "PROVIDER",
+    jalonsBy: clientJalonsOf(m)?.length ? "client" : "provider",
+    clientJalons: clientJalonsOf(m) ?? [],
     amount: m.budgetType === "FIXED" ? str(m.budget) : "",
     budgetMin: str(m.budgetMin),
     budgetMax: str(m.budgetMax),

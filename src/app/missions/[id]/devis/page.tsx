@@ -20,6 +20,7 @@ import type { DevisProposalPayload } from "@/components/devis/types";
 import { countryFlag } from "@/components/person-card";
 import { PaymentModelPicker, PaymentModelBadge } from "@/components/financing/payment-model-picker";
 import { getFinancingMode } from "@/lib/financing-modes";
+import { clientJalonsOf, imposedModeOf, withClientJalons } from "@/lib/client-payment-model";
 import { uuid } from "@/lib/uuid";
 import { DEFAULT_DEVIS_UNIT, devisUnitOptions, normalizeDevisUnit } from "@/lib/devis-units";
 import { QuantityInput } from "@/components/devis/QuantityInput";
@@ -54,6 +55,9 @@ type MissionDetail = {
   status: string;
   budgetType: string | null;
   financingModeKey: string | null;
+  // Modèle de paiement imposé et jalons définis par le client (2026-12-18).
+  imposedFinancingModeKey?: string | null;
+  clientJalons?: unknown;
   professionalType: string | null;
   requiredLevel: string | null;
   tags: string[];
@@ -270,6 +274,26 @@ export default function OffreCandidaturePage() {
     const legacy = getFinancingMode(mission.financingModeKey);
     if (legacy && legacy.available && legacy.family !== "temps") setPaymentModeKey(legacy.key);
   }, [mission, paymentModeKey]);
+  // Modèle imposé par le client (2026-12-18) : il remplace tout autre choix, brouillon compris.
+  const imposedMode = mission ? imposedModeOf(mission) : null;
+  useEffect(() => {
+    if (imposedMode && paymentModeKey !== imposedMode.key) setPaymentModeKey(imposedMode.key);
+  }, [imposedMode, paymentModeKey]);
+  // Jalons définis par le client : en tête du tableau, description verrouillée ; le prestataire
+  // les chiffre et peut ajouter ses propres lignes après. Réappliqué à chaque (ré)initialisation
+  // des lignes (devis existant, brouillon local ou serveur) — withClientJalons est idempotent.
+  const clientJalons = mission ? clientJalonsOf(mission) : null;
+  const lockedCount = clientJalons?.length ?? 0;
+  useEffect(() => {
+    if (!items || !clientJalons?.length) return;
+    const head = items.slice(0, clientJalons.length);
+    const aligned = head.length === clientJalons.length && head.every((it, i) => it.description === clientJalons[i].description);
+    if (aligned) return;
+    const next = withClientJalons(items, clientJalons, (j) => ({
+      id: uuid(), description: j.description, quantity: 1, unit: DEFAULT_DEVIS_UNIT, unitPrice: 0, echeance: j.echeance,
+    }));
+    setItems(next.items);
+  }, [items, clientJalons]);
   const isJalonModel = !!paymentModeKey && getFinancingMode(paymentModeKey)?.family === "jalon";
   // Une ligne n'est un JALON que dans un devis par jalons ; en prix fixe, c'est un simple poste.
   const lineWord = isJalonModel ? "jalon" : "poste";
@@ -351,6 +375,8 @@ export default function OffreCandidaturePage() {
     }
     const paymentErrors: Record<string, string> = {
       payment_mode_required: "Choisissez le modèle de paiement : prix fixe ou par jalons.",
+      payment_mode_imposed: "Le client a imposé le modèle de paiement de cette mission : rechargez la page pour l'appliquer.",
+      client_jalons_missing: "Les jalons définis par le client doivent rester en tête du devis, dans leur ordre : rechargez la page.",
       retention_requires_two_lines: "La retenue de garantie exige au moins deux jalons.",
     };
     setFeedback({ ok: false, msg: d.message ?? paymentErrors[d.error] ?? d.error ?? "Échec de la soumission." });
@@ -373,7 +399,7 @@ export default function OffreCandidaturePage() {
   if (loading || !mission || items === null || totals === null) {
     return (
       <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center">
-        <div className="w-8 h-8 border-[3px] border-[#4C1D95] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 py-0 border-[3px] border-[#4C1D95] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -510,7 +536,7 @@ export default function OffreCandidaturePage() {
             <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
               <h2 className="text-[15px] font-semibold tracking-tight">Devis à soumettre</h2>
               <div className="flex items-center gap-2">
-                <button onClick={() => setPreviewOpen(true)} className="h-8 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">Aperçu</button>
+                <button onClick={() => setPreviewOpen(true)} className="h-8 py-0 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[13px] font-medium hover:bg-[#F6F5FA]">Aperçu</button>
               </div>
             </div>
 
@@ -541,7 +567,22 @@ export default function OffreCandidaturePage() {
             {/* Le modèle de paiement dicte ce qu'est une ligne : par jalons, une ligne = un jalon
                 payé séparément ; en prix fixe, le découpage reste descriptif. C'est le devis qui
                 le fixe (2026-10-01) — choisi AVANT de remplir le tableau, donc juste au-dessus. */}
-            <PaymentModelPicker value={paymentModeKey} onChange={setPaymentModeKey} quoteMode className="mb-4" />
+            {imposedMode ? (
+              <div className="mb-4 rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[13px] font-semibold text-[#191224]">Modèle de paiement imposé par le client</span>
+                  <PaymentModelBadge modeKey={imposedMode.key} />
+                </div>
+                <p className="text-[13px] text-[#6B6478] mt-1">{imposedMode.definition}</p>
+                {lockedCount > 0 && (
+                  <p className="text-[13px] text-[#6B6478] mt-1">
+                    Le client a défini {lockedCount === 1 ? "le premier jalon" : `les ${lockedCount} premiers jalons`} : chiffrez-{lockedCount === 1 ? "le" : "les"}, puis ajoutez vos propres jalons si besoin.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <PaymentModelPicker value={paymentModeKey} onChange={setPaymentModeKey} quoteMode className="mb-4" />
+            )}
 
             {/* Demande de révision du client — affichée ICI, sur le formulaire où le prestataire
                 rédige la nouvelle version. Elle n'existait que dans la cloche et l'e-mail, alors
@@ -563,52 +604,54 @@ export default function OffreCandidaturePage() {
             )}
 
             <div className="hidden lg:block w-full overflow-x-auto border border-[#E7E2F0] rounded-xl">
-              <div className="min-w-[760px]">
-                <table className="w-full text-[14px]">
+              <div className="min-w-[720px]">
+                <table className="w-full table-fixed text-[14px]">
                   <thead className="bg-[#F6F5FA] text-[12px] uppercase tracking-wide font-semibold text-[#6B6478] border-b border-[#E7E2F0]">
                     <tr>
-                      <th className="text-left px-4 py-2.5 w-[56px]">#</th>
+                      <th className="text-left pl-4 pr-1 py-2.5 w-[44px]">#</th>
                       <th className="text-left px-3 py-2.5">Description</th>
-                      <th className="text-center px-2 py-2.5 w-[96px]">Qté</th>
-                      <th className="text-center px-2 py-2.5 w-[100px]">Unité</th>
-                      <th className="text-right px-2 py-2.5 w-[110px]">PU HT</th>
-                      <th className="text-right px-3 py-2.5 w-[110px]">Montant</th>
-                      <th className="text-center px-2 py-2.5 w-[110px]">Échéance</th>
-                      <th className="w-[84px]" />
+                      <th className="text-center px-1.5 py-2.5 w-[76px]">Qté</th>
+                      <th className="text-center px-1.5 py-2.5 w-[92px]">Unité</th>
+                      <th className="text-right px-1.5 py-2.5 w-[100px]">PU HT</th>
+                      <th className="text-right px-2 py-2.5 w-[96px]">Montant</th>
+                      <th className="text-center px-1.5 py-2.5 w-[80px]">Échéance</th>
+                      <th className="w-[72px]" />
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((item, idx) => (
                       <tr key={item.id} className="border-b border-[#EFEAF8] hover:bg-[#FBFDFC] group">
-                        <td className="px-4 py-2.5 font-mono text-[13px] font-semibold">{String(idx + 1).padStart(2, "0")}</td>
-                        <td className="px-3 py-2">
+                        <td className="pl-4 pr-1 py-2.5 font-mono text-[13px] font-semibold">{String(idx + 1).padStart(2, "0")}</td>
+                        <td className="px-2 py-2">
                           <input
                             value={item.description}
                             onChange={(e) => updateItem(item.id, { description: e.target.value })}
+                            readOnly={idx < lockedCount}
+                            title={idx < lockedCount ? `Jalon défini par le client : ${item.description}` : item.description || undefined}
                             placeholder={`Description du ${lineWord}...`}
-                            className={`w-full h-8 px-2 rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] ${!item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
+                            className={`w-full h-8 py-0 px-2 rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95] ${idx < lockedCount ? "border-transparent bg-[#F6F5FA] text-[#3F3850] cursor-default" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
                           />
                         </td>
-                        <td className="px-2 py-2">
-                          <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="w-full h-8 px-2 text-center tabular-nums rounded-md border border-[#E7E2F0] bg-white text-[14px] text-[#191224] focus:outline-none focus:border-[#4C1D95]" />
+                        <td className="px-1.5 py-2">
+                          <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="w-full h-8 py-0 px-2 text-center tabular-nums rounded-md border border-[#E7E2F0] bg-white text-[14px] text-[#191224] focus:outline-none focus:border-[#4C1D95]" />
                         </td>
-                        <td className="px-2 py-2">
-                          <select value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="w-full h-8 rounded-md border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:border-[#4C1D95]">
+                        <td className="px-1.5 py-2">
+                          <select value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="w-full h-8 py-0 pl-2 pr-1 rounded-md border border-[#E7E2F0] bg-white text-[14px] focus:outline-none focus:border-[#4C1D95]">
                             {devisUnitOptions(item.unit).map((u) => <option key={u} value={u}>{u}</option>)}
                           </select>
                         </td>
-                        <td className="px-2 py-2">
-                          <input type="number" min={0} step={0.01} value={item.unitPrice || ""} onChange={(e) => updateItem(item.id, { unitPrice: Math.max(0, parseFloat(e.target.value) || 0) })} className={`w-full h-8 text-right rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857] px-2 ${item.unitPrice <= 0 ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`} />
+                        <td className="px-1.5 py-2">
+                          <input type="number" min={0} step={0.01} value={item.unitPrice || ""} onChange={(e) => updateItem(item.id, { unitPrice: Math.max(0, parseFloat(e.target.value) || 0) })} className={`w-full h-8 py-0 text-right rounded-md border text-[14px] focus:outline-none focus:ring-2 focus:ring-[#047857]/20 focus:border-[#047857] px-2 ${item.unitPrice <= 0 ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`} />
                         </td>
-                        <td className="px-3 py-2 text-right font-medium font-mono text-[14px]">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</td>
-                        <td className="px-2 py-2">
-                          <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="w-full h-8 text-center rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium focus:outline-none focus:border-[#4C1D95]" />
+                        <td className="px-2 py-2 text-right font-medium font-mono text-[14px]">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</td>
+                        <td className="px-1.5 py-2">
+                          <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="w-full h-8 py-0 text-center rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium focus:outline-none focus:border-[#4C1D95]" />
                         </td>
-                        <td className="px-2 py-2">
+                        <td className="px-1.5 py-2">
                           <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition">
-                            <button onClick={() => moveItem(idx, -1)} disabled={idx === 0} className="w-6 h-6 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↑</button>
-                            <button onClick={() => moveItem(idx, 1)} disabled={idx === items.length - 1} className="w-6 h-6 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↓</button>
-                            <button onClick={() => setDeleteId(item.id)} disabled={items.length <= 1} className="w-6 h-6 rounded bg-white border border-[#FECACA] text-[#EF4444] flex items-center justify-center hover:bg-[#FEECEB] disabled:opacity-30">✕</button>
+                            <button onClick={() => moveItem(idx, -1)} disabled={idx <= lockedCount} className="w-6 h-6 py-0 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↑</button>
+                            <button onClick={() => moveItem(idx, 1)} disabled={idx < lockedCount || idx === items.length - 1} className="w-6 h-6 py-0 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↓</button>
+                            <button onClick={() => setDeleteId(item.id)} disabled={idx < lockedCount || items.length <= 1} className="w-6 h-6 py-0 rounded bg-white border border-[#FECACA] text-[#EF4444] flex items-center justify-center hover:bg-[#FEECEB] disabled:opacity-30">✕</button>
                           </div>
                         </td>
                       </tr>
@@ -618,7 +661,7 @@ export default function OffreCandidaturePage() {
                     <tr className="border-t border-[#E7E2F0]">
                       <td colSpan={5} className="px-4 py-2.5 text-right text-[13px] font-medium text-[#6B6478]">Main d&apos;œuvre</td>
                       <td className="px-3 py-2.5 text-right">
-                        <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-full h-7 text-right rounded-md border border-[#E7E2F0] bg-white text-[14px] px-2" />
+                        <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-full h-7 py-0 text-right rounded-md border border-[#E7E2F0] bg-white text-[14px] px-2" />
                       </td>
                       <td colSpan={2} />
                     </tr>
@@ -630,7 +673,7 @@ export default function OffreCandidaturePage() {
                     <tr>
                       <td colSpan={5} className="px-4 py-2 text-right text-[13px] font-medium text-[#6B6478]">
                         <span className="inline-flex items-center gap-1.5">
-                          TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-14 h-6 text-center rounded border border-[#E7E2F0] text-[12px]" />%
+                          TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-14 h-6 py-0 text-center rounded border border-[#E7E2F0] text-[12px]" />%
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#6B6478]">{totals.tva.toLocaleString("fr-FR")}</td>
@@ -655,40 +698,41 @@ export default function OffreCandidaturePage() {
                   <div className="flex justify-between items-start">
                     <span className="text-xs font-semibold text-[#4C1D95] px-2 py-0.5 bg-[#F0EAFF] rounded-full">#{String(idx + 1).padStart(2, "0")}</span>
                     <div className="flex gap-1">
-                      <button onClick={() => moveItem(idx, -1)} disabled={idx === 0} className="w-7 h-7 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▲</button>
-                      <button onClick={() => moveItem(idx, 1)} disabled={idx === items.length - 1} className="w-7 h-7 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▼</button>
-                      <button onClick={() => setDeleteId(item.id)} disabled={items.length <= 1} className="w-7 h-7 rounded-lg border border-[#E7E2F0] bg-white text-red-500 text-xs disabled:opacity-30">✕</button>
+                      <button onClick={() => moveItem(idx, -1)} disabled={idx <= lockedCount} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▲</button>
+                      <button onClick={() => moveItem(idx, 1)} disabled={idx < lockedCount || idx === items.length - 1} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▼</button>
+                      <button onClick={() => setDeleteId(item.id)} disabled={idx < lockedCount || items.length <= 1} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-red-500 text-xs disabled:opacity-30">✕</button>
                     </div>
                   </div>
                   <input
                     value={item.description}
                     onChange={(e) => updateItem(item.id, { description: e.target.value })}
+                    readOnly={idx < lockedCount}
                     placeholder={`Description du ${lineWord}...`}
-                    className={`mt-2 w-full text-sm font-medium border rounded-lg px-3 py-2 ${!item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
+                    className={`mt-2 w-full text-sm font-medium border rounded-lg px-3 py-2 ${idx < lockedCount ? "border-transparent bg-white text-[#3F3850]" : !item.description.trim() ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0] bg-white"}`}
                   />
                   <div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-2 mt-3">
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Qté</div>
-                      <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm tabular-nums text-[#191224]" />
+                      <QuantityInput value={item.quantity} onChange={(quantity) => updateItem(item.id, { quantity })} className="mt-1 w-full h-9 py-0 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm tabular-nums text-[#191224]" />
                     </div>
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Unité</div>
-                      <select aria-label="Unité" value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm">
+                      <select aria-label="Unité" value={item.unit} onChange={(e) => updateItem(item.id, { unit: e.target.value })} className="mt-1 w-full h-9 py-0 rounded-lg border border-[#E7E2F0] bg-white px-2 text-sm">
                         {devisUnitOptions(item.unit).map((u) => <option key={u} value={u}>{u}</option>)}
                       </select>
                     </div>
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">PU HT</div>
-                      <input type="number" min={0} step={0.01} value={item.unitPrice || ""} onChange={(e) => updateItem(item.id, { unitPrice: Math.max(0, parseFloat(e.target.value) || 0) })} className={`mt-1 w-full h-9 rounded-lg border px-2 text-sm ${item.unitPrice <= 0 ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0]"}`} />
+                      <input type="number" min={0} step={0.01} value={item.unitPrice || ""} onChange={(e) => updateItem(item.id, { unitPrice: Math.max(0, parseFloat(e.target.value) || 0) })} className={`mt-1 w-full h-9 py-0 rounded-lg border px-2 text-sm ${item.unitPrice <= 0 ? "border-[#FCA5A5] bg-[#FEECEB]" : "border-[#E7E2F0]"}`} />
                     </div>
                     <div>
                       <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Montant</div>
-                      <div className="mt-1 h-9 flex items-center justify-end font-medium text-sm bg-white border border-[#E7E2F0] rounded-lg px-2">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</div>
+                      <div className="mt-1 h-9 py-0 flex items-center justify-end font-medium text-sm bg-white border border-[#E7E2F0] rounded-lg px-2">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</div>
                     </div>
                   </div>
                   <div className="mt-2">
                     <div className="text-[11px] text-[#6B6478] uppercase tracking-widest">Échéance</div>
-                    <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="mt-1 w-full h-9 rounded-lg border border-[#E7E2F0] px-2 text-sm" />
+                    <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="mt-1 w-full h-9 py-0 rounded-lg border border-[#E7E2F0] px-2 text-sm" />
                   </div>
                 </div>
               ))}
@@ -697,11 +741,11 @@ export default function OffreCandidaturePage() {
               <div className="bg-white border border-[#E7E2F0] rounded-xl p-3 space-y-2 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-[#6B6478]">Main d&apos;œuvre</span>
-                  <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-28 h-8 text-right rounded-md border border-[#E7E2F0] px-2 text-[14px]" />
+                  <input type="number" min={0} step={0.01} value={laborCost || ""} onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)} placeholder="0" className="w-28 h-8 py-0 text-right rounded-md border border-[#E7E2F0] px-2 text-[14px]" />
                 </div>
                 <div className="flex justify-between"><span className="text-[#6B6478]">Total HT</span><span className="font-medium">{totals.totalHT.toLocaleString("fr-FR")}</span></div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6B6478] flex items-center gap-1.5">TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-12 h-6 text-center rounded border border-[#E7E2F0] text-[12px]" />%</span>
+                  <span className="text-[#6B6478] flex items-center gap-1.5">TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-12 h-6 py-0 text-center rounded border border-[#E7E2F0] text-[12px]" />%</span>
                   <span className="text-[#6B6478]">{totals.tva.toLocaleString("fr-FR")}</span>
                 </div>
                 <div className="flex justify-between text-[16px] font-bold pt-2 border-t border-[#E7E2F0]"><span>Total TTC</span><span className="text-[#047857]">{totals.totalTTC.toLocaleString("fr-FR")}</span></div>
@@ -709,7 +753,7 @@ export default function OffreCandidaturePage() {
             </div>
 
             <div className="flex items-center gap-2 mt-3">
-              <button onClick={addItem} className="h-8 px-3 rounded-lg border border-dashed border-[#9A93A8] text-[13px] font-medium hover:border-[#4C1D95] hover:text-[#4C1D95]">+ Ajouter {lineWord}</button>
+              <button onClick={addItem} className="h-8 py-0 px-3 rounded-lg border border-dashed border-[#9A93A8] text-[13px] font-medium hover:border-[#4C1D95] hover:text-[#4C1D95]">+ Ajouter {lineWord}</button>
               <span className="text-[12px] text-[#9A93A8]">{items.length} {lineWord}s • Calcul live</span>
               {needsTwoLines && items.length < 2 && (
                 <span className="text-[12px] text-[#B45309]">La retenue de garantie exige au moins deux jalons.</span>
@@ -835,7 +879,19 @@ export default function OffreCandidaturePage() {
             </button>
             {!canSubmitForm && (
               <div className="mt-3 p-2.5 rounded-lg bg-[#FEECEB] border border-[#FECACA] text-[12px] text-[#B42318] leading-4">
-                • Choisissez le modèle de paiement • Vérifiez les {lineWord}s (description + prix &gt; 0) • Message min 20 caractères • Date de début requise
+                {/* Seulement ce qui manque encore : un rappel figé listait aussi ce qui était
+                    déjà fait (le modèle, imposé par le client, par exemple). */}
+                {[
+                  !paymentModeKey && "Choisissez le modèle de paiement",
+                  !linesOk && "Au moins deux jalons (retenue de garantie)",
+                  !validItems && `Vérifiez les ${lineWord}s (description + prix > 0)`,
+                  !messageValid && "Message min 20 caractères",
+                  !dateDebut && "Date de début requise",
+                  !delay?.trim() && "Délai requis",
+                ]
+                  .filter(Boolean)
+                  .map((m) => `• ${m}`)
+                  .join(" ")}
               </div>
             )}
             {feedback && <p className={`mt-3 text-sm ${feedback.ok ? "text-emerald-700" : "text-red-600"}`}>{feedback.msg}</p>}
@@ -871,8 +927,8 @@ export default function OffreCandidaturePage() {
             <h4 className="font-semibold text-[14px] mb-1">Supprimer ce {lineWord} ?</h4>
             <p className="text-[13px] text-[#6B6478] leading-5 mb-4">Cette action recalcule automatiquement le total.</p>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setDeleteId(null)} className="h-9 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium">Annuler</button>
-              <button onClick={confirmDelete} className="h-9 px-4 rounded-lg bg-[#EF4444] text-white text-[14px] font-medium hover:bg-[#B42318]">Supprimer</button>
+              <button onClick={() => setDeleteId(null)} className="h-9 py-0 px-4 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium">Annuler</button>
+              <button onClick={confirmDelete} className="h-9 py-0 px-4 rounded-lg bg-[#EF4444] text-white text-[14px] font-medium hover:bg-[#B42318]">Supprimer</button>
             </div>
           </div>
         </div>
@@ -885,7 +941,7 @@ export default function OffreCandidaturePage() {
           <div className="relative bg-white rounded-xl border border-[#E7E2F0] shadow-2xl w-full max-w-[780px] max-h-[90vh] overflow-hidden flex flex-col">
             <div className="h-14 px-6 border-b border-[#E7E2F0] flex items-center justify-between shrink-0">
               <span className="font-semibold text-[14px]">Aperçu du devis</span>
-              <button onClick={() => setPreviewOpen(false)} className="w-8 h-8 rounded-lg border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA]">✕</button>
+              <button onClick={() => setPreviewOpen(false)} className="w-8 h-8 py-0 rounded-lg border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA]">✕</button>
             </div>
             <div className="overflow-auto p-8 bg-[#F6F5FA]">
               <div className="bg-white border border-[#E7E2F0] rounded-lg p-8 shadow-sm">

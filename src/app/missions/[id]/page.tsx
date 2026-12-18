@@ -21,6 +21,7 @@ import { VALIDATION_MODE_LABEL } from "@/lib/validation-mode";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { getFinancingMode } from "@/lib/financing-modes";
+import { clientJalonsOf, clientPaymentSummary } from "@/lib/client-payment-model";
 import { riskLevelLabel } from "@/lib/metier-risk";
 import { ATTENDANCE_VALIDATION_LABEL } from "@/lib/spot-time";
 import { PublicMissionView } from "@/components/mission/PublicMissionView";
@@ -95,6 +96,10 @@ type MissionDetail = {
   requiredLevel: string | null;
   budgetType: string | null;
   financingModeKey: string | null;
+  imposedFinancingModeKey?: string | null;
+  clientJalons?: unknown;
+  budgetMin?: number | null;
+  budgetMax?: number | null;
   timeRate: number | null;
   timeMaxQuantity: number | null;
   attendanceValidation: "totale" | "partielle" | null;
@@ -500,7 +505,11 @@ export default function MissionDetailPage() {
                     : mission.budgetType === "QUOTE" ? "Budget indicatif" : "Budget publié"}
                 </div>
                 <div className="font-display font-extrabold text-[#047857] leading-none mt-1" style={{ fontSize: "clamp(26px, 3.2vw, 34px)" }}>
-                  {(mission.contractPrice ?? mission.budget).toLocaleString("fr-FR")} {mission.currency === "XOF" ? "FCFA" : mission.currency}
+                  {/* Au devis sans prix convenu : la fourchette indicative du client, ou « Sur
+                      devis » — le budget enregistré y vaut 0 et s'affichait « 0 FCFA ». */}
+                  {!mission.contractPrice && mission.budgetType === "QUOTE"
+                    ? quoteBudgetLabel(mission.budgetMin, mission.budgetMax, mission.currency === "XOF" ? "FCFA" : mission.currency)
+                    : `${(mission.contractPrice ?? mission.budget).toLocaleString("fr-FR")} ${mission.currency === "XOF" ? "FCFA" : mission.currency}`}
                 </div>
                 {!mission.contractPrice && timeTermsOf(mission) && mission.timeRate && (
                   <div className="text-[14px] text-[#6B6478] mt-1">
@@ -571,9 +580,24 @@ export default function MissionDetailPage() {
                     />
                   </>
                 ) : mission.budgetType ? (
-                  <Condition label="Paiement" value="Prix fixe ou par jalons — proposé par le prestataire dans son devis" />
+                  <Condition label="Paiement" value={clientPaymentSummary(mission)} />
                 ) : null}
               </dl>
+              {/* Jalons définis par le client (2026-12-18) : le prestataire les chiffre dans son
+                  devis et peut en ajouter après. */}
+              {(clientJalonsOf(mission)?.length ?? 0) > 0 && (
+                <div className="mt-3 rounded-2xl border border-[#E7E2F0] px-4 py-3">
+                  <div className="text-[13px] text-[#6B6478] mb-1.5">Jalons définis par le client</div>
+                  <ol className="space-y-1 text-[14px] text-[#191224] list-decimal pl-5">
+                    {clientJalonsOf(mission)!.map((j, i) => (
+                      <li key={i}>
+                        {j.description}
+                        {j.echeance && <span className="text-[#6B6478]"> — {j.echeance}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               {mission.tags && mission.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {mission.tags.map((tag) => (
@@ -990,4 +1014,13 @@ function MissionAside({
       )}
     </aside>
   );
+}
+
+/** Budget d'une mission au devis : fourchette indicative du client, ou « Sur devis ». */
+function quoteBudgetLabel(min: number | null | undefined, max: number | null | undefined, currency: string): string {
+  const fmt = (n: number) => n.toLocaleString("fr-FR");
+  if (min && max) return min === max ? `${fmt(min)} ${currency}` : `${fmt(min)} – ${fmt(max)} ${currency}`;
+  if (max) return `Jusqu'à ${fmt(max)} ${currency}`;
+  if (min) return `À partir de ${fmt(min)} ${currency}`;
+  return "Sur devis";
 }
