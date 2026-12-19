@@ -642,7 +642,9 @@
       "showcase1Role": "UX Designer",
       "showcase1Place": "Paris, Remote",
       "showcase2Role": "Building Electricity",
-      "showcase2Place": "Cotonou, On site"
+      "showcase2Place": "Cotonou, On site",
+      "showcase3Role": "Masonry",
+      "showcase3Place": "Abidjan, On site"
     },
     "search": {
       "tabsLabel": "I am…",

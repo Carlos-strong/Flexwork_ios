@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { BadgeCheck, Check, FileSignature, Lock, MapPin, ShieldCheck, Star } from 'lucide-react'
+import { countryFlag } from '@/lib/country-flag'
 import { HeroSearch } from '@/components/afrilance/HeroSearch'
 import { parseHeroTitle } from '@/lib/frontend-config'
 
@@ -9,8 +10,8 @@ import { parseHeroTitle } from '@/lib/frontend-config'
 // Ordinateur : titre en trois lignes à gauche, recherche à onglets ; à droite, des cartes
 // flottantes. Mobile : mise en page dédiée (badge, titre, recherche, photo, garanties).
 //
-// Cartes vitrine (2026-12-19, choix du client) : deux profils illustratifs aux détails fictifs
-// (nom, note, avis) et aux portraits de la maquette — la plateforme ne compte pas encore assez
+// Cartes vitrine (2026-12-19, choix du client) : trois profils illustratifs aux détails fictifs
+// (nom, pays, note, avis), portraits de la maquette et du site — la plateforme ne compte pas encore assez
 // de prestataires vérifiés pour une vitrine réelle. Purement décoratives : ni lien ni profil.
 // Le compteur de prestataires vérifiés n'est plus affiché. Pas de carte mission dans le hero
 // (allègement) : les missions sont juste en dessous, dans « Dernières missions publiées ».
@@ -19,7 +20,9 @@ import { parseHeroTitle } from '@/lib/frontend-config'
 // en français seulement : le titre doit suivre la langue du visiteur.
 
 type Showcase = {
-  key: 'showcase1' | 'showcase2'
+  key: 'showcase1' | 'showcase2' | 'showcase3'
+  /** Pays (ISO 3166-1 alpha-2), pour le drapeau à côté du nom. */
+  country: string
   name: string
   rating: string
   reviews: number
@@ -27,8 +30,9 @@ type Showcase = {
 }
 
 const SHOWCASE: Showcase[] = [
-  { key: 'showcase1', name: 'Sarah L.', rating: '5,0', reviews: 48, photo: '/images/showcase/sarah.webp' },
-  { key: 'showcase2', name: 'Ben Carlos', rating: '4,9', reviews: 32, photo: '/images/showcase/ben.webp' },
+  { key: 'showcase1', name: 'Sarah L.', country: 'FR', rating: '5,0', reviews: 48, photo: '/images/showcase/sarah.webp' },
+  { key: 'showcase2', name: 'Ben Carlos', country: 'BJ', rating: '4,9', reviews: 32, photo: '/images/showcase/ben.webp' },
+  { key: 'showcase3', name: 'Koffi A.', country: 'CI', rating: '4,8', reviews: 27, photo: '/images/showcase/koffi.webp' },
 ]
 
 /** Titre mobile : *mot* en italique violet. */
@@ -103,12 +107,12 @@ export default async function Hero() {
           </div>
 
           {/* Cartes flottantes : données réelles uniquement. */}
-          <div className="relative h-[480px]">
+          <div className="relative h-[660px]">
             {SHOWCASE.map((p, i) => (
               <div
                 key={p.key}
                 className={`absolute w-[340px] rounded-2xl bg-white/95 backdrop-blur border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] ${
-                  i === 0 ? 'top-0 right-6 pb-9' : 'top-[196px] right-0'
+                  i === 0 ? 'top-0 right-6 pb-9' : i === 1 ? 'top-[196px] right-0' : 'top-[372px] right-6'
                 }`}
               >
                 <div className="flex gap-4">
@@ -119,7 +123,12 @@ export default async function Hero() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-[16px] font-bold text-[#191224] truncate">{p.name}</div>
+                        <div className="flex items-center gap-1.5 text-[16px] font-bold text-[#191224]">
+                          <span className="truncate">{p.name}</span>
+                          <span className="shrink-0 text-[15px] leading-none" aria-hidden>
+                            {countryFlag(p.country)}
+                          </span>
+                        </div>
                         <div className="text-[13px] text-[#6B6478] truncate">{t(`${p.key}Role`)}</div>
                       </div>
                       <div className="text-right shrink-0">
