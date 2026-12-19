@@ -11,7 +11,7 @@
 // même source de vérité plutôt que de reconstruire chacun son tableau — c'est exactement
 // l'écart que buildContractSections a supprimé côté contrat.
 
-import type { DevisData } from "@/lib/devis";
+import { revisionsUsed, type DevisData } from "@/lib/devis";
 
 export type DevisDocumentParty = {
   /** Nom affiché en en-tête de bloc. */
@@ -126,8 +126,8 @@ export function buildDevisDocument(input: DevisDocumentInput): DevisDocument {
   const definitif = input.definitif;
   const quand = input.valideLe ? ` le ${dateLongue(input.valideLe)}` : "";
   const mention = definitif
-    ? `Devis définitif — validé par le client${quand}, au round ${input.round} sur ${input.roundsMax}.`
-    : `Devis en cours de négociation — round ${input.round} sur ${input.roundsMax}. Ce document n'engage aucune des parties tant que le client ne l'a pas validé.`;
+    ? `Devis définitif — validé par le client${quand}, version ${input.round} (${revisionsUsed(input.round)} révision${revisionsUsed(input.round) > 1 ? "s" : ""} sur ${input.roundsMax} possibles).`
+    : `Devis en cours de négociation — version ${input.round} (${revisionsUsed(input.round)} révision${revisionsUsed(input.round) > 1 ? "s" : ""} sur ${input.roundsMax} possibles). Ce document n'engage aucune des parties tant que le client ne l'a pas validé.`;
 
   const conditions: { label: string; value: string }[] = [
     { label: "Délai d'exécution", value: devis.delay || "Non précisé" },

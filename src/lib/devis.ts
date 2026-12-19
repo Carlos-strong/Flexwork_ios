@@ -67,6 +67,23 @@ export const CLOSED_PROPOSAL_STATUSES: ProposalStatus[] = [
   "devis_valide",
 ];
 
+// ── Rounds de révision (2026-12-19) ─────────────────────────────────────────────────────────
+// `Mission.maxRevisionRounds` compte les RÉVISIONS que le client peut demander, pas les
+// soumissions : le devis initial est le round 1, chaque révision ajoute un round. Avec 3 rounds
+// de révision, le prestataire soumet donc au plus 4 versions (rounds 1 à 4). Auparavant le devis
+// initial consommait l'un des rounds : « 3 rounds » ne laissait que 2 révisions.
+export function revisionsUsed(roundActuel: number): number {
+  return Math.max(0, roundActuel - 1);
+}
+
+export function revisionsLeft(roundActuel: number, maxRevisionRounds: number): number {
+  return Math.max(0, maxRevisionRounds - revisionsUsed(roundActuel));
+}
+
+export function revisionsExhausted(roundActuel: number, maxRevisionRounds: number): boolean {
+  return revisionsLeft(roundActuel, maxRevisionRounds) === 0;
+}
+
 // La toute première soumission d'un devis est toujours permise (ce n'est pas une révision).
 // Une fois un devis déjà présent, le prestataire ne peut en resoumettre un nouveau round que
 // si le client a explicitement demandé une révision — POST .../devis/request-revision. Sans
@@ -93,7 +110,7 @@ export function checkReapplication(
 ): ReapplicationCheck {
   if (!existing) return { ok: true, kind: "first", round: 1 };
   if (CLOSED_PROPOSAL_STATUSES.includes(existing.status)) return { ok: false, error: closedError };
-  if (existing.roundActuel >= maxRevisionRounds) return { ok: false, error: "max_revisions_reached" };
+  if (revisionsExhausted(existing.roundActuel, maxRevisionRounds)) return { ok: false, error: "max_revisions_reached" };
   if (!existing.revisionRequestedAt) return { ok: false, error: "already_applied" };
   return { ok: true, kind: "revision", round: existing.roundActuel + 1 };
 }
@@ -122,22 +139,44 @@ export function shortlistTarget(status: ProposalStatus, shortlisted: boolean): P
 }
 
 // Le client ne peut demander une révision que s'il y a déjà un devis/prix à réviser, la
-// négociation est toujours ouverte, et il n'y a pas déjà une demande en attente (évite les
-// demandes dupliquées empilées avant que le prestataire n'ait eu l'occasion de répondre).
+// négociation est toujours ouverte, il n'y a pas déjà une demande en attente (une nouvelle
+// demande n'est possible qu'une fois que le prestataire a répondu à la précédente) et il reste
+// des rounds de révision (2026-12-19). Sans ce dernier contrôle, le client pouvait demander une
+// révision au dernier round, à laquelle le prestataire ne pouvait plus répondre
+// (checkReapplication → max_revisions_reached) : la négociation restait bloquée.
 export function canClientRequestRevision(input: {
   hasDevis: boolean;
   status: ProposalStatus;
   revisionAlreadyRequested: boolean;
+  roundActuel: number;
+  maxRevisionRounds: number;
 }): boolean {
-  return input.hasDevis && OPEN_NEGOTIATION_STATUSES.includes(input.status) && !input.revisionAlreadyRequested;
+  return (
+    input.hasDevis &&
+    OPEN_NEGOTIATION_STATUSES.includes(input.status) &&
+    !input.revisionAlreadyRequested &&
+    !revisionsExhausted(input.roundActuel, input.maxRevisionRounds)
+  );
+}
+
+// Révision demandée et pas encore livrée : le client attend la nouvelle version (2026-12-19).
+// Il ne peut ni valider/accepter le devis en cours (il va être remplacé), ni en demander une
+// autre. La garde qui fait foi est dans retainProposal (src/lib/accept-proposal.ts).
+export function isAwaitingRevision(input: { status: ProposalStatus; revisionRequestedAt: Date | string | null | undefined }): boolean {
+  return !!input.revisionRequestedAt && OPEN_NEGOTIATION_STATUSES.includes(input.status);
 }
 
 // Le client ne peut rejeter explicitement un devis/prix que pendant une négociation ouverte —
-// une fois validé, accepté, refusé ou annulé, il n'y a plus rien à rejeter. Contrairement à
-// canClientRequestRevision, ne dépend pas d'une demande déjà en attente (le rejet met fin à
-// la négociation, il ne se répète pas).
-export function canClientRejectDevis(status: ProposalStatus): boolean {
-  return OPEN_NEGOTIATION_STATUSES.includes(status);
+// une fois validé, accepté, refusé ou annulé, il n'y a plus rien à rejeter.
+//
+// Pas de changement de prestataire en cours de négociation (2026-12-19) : une fois la
+// négociation engagée (`en_negociation`), le client ne peut plus écarter ce prestataire tant que
+// rien n'est conclu et que les rounds de révision ne sont pas épuisés. Il négocie jusqu'au bout
+// (révisions) ; une fois les rounds épuisés, il peut retenir le devis ou le rejeter.
+export function canClientRejectDevis(input: { status: ProposalStatus; roundActuel: number; maxRevisionRounds: number }): boolean {
+  if (!OPEN_NEGOTIATION_STATUSES.includes(input.status)) return false;
+  if (input.status === "en_negociation" && !revisionsExhausted(input.roundActuel, input.maxRevisionRounds)) return false;
+  return true;
 }
 
 // ── Arrondi monétaire : à l'UNITÉ, jamais au centime (2026-09-14) ──────────────────────────

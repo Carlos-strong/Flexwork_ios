@@ -24,6 +24,7 @@ const STATE_MESSAGES: Record<string, string> = {
   proposal_not_acceptable: "Cette candidature n'est plus ouverte : elle a déjà été retenue ou refusée.",
   places_full: "Vous avez déjà retenu le nombre de prestataires recherchés pour cette mission.",
   over_budget: "Le montant de cette candidature dépasse le budget de la mission : demandez au prestataire de réviser son prix.",
+  revision_pending: "Vous avez demandé une révision : attendez la nouvelle proposition du prestataire.",
 };
 
 export async function POST(

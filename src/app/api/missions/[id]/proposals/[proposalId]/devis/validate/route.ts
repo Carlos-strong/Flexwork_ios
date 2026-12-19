@@ -40,6 +40,10 @@ export async function POST(
   if (!proposal.devisData) {
     return NextResponse.json({ error: "no_devis" }, { status: 409 });
   }
+  // Révision demandée (2026-12-19) : le client attend la nouvelle version du devis.
+  if (proposal.revisionRequestedAt) {
+    return NextResponse.json({ error: "revision_pending" }, { status: 409 });
+  }
 
   // Valider le devis RETIENT le prestataire (2026-11-10) : son engagement est créé, dans la
   // limite des places recherchées — même logique que l'acceptation d'un prix

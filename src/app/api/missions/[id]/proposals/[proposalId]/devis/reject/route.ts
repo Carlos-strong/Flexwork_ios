@@ -33,7 +33,9 @@ export async function POST(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  if (!canClientRejectDevis(proposal.status)) {
+  // Négociation engagée et rounds de révision restants : le client ne peut pas encore écarter
+  // ce prestataire (2026-12-19, canClientRejectDevis).
+  if (!canClientRejectDevis({ status: proposal.status, roundActuel: proposal.roundActuel, maxRevisionRounds: mission.maxRevisionRounds })) {
     return NextResponse.json({ error: "cannot_reject" }, { status: 409 });
   }
 

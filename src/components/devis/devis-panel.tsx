@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown } from "lucide-react";
 import type { DevisData } from "@/lib/devis";
-import { canClientRequestRevision, canProviderReviseDevis } from "@/lib/devis";
+import { canClientRejectDevis, canClientRequestRevision, canProviderReviseDevis, isAwaitingRevision, revisionsExhausted, revisionsLeft, revisionsUsed } from "@/lib/devis";
 import { authorDisplayName, PROPOSAL_STATUS_LABEL, type DevisProposalPayload } from "./types";
 import { refreshBadges } from "@/lib/badge-sync";
 import { missionFlow } from "@/lib/mission-flow";
@@ -65,21 +65,26 @@ export function DevisPanel({
     proposal.status === "refusee" ||
     proposal.status === "annulee_definitive" ||
     proposal.status === "devis_valide";
+  const status = proposal.status as Parameters<typeof canClientRequestRevision>[0]["status"];
+  const exhausted = revisionsExhausted(proposal.roundActuel, maxRounds);
+  // Révision demandée, pas encore livrée : le client attend la nouvelle version (2026-12-19).
+  const awaitingRevision = isAwaitingRevision({ status, revisionRequestedAt: proposal.revisionRequestedAt });
   const canResubmit =
     !isClient &&
     canSubmit &&
     !isClosed &&
-    proposal.roundActuel < maxRounds &&
+    !exhausted &&
     canProviderReviseDevis({ hasDevis: !!devis, revisionRequested: !!proposal.revisionRequestedAt });
-  const canValidate = isClient && proposal.status === "en_negociation";
+  const canValidate = isClient && proposal.status === "en_negociation" && !awaitingRevision;
   const canRequestRevision =
     isClient &&
     canClientRequestRevision({
       hasDevis: !!devis,
-      status: proposal.status as Parameters<typeof canClientRequestRevision>[0]["status"],
+      status,
       revisionAlreadyRequested: !!proposal.revisionRequestedAt,
+      roundActuel: proposal.roundActuel,
+      maxRevisionRounds: maxRounds,
     });
-  const lastRound = proposal.status === "en_negociation" && proposal.roundActuel >= maxRounds;
 
   // Mini-stepper "Soumission / Contre-offre / Finalisation" — représentation générique du
   // cycle de négociation (pas le compteur de round lui-même, affiché séparément juste
@@ -87,10 +92,11 @@ export function DevisPanel({
   // une révision a eu lieu ; isClosed couvre tous les statuts de fin de négociation.
   const stepIndex = isClosed ? 2 : proposal.roundActuel > 1 ? 1 : 0;
   const STEPS = ["Soumission", "Contre-offre", "Finalisation"];
+  const used = revisionsUsed(proposal.roundActuel);
   // Une fois le devis validé, la négociation est terminée : la barre affiche 100%, pas
   // roundActuel/maxRounds (round 1/3 → 33% aurait affiché une barre orange partielle à côté
   // d'un badge "Devis validé", laissant croire que la négociation continue).
-  const roundPct = proposal.status === "devis_valide" ? 100 : Math.min(100, Math.round((proposal.roundActuel / maxRounds) * 100));
+  const roundPct = proposal.status === "devis_valide" ? 100 : Math.min(100, Math.round((used / Math.max(1, maxRounds)) * 100));
 
   return (
     <div className="space-y-4">
@@ -101,7 +107,7 @@ export function DevisPanel({
           <ProposalStatusBadge status={proposal.status} />
         </div>
         <div className="mt-4 flex items-center justify-between">
-          <div className="text-[13px] font-medium text-[#191224]">Round {proposal.roundActuel}/{maxRounds}</div>
+          <div className="text-[13px] font-medium text-[#191224]">Révisions {used}/{maxRounds}</div>
           <div className="text-[12px] text-[#6B6478]">{roundPct}%</div>
         </div>
         <div className="mt-2 h-2 w-full bg-[#EFEAF8] rounded-full overflow-hidden">
@@ -139,20 +145,18 @@ export function DevisPanel({
         <p className="text-[14px] text-[#6B6478]">Aucun devis soumis pour le moment.</p>
       )}
 
-      {lastRound && (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
-          Dernier round. Sans accord, la candidature sera annulée à l&apos;expiration de la mission.
-        </div>
-      )}
-
-      {proposal.revisionRequestedAt && (
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
-          {isClient ? "Révision demandée" : "Le client a demandé une révision"} le{" "}
-          {new Date(proposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
-          {proposal.revisionRequestMessage && <> — « {proposal.revisionRequestMessage} »</>}
-          {!isClient && " — vous pouvez soumettre un nouveau devis ci-dessous."}
-        </div>
-      )}
+      <NegotiationNotice
+        isClient={isClient}
+        isClosed={isClosed}
+        hasOffer={!!devis}
+        awaitingRevision={awaitingRevision}
+        exhausted={exhausted}
+        revisionRequestedAt={proposal.revisionRequestedAt}
+        revisionRequestMessage={proposal.revisionRequestMessage}
+        nextRevision={used + 1}
+        maxRounds={maxRounds}
+        noun="devis"
+      />
 
       {canResubmit && (
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
@@ -471,7 +475,7 @@ export function RejectDevis({
       // Contractuels" du sidebar (useDevisContratsBadges) tout de suite.
       refreshBadges();
     } else {
-      setFeedback("Échec du rejet.");
+      setFeedback((await readActionFailure(res, "Échec du rejet.")).message);
     }
   }
 
@@ -544,20 +548,25 @@ export function FixedPricePanel({
 }) {
   const devis: DevisData | null = proposal.devisData;
   const isClosed = proposal.status === "acceptee" || proposal.status === "refusee" || proposal.status === "annulee_definitive";
+  const status = proposal.status as Parameters<typeof canClientRequestRevision>[0]["status"];
+  const exhausted = revisionsExhausted(proposal.roundActuel, maxRounds);
+  const awaitingRevision = isAwaitingRevision({ status, revisionRequestedAt: proposal.revisionRequestedAt });
   const canResubmit =
     !isClient &&
     !isClosed &&
-    proposal.roundActuel < maxRounds &&
+    !exhausted &&
     canProviderReviseDevis({ hasDevis: !!devis, revisionRequested: !!proposal.revisionRequestedAt });
-  const canAccept = isClient && !isClosed;
+  // Révision demandée (2026-12-19) : le client attend le nouveau prix avant de pouvoir accepter.
+  const canAccept = isClient && !isClosed && !awaitingRevision;
   const canRequestRevision =
     isClient &&
     canClientRequestRevision({
       hasDevis: !!devis,
-      status: proposal.status as Parameters<typeof canClientRequestRevision>[0]["status"],
+      status,
       revisionAlreadyRequested: !!proposal.revisionRequestedAt,
+      roundActuel: proposal.roundActuel,
+      maxRevisionRounds: maxRounds,
     });
-  const lastRound = !isClosed && proposal.roundActuel >= maxRounds;
 
   return (
     <div className="space-y-4">
@@ -588,20 +597,18 @@ export function FixedPricePanel({
         <p className="text-[14px] text-[#6B6478]">Aucun prix soumis pour le moment.</p>
       )}
 
-      {lastRound && (
-        <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
-          Dernier round. Sans accord, la candidature sera annulée à l&apos;expiration de la mission.
-        </div>
-      )}
-
-      {proposal.revisionRequestedAt && (
-        <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
-          {isClient ? "Révision demandée" : "Le client a demandé une révision"} le{" "}
-          {new Date(proposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
-          {proposal.revisionRequestMessage && <> — « {proposal.revisionRequestMessage} »</>}
-          {!isClient && " — vous pouvez proposer un nouveau prix ci-dessous."}
-        </div>
-      )}
+      <NegotiationNotice
+        isClient={isClient}
+        isClosed={isClosed}
+        hasOffer={!!devis}
+        awaitingRevision={awaitingRevision}
+        exhausted={exhausted}
+        revisionRequestedAt={proposal.revisionRequestedAt}
+        revisionRequestMessage={proposal.revisionRequestMessage}
+        nextRevision={revisionsUsed(proposal.roundActuel) + 1}
+        maxRounds={maxRounds}
+        noun="prix"
+      />
 
       {canResubmit && <ResubmitPrice missionId={missionId} suggestedAmount={proposal.montant} onSubmitted={onChanged} />}
 
@@ -615,6 +622,143 @@ export function FixedPricePanel({
       {!hideRevisions && <Revisions revisions={proposal.revisions} />}
     </div>
   );
+}
+
+// Actions du CLIENT sur une candidature en négociation (tiroir de /missions/[id]/proposals,
+// 2026-12-19) — mêmes règles pour le devis (QUOTE) et le prix fixe :
+//   - révision demandée et pas encore livrée : le client ATTEND, aucune action (ni retenir un
+//     devis qui va être remplacé, ni redemander, ni écarter) ;
+//   - négociation engagée et rounds restants : pas de rejet, on ne change pas de prestataire en
+//     cours de route (canClientRejectDevis) ;
+//   - rounds épuisés : plus de révision, le prestataire reste choisissable (ou peut être écarté).
+export function ClientNegotiationFooter({
+  missionId,
+  proposal,
+  maxRounds,
+  isQuote,
+  onChanged,
+  onRetained,
+}: {
+  missionId: string;
+  proposal: DevisProposalPayload;
+  maxRounds: number;
+  isQuote: boolean;
+  onChanged: () => void;
+  onRetained: () => void;
+}) {
+  const status = proposal.status as Parameters<typeof canClientRequestRevision>[0]["status"];
+  const awaiting = isAwaitingRevision({ status, revisionRequestedAt: proposal.revisionRequestedAt });
+  const exhausted = revisionsExhausted(proposal.roundActuel, maxRounds);
+  const used = revisionsUsed(proposal.roundActuel);
+  const canReject = !awaiting && canClientRejectDevis({ status, roundActuel: proposal.roundActuel, maxRevisionRounds: maxRounds });
+  const canRevise = canClientRequestRevision({
+    hasDevis: !!proposal.devisData,
+    status,
+    revisionAlreadyRequested: !!proposal.revisionRequestedAt,
+    roundActuel: proposal.roundActuel,
+    maxRevisionRounds: maxRounds,
+  });
+
+  return (
+    <div className="space-y-2">
+      <NegotiationNotice
+        isClient
+        isClosed={false}
+        hasOffer={!!proposal.devisData}
+        awaitingRevision={awaiting}
+        exhausted={exhausted}
+        revisionRequestedAt={proposal.revisionRequestedAt}
+        revisionRequestMessage={proposal.revisionRequestMessage}
+        nextRevision={used + 1}
+        maxRounds={maxRounds}
+        noun={isQuote ? "devis" : "prix"}
+      />
+      {!awaiting && (
+        <div className="flex flex-col sm:flex-row gap-2">
+          {canReject && <RejectDevis missionId={missionId} proposalId={proposal.id} onRejected={onChanged} />}
+          {canRevise && <RequestRevision missionId={missionId} proposalId={proposal.id} onRequested={onChanged} />}
+          {isQuote ? (
+            <ValidateDevis missionId={missionId} proposalId={proposal.id} stayOnPage onValidated={onRetained} />
+          ) : (
+            <AcceptFixedPrice missionId={missionId} proposalId={proposal.id} stayOnPage onAccepted={onRetained} />
+          )}
+        </div>
+      )}
+      {!awaiting && !canReject && status === "en_negociation" && (
+        <p className="text-[13px] text-[#6B6478]">
+          Négociation en cours : vous ne pourrez écarter ce prestataire qu&apos;une fois les rounds de révision épuisés
+          ({revisionsLeft(proposal.roundActuel, maxRounds)} restant{revisionsLeft(proposal.roundActuel, maxRounds) > 1 ? "s" : ""}).
+        </p>
+      )}
+    </div>
+  );
+}
+
+// État de la négociation, du point de vue de chaque partie (2026-12-19) — partagé par le mode
+// devis et le mode prix fixe. Une seule information à la fois, dans l'ordre :
+//   1. révision demandée : le client ATTEND, le prestataire doit répondre ;
+//   2. rounds de révision épuisés : plus de révision possible, le prestataire reste choisissable ;
+//   3. sinon, côté prestataire : en attente de la décision du client.
+export function NegotiationNotice({
+  isClient,
+  isClosed,
+  hasOffer,
+  awaitingRevision,
+  exhausted,
+  revisionRequestedAt,
+  revisionRequestMessage,
+  nextRevision,
+  maxRounds,
+  noun,
+}: {
+  isClient: boolean;
+  isClosed: boolean;
+  hasOffer: boolean;
+  awaitingRevision: boolean;
+  exhausted: boolean;
+  revisionRequestedAt: string | null | undefined;
+  revisionRequestMessage: string | null | undefined;
+  nextRevision: number;
+  maxRounds: number;
+  noun: "devis" | "prix";
+}) {
+  if (isClosed || !hasOffer) return null;
+  const asked = revisionRequestedAt ? new Date(revisionRequestedAt).toLocaleDateString("fr-FR") : null;
+  const quote = revisionRequestMessage ? <> — « {revisionRequestMessage} »</> : null;
+  const version = noun === "devis" ? "nouveau devis" : "nouveau prix";
+
+  if (awaitingRevision) {
+    return isClient ? (
+      <div role="status" className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
+        <strong>⏳ En attente de la révision du prestataire</strong> (révision {nextRevision}/{maxRounds}, demandée le {asked}){quote}.
+        <span className="block mt-1 text-[13px]">Vous pourrez retenir ce prestataire ou demander une autre révision dès qu&apos;il aura envoyé son {version}.</span>
+      </div>
+    ) : (
+      <div role="status" className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
+        <strong>Le client a demandé une révision</strong> (révision {nextRevision}/{maxRounds}, le {asked}){quote}.
+        <span className="block mt-1 text-[13px]">Le client attend votre {version} : soumettez-le ci-dessous.</span>
+      </div>
+    );
+  }
+
+  if (exhausted) {
+    return (
+      <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3 text-[14px] text-[#92400E]">
+        {isClient
+          ? `Rounds de révision épuisés (${maxRounds}/${maxRounds}) : vous ne pouvez plus demander de révision. Ce prestataire reste parmi vos candidats : vous pouvez encore le retenir sur ce ${noun}.`
+          : `Rounds de révision épuisés (${maxRounds}/${maxRounds}) : plus de révision possible. Votre candidature reste en lice : le client peut encore retenir ce ${noun}.`}
+      </div>
+    );
+  }
+
+  if (!isClient) {
+    return (
+      <div className="rounded-xl border border-[#E7E2F0] bg-[#F6F5FA] p-3 text-[14px] text-[#4A4258]">
+        En attente de la décision du client : il peut retenir votre {noun} ou demander une révision.
+      </div>
+    );
+  }
+  return null;
 }
 
 // Pastille de statut de la candidature — partagée par la carte « Ma candidature » et, quand
@@ -641,7 +785,8 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
   // "devis_valide" et non à isClosed en entier : une candidature refusée/annulée ne doit PAS
   // afficher 100%, ce serait un signal positif trompeur sur une négociation qui a échoué.
   const isAccepted = status === "acceptee" || status === "devis_valide";
-  const roundPct = isAccepted ? 100 : Math.min(100, Math.round((roundActuel / maxRounds) * 100));
+  const used = revisionsUsed(roundActuel);
+  const roundPct = isAccepted ? 100 : Math.min(100, Math.round((used / Math.max(1, maxRounds)) * 100));
 
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
@@ -650,7 +795,7 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
         <ProposalStatusBadge status={status} />
       </div>
       <div className="mt-4 flex items-center justify-between">
-        <div className="text-[13px] font-medium text-[#191224]">Round {roundActuel}/{maxRounds}</div>
+        <div className="text-[13px] font-medium text-[#191224]">Révisions {used}/{maxRounds}</div>
         <div className="text-[12px] text-[#6B6478]">{roundPct}%</div>
       </div>
       <div className="mt-2 h-2 w-full bg-[#EFEAF8] rounded-full overflow-hidden">
@@ -866,6 +1011,9 @@ const ACTION_ERRORS: Record<string, string> = {
   not_in_negotiation: "Ce devis n'est plus en négociation.",
   no_devis: "Aucun devis n'a encore été soumis.",
   self_dealing_forbidden: "Vous ne pouvez pas retenir votre propre candidature.",
+  revision_pending: "Vous avez demandé une révision : attendez la nouvelle version du prestataire.",
+  cannot_request_revision: "Une révision est déjà en attente, ou les rounds de révision sont épuisés.",
+  cannot_reject: "Vous ne pouvez pas écarter ce prestataire tant que la négociation est en cours et que des rounds de révision restent.",
 };
 
 export async function readActionFailure(res: Response, fallback: string): Promise<ActionFailure> {

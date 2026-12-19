@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canClientRejectDevis, canClientRequestRevision, canProviderReviseDevis, checkReapplication, computeDevisData, shortlistTarget } from "./devis";
+import { canClientRejectDevis, canClientRequestRevision, canProviderReviseDevis, checkReapplication, computeDevisData, isAwaitingRevision, revisionsExhausted, revisionsLeft, shortlistTarget } from "./devis";
+
+const R = { roundActuel: 1, maxRevisionRounds: 3 };
 import { devisSchema } from "./validation";
 
 describe("canProviderReviseDevis", () => {
@@ -18,29 +20,40 @@ describe("canProviderReviseDevis", () => {
 
 describe("canClientRequestRevision", () => {
   it("refuse s'il n'y a pas encore de devis à réviser", () => {
-    expect(canClientRequestRevision({ hasDevis: false, status: "en_negociation", revisionAlreadyRequested: false })).toBe(false);
+    expect(canClientRequestRevision({ hasDevis: false, status: "en_negociation", revisionAlreadyRequested: false, ...R })).toBe(false);
   });
 
   it("refuse hors négociation active (ex. devis déjà validé)", () => {
-    expect(canClientRequestRevision({ hasDevis: true, status: "devis_valide", revisionAlreadyRequested: false })).toBe(false);
+    expect(canClientRequestRevision({ hasDevis: true, status: "devis_valide", revisionAlreadyRequested: false, ...R })).toBe(false);
   });
 
   it("refuse une 2e demande tant que la précédente n'a pas été consommée", () => {
-    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: true })).toBe(false);
+    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: true, ...R })).toBe(false);
   });
 
   it("autorise une demande de révision valide", () => {
-    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: false })).toBe(true);
+    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: false, ...R })).toBe(true);
+  });
+
+  it("refuse une demande une fois les rounds de révision épuisés (le prestataire ne pourrait plus répondre)", () => {
+    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: false, roundActuel: 3, maxRevisionRounds: 3 })).toBe(true);
+    expect(canClientRequestRevision({ hasDevis: true, status: "en_negociation", revisionAlreadyRequested: false, roundActuel: 4, maxRevisionRounds: 3 })).toBe(false);
   });
 
   it("autorise une demande de révision dès la première soumission (mode prix fixe/taux, statut 'envoyee')", () => {
-    expect(canClientRequestRevision({ hasDevis: true, status: "envoyee", revisionAlreadyRequested: false })).toBe(true);
+    expect(canClientRequestRevision({ hasDevis: true, status: "envoyee", revisionAlreadyRequested: false, ...R })).toBe(true);
   });
 });
 
 describe("canClientRejectDevis", () => {
-  it("autorise le rejet pendant une négociation active", () => {
-    expect(canClientRejectDevis("en_negociation")).toBe(true);
+  // Pas de changement de prestataire en cours de négociation (2026-12-19).
+  it("refuse le rejet tant que la négociation est engagée et que des rounds restent", () => {
+    expect(canClientRejectDevis({ status: "en_negociation", ...R })).toBe(false);
+    expect(canClientRejectDevis({ status: "en_negociation", roundActuel: 3, maxRevisionRounds: 3 })).toBe(false);
+  });
+
+  it("autorise le rejet une fois les rounds de révision épuisés", () => {
+    expect(canClientRejectDevis({ status: "en_negociation", roundActuel: 4, maxRevisionRounds: 3 })).toBe(true);
   });
 
   // "envoyee" est désormais aussi une négociation ouverte : c'est le statut de la toute
@@ -50,14 +63,14 @@ describe("canClientRejectDevis", () => {
   // démarrer (round 2 exige déjà une demande de révision, qui exige elle-même un statut
   // ouvert). Sans effet sur le mode devis (QUOTE), qui n'atteint jamais "envoyee".
   it("autorise le rejet dès la première soumission (mode prix fixe/taux)", () => {
-    expect(canClientRejectDevis("envoyee")).toBe(true);
+    expect(canClientRejectDevis({ status: "envoyee", ...R })).toBe(true);
   });
 
   it("refuse hors négociation (déjà validé, accepté, refusé, ou annulé)", () => {
-    expect(canClientRejectDevis("devis_valide")).toBe(false);
-    expect(canClientRejectDevis("acceptee")).toBe(false);
-    expect(canClientRejectDevis("refusee")).toBe(false);
-    expect(canClientRejectDevis("annulee_definitive")).toBe(false);
+    expect(canClientRejectDevis({ status: "devis_valide", ...R })).toBe(false);
+    expect(canClientRejectDevis({ status: "acceptee", ...R })).toBe(false);
+    expect(canClientRejectDevis({ status: "refusee", ...R })).toBe(false);
+    expect(canClientRejectDevis({ status: "annulee_definitive", ...R })).toBe(false);
   });
 });
 
@@ -286,8 +299,26 @@ describe("checkReapplication — une seule candidature par mission", () => {
   it("révision demandée par le client : permise, round suivant", () => {
     expect(checkReapplication({ ...base, revisionRequestedAt: new Date() }, 3)).toEqual({ ok: true, kind: "revision", round: 2 });
   });
+  it("3 rounds de révision = 3 révisions après le devis initial", () => {
+    expect(checkReapplication({ ...base, roundActuel: 3, revisionRequestedAt: new Date() }, 3)).toEqual({ ok: true, kind: "revision", round: 4 });
+  });
   it("rounds épuisés : refusée même avec une demande", () => {
-    expect(checkReapplication({ ...base, roundActuel: 3, revisionRequestedAt: new Date() }, 3)).toEqual({ ok: false, error: "max_revisions_reached" });
+    expect(checkReapplication({ ...base, roundActuel: 4, revisionRequestedAt: new Date() }, 3)).toEqual({ ok: false, error: "max_revisions_reached" });
+  });
+});
+
+describe("rounds de révision", () => {
+  it("le devis initial ne consomme pas de round de révision", () => {
+    expect(revisionsLeft(1, 3)).toBe(3);
+    expect(revisionsLeft(2, 3)).toBe(2);
+    expect(revisionsLeft(4, 3)).toBe(0);
+    expect(revisionsExhausted(3, 3)).toBe(false);
+    expect(revisionsExhausted(4, 3)).toBe(true);
+  });
+  it("le client attend la révision tant qu'elle est demandée et la négociation ouverte", () => {
+    expect(isAwaitingRevision({ status: "en_negociation", revisionRequestedAt: new Date() })).toBe(true);
+    expect(isAwaitingRevision({ status: "en_negociation", revisionRequestedAt: null })).toBe(false);
+    expect(isAwaitingRevision({ status: "devis_valide", revisionRequestedAt: new Date() })).toBe(false);
   });
 });
 
@@ -304,7 +335,7 @@ describe("présélection (Shortlister)", () => {
     expect(shortlistTarget("preselectionnee", true)).toBeNull();
   });
   it("une candidature présélectionnée reste refusable et révisable", () => {
-    expect(canClientRejectDevis("preselectionnee")).toBe(true);
-    expect(canClientRequestRevision({ hasDevis: true, status: "preselectionnee", revisionAlreadyRequested: false })).toBe(true);
+    expect(canClientRejectDevis({ status: "preselectionnee", ...R })).toBe(true);
+    expect(canClientRequestRevision({ hasDevis: true, status: "preselectionnee", revisionAlreadyRequested: false, ...R })).toBe(true);
   });
 });

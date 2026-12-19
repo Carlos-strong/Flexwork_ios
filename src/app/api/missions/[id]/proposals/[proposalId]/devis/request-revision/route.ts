@@ -35,6 +35,8 @@ export async function POST(
       hasDevis: !!proposal.devisData,
       status: proposal.status,
       revisionAlreadyRequested: !!proposal.revisionRequestedAt,
+      roundActuel: proposal.roundActuel,
+      maxRevisionRounds: mission.maxRevisionRounds,
     })
   ) {
     return NextResponse.json({ error: "cannot_request_revision" }, { status: 409 });

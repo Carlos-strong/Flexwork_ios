@@ -226,8 +226,9 @@ function retainedStep(eng: NonNullable<DevisProposalPayload["engagement"]>): Ret
 }
 
 // Pourquoi « Choisir » est désactivé (2026-11-29) — affiché au survol du bouton.
-function chooseBlockedReason({ placesLeft, isOpen, isQuote, status, missionOpen }: { placesLeft: number; isOpen: boolean; isQuote: boolean; status: string; missionOpen: boolean }): string | undefined {
+function chooseBlockedReason({ placesLeft, isOpen, isQuote, status, missionOpen, awaitingRevision }: { placesLeft: number; isOpen: boolean; isQuote: boolean; status: string; missionOpen: boolean; awaitingRevision: boolean }): string | undefined {
   if (status === "refusee") return "Candidature refusée";
+  if (awaitingRevision) return "Révision demandée : en attente de la nouvelle version du prestataire";
   if (placesLeft <= 0) return "Toutes les places sont pourvues";
   if (!isOpen) return missionOpen ? "Cette candidature n'est plus ouverte" : "Annonce close : seuls les candidats en réserve peuvent encore être choisis";
   if (isQuote) return "Le devis doit être en négociation pour être validé";
@@ -467,7 +468,9 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                 const canShortlist = missionOpen && (p.status === "envoyee" || isShortlisted);
                 const inReserve = reserveOpen && isShortlisted;
                 const isOpen = (missionOpen && OPEN.includes(p.status)) || inReserve;
-                const canChoose = placesLeft > 0 && isOpen && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
+                // Révision demandée (2026-12-19) : le client attend la nouvelle version avant de choisir.
+                const awaitingRevision = !!p.revisionRequestedAt;
+                const canChoose = placesLeft > 0 && isOpen && !awaitingRevision && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
                 const canChat = isProposalEngaged(p.status);
                 const chosen = p.status === "acceptee" || p.status === "devis_valide";
                 const price = priceOf(p, isQuote);
@@ -533,7 +536,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                             type="button"
                             onClick={() => setChoiceId(p.id)}
                             disabled={!canChoose}
-                            title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen })}
+                            title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen, awaitingRevision })}
                             className="inline-flex items-center h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                           >
                             Choisir
@@ -618,7 +621,8 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
             // prestataire qui s'est désisté, tant que la réserve court et qu'une place est libre.
             const inReserve = reserveOpen && isShortlisted;
             const isOpen = (missionOpen && OPEN.includes(p.status)) || inReserve;
-            const canChoose = placesLeft > 0 && isOpen && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
+            const awaitingRevision = !!p.revisionRequestedAt;
+            const canChoose = placesLeft > 0 && isOpen && !awaitingRevision && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
             const canChat = isProposalEngaged(p.status);
             const chosen = p.status === "acceptee" || p.status === "devis_valide";
             return (
@@ -687,7 +691,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                       type="button"
                       onClick={() => setChoiceId(p.id)}
                       disabled={!canChoose}
-                      title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen })}
+                      title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen, awaitingRevision })}
                       className="mt-2 w-full py-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Choisir ce prestataire

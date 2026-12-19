@@ -29,8 +29,20 @@ export type LatestMission = {
   createdAt: Date;
   urgent: boolean;
   clientVerified: boolean;
-  /** Pays du client (ISO alpha-2) — son drapeau seul, jamais son nom. */
+  /** Pays du client (ISO alpha-2) — affiché en drapeau à côté de son nom. */
   clientCountry: string | null;
+  /**
+   * Identité du client sur la carte (maquette du 2026-12-19) : nom, photo et réputation. Remplace
+   * l'ancienne règle E-04 (client jamais nommé sur la carte) ; la fiche publique de la mission,
+   * elle, ne le nomme toujours pas. La photo n'est servie qu'aux visiteurs connectés
+   * (/api/users/[id]/avatar) : un visiteur anonyme voit les initiales.
+   */
+  clientId: string;
+  clientName: string | null;
+  clientHasAvatar: boolean;
+  /** Note moyenne des avis reçus par le client (prestataires), nulle s'il n'en a aucun. */
+  clientRating: number | null;
+  clientReviewCount: number;
   /** Date limite de candidature (2026-11-10) et places de l'annonce. */
   dateExpiration: Date | null;
   placesRecherchees: number;
@@ -54,13 +66,30 @@ const CARD_SELECT = {
   maxCandidatures: true,
   metier: { select: { libelle: true, libelleEn: true } },
   categorie: { select: { icon: true } },
-  client: { select: { kycStatus: true, country: true } },
+  client: { select: { id: true, kycStatus: true, country: true, firstname: true, lastname: true, avatarPath: true } },
   // Le nombre de candidatures n'est PAS lu (2026-12-16) : il reste interne au client
   // propriétaire, jamais affiché ni transmis sur une carte publique.
   _count: { select: { engagements: true } },
 } satisfies Prisma.MissionSelect;
 
-function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): LatestMission {
+type ClientRating = { avg: number | null; count: number };
+
+// Réputation des clients des cartes affichées, en une requête (avis non suspendus).
+async function clientRatings(missions: { client: { id: string } }[]): Promise<Map<string, ClientRating>> {
+  const ids = [...new Set(missions.map((m) => m.client.id))];
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.review.groupBy({
+    by: ["targetId"],
+    where: { targetId: { in: ids }, suspendu: false },
+    _avg: { note: true },
+    _count: { note: true },
+  });
+  return new Map(rows.map((r) => [r.targetId, { avg: r._avg.note ?? null, count: r._count.note }]));
+}
+
+function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>, ratings: Map<string, ClientRating>): LatestMission {
+  const rating = ratings.get(m.client.id);
+  const clientName = [m.client.firstname, m.client.lastname].filter((x) => x && x.trim()).join(" ").trim() || null;
   return {
     id: m.id,
     titre: m.titre,
@@ -77,6 +106,11 @@ function toCard(m: Prisma.MissionGetPayload<{ select: typeof CARD_SELECT }>): La
     urgent: m.urgent,
     clientVerified: m.client.kycStatus === "verifie",
     clientCountry: m.client.country ?? null,
+    clientId: m.client.id,
+    clientName,
+    clientHasAvatar: !!m.client.avatarPath,
+    clientRating: rating?.avg ?? null,
+    clientReviewCount: rating?.count ?? 0,
     dateExpiration: m.dateExpiration,
     placesRecherchees: placesRecherchees(m),
     prestatairesRetenus: m._count.engagements,
@@ -92,7 +126,8 @@ export async function getLatestMissions(limit = 6): Promise<LatestMission[]> {
       take: limit,
       select: CARD_SELECT,
     });
-    return missions.map(toCard);
+    const ratings = await clientRatings(missions);
+    return missions.map((m) => toCard(m, ratings));
   } catch {
     return [];
   }
@@ -157,7 +192,8 @@ export async function searchOpenMissions({ q, categorieId, limit = 60 }: OpenMis
       prisma.mission.findMany({ where, orderBy: { createdAt: "desc" }, take: limit, select: CARD_SELECT }),
       prisma.mission.count({ where }),
     ]);
-    return { items: missions.map(toCard), total };
+    const ratings = await clientRatings(missions);
+    return { items: missions.map((m) => toCard(m, ratings)), total };
   } catch {
     return { items: [], total: 0 };
   }

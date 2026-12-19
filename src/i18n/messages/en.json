@@ -505,7 +505,7 @@
       "attendance": "Time-tracking mode",
       "budgetMin": "Indicative budget min (XOF)",
       "budgetMax": "Indicative budget max (XOF)",
-      "rounds": "Negotiation rounds",
+      "rounds": "Revision rounds (after the initial quote)",
       "indicative": "Indicative, non-binding.",
       "amount": "Amount (XOF)",
       "chooseModel": "Choose a contract model to see its settings.",
@@ -678,7 +678,10 @@
       "retained": "{count, plural, one {# selected} other {# selected}}",
       "onQuote": "On quote",
       "apply": "Apply",
-      "applyAria": "Apply — {title}"
+      "applyAria": "Apply — {title}",
+      "ratingAria": "Rated {rating} out of 5",
+      "reviews": "{count, plural, one {# review} other {# reviews}}",
+      "noReviews": "No reviews yet"
     }
   }
 }

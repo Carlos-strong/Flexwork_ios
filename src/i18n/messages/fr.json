@@ -505,7 +505,7 @@
       "attendance": "Mode de pointage",
       "budgetMin": "Budget indicatif min (XOF)",
       "budgetMax": "Budget indicatif max (XOF)",
-      "rounds": "Tours de négociation",
+      "rounds": "Rounds de révision (après le devis initial)",
       "indicative": "Indicatif, sans engagement.",
       "amount": "Montant (XOF)",
       "chooseModel": "Choisissez un modèle de contrat pour afficher ses paramètres.",
@@ -678,7 +678,10 @@
       "retained": "{count, plural, one {# retenu} other {# retenus}}",
       "onQuote": "Sur devis",
       "apply": "Candidater",
-      "applyAria": "Candidater — {title}"
+      "applyAria": "Candidater — {title}",
+      "ratingAria": "Note {rating} sur 5",
+      "reviews": "{count, plural, one {# avis} other {# avis}}",
+      "noReviews": "Pas encore d'avis"
     }
   }
 }

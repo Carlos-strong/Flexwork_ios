@@ -29,7 +29,7 @@ import { closeAnnonce } from "@/lib/annonce-close";
 // Statuts d'une candidature encore OUVERTE sur l'annonce.
 export const ACCEPTABLE_PROPOSAL_STATUSES = ["envoyee", "preselectionnee", "en_negociation"] as const;
 
-export type RetainError = "mission_not_open" | "proposal_not_acceptable" | "places_full" | "over_budget";
+export type RetainError = "mission_not_open" | "proposal_not_acceptable" | "places_full" | "over_budget" | "revision_pending";
 export type RetainResult = { ok: true; engagementId: string } | { ok: false; error: RetainError };
 export type AcceptResult = { ok: true; engagementId: string; contractGenerated: boolean } | { ok: false; error: RetainError };
 
@@ -106,7 +106,7 @@ export async function retainProposal(opts: {
       const annonce = await tx.mission.findUnique({ where: { id: annonceId } });
       const proposal = await tx.missionProposal.findFirst({
         where: { id: proposalId, missionId: annonceId, status: { in: [...from] } },
-        select: { id: true, status: true, montant: true },
+        select: { id: true, status: true, montant: true, revisionRequestedAt: true },
       });
       // Annonce ouverte, ou — RÉSERVE (2026-11-11) — annonce close dont la réserve court encore,
       // pour un candidat présélectionné : il remplace un prestataire qui s'est désisté.
@@ -118,6 +118,9 @@ export async function retainProposal(opts: {
       const retained = await tx.mission.count({ where: { parentMissionId: annonceId, ...PLACE_TAKING_ENGAGEMENT } });
       if (retained >= placesRecherchees(annonce)) throw new RetainRefused("places_full");
       if (!proposal) throw new RetainRefused("proposal_not_acceptable");
+      // Révision demandée et pas encore livrée (2026-12-19) : le client attend la nouvelle
+      // version, celle-ci va être remplacée — on ne retient pas un devis/prix périmé.
+      if (proposal.revisionRequestedAt) throw new RetainRefused("revision_pending");
       // Prix fixe (2026-11-27) : une candidature au-dessus du budget publié (envoyée avant la
       // règle) ne peut pas être retenue — src/lib/fixed-budget.ts.
       if (exceedsFixedBudget(annonce, proposal.montant)) throw new RetainRefused("over_budget");

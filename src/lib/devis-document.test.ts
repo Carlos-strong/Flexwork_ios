@@ -103,7 +103,7 @@ describe("buildDevisDocument — état du document", () => {
     const doc = buildDevisDocument(input());
     expect(doc.titre).toBe("Devis définitif");
     expect(doc.mention).toContain("validé par le client le 12 septembre 2026");
-    expect(doc.mention).toContain("round 2 sur 3");
+    expect(doc.mention).toContain("version 2 (1 révision sur 3 possibles)");
     expect(doc.conditions.map((c) => c.label)).toContain("Validité du prix");
   });
 

@@ -8,10 +8,10 @@ import { applicationDeadlineLabel, placesRecherchees } from "@/lib/mission-expir
 import { useSession } from "next-auth/react";
 import { Avatar } from "@/components/avatar";
 import { countryFlag } from "@/components/person-card";
-import { DevisDetails, ValidateDevis, RequestRevision, RejectDevis, AcceptFixedPrice, Revisions, DevisPanel, FixedPricePanel, MissionFlowSteps } from "@/components/devis/devis-panel";
+import { DevisDetails, Revisions, DevisPanel, FixedPricePanel, MissionFlowSteps, ClientNegotiationFooter } from "@/components/devis/devis-panel";
 import { PROPOSAL_STATUS_LABEL, authorDisplayName, type DevisProposalPayload } from "@/components/devis/types";
 import { isRevisionPending, REVISION_REQUESTED_BADGE, REVISION_REQUESTED_LABEL } from "@/lib/proposal-status";
-import { canClientRequestRevision } from "@/lib/devis";
+import { revisionsExhausted, revisionsUsed } from "@/lib/devis";
 import { candidaturesHrefForRole } from "@/lib/role-dashboard";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
@@ -351,7 +351,7 @@ export default function ProposalsPage() {
                             <span className="text-xs text-[#6B6478]"><span className="text-[#F7C948]">★</span> {openProposal.averageRating.toFixed(1)}</span>
                           )}
                         </div>
-                        <div className="text-xs text-[#6B6478] mt-0.5">Candidature reçue le {new Date(openProposal.createdAt).toLocaleDateString("fr-FR")} • Round {openProposal.roundActuel}/{missionMeta?.maxRevisionRounds ?? 3}</div>
+                        <div className="text-xs text-[#6B6478] mt-0.5">Candidature reçue le {new Date(openProposal.createdAt).toLocaleDateString("fr-FR")} • Révisions {revisionsUsed(openProposal.roundActuel)}/{missionMeta?.maxRevisionRounds ?? 3}</div>
                       </div>
                       <Link href={`/profil/${openProposal.provider.id}?missionId=${missionId}`} className="h-8 px-3 rounded-lg border border-[#E7E2F0] bg-white text-xs font-medium shrink-0" style={{ textDecoration: "none" }}>Voir profil</Link>
                     </div>
@@ -365,7 +365,7 @@ export default function ProposalsPage() {
                     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="font-semibold text-sm">Devis détaillé</h3>
-                        <span className="text-[12px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
+                        <span className="text-[12px] text-[#6B6478]">Version {openProposal.roundActuel} • révisions {revisionsUsed(openProposal.roundActuel)}/{missionMeta?.maxRevisionRounds ?? 3}</span>
                       </div>
                       <DevisDetails devis={openProposal.devisData} currency={currency} />
                       <div className="mt-3 flex flex-wrap gap-2 text-[12px] text-[#6B6478]">
@@ -380,7 +380,7 @@ export default function ProposalsPage() {
                   {/* Timeline négociation */}
                   {openProposal.revisions.length > 0 && (
                     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
-                      <h4 className="font-semibold text-sm mb-3">Négociation — Round {openProposal.roundActuel}/{missionMeta?.maxRevisionRounds ?? 3}</h4>
+                      <h4 className="font-semibold text-sm mb-3">Négociation — révisions {revisionsUsed(openProposal.roundActuel)}/{missionMeta?.maxRevisionRounds ?? 3}</h4>
                       <div className="space-y-3">
                         {openProposal.revisions.map((rev) => (
                           <div key={rev.id} className="flex gap-3">
@@ -395,8 +395,17 @@ export default function ProposalsPage() {
                           <div className="flex gap-3 opacity-50">
                             <div className="w-6 h-6 rounded-full border border-[#E7E2F0] flex items-center justify-center text-[11px] shrink-0">•</div>
                             <div className="text-xs">
-                              <div>En attente de votre réponse</div>
-                              <div className="text-[#6B6478]">Accepter, proposer une révision, ou rejeter</div>
+                              {openProposal.revisionRequestedAt ? (
+                                <>
+                                  <div>En attente de la révision du prestataire</div>
+                                  <div className="text-[#6B6478]">Vous avez demandé une nouvelle version de son devis</div>
+                                </>
+                              ) : (
+                                <>
+                                  <div>En attente de votre réponse</div>
+                                  <div className="text-[#6B6478]">Retenir ce devis{revisionsExhausted(openProposal.roundActuel, missionMeta?.maxRevisionRounds ?? 3) ? "" : " ou demander une révision"}</div>
+                                </>
+                              )}
                             </div>
                           </div>
                         )}
@@ -416,14 +425,14 @@ export default function ProposalsPage() {
 
               {/* Pied de tiroir */}
               {openProposal.status === "en_negociation" ? (
-                <div className="bg-white border-t border-[#E7E2F0] p-4 flex flex-col sm:flex-row gap-2 shrink-0">
-                  <RejectDevis missionId={missionId} proposalId={openProposal.id} onRejected={load} />
-                  <RequestRevision missionId={missionId} proposalId={openProposal.id} onRequested={load} />
-                  <ValidateDevis
+                <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0">
+                  <ClientNegotiationFooter
                     missionId={missionId}
-                    proposalId={openProposal.id}
-                    stayOnPage
-                    onValidated={() => {
+                    proposal={openProposal}
+                    maxRounds={missionMeta?.maxRevisionRounds ?? 3}
+                    isQuote
+                    onChanged={load}
+                    onRetained={() => {
                       setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Signez le contrat depuis sa carte.`);
                       setFilter("retenus");
                       setOpenId(null);
@@ -597,19 +606,11 @@ export default function ProposalsPage() {
                 <div className="bg-white border border-[#E7E2F0] rounded-xl p-4">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="font-semibold text-sm">Montant proposé</h3>
-                    <span className="text-[12px] text-[#6B6478]">Round {openProposal.roundActuel} • max {missionMeta?.maxRevisionRounds ?? 3} rounds</span>
+                    <span className="text-[12px] text-[#6B6478]">Version {openProposal.roundActuel} • révisions {revisionsUsed(openProposal.roundActuel)}/{missionMeta?.maxRevisionRounds ?? 3}</span>
                   </div>
                   <div className="text-[22px] font-bold text-[#047857]">{openProposal.montant.toLocaleString("fr-FR")} {currency}</div>
                   <PaymentModelBadge modeKey={openProposal.devisData?.financingModeKey} className="mt-2" />
                 </div>
-
-                {openProposal.revisionRequestedAt && (
-                  <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
-                    Révision demandée le {new Date(openProposal.revisionRequestedAt).toLocaleDateString("fr-FR")}
-                    {openProposal.revisionRequestMessage && <> — « {openProposal.revisionRequestMessage} »</>}
-                    {" "}— en attente d&apos;un nouveau prix du prestataire.
-                  </div>
-                )}
 
                 <Revisions revisions={openProposal.revisions} />
               </div>
@@ -625,18 +626,14 @@ export default function ProposalsPage() {
                 sans cette garde, le bouton s'affichait quand même et l'API renvoyait 409
                 "cannot_request_revision" au clic, sans qu'aucun message n'explique pourquoi. */}
             {openProposal.status === "envoyee" || openProposal.status === "preselectionnee" || openProposal.status === "en_negociation" ? (
-              <div className="bg-white border-t border-[#E7E2F0] p-4 flex flex-col sm:flex-row gap-2 shrink-0">
-                <RejectDevis missionId={missionId} proposalId={openProposal.id} onRejected={load} />
-                {canClientRequestRevision({
-                  hasDevis: !!openProposal.devisData,
-                  status: openProposal.status as Parameters<typeof canClientRequestRevision>[0]["status"],
-                  revisionAlreadyRequested: !!openProposal.revisionRequestedAt,
-                }) && <RequestRevision missionId={missionId} proposalId={openProposal.id} onRequested={load} />}
-                <AcceptFixedPrice
+              <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0">
+                <ClientNegotiationFooter
                   missionId={missionId}
-                  proposalId={openProposal.id}
-                  stayOnPage
-                  onAccepted={() => {
+                  proposal={openProposal}
+                  maxRounds={missionMeta?.maxRevisionRounds ?? 3}
+                  isQuote={false}
+                  onChanged={load}
+                  onRetained={() => {
                     setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Signez le contrat depuis sa carte.`);
                     setFixedFilter("retenus");
                     setOpenId(null);

@@ -66,12 +66,13 @@ test.describe("E — découverte", () => {
     const [bm, bc] = [await montant.boundingBox(), await candidater.boundingBox()];
     expect(Math.abs(bm!.y + bm!.height / 2 - (bc!.y + bc!.height / 2))).toBeLessThan(4);
     expect(bc!.x).toBeGreaterThan(bm!.x + bm!.width);
-    // Drapeau du pays du client (BJ pour les comptes de test), jamais son nom.
+    // Carte (maquette du 2026-12-19) : nom du client suivi du drapeau de son pays (BJ pour les
+    // comptes de test), « Client » + statut de vérification (F-08), réputation à droite.
+    await expect(carte).toContainText("Ignace Confidentiel");
     await expect(carte.getByRole("img", { name: "Client : Bénin" })).toHaveText("🇧🇯");
-    // Client en attente de vérification : signalé comme sur la fiche (F-08), jamais nommé.
     await expect(carte).toContainText("Identité non vérifiée");
+    await expect(carte).toContainText("Pas encore d'avis");
     await expect(carte).toContainText("150 000 FCFA");
-    await expect(section).not.toContainText("Confidentiel");
 
     // Les brouillons ne sortent pas.
     const brouillon = await prisma.mission.create({

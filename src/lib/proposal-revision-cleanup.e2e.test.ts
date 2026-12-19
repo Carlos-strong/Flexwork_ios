@@ -16,6 +16,7 @@ vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 
 import { POST as devisRejectPost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/reject/route";
 import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
+import { POST as requestRevisionPost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/request-revision/route";
 import { acceptProposal } from "@/lib/accept-proposal";
 import { prisma } from "@/lib/db";
 
@@ -37,6 +38,7 @@ async function createMissionWithTwoProposals(budgetType: "QUOTE" | "FIXED") {
       delaiJours: 7,
       budgetType,
       status: "publiee",
+      maxRevisionRounds: 3,
     },
   });
   missionIds.push(mission.id);
@@ -83,6 +85,9 @@ afterAll(async () => {
 describe("Sortie de négociation — la demande de révision ne survit pas au statut terminal", () => {
   it("rejet explicite du devis → refusee ET revisionRequestedAt remis à null", async () => {
     const { mission, a } = await createMissionWithTwoProposals("QUOTE");
+    // Rejet permis seulement une fois les rounds de révision épuisés (2026-12-19) : devis
+    // initial + 3 révisions = version 4. Demande restée en base avant la règle (ligne héritée).
+    await prisma.missionProposal.update({ where: { id: a.id }, data: { roundActuel: 4 } });
 
     const res = await devisRejectPost(
       new Request("http://localhost/x", { method: "POST", body: JSON.stringify({ reason: "Montant hors budget." }) }),
@@ -98,6 +103,8 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
 
   it("validation du devis → la retenue ET les écartées sont nettoyées", async () => {
     const { mission, a, b } = await createMissionWithTwoProposals("QUOTE");
+    // Le prestataire retenu a livré sa révision ; l'écarté a encore une demande en cours.
+    await prisma.missionProposal.update({ where: { id: a.id }, data: { revisionRequestedAt: null, revisionRequestMessage: null, roundActuel: 2 } });
 
     const res = await devisValidatePost(new Request("http://localhost/x", { method: "POST" }), {
       params: Promise.resolve({ id: mission.id, proposalId: a.id }),
@@ -121,6 +128,7 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
     const { mission, a, b } = await createMissionWithTwoProposals("FIXED");
     // État réel d'une candidature à prix fixe encore ouverte.
     await prisma.missionProposal.updateMany({ where: { missionId: mission.id }, data: { status: "envoyee" } });
+    await prisma.missionProposal.update({ where: { id: a.id }, data: { revisionRequestedAt: null, revisionRequestMessage: null } });
 
     await acceptProposal(mission.id, a.id);
 
@@ -135,3 +143,52 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
   });
 });
 
+// Règles de négociation (2026-12-19), vérifiées sur les vraies routes.
+describe("Négociation — révision en attente et rounds de révision", () => {
+  it("révision demandée : le client ne peut pas valider le devis en cours (il attend la nouvelle version)", async () => {
+    const { mission, a } = await createMissionWithTwoProposals("QUOTE");
+    const res = await devisValidatePost(new Request("http://localhost/x", { method: "POST" }), {
+      params: Promise.resolve({ id: mission.id, proposalId: a.id }),
+    });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("revision_pending");
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("en_negociation");
+  });
+
+  it("révision demandée : acceptProposal refuse aussi (prix fixe)", async () => {
+    const { mission, a } = await createMissionWithTwoProposals("FIXED");
+    await prisma.missionProposal.updateMany({ where: { missionId: mission.id }, data: { status: "envoyee" } });
+    const result = await acceptProposal(mission.id, a.id);
+    expect(result).toMatchObject({ ok: false, error: "revision_pending" });
+  });
+
+  it("négociation engagée, rounds restants : le client ne peut pas écarter ce prestataire", async () => {
+    const { mission, a } = await createMissionWithTwoProposals("QUOTE");
+    const res = await devisRejectPost(
+      new Request("http://localhost/x", { method: "POST", body: JSON.stringify({ reason: "Je préfère un autre." }) }),
+      { params: Promise.resolve({ id: mission.id, proposalId: a.id }) }
+    );
+    expect(res.status).toBe(409);
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: a.id } })).status).toBe("en_negociation");
+  });
+
+  it("nouvelle révision seulement après la réponse du prestataire, et jamais au-delà des rounds", async () => {
+    const { mission, a } = await createMissionWithTwoProposals("QUOTE");
+    const ask = () =>
+      requestRevisionPost(new Request("http://localhost/x", { method: "POST", body: JSON.stringify({}) }), {
+        params: Promise.resolve({ id: mission.id, proposalId: a.id }),
+      });
+    // Demande déjà en attente : refusée.
+    expect((await ask()).status).toBe(409);
+    // Le prestataire a répondu (version 3 = 2 révisions) : une 3ᵉ révision est possible.
+    await prisma.missionProposal.update({ where: { id: a.id }, data: { revisionRequestedAt: null, roundActuel: 3 } });
+    expect((await ask()).status).toBe(200);
+    // Version 4 = 3 révisions : rounds épuisés, plus de demande — le prestataire reste choisissable.
+    await prisma.missionProposal.update({ where: { id: a.id }, data: { revisionRequestedAt: null, roundActuel: 4 } });
+    expect((await ask()).status).toBe(409);
+    const res = await devisValidatePost(new Request("http://localhost/x", { method: "POST" }), {
+      params: Promise.resolve({ id: mission.id, proposalId: a.id }),
+    });
+    expect(res.status).toBe(200);
+  });
+});

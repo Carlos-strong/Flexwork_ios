@@ -522,7 +522,7 @@ export default function OffreCandidaturePage() {
               </div>
               <div className="p-3 rounded-lg bg-[#F6F5FA] border border-[#E7E2F0]">
                 <div className="text-[12px] text-[#6B6478] uppercase tracking-wide font-semibold">Négociation</div>
-                <div className="text-[14px] font-semibold mt-1">{mission.maxRevisionRounds} rounds max</div>
+                <div className="text-[14px] font-semibold mt-1">{mission.maxRevisionRounds} révision{mission.maxRevisionRounds > 1 ? "s" : ""} max</div>
               </div>
               <div className="p-3 rounded-lg bg-[#FEFCE8] border border-[#FDE68A]">
                 <div className="text-[12px] text-[#92400E] uppercase tracking-wide font-semibold">Échéance offre</div>
