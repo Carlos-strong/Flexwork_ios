@@ -1,9 +1,7 @@
 import Image from 'next/image'
-import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowRight, BadgeCheck, Check, Clock, FileSignature, Lock, MapPin, ShieldCheck, Star } from 'lucide-react'
+import { BadgeCheck, Check, FileSignature, Lock, MapPin, ShieldCheck, Star } from 'lucide-react'
 import { HeroSearch } from '@/components/afrilance/HeroSearch'
-import { getLatestMissions, publishedAgo, type LatestMission } from '@/lib/latest-missions'
 import { parseHeroTitle } from '@/lib/frontend-config'
 
 // Hero de l'accueil (maquette 2026-12-19, FR et EN) — composant serveur.
@@ -14,8 +12,8 @@ import { parseHeroTitle } from '@/lib/frontend-config'
 // Cartes vitrine (2026-12-19, choix du client) : deux profils illustratifs aux détails fictifs
 // (nom, note, avis) et aux portraits de la maquette — la plateforme ne compte pas encore assez
 // de prestataires vérifiés pour une vitrine réelle. Purement décoratives : ni lien ni profil.
-// Le compteur de prestataires vérifiés n'est plus affiché. La carte mission, elle, reste la
-// dernière mission réellement publiée.
+// Le compteur de prestataires vérifiés n'est plus affiché. Pas de carte mission dans le hero
+// (allègement) : les missions sont juste en dessous, dans « Dernières missions publiées ».
 //
 // Les textes viennent des traductions (home.hero) et non plus de l'éditeur de contenu, saisi
 // en français seulement : le titre doit suivre la langue du visiteur.
@@ -58,9 +56,7 @@ function MobileTitle({ text }: { text: string }) {
 const THUMB = 68
 
 export default async function Hero() {
-  const [t, locale, missions] = await Promise.all([getTranslations('home.hero'), getLocale(), getLatestMissions(1)])
-  const intl = locale === 'en' ? 'en-GB' : 'fr-FR'
-  const mission: LatestMission | undefined = missions[0]
+  const [t, locale] = await Promise.all([getTranslations('home.hero'), getLocale()])
   const titleLines = parseHeroTitle(t('titleLines'))
 
   const trust = [
@@ -68,10 +64,6 @@ export default async function Hero() {
     { Icon: FileSignature, label: t('trustContract') },
     { Icon: Lock, label: t('trustEscrow') },
   ]
-
-  const missionMode = (m: LatestMission) => (m.mode === 'distance' ? t('remote') : m.mode === 'hybride' ? t('hybrid') : t('onSite'))
-  const missionBudget = (m: LatestMission) =>
-    m.isQuote ? t('onQuote') : `${m.budget.toLocaleString(intl)} ${m.currency === 'XOF' ? 'FCFA' : m.currency}`
 
   return (
     <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_right,#EDE5FF_0%,#F7F4FE_45%,#FFFFFF_75%)]">
@@ -111,7 +103,7 @@ export default async function Hero() {
           </div>
 
           {/* Cartes flottantes : données réelles uniquement. */}
-          <div className="relative h-[620px]">
+          <div className="relative h-[480px]">
             {SHOWCASE.map((p, i) => (
               <div
                 key={p.key}
@@ -165,40 +157,6 @@ export default async function Hero() {
                 )}
               </div>
             ))}
-
-            {mission && (
-              <Link
-                href={`/missions/${mission.id}`}
-                className="absolute top-[372px] right-0 w-[380px] rounded-2xl bg-white border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)] hover:-translate-y-0.5 transition"
-                style={{ textDecoration: 'none' }}
-              >
-                <div className="flex gap-3">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#F0EAFF] text-[22px]" aria-hidden>
-                    {mission.icon ?? '🧰'}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-bold text-[#191224] line-clamp-1">{mission.titre}</div>
-                    <div className="mt-1 flex items-center gap-3 text-[12px] text-[#6B6478]">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden />
-                        {missionMode(mission)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" aria-hidden />
-                        {publishedAgo(mission.createdAt, new Date(), locale)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#F3EFFC] px-2.5 py-1 text-[12px] font-medium text-[#4A4258]">{missionBudget(mission)}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#D9CCFF] px-3 py-1 text-[12px] font-semibold text-[#5B21B6]">
-                    {t('viewMission')}
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </span>
-                </div>
-              </Link>
-            )}
 
             <div className="absolute bottom-0 -left-6 w-[290px] rounded-2xl bg-white border border-[#EDE8F7] p-4 shadow-[0_18px_40px_-18px_rgba(76,29,149,0.35)]">
               <div className="flex items-center gap-3">
