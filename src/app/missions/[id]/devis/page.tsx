@@ -149,6 +149,10 @@ export default function OffreCandidaturePage() {
   const [dateDebut, setDateDebut] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [tvaRate, setTvaRate] = useState(0);
+  // Texte du champ TVA pendant la saisie (null hors saisie : on affiche le taux enregistré).
+  // Saisie libre « 18 », « 5,5 » — un <input type="number"> refusait la virgule française et
+  // ses flèches mangeaient la largeur de la case.
+  const [tvaRateText, setTvaRateText] = useState<string | null>(null);
   // Main d'œuvre en POURCENTAGE du sous-total des lignes (2026-12-19), 30 % par défaut ; le
   // montant envoyé au serveur en découle (src/lib/devis-labor.ts).
   const [laborRate, setLaborRate] = useState(DEFAULT_LABOR_RATE);
@@ -394,6 +398,25 @@ export default function OffreCandidaturePage() {
   function restoreLaborRate(rate: number) {
     setLaborRate(rate);
     setLaborRateText(String(rate).replace(".", ","));
+  }
+  // Champ du taux de TVA, partagé entre le tableau et la vue mobile. Mêmes réglages que le champ
+  // de main d'œuvre : `px-1.5` explicite, sinon le padding global des champs (14 px de chaque
+  // côté, globals.css) ne laissait plus de place à la valeur dans une case de 48 à 56 px.
+  function tvaRateInput(size: string) {
+    return (
+      <input
+        aria-label="Taux de TVA en pourcentage"
+        inputMode="decimal"
+        value={tvaRateText ?? String(tvaRate).replace(".", ",")}
+        onChange={(e) => {
+          setTvaRateText(e.target.value);
+          const rate = parseLaborRate(e.target.value);
+          if (rate !== null) setTvaRate(rate);
+        }}
+        onBlur={() => setTvaRateText(null)}
+        className={`${size} py-0 px-1.5 text-center rounded-md border border-[#E7E2F0] bg-white text-[13px] text-[#191224]`}
+      />
+    );
   }
   // Champ du taux de main d'œuvre, partagé entre le tableau et la vue mobile.
   function laborRateInput(size: string) {
@@ -677,7 +700,7 @@ export default function OffreCandidaturePage() {
                         </td>
                         <td className="px-2 py-2 text-right font-medium font-mono text-[14px]">{Math.round(item.quantity * item.unitPrice).toLocaleString("fr-FR")}</td>
                         <td className="px-1.5 py-2">
-                          <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="w-full h-8 py-0 text-center rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium focus:outline-none focus:border-[#4C1D95]" />
+                          <input value={item.echeance ?? ""} onChange={(e) => updateItem(item.id, { echeance: e.target.value })} placeholder="Ex. S3" className="w-full h-8 py-0 px-1.5 text-center rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium focus:outline-none focus:border-[#4C1D95]" />
                         </td>
                         <td className="px-1.5 py-2">
                           <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition">
@@ -709,7 +732,7 @@ export default function OffreCandidaturePage() {
                     <tr>
                       <td colSpan={5} className="px-4 py-2 text-right text-[13px] font-medium text-[#6B6478]">
                         <span className="inline-flex items-center gap-1.5">
-                          TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-14 h-6 py-0 text-center rounded border border-[#E7E2F0] text-[12px]" />%
+                          TVA {tvaRateInput("w-16 h-7")} %
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-[#6B6478]">{totals.tva.toLocaleString("fr-FR")}</td>
@@ -782,7 +805,7 @@ export default function OffreCandidaturePage() {
                 </div>
                 <div className="flex justify-between"><span className="text-[#6B6478]">Total HT</span><span className="font-medium">{totals.totalHT.toLocaleString("fr-FR")}</span></div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#6B6478] flex items-center gap-1.5">TVA <input type="number" min={0} max={100} step={0.5} value={tvaRate} onChange={(e) => setTvaRate(parseFloat(e.target.value) || 0)} className="w-12 h-6 py-0 text-center rounded border border-[#E7E2F0] text-[12px]" />%</span>
+                  <span className="text-[#6B6478] flex items-center gap-1.5">TVA {tvaRateInput("w-14 h-8")} %</span>
                   <span className="text-[#6B6478]">{totals.tva.toLocaleString("fr-FR")}</span>
                 </div>
                 <div className="flex justify-between text-[16px] font-bold pt-2 border-t border-[#E7E2F0]"><span>Total TTC</span><span className="text-[#047857]">{totals.totalTTC.toLocaleString("fr-FR")}</span></div>
