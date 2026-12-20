@@ -33,6 +33,7 @@ export type ProviderProfile = {
   // Métier du catalogue (2026-09-23) — la clé, distincte de `mainDomain` qui n'en est que le
   // libellé. C'est elle qui permet de rouvrir la cascade sur le métier déjà choisi.
   metierId?: string | null;
+  secondaryMetierIds?: string[];
   // Onglet 4
   workModes?: string[];
   coverageZones?: string[];
@@ -97,6 +98,7 @@ export const NETWORK_ERROR_MESSAGE =
 const PROFILE_FIELD_HINTS: Record<string, string> = {
   mainDomain: "le métier principal",
   metierId: "le métier principal",
+  secondaryMetierIds: "les métiers secondaires (2 au plus, différents du métier principal)",
   tags: "les compétences (120 caractères au plus chacune, 10 au total)",
   indicativeRate: "le tarif indicatif (un montant positif)",
   description: "la bio courte (2 000 caractères au plus)",

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { providerKindForRole } from "@/lib/provider-options";
+import type { WorkMode } from "@prisma/client";
+import { isOnSiteOnlyProviderKind, isOnSiteOnlyRole, sanitizeWorkModes } from "@/lib/on-site-only";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { profileSchema, declaredLevelSchema } from "@/lib/validation";
@@ -103,6 +105,20 @@ export async function POST(req: Request) {
     }
   }
 
+  // Métiers secondaires (2026-12-20) : tous dans le catalogue, et jamais le métier principal
+  // (qui ouvre déjà ses missions) — retiré silencieusement plutôt que refusé.
+  let secondaryMetierIds = parsed.data.secondaryMetierIds;
+  if (secondaryMetierIds !== undefined) {
+    const principal = parsed.data.metierId ?? existing?.metierId ?? null;
+    secondaryMetierIds = secondaryMetierIds.filter((id) => id !== principal);
+    if (secondaryMetierIds.length > 0) {
+      const found = await prisma.metier.count({ where: { id: { in: secondaryMetierIds } } });
+      if (found !== secondaryMetierIds.length) {
+        return NextResponse.json({ error: "metier_not_found" }, { status: 400 });
+      }
+    }
+  }
+
   // `Profile.mainDomain` est NON NULL en base, mais `profileSchema.mainDomain` est devenu
   // facultatif (2026-09-23) pour que les onglets du formulaire s'enregistrent séparément :
   // saisir sa biographie ne doit pas obliger à renvoyer son métier. L'exigence vit donc ici,
@@ -122,9 +138,25 @@ export async function POST(req: Request) {
   // Le libellé dérivé remplace celui de l'écran, et la clé du métier inconnu est écartée.
   // Une clé absente laisse les colonnes intactes : l'onglet Localisation ne connaît pas le
   // métier et ne doit pas l'effacer.
+  // Artisan / manœuvre (2026-12-20, src/lib/on-site-only.ts) : présentiel seul. Filière du
+  // compte, ou type de prestataire (envoyé, sinon déjà enregistré, sinon dérivé du compte).
+  const effectiveKind = parsed.data.providerKind ?? existing?.providerKind ?? providerKindForRole(user.role);
+  const onSiteOnly = isOnSiteOnlyRole(user.role) || isOnSiteOnlyProviderKind(effectiveKind);
+  // Les modes déjà enregistrés sont aussi nettoyés quand l'onglet Présentation fait passer le
+  // profil en artisan / manœuvre sans renvoyer les modes.
+  const workModes =
+    parsed.data.workModes !== undefined
+      ? sanitizeWorkModes(onSiteOnly, parsed.data.workModes)
+      : onSiteOnly && existing && existing.workModes.some((m) => m !== "presentiel")
+        ? sanitizeWorkModes(true, existing.workModes)
+        : onSiteOnly && !existing
+          ? ["presentiel"]
+          : undefined;
   const data = {
     ...parsed.data,
     ...(mainDomain ? { mainDomain } : {}),
+    ...(workModes !== undefined ? { workModes: workModes as WorkMode[] } : {}),
+    ...(secondaryMetierIds !== undefined ? { secondaryMetierIds } : {}),
   };
   const profile = existing
     ? await prisma.profile.update({ where: { id: existing.id }, data })

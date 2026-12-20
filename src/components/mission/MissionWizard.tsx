@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { allowedProfessionalTypes, isProfessionalTypeAllowed } from "@/lib/secteur";
+import { isModeAllowedForProfessionalType, isOnSiteOnlyProfessionalType } from "@/lib/on-site-only";
 import { ATTENDANCE_VALIDATION_LABEL, type AttendanceValidation, type RateUnit } from "@/lib/spot-time";
 import { COUNTRIES } from "@/lib/countries";
 import { citiesFor } from "@/lib/cities";
@@ -328,7 +329,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       pays: draft.pays || f.pays,
       ville: draft.ville || f.ville,
       quartier: draft.quartier,
-      mode: draft.mode || f.mode,
+      mode: isOnSiteOnlyProfessionalType(draft.professionalType) ? "presentiel" : draft.mode || f.mode,
       dateDebut: draft.dateDebut,
       delaiJours: draft.delaiJours,
       materiel: draft.materiel,
@@ -508,6 +509,7 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
       }
     }
     if (step === 1) {
+      if (!isModeAllowedForProfessionalType(form.professionalType, form.mode)) e.push(t("stepErrors.onSiteOnly"));
       if (needsPlace && !form.ville.trim()) e.push(t("stepErrors.city"));
       // Exigé uniquement quand le lieu a un sens : une mission à distance n'a pas de
       // quartier, et le réclamer bloquerait sa publication.
@@ -668,7 +670,13 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
           // pour qu'une valeur invisible ne parte pas avec la mission.
           onChange={(e) => {
             const value = e.target.value;
-            setForm((f) => ({ ...f, professionalType: value, level: levelApplies(value) ? f.level : "" }));
+            // Artisan / manœuvre : présentiel uniquement (2026-12-20, src/lib/on-site-only.ts).
+            setForm((f) => ({
+              ...f,
+              professionalType: value,
+              level: levelApplies(value) ? f.level : "",
+              mode: isOnSiteOnlyProfessionalType(value) ? "presentiel" : f.mode,
+            }));
           }}
           className={inputClass}
         >
@@ -994,22 +1002,28 @@ export function MissionWizard({ prefill }: { prefill?: RepublishPrefill } = {}) 
             <div>
               <span id="mw-mode" className={labelClass}>{t("place.missionType")} <span className="text-[#B42318]">*</span></span>
               <div role="group" aria-labelledby="mw-mode" className="grid sm:grid-cols-3 gap-3">
-                {MISSION_MODES.map((m) => (
+                {MISSION_MODES.map((m) => {
+                  const blocked = !isModeAllowedForProfessionalType(form.professionalType, m);
+                  return (
                   <button
                     key={m}
                     type="button"
                     onClick={() => set("mode", m)}
+                    disabled={blocked}
                     aria-pressed={form.mode === m}
                     className={`p-3 rounded-xl border text-left transition ${
                       form.mode === m ? "border-[#4C1D95] bg-[#4C1D95]/[0.04]" : "border-zinc-200 hover:border-zinc-300"
-                    }`}
+                    } ${blocked ? "opacity-40 cursor-not-allowed hover:border-zinc-200" : ""}`}
                   >
                     <span className="block text-[14px] font-semibold text-zinc-800">{tl(`missionMode.${m}.label`)}</span>
                     <span className="block text-[12px] text-zinc-400 mt-0.5">{tl(`missionMode.${m}.hint`)}</span>
                   </button>
-                ))}
+                  );
+                })}
               </div>
-              <p className="text-[12px] text-zinc-400 mt-1">{t("place.missionTypeHint")}</p>
+              <p className="text-[12px] text-zinc-400 mt-1">
+                {isOnSiteOnlyProfessionalType(form.professionalType) ? t("place.onSiteOnly") : t("place.missionTypeHint")}
+              </p>
             </div>
 
             {/* Le lieu disparaît pour une mission à distance : réclamer un quartier n'aurait

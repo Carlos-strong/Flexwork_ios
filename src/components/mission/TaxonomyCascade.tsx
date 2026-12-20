@@ -127,6 +127,11 @@ function loadTree(): Promise<TaxonomyCategorie[]> {
   return treeRequest;
 }
 
+/** Arbre du catalogue (catégories → métiers), partagé avec la cascade par le cache du module. */
+export function loadTaxonomyTree(): Promise<TaxonomyCategorie[]> {
+  return loadTree();
+}
+
 /** Compétences d'un métier, partagées avec la cascade par le cache du module. */
 async function fetchServices(metierId: string): Promise<TaxonomyService[]> {
   const cached = serviceCache.get(metierId);

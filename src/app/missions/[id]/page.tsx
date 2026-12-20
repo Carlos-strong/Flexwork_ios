@@ -18,6 +18,7 @@ import { fetchDedupe } from "@/lib/fetch-dedupe";
 import ClientValidationWorkspace from "@/components/validation-client/ClientValidationWorkspace";
 import { canOpenMediation } from "@/lib/mediation-rules";
 import { VALIDATION_MODE_LABEL } from "@/lib/validation-mode";
+import { ON_SITE_ONLY_MESSAGE, isModeAllowedForRole } from "@/lib/on-site-only";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { getFinancingMode } from "@/lib/financing-modes";
@@ -91,6 +92,10 @@ type MissionDetail = {
   /** Travail validé à 100 % — parties du contrat uniquement (src/lib/mission-completion.ts). */
   workValidated?: boolean;
   ville?: string | null;
+  /** distance | presentiel | hybride — artisans et manœuvres : présentiel seul (src/lib/on-site-only.ts). */
+  mode?: string | null;
+  /** Artisan : la mission relève-t-elle de ses métiers ? (src/lib/metier-eligibility.ts) */
+  metierEligibility?: { ok: true } | { ok: false; reason: string; message: string };
   quartier?: string | null;
   professionalType: string | null;
   requiredLevel: string | null;
@@ -322,12 +327,12 @@ export default function MissionDetailPage() {
     setApplyIntentHandled(true);
     // Mission au devis, aucun devis encore (2026-12-18) : on va droit à la page de soumission —
     // la carte intermédiaire « Candidater avec un devis » n'existe plus.
-    if (mission.budgetType === "QUOTE" && myProposal === null && !mission.isOwner && !isClient && isOpenForApplications(mission)) {
+    if (mission.budgetType === "QUOTE" && myProposal === null && !mission.isOwner && !isClient && isOpenForApplications(mission) && isModeAllowedForRole(role, mission.mode) && mission.metierEligibility?.ok !== false) {
       router.replace(`/missions/${mission.id}/devis`);
       return;
     }
     requestAnimationFrame(() => document.getElementById("candidater")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft, isClient, router]);
+  }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft, isClient, role, router]);
 
   if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
   // Visiteur non connecté : l'API répond 401, la mission reste donc nulle — annoncer
@@ -408,7 +413,14 @@ export default function MissionDetailPage() {
   // cours si mode QUOTE, sinon la candidature à prix fixe/taux, sinon le budget de la mission.
   // Action du prestataire (2026-12-18) : au devis, « Soumettre un devis » mène à la page de
   // soumission, puis « Voir mon devis » une fois envoyé ; sinon « Candidater » ouvre le formulaire.
-  const canApply = !mission.isOwner && !isClient && isOpenForApplications(mission);
+  // Artisan / manœuvre (2026-12-20) : missions en présentiel uniquement — ni candidature ni
+  // devis sur une mission à distance ou hybride (refusé aussi par candidature-guard.ts).
+  const modeBlocked = !mission.isOwner && !isClient && !isModeAllowedForRole(role, mission.mode);
+  // Artisan hors de ses métiers (2026-12-20) : même traitement que le mode — pas de candidature,
+  // une explication à la place (la garde serveur refuse de toute façon).
+  const metierBlock = !mission.isOwner && !isClient && mission.metierEligibility && !mission.metierEligibility.ok ? mission.metierEligibility : null;
+  const applyBlocked = modeBlocked || !!metierBlock;
+  const canApply = !mission.isOwner && !isClient && isOpenForApplications(mission) && !applyBlocked;
   const applyCta: ApplyCta | null = !canApply || myProposal === undefined
     ? null
     : mission.budgetType === "QUOTE"
@@ -656,7 +668,7 @@ export default function MissionDetailPage() {
             maxRounds={mission.maxRevisionRounds ?? 3}
             proposal={myProposal}
             isClient={false}
-            canSubmit={isOpenForApplications(mission)}
+            canSubmit={isOpenForApplications(mission) && !applyBlocked}
             onChanged={loadMyProposal}
             currency={mission.currency}
             hideTracker
@@ -690,7 +702,30 @@ export default function MissionDetailPage() {
             Candidature déjà enregistrée mais retenue faute de KYC vérifié (2026-12-10) : la
             fiche n'en montre que le résumé, avec un lien vers la page de mise à jour — une
             seule candidature par mission, le formulaire complet n'est plus redéployé ici. */}
-        {mission.budgetType !== "QUOTE" && !mission.isOwner && !isClient && myProposal === null && heldDraft !== undefined && isOpenForApplications(mission) && (
+        {!modeBlocked && metierBlock && !myProposal && isOpenForApplications(mission) && (
+          <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
+            <h3 className="text-[14px] font-semibold mb-1">Mission hors de vos métiers</h3>
+            <p className="text-[14px] text-[#6B6478] mb-3">{metierBlock.message}</p>
+            <Link
+              href={`/profile?tab=domaines&returnTo=${encodeURIComponent(`/missions/${missionId}`)}`}
+              className="inline-flex h-10 px-5 rounded-full border border-[#4C1D95] text-[#4C1D95] text-[14px] font-semibold items-center hover:bg-[#4C1D95]/5"
+              style={{ textDecoration: "none" }}
+            >
+              Gérer mes métiers
+            </Link>
+          </div>
+        )}
+
+        {modeBlocked && !myProposal && isOpenForApplications(mission) && (
+          <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
+            <h3 className="text-[14px] font-semibold mb-1">Mission non accessible à votre filière</h3>
+            <p className="text-[14px] text-[#6B6478]">
+              {ON_SITE_ONLY_MESSAGE} Cette mission se déroule {mission.mode === "distance" ? "à distance" : "en hybride"}.
+            </p>
+          </div>
+        )}
+
+        {mission.budgetType !== "QUOTE" && !mission.isOwner && !isClient && !applyBlocked && myProposal === null && heldDraft !== undefined && isOpenForApplications(mission) && (
           <div id="candidater" className="scroll-mt-20 bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
             {heldDraft ? (
               <HeldProposalSummary mission={mission} draft={heldDraft} />

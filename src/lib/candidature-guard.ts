@@ -4,6 +4,8 @@ import { isCategorieAgeOk } from "@/lib/age-categorie";
 import { GARANT_ROLES } from "@/lib/role-dashboard";
 import type { Mission } from "@prisma/client";
 import { isOpenForApplications } from "@/lib/mission-expiry";
+import { ON_SITE_ONLY_MESSAGE, isModeAllowedForRole } from "@/lib/on-site-only";
+import { checkMetierEligibility, declaredMetierIds, isMetierRestrictedRole, metierEligibilityMessage } from "@/lib/metier-eligibility";
 
 // Gardes de candidature partagés — une seule source de vérité réutilisée par
 // POST /api/missions/[id]/proposals (candidature à prix) et POST /api/missions/[id]/devis
@@ -15,6 +17,8 @@ import { isOpenForApplications } from "@/lib/mission-expiry";
 //   - risque HIGH : assurance RC Pro déclarée requise
 //   - catégorie de mission marquée par l'admin : âge minimum établi requis (A13, 2026-09-24)
 //   - date limite de candidature non échue (2026-11-10)
+//   - artisan / manœuvre : missions en présentiel uniquement (2026-12-20, src/lib/on-site-only.ts)
+//   - artisan : missions de ses métiers déclarés uniquement (2026-12-20, src/lib/metier-eligibility.ts)
 export type CandidatureGuardResult =
   | { ok: true }
   | { ok: false; status: 403 | 409; error: string; message?: string };
@@ -62,6 +66,33 @@ export async function checkCandidatureEligibility(
   // Elle n'était vérifiée que pour un devis : une candidature à prix fixe passait après l'échéance.
   if (!isOpenForApplications(mission)) {
     return { ok: false, status: 409, error: "mission_expired", message: "La période de candidature de cette mission est terminée." };
+  }
+
+  // Artisan / manœuvre : 100 % présentiel (2026-12-20). Prime sur A16 pour ces deux filières.
+  if (!isModeAllowedForRole(provider.role, mission.mode)) {
+    return {
+      ok: false,
+      status: 403,
+      error: "mode_not_allowed_for_role",
+      message: `${ON_SITE_ONLY_MESSAGE} Cette mission se déroule ${mission.mode === "distance" ? "à distance" : "en hybride"}.`,
+    };
+  }
+
+  // Artisan : seulement les missions de ses métiers (principal + secondaires) — 2026-12-20.
+  if (isMetierRestrictedRole(provider.role) && mission.metierId) {
+    const profiles = await prisma.profile.findMany({
+      where: { userId: providerId },
+      select: { metierId: true, secondaryMetierIds: true },
+    });
+    const metierOk = checkMetierEligibility({
+      role: provider.role,
+      missionMetierId: mission.metierId,
+      providerMetierIds: declaredMetierIds(profiles),
+    });
+    if (!metierOk.ok) {
+      const metier = await prisma.metier.findUnique({ where: { id: mission.metierId }, select: { libelle: true } });
+      return { ok: false, status: 403, error: metierOk.reason, message: metierEligibilityMessage(metierOk.reason, metier?.libelle ?? mission.domaine) };
+    }
   }
 
   if (mission.mode !== "distance") {

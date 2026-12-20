@@ -423,7 +423,8 @@
       "budgetInverted": "Le budget minimum ne peut pas dépasser le maximum.",
       "financing": "Choisissez un mode de financement.",
       "paymentModel": "Choisissez le modèle de paiement.",
-      "clientJalons": "Décrivez chaque jalon, ou retirez les lignes vides."
+      "clientJalons": "Décrivez chaque jalon, ou retirez les lignes vides.",
+      "onSiteOnly": "Les artisans et les manœuvres exercent uniquement en présentiel : choisissez « Présentiel »."
     },
     "done": {
       "publishedTitle": "Mission publiée avec succès !",
@@ -492,7 +493,8 @@
       "siteManager": "Responsable chantier (facultatif maintenant)",
       "siteManagerPlaceholder": "E-mail ou téléphone de son compte Jobkito",
       "siteManagerHint": "Il doit avoir un compte « Responsable chantier ». Vous pouvez le désigner plus tard, mais <b>avant le paiement</b>.",
-      "remoteValidation": "Mission à distance : vous vérifiez et validez vous-même. La délégation à un responsable chantier est proposée pour les missions sur site ou hybrides."
+      "remoteValidation": "Mission à distance : vous vérifiez et validez vous-même. La délégation à un responsable chantier est proposée pour les missions sur site ou hybrides.",
+      "onSiteOnly": "Artisans et manœuvres : présentiel uniquement."
     },
     "pay": {
       "contractModel": "Modèle de contrat",

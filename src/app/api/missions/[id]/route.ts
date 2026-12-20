@@ -1,4 +1,5 @@
 import { isArchived } from "@/lib/mission-archive";
+import { checkMetierEligibility, declaredMetierIds, isMetierRestrictedRole, metierEligibilityMessage } from "@/lib/metier-eligibility";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -107,8 +108,24 @@ export async function GET(
     !!contract && (isOwner || contract.providerId === userId || (contract.validationMode === "opr" && contract.siteManagerId === userId));
   const workValidated = isParty ? (await fullyValidatedMissionIds([mission.id])).has(mission.id) : undefined;
 
+  // Artisan (2026-12-20, src/lib/metier-eligibility.ts) : la fiche dit d'emblée si la mission
+  // relève de ses métiers, au lieu de laisser découvrir le refus au clic sur « Candidater ».
+  // Même règle que la garde de candidature, qui reste seule à engager.
+  const viewerRole = (session.user as { role?: string }).role;
+  let metierEligibility: { ok: true } | { ok: false; reason: string; message: string } | undefined;
+  if (!isOwner && isMetierRestrictedRole(viewerRole) && mission.metierId) {
+    const profiles = await prisma.profile.findMany({ where: { userId }, select: { metierId: true, secondaryMetierIds: true } });
+    const res = checkMetierEligibility({ role: viewerRole, missionMetierId: mission.metierId, providerMetierIds: declaredMetierIds(profiles) });
+    if (res.ok) metierEligibility = res;
+    else {
+      const metier = await prisma.metier.findUnique({ where: { id: mission.metierId }, select: { libelle: true } });
+      metierEligibility = { ok: false, reason: res.reason, message: metierEligibilityMessage(res.reason, metier?.libelle ?? mission.domaine) };
+    }
+  }
+
   return NextResponse.json({
     ...missionRest,
+    metierEligibility,
     // Nombre de candidatures : interne au client propriétaire (2026-12-16). Un prestataire ou un
     // visiteur connecté ne reçoit que le décompte des retenus.
     _count: isOwner ? mission._count : { engagements: mission._count.engagements },

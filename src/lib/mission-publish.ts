@@ -62,7 +62,7 @@ export function publishBlocker(
  * retenter le client et créerait des doublons.
  */
 export async function announcePublication(
-  mission: { id: string; titre: string; domaine: string },
+  mission: { id: string; titre: string; domaine: string; mode?: string | null; metierId?: string | null },
   clientId: string,
   opts: { invitedProviderId?: string | null } = {},
 ) {
@@ -82,7 +82,7 @@ export async function announcePublication(
         },
       });
     }
-    const matched = await notifyMatchingProviders(mission.id, mission.domaine, invited ? [invited.id] : []);
+    const matched = await notifyMatchingProviders(mission.id, mission.domaine, invited ? [invited.id] : [], { mode: mission.mode, metierId: mission.metierId });
     const notifiés = invited ? [invited, ...matched] : matched;
     await notifyMissionUser({
       missionId: mission.id,

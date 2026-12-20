@@ -1,4 +1,5 @@
 import { withoutArchived } from "@/lib/mission-archive";
+import { declaredMetierIds, missionMetierWhere } from "@/lib/metier-eligibility";
 import { NextResponse } from "next/server";
 import { Prisma, type RiskLevel, type Secteur } from "@prisma/client";
 import { auth } from "@/auth";
@@ -16,6 +17,7 @@ import { expectedMaxAmount } from "@/lib/spot-time";
 import { missionDomainFilter } from "@/lib/domain-match";
 import { resolveSiteManager } from "@/lib/site-manager";
 import { oprAllowedForMissionMode } from "@/lib/validation-mode";
+import { ON_SITE_ONLY_MESSAGE, isModeAllowedForProfessionalType, missionModeWhereForRole } from "@/lib/on-site-only";
 import { clientAbandonStanding } from "@/lib/client-abandons";
 
 // US-401 (Phase 4) : le client publie une mission ; son domaine détermine automatiquement
@@ -163,6 +165,15 @@ export async function POST(req: Request) {
         error: "professional_type_incompatible",
         reason: `Ce type de professionnel ne peut pas être ciblé pour une mission du secteur ${secteurLabel(secteur)}.`,
       },
+      { status: 400 },
+    );
+  }
+
+  // Artisan / manœuvre ⇒ présentiel uniquement (2026-12-20, src/lib/on-site-only.ts) : ni
+  // distance ni hybride. Le formulaire force déjà le mode ; refait ici contre un appel direct.
+  if (!isModeAllowedForProfessionalType(parsed.data.professionalType, parsed.data.mode)) {
+    return NextResponse.json(
+      { error: "mode_incompatible_professional_type", reason: ON_SITE_ONLY_MESSAGE },
       { status: 400 },
     );
   }
@@ -397,7 +408,14 @@ export async function GET() {
   // Annonces OUVERTES seulement (2026-11-10) : une annonce échue reste « publiee » jusqu'au
   // passage de la tâche de clôture, mais ne reçoit plus de candidature.
   const missions = await prisma.mission.findMany({
-    where: { ...openAnnonceWhere(), ...missionDomainFilter(mainDomain) },
+    where: {
+          ...openAnnonceWhere(),
+          // Artisan : missions de ses métiers déclarés (src/lib/metier-eligibility.ts) ; sinon le
+          // rapprochement par domaine habituel.
+          ...(missionMetierWhere(user.role, declaredMetierIds(user.profiles), missionDomainFilter(mainDomain)) ??
+            missionDomainFilter(mainDomain)),
+          ...missionModeWhereForRole(user.role),
+        },
     include: {
       client: { select: { id: true, firstname: true, lastname: true, country: true, avatarPath: true } },
       // Prestataires déjà retenus (engagements) : la carte affiche « 1/2 prestataires retenus ».

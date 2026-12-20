@@ -353,7 +353,8 @@ describe("profil : sauvegarde onglet par onglet", () => {
     const profile = await prisma.profile.findUnique({ where: { id: profileId } });
     expect(profile?.providerKind).toBe("artisan");
     expect(profile?.tags).toEqual(["Câblage", "Tableau électrique", "Prises"]);
-    expect(profile?.workModes).toEqual(["presentiel", "hybride"]);
+    // Artisan : présentiel seul (2026-12-20, src/lib/on-site-only.ts) — « hybride » est retiré.
+    expect(profile?.workModes).toEqual(["presentiel"]);
     expect(profile?.coverageZones).toEqual(["Porto-Novo"]);
   });
 

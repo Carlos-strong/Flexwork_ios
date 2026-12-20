@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isOnSiteOnlyProviderKind, isOnSiteOnlyRole, sanitizeWorkModes } from "@/lib/on-site-only";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { canViewProfile, isPubliclyListed } from "@/lib/profile-visibility";
@@ -159,7 +160,8 @@ export async function GET(
       providerKind: profile?.providerKind ?? null,
       overview: profile?.overview ?? null,
       currency: profile?.currency ?? null,
-      workModes: profile?.workModes ?? [],
+      // Artisan / manœuvre : présentiel seul (2026-12-20), même pour d'anciennes déclarations.
+      workModes: sanitizeWorkModes(isOnSiteOnlyRole(user.role) || isOnSiteOnlyProviderKind(profile?.providerKind), profile?.workModes ?? []),
       coverageZones: profile?.coverageZones ?? [],
       internationalCountries: profile?.internationalCountries ?? [],
       deplacement: profile?.deplacement ?? [],

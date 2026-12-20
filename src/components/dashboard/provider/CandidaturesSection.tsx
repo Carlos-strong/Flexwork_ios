@@ -250,7 +250,9 @@ export default function CandidaturesSection() {
     const profileHref =
       data.error === "garant_required" || data.error === "insurance_required"
         ? `/profile?tab=experience&returnTo=${encodeURIComponent(d.kind === "devis" ? `/missions/${d.mission.id}/devis` : `/missions/${d.mission.id}`)}`
-        : undefined;
+        : data.error === "metier_mismatch" || data.error === "metier_required"
+          ? `/profile?tab=domaines&returnTo=${encodeURIComponent(`/missions/${d.mission.id}`)}`
+          : undefined;
     setRowError({ id: d.id, text: data.message ?? SEND_ERRORS[data.error ?? ""] ?? "Échec de l'envoi.", profileHref });
   }
 

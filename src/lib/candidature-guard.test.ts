@@ -1,12 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { Mission } from "@prisma/client";
 
-const { userFindUnique, garantFindMany, declarationCount, requirementFindFirst, categorieFindUnique } = vi.hoisted(() => ({
+const { userFindUnique, garantFindMany, declarationCount, requirementFindFirst, categorieFindUnique, profileFindMany } = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   garantFindMany: vi.fn(),
   declarationCount: vi.fn(),
   requirementFindFirst: vi.fn(),
   categorieFindUnique: vi.fn(),
+  profileFindMany: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -20,6 +21,9 @@ vi.mock("@/lib/db", () => ({
     // catégorie de la mission, puis le seuil du pays pour la filière du candidat.
     categorie: { findUnique: categorieFindUnique },
     countryAgeRequirement: { findFirst: requirementFindFirst },
+    // Métiers déclarés (artisan, src/lib/metier-eligibility.ts).
+    profile: { findMany: profileFindMany },
+    metier: { findUnique: vi.fn().mockResolvedValue({ libelle: "Peintre" }) },
   },
 }));
 
@@ -84,8 +88,10 @@ describe("checkCandidatureEligibility — exigence de garant activable par l'Adm
     expect(await checkCandidatureEligibility(mission(), "u1")).toEqual({ ok: true });
   });
 
+  // Entreprise (expert_btp_autres) : filière chantier soumise au garant, mais qui peut exercer
+  // hors présentiel — artisan et manœuvre, eux, sont refusés avant (voir plus bas).
   it("mode hybride : l'exigence activée s'applique aussi", async () => {
-    userFindUnique.mockResolvedValue(provider({ role: "artisan", garantRequired: true }));
+    userFindUnique.mockResolvedValue(provider({ role: "expert_btp_autres", garantRequired: true }));
 
     const result = await checkCandidatureEligibility(mission({ mode: "hybride" }), "u1");
 
@@ -93,7 +99,7 @@ describe("checkCandidatureEligibility — exigence de garant activable par l'Adm
   });
 
   it("mission à distance : jamais de garant, même exigence activée", async () => {
-    userFindUnique.mockResolvedValue(provider({ role: "artisan", garantRequired: true }));
+    userFindUnique.mockResolvedValue(provider({ role: "expert_btp_autres", garantRequired: true }));
 
     expect(await checkCandidatureEligibility(mission({ mode: "distance" }), "u1")).toEqual({ ok: true });
     expect(garantFindMany).not.toHaveBeenCalled();
@@ -139,5 +145,54 @@ describe("checkCandidatureEligibility — exigence de garant activable par l'Adm
     const result = await checkCandidatureEligibility(mission({ categorieId: "cat-design" }), "u1");
 
     expect(result).toEqual({ ok: true });
+  });
+
+  it("artisan / manœuvre : missions en présentiel uniquement (2026-12-20)", async () => {
+    for (const role of ["artisan", "manoeuvre"]) {
+      for (const mode of ["distance", "hybride"]) {
+        userFindUnique.mockResolvedValue(provider({ role, garantRequired: false }));
+        expect(await checkCandidatureEligibility(mission({ mode } as Partial<Mission>), "u1")).toMatchObject({
+          ok: false,
+          status: 403,
+          error: "mode_not_allowed_for_role",
+        });
+      }
+      userFindUnique.mockResolvedValue(provider({ role, garantRequired: false }));
+      expect(await checkCandidatureEligibility(mission({ mode: "presentiel" } as Partial<Mission>), "u1")).toMatchObject({ ok: true });
+    }
+  });
+});
+
+describe("artisan : candidature réservée aux missions de ses métiers (2026-12-20)", () => {
+  const peintre = { metierId: "m-peintre", domaine: "Peintre" } as Partial<Mission>;
+
+  it("un électricien ne candidate pas à une mission de peintre", async () => {
+    userFindUnique.mockResolvedValue(provider({ role: "artisan" }));
+    profileFindMany.mockResolvedValue([{ metierId: "m-elec", secondaryMetierIds: [] }]);
+    const result = await checkCandidatureEligibility(mission(peintre), "u1");
+    expect(result).toMatchObject({ ok: false, status: 403, error: "metier_mismatch" });
+    expect((result as { message?: string }).message).toContain("Peintre");
+  });
+
+  it("le métier secondaire ouvre la mission", async () => {
+    userFindUnique.mockResolvedValue(provider({ role: "artisan" }));
+    profileFindMany.mockResolvedValue([{ metierId: "m-elec", secondaryMetierIds: ["m-peintre"] }]);
+    expect(await checkCandidatureEligibility(mission(peintre), "u1")).toMatchObject({ ok: true });
+  });
+
+  it("artisan sans métier déclaré : orienté vers son profil", async () => {
+    userFindUnique.mockResolvedValue(provider({ role: "artisan" }));
+    profileFindMany.mockResolvedValue([{ metierId: null, secondaryMetierIds: [] }]);
+    expect(await checkCandidatureEligibility(mission(peintre), "u1")).toMatchObject({ ok: false, error: "metier_required" });
+  });
+
+  it("manœuvre et entreprise ne sont pas concernés ; mission sans métier : aucune restriction", async () => {
+    profileFindMany.mockResolvedValue([{ metierId: "m-elec", secondaryMetierIds: [] }]);
+    for (const role of ["manoeuvre", "expert_btp_autres"]) {
+      userFindUnique.mockResolvedValue(provider({ role }));
+      expect(await checkCandidatureEligibility(mission(peintre), "u1")).toMatchObject({ ok: true });
+    }
+    userFindUnique.mockResolvedValue(provider({ role: "artisan" }));
+    expect(await checkCandidatureEligibility(mission({ metierId: null }), "u1")).toMatchObject({ ok: true });
   });
 });

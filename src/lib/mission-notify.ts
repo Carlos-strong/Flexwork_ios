@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { METIER_RESTRICTED_ROLES } from "@/lib/metier-eligibility";
+import { ON_SITE_MODE, ON_SITE_ONLY_ROLES } from "@/lib/on-site-only";
 import { notifyUser, type NotifyEmail } from "@/lib/notify";
 import { profileDomainFilter } from "@/lib/domain-match";
 
@@ -64,13 +66,16 @@ export async function notifyMissionParties(params: {
  * à la mission. Aucune notion de certification ici — le matching se fait sur une donnée
  * déclarative (Profile.mainDomain), pas sur une vérification de la plateforme.
  */
-export async function notifyMatchingProviders(missionId: string, domaine: string, excludeIds: string[] = []) {
+export async function notifyMatchingProviders(missionId: string, domaine: string, excludeIds: string[] = [], opts: { mode?: string | null; metierId?: string | null } = {}) {
+  const { mode, metierId } = opts;
   const candidates = await prisma.user.findMany({
     where: {
       // Le prestataire invité (mission lancée depuis son profil) est prévenu à part, avec un
       // message qui le nomme : on ne lui envoie pas en plus l'alerte générique.
       ...(excludeIds.length ? { id: { notIn: excludeIds } } : {}),
-      role: { not: "client" },
+      // Mission à distance ou hybride : ni artisan ni manœuvre, qui n'exercent qu'en présentiel
+      // (2026-12-20, src/lib/on-site-only.ts).
+      role: mode && mode !== ON_SITE_MODE ? { notIn: ["client", ...ON_SITE_ONLY_ROLES] } : { not: "client" },
       kycStatus: "verifie",
       // Correspondance partielle insensible à la casse, et non égalité stricte : le domaine de
       // la mission et le `mainDomain` du profil sont deux saisies libres, faites à deux moments
@@ -78,6 +83,20 @@ export async function notifyMatchingProviders(missionId: string, domaine: string
       // la publication annonçait « 0 prestataire(s) … notifiés » sans que rien ne soit en cause
       // côté données (voir src/lib/domain-match.ts).
       profiles: { some: profileDomainFilter(domaine) },
+      // Artisan : prévenu seulement si le métier de la mission est l'un des siens (2026-12-20,
+      // src/lib/metier-eligibility.ts) — il ne pourrait pas candidater sinon.
+      ...(metierId
+        ? {
+            AND: [
+              {
+                OR: [
+                  { role: { notIn: [...METIER_RESTRICTED_ROLES] } },
+                  { profiles: { some: { OR: [{ metierId }, { secondaryMetierIds: { has: metierId } }] } } },
+                ],
+              },
+            ],
+          }
+        : {}),
     },
     take: MATCH_COUNT,
   });

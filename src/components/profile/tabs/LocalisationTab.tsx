@@ -7,6 +7,8 @@
 // où le prestataire se déplace. Leurs colonnes restent en base, non effacées.
 
 import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
+import { ON_SITE_ONLY_MESSAGE, allowedWorkModes, isOnSiteOnlyProviderKind, isOnSiteOnlyRole, sanitizeWorkModes } from "@/lib/on-site-only";
 import { ANYWHERE_INTERNATIONAL, ANYWHERE_INTERNATIONAL_LABEL, COUNTRIES } from "@/lib/countries";
 import { countryFlag } from "@/lib/country-flag";
 import { diplomaCountryGroups, internationalLabels } from "@/lib/world-countries";
@@ -31,7 +33,14 @@ export function LocalisationTab({
 }) {
   const [zonePays, setZonePays] = useState(profile?.zonePays ?? "BJ");
   const [deplacement, setDeplacement] = useState<string[]>(profile?.deplacement ?? []);
-  const [workModes, setWorkModes] = useState<string[]>(profile?.workModes ?? []);
+  // Artisan / manœuvre (2026-12-20, src/lib/on-site-only.ts) : présentiel seul. Filière du
+  // compte ou type de prestataire du profil — le serveur applique la même règle.
+  const { data: session } = useSession();
+  const onSiteOnly =
+    isOnSiteOnlyRole((session?.user as { role?: string } | undefined)?.role) || isOnSiteOnlyProviderKind(profile?.providerKind);
+  const [workModesState, setWorkModes] = useState<string[]>(profile?.workModes ?? []);
+  const workModes = onSiteOnly ? ["presentiel"] : workModesState;
+  const workModeOptions = WORK_MODES.filter((o) => allowedWorkModes(onSiteOnly, WORK_MODES.map((m) => m.value)).includes(o.value));
   // Zones couvertes (2026-12-10) : une seule liste remplace le champ « Ville » et l'ancienne carte
   // « Zones couvertes ». La PREMIÈRE zone reste la zone principale, enregistrée dans `zoneVille`
   // (lue par les cartes de recherche, le profil public et le barème de complétion) ; les
@@ -113,7 +122,7 @@ export function LocalisationTab({
       body: JSON.stringify({
         zonePays,
         zoneVille: zones[0] ?? "",
-        workModes,
+        workModes: sanitizeWorkModes(onSiteOnly, workModes),
         coverageZones: zones.slice(1),
         internationalCountries: international ? internationalCountries.filter((c) => c !== zonePays) : [],
         deplacement,
@@ -334,10 +343,11 @@ export function LocalisationTab({
 
       <ProfileCard title="Modes de travail" description="Comment vous acceptez d'intervenir. Aligné sur les modes proposés par les missions.">
         <div className="flex flex-wrap gap-2">
-          {WORK_MODES.map((option) => (
+          {workModeOptions.map((option) => (
             <button
               key={option.value}
               type="button"
+              disabled={onSiteOnly}
               onClick={() => toggleWorkMode(option.value)}
               aria-pressed={workModes.includes(option.value)}
               className={`h-9 px-4 rounded-full text-[14px] font-medium border transition ${
@@ -350,6 +360,7 @@ export function LocalisationTab({
             </button>
           ))}
         </div>
+        {onSiteOnly && <p className="mt-2 text-[13px] text-zinc-500">{ON_SITE_ONLY_MESSAGE}</p>}
       </ProfileCard>
 
       <ProfileCard

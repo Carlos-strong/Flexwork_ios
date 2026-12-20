@@ -1,4 +1,5 @@
 import { isPublicationDuration } from "@/lib/mission-expiry";
+import { MAX_SECONDARY_METIERS } from "@/lib/metier-eligibility";
 import { z } from "zod";
 import { isFinancingModeKey } from "@/lib/financing-modes";
 import { CURRENCY_VALUES } from "@/lib/currencies";
@@ -92,6 +93,14 @@ export const profileSchema = z.object({
   // rouvrait donc vide. La clé étrangère le dit, et devient la source du libellé — voir
   // POST /api/profile, qui l'ignore au profit de celui du catalogue.
   metierId: z.string().trim().min(1).optional(),
+  // Métiers secondaires du catalogue (2026-12-20) : 2 au plus, sans doublon. Ils ouvrent à un
+  // artisan les missions de ces métiers (src/lib/metier-eligibility.ts). Existence vérifiée par
+  // POST /api/profile.
+  secondaryMetierIds: z
+    .array(z.string().trim().min(1))
+    .max(MAX_SECONDARY_METIERS)
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Un métier ne figure qu'une fois." })
+    .optional(),
   // `subSpecialty` et `offeredServices` ont été retirés (2026-09-23) : le premier redisait le
   // métier en texte libre, le second créait une seconde liste de compétences sous un autre
   // nom. Une seule liste désormais, `tags`. Les colonnes restent en base, inutilisées.

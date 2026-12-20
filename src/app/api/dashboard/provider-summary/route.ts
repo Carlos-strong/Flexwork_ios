@@ -1,4 +1,6 @@
 import { isArchived } from "@/lib/mission-archive";
+import { declaredMetierIds, missionMetierWhere } from "@/lib/metier-eligibility";
+import { missionModeWhereForRole } from "@/lib/on-site-only";
 import { payoutBlockersFor } from "@/lib/payout-blockers-query";
 import { NextResponse } from "next/server";
 import { openAnnonceWhere } from "@/lib/mission-expiry";
@@ -94,7 +96,14 @@ export async function GET() {
       // Missions ouvertes correspondant au domaine — mêmes règles que GET /api/missions
       // pour rester cohérent avec /missions/<role>.
       prisma.mission.findMany({
-        where: { ...openAnnonceWhere(), ...missionDomainFilter(mainDomain) },
+        where: {
+          ...openAnnonceWhere(),
+          // Artisan : missions de ses métiers déclarés (src/lib/metier-eligibility.ts) ; sinon le
+          // rapprochement par domaine habituel.
+          ...(missionMetierWhere(user.role, declaredMetierIds(user.profiles), missionDomainFilter(mainDomain)) ??
+            missionDomainFilter(mainDomain)),
+          ...missionModeWhereForRole(user.role),
+        },
         include: { client: { select: { firstname: true, lastname: true, country: true } } },
         orderBy: { createdAt: "desc" },
         take: 3,

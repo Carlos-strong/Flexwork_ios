@@ -20,15 +20,20 @@
 // `mainDomain` n'est remplacé que si un métier est réellement choisi, sinon rouvrir cet
 // onglet pour ajouter un service retirerait le métier du profil.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
+import { useSession } from "next-auth/react";
 import {
   TaxonomyCascade,
+  loadTaxonomyTree,
   resolveMetierSelection,
+  type TaxonomyCategorie,
   type RiskLevelValue,
   type TaxonomySelection,
 } from "@/components/mission/TaxonomyCascade";
 import { MAX_COMPETENCES, MAX_COMPETENCE_LENGTH } from "@/lib/provider-options";
 import { MIN_COMPETENCES } from "@/lib/provider-profile-completion";
+import { MAX_SECONDARY_METIERS, isMetierRestrictedRole } from "@/lib/metier-eligibility";
 import {
   ProfileCard,
   SaveRow,
@@ -65,6 +70,47 @@ export function DomainesTab({
   });
 
   const competences = taxonomy.competences;
+
+  // ── Métiers secondaires (2026-12-20, src/lib/metier-eligibility.ts) ────────────────────
+  // Un artisan ne candidate qu'aux missions de ses métiers : principal + 2 secondaires au plus,
+  // choisis dans le même catalogue. Carte affichée aux seuls artisans (filière du compte ou
+  // type de prestataire du profil), les seuls à qui la règle s'applique.
+  const { data: session } = useSession();
+  const locale = useLocale();
+  const isArtisan =
+    isMetierRestrictedRole((session?.user as { role?: string } | undefined)?.role) || profile?.providerKind === "artisan";
+  const [secondaryMetierIds, setSecondaryMetierIds] = useState<string[]>(profile?.secondaryMetierIds ?? []);
+  const [secondaryDraft, setSecondaryDraft] = useState("");
+  const [tree, setTree] = useState<TaxonomyCategorie[]>([]);
+  useEffect(() => {
+    if (!isArtisan) return;
+    let cancelled = false;
+    loadTaxonomyTree()
+      .then((t) => {
+        if (!cancelled) setTree(t);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isArtisan]);
+  const metierLabel = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of tree) for (const x of c.metiers) m.set(x.id, (locale === "en" && x.libelleEn) || x.libelle);
+    return m;
+  }, [tree, locale]);
+  const principalId = taxonomy.metierId || profile?.metierId || "";
+  const visibleSecondary = secondaryMetierIds.filter((id) => id !== principalId);
+  function addSecondary() {
+    if (!secondaryDraft || visibleSecondary.length >= MAX_SECONDARY_METIERS || visibleSecondary.includes(secondaryDraft)) return;
+    setSecondaryMetierIds([...visibleSecondary, secondaryDraft]);
+    setSecondaryDraft("");
+    setMsg(null);
+  }
+  function removeSecondary(id: string) {
+    setSecondaryMetierIds(visibleSecondary.filter((x) => x !== id));
+    setMsg(null);
+  }
 
   // Toute modification efface le bandeau du dernier enregistrement : un « Une valeur n'est pas
   // acceptée » resté affiché après la correction laisse croire que le problème demeure, et un
@@ -180,11 +226,13 @@ export function DomainesTab({
         // y sont réunies. C'est ce qui rend le mot « proposées » exact, et ce qui évite deux
         // notions concurrentes pour la même déclaration.
         tags: competences,
+        ...(isArtisan ? { secondaryMetierIds: visibleSecondary } : {}),
       }),
     });
     if (res.ok) {
       const saved: ProviderProfile = await res.json();
       setMainDomain(saved.mainDomain ?? "");
+      setSecondaryMetierIds(saved.secondaryMetierIds ?? []);
       onSaved(saved);
       // L'enregistrement réussit dès le métier choisi, mais l'onglet n'est VALIDÉ au barème
       // qu'à MIN_COMPETENCES compétences. Le dire ici, au moment où l'on regarde le résultat,
@@ -291,6 +339,67 @@ export function DomainesTab({
           </ul>
         )}
       </ProfileCard>
+
+      {isArtisan && (
+        <ProfileCard
+          title="Métiers secondaires"
+          description={`Un artisan ne candidate qu'aux missions de ses métiers. Ajoutez jusqu'à ${MAX_SECONDARY_METIERS} autres métiers que vous exercez réellement, en plus de votre métier principal.`}
+        >
+          <div className="flex gap-2">
+            <select
+              aria-label="Métier secondaire"
+              value={secondaryDraft}
+              onChange={(e) => setSecondaryDraft(e.target.value)}
+              disabled={visibleSecondary.length >= MAX_SECONDARY_METIERS || tree.length === 0}
+              className={`${inputClass} disabled:bg-zinc-50 disabled:text-zinc-400`}
+            >
+              <option value="">
+                {visibleSecondary.length >= MAX_SECONDARY_METIERS ? "Nombre maximal atteint" : "Choisir un métier…"}
+              </option>
+              {tree.map((c) => {
+                const options = c.metiers.filter((m) => m.id !== principalId && !visibleSecondary.includes(m.id));
+                if (options.length === 0) return null;
+                return (
+                  <optgroup key={c.id} label={(locale === "en" && c.libelleEn) || c.libelle}>
+                    {options.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {(locale === "en" && m.libelleEn) || m.libelle}
+                      </option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+            <button
+              type="button"
+              onClick={addSecondary}
+              disabled={!secondaryDraft || visibleSecondary.length >= MAX_SECONDARY_METIERS}
+              className={`${btnSecondary} whitespace-nowrap disabled:opacity-50`}
+            >
+              Ajouter
+            </button>
+          </div>
+          <p className="mt-1 text-[12px] text-zinc-400">
+            {visibleSecondary.length} / {MAX_SECONDARY_METIERS} métiers secondaires
+          </p>
+          {visibleSecondary.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {visibleSecondary.map((id) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => removeSecondary(id)}
+                    title="Retirer ce métier"
+                    className="h-9 px-3 rounded-full text-[14px] font-medium border border-[#4C1D95] bg-[#4C1D95] text-white"
+                  >
+                    {metierLabel.get(id) ?? "Métier retiré du catalogue"} ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ProfileCard>
+      )}
 
       <SaveRow saving={saving} message={msg} />
     </form>

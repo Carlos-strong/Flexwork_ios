@@ -423,7 +423,8 @@
       "budgetInverted": "The minimum budget can't be higher than the maximum.",
       "financing": "Choose a financing mode.",
       "paymentModel": "Choose the payment model.",
-      "clientJalons": "Describe each milestone, or remove empty lines."
+      "clientJalons": "Describe each milestone, or remove empty lines.",
+      "onSiteOnly": "Craftspeople and labourers work on site only: choose “On site”."
     },
     "done": {
       "publishedTitle": "Mission posted successfully!",
@@ -492,7 +493,8 @@
       "siteManager": "Site manager (optional for now)",
       "siteManagerPlaceholder": "Email or phone number of their Jobkito account",
       "siteManagerHint": "They must have a “Site manager” account. You can appoint them later, but <b>before payment</b>.",
-      "remoteValidation": "Remote mission: you check and approve the work yourself. Delegating to a site manager is available for on-site or hybrid missions."
+      "remoteValidation": "Remote mission: you check and approve the work yourself. Delegating to a site manager is available for on-site or hybrid missions.",
+      "onSiteOnly": "Craftspeople and labourers: on-site only."
     },
     "pay": {
       "contractModel": "Contract model",

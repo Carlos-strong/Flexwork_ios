@@ -530,6 +530,11 @@ model Profile {
   // et aucun backfill ne peut inventer le métier d'où il venait.
   metierId                String?
   metier                  Metier?            @relation(fields: [metierId], references: [id])
+  // Métiers secondaires du catalogue (2026-12-20), 2 au plus, en plus de `metierId`. Un
+  // artisan ne candidate qu'aux missions de l'un de ses métiers (src/lib/metier-eligibility.ts).
+  // Liste d'identifiants sans clé étrangère : un métier retiré du catalogue ne casse pas le
+  // profil, il cesse simplement d'ouvrir des missions.
+  secondaryMetierIds      String[]           @default([])
   secondaryDomain         String?
   sector                  String?
   indicativeRate          Float?

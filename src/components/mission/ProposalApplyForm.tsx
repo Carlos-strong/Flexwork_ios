@@ -233,7 +233,7 @@ export function ProposalApplyForm({
         router.push(heldRedirectHref);
         return;
       }
-      setApplyError(messages[data.error ?? ""] ?? "Échec de l'envoi de la candidature.");
+      setApplyError(messages[data.error ?? ""] ?? data.message ?? "Échec de l'envoi de la candidature.");
       setApplyNeedsKyc(data.error === "kyc_not_verified");
       return;
     }
