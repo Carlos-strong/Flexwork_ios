@@ -97,7 +97,7 @@ export default function PagesPage() {
 
       <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
+          <table className="rt w-full text-[13px]">
             <thead className="bg-[#FBFCFD] border-b border-[#E7E2F0] text-left">
               <tr>
                 <th className="px-4 py-2.5 font-semibold text-[#9A93A8]">Route</th>

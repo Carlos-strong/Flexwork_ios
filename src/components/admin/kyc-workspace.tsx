@@ -295,7 +295,7 @@ export function KycWorkspace({ population }: { population: KycPopulation }) {
             <h3 className="text-[14px] font-semibold">Dossiers en attente ({queue ? visible.length : "…"})</h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
+            <table className="rt w-full text-[14px]">
               <thead>
                 <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Utilisateur</th>

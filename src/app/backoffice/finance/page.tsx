@@ -79,7 +79,7 @@ export default function BackOfficeFinancePage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <AdminCard title="Par canal" padded={false}>
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="rt w-full">
                   <thead className="border-b border-[#E7E2F0] bg-[#F6F5FA]">
                     <tr>
                       <th className={tableHead}>Canal</th>
@@ -117,7 +117,7 @@ export default function BackOfficeFinancePage() {
 
             <AdminCard title="Sommes dues" subtitle="Payables par statut." padded={false}>
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="rt w-full">
                   <tbody className="divide-y divide-[#E7E2F0]">
                     {Object.entries(snap.payables).map(([status, v]) => (
                       <tr key={status}>
@@ -160,7 +160,7 @@ export default function BackOfficeFinancePage() {
                   ))}
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full">
+                  <table className="rt w-full">
                     <tbody className="divide-y divide-[#E7E2F0]">
                       {Object.entries(byKind).map(([kind, v]) => (
                         <tr key={kind}>

@@ -141,7 +141,7 @@ export default function AdminModerationPage() {
             <div className="px-5 py-10 text-center text-[13px] text-[#9A93A8]">Aucune déclaration enregistrée.</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="rt w-full text-left">
                 <thead className="bg-[#F6F5FA] text-[11px] font-bold uppercase tracking-wider text-[#9A93A8]">
                   <tr>
                     <th className="px-4 lg:px-5 py-2.5">Déclarant</th>

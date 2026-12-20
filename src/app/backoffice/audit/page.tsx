@@ -38,7 +38,7 @@ export default function AdminAuditPage() {
             Échantillon aléatoire de 5% des actions du mois, tiré à chaque chargement. Append-only, lecture seule.
           </p>
           <div className="overflow-x-auto mt-3">
-            <table className="w-full text-[14px]">
+            <table className="rt w-full text-[14px]">
               <thead>
                 <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Heure</th>

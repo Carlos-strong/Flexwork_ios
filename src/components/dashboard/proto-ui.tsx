@@ -51,7 +51,7 @@ export function StatTile({ icon, value, label, sub, onClick }: { icon: ReactNode
 
 export function FilterChips({ options, value, onChange, counts }: { options: string[]; value: string; onChange: (v: string) => void; counts?: Record<string, number> }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrer">
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer">
       {options.map((o) => {
         const active = o === value;
         return (

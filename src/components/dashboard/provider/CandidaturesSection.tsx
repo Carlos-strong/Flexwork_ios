@@ -417,7 +417,7 @@ export default function CandidaturesSection() {
         </div>
       ) : (
         <div className="bg-white rounded-[20px] border border-gray-100 shadow-sm overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left text-[14px]">
+          <table className="rt w-full min-w-[960px] text-left text-[14px]">
             <thead>
               <tr className="border-b border-gray-100 text-[12px] font-bold uppercase tracking-widest text-gray-400">
                 <th scope="col" className="px-4 py-3">Mission · client</th>
@@ -499,7 +499,7 @@ export default function CandidaturesSection() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         {d ? (
                           <>

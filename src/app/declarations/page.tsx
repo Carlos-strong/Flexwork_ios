@@ -652,7 +652,7 @@ export default function DeclarationsPage() {
           <form onSubmit={submitBadge} className="px-6 py-5 space-y-4">
             {/* Matrice badge */}
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px]">
+              <table className="rt w-full text-[13px]">
                 <thead><tr className="bg-zinc-50 text-zinc-500 text-[11px] font-bold uppercase tracking-wider">
                   <th className="text-left px-3 py-2">KYC</th><th className="text-left px-3 py-2">Expériences</th>
                   <th className="text-left px-3 py-2">Diplôme pivot</th><th className="text-left px-3 py-2">Test</th>

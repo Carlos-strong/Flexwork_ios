@@ -102,7 +102,7 @@ export default function KycHistoryPage() {
             <p className="p-4 lg:p-5 text-[14px] text-[#6B6478]">Aucune validation pour le moment.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-[14px]">
+              <table className="rt w-full text-[14px]">
                 <thead>
                   <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-y border-[#E7E2F0]">
                     <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Utilisateur</th>

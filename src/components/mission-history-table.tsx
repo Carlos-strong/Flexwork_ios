@@ -304,7 +304,7 @@ export function RowHistoryTable({
       <div>
         <div className="hidden sm:block">
           <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-            <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
+            <table className={`rt w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
               <thead>
                 <tr className="bg-[#F6F5FA] text-[12px] tracking-wide text-[#6B6478] uppercase">
                   {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}
@@ -499,7 +499,7 @@ export function RowHistoryTable({
           propre zone si besoin — jamais le bandeau ci-dessous, toujours pleine largeur. */}
       <div className="hidden sm:block">
       <div className="overflow-x-auto [-webkit-overflow-scrolling:touch]">
-        <table className={`w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
+        <table className={`rt w-full ${projectLabel || detailsHref ? "min-w-[760px]" : "min-w-[600px]"} text-[13px]`}>
         <thead>
           <tr className="bg-[#F6F5FA] text-[12px] tracking-wide text-[#6B6478] uppercase">
             {projectLabel && <th className="text-left font-semibold py-1.5 px-1.5 whitespace-nowrap">Projet</th>}

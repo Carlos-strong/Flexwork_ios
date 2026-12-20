@@ -1,3 +1,4 @@
+import { ResponsiveTables } from "@/components/ResponsiveTables";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -81,6 +82,7 @@ export default async function RootLayout({
     <html lang={locale}>
       <body className={`overflow-x-hidden ${body.variable} ${display.variable}`}>
         <CountryFlagPolyfill />
+        <ResponsiveTables />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers session={session}>
             <UserIdentityProvider>

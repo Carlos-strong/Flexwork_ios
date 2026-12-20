@@ -132,7 +132,7 @@ export default function DevisDocumentPage() {
             <div>
               <h2 className="text-[14px] font-semibold mb-2">Détail du chiffrage</h2>
               <div className="overflow-x-auto border border-[#E7E2F0] rounded-lg">
-                <table className="w-full text-[14px] min-w-[620px]">
+                <table className="rt w-full text-[14px] min-w-[620px]">
                   <thead>
                     <tr className="bg-[#F6F5FA] text-[#6B6478] text-[12px] uppercase tracking-wide">
                       <th className="text-left font-bold px-3 py-2">#</th>

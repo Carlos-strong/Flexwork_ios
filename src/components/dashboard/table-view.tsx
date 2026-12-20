@@ -62,7 +62,7 @@ export function ViewToggle({ view, onChange, label }: { view: ListView; onChange
 export function TableFrame({ minWidth, children, footnote }: { minWidth: number; children: ReactNode; footnote?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto [-webkit-overflow-scrolling:touch]">
-      <table className="w-full text-[14px]" style={{ minWidth }}>
+      <table className="rt w-full text-[14px]" style={{ minWidth }}>
         {children}
       </table>
       {footnote && <p className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#9A93A8]">{footnote}</p>}

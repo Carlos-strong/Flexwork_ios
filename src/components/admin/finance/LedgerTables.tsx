@@ -134,7 +134,7 @@ export function OperationsTable({ onOpenContract, refreshKey }: { onOpenContract
           </>
         }
       >
-        <table className="w-full text-[14px] min-w-[860px]">
+        <table className="rt w-full text-[14px] min-w-[860px]">
           <thead>
             <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
               <th className={th}>Transmise</th>
@@ -242,7 +242,7 @@ export function PayablesTable({ onOpenContract, refreshKey }: { onOpenContract: 
           </>
         }
       >
-        <table className="w-full text-[14px] min-w-[760px]">
+        <table className="rt w-full text-[14px] min-w-[760px]">
           <thead>
             <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
               <th className={th}>Reconnue</th>

@@ -195,7 +195,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
         </div>
       )}
       <div className="overflow-x-auto rounded-lg border border-[#E7E2F0]">
-        <table className="w-full text-[14px] border-collapse">
+        <table className="rt w-full text-[14px] border-collapse">
           <thead>
             <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-widest text-[#6B6478] border-b border-[#E7E2F0]">
               <th className="text-left py-2.5 px-3 font-semibold">Description</th>

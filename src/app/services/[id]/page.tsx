@@ -144,7 +144,7 @@ export default async function ServicePage({ params, searchParams }: Params) {
               <>
                 <h2 className="mt-7 text-[17px] font-bold text-[#191224]">Comparer les formules</h2>
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-left text-[14px]">
+                  <table className="rt w-full min-w-[480px] text-left text-[14px]">
                     <thead>
                       <tr className="border-b border-[#E7E2F0] text-[#6B6478]">
                         <th className="py-2 pr-3 font-medium" />

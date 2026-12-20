@@ -384,7 +384,7 @@ export default function ClientPaiementsSection() {
                   <>
                     {/* Tableau (écrans moyens et larges) */}
                     <div className="mt-4 hidden overflow-hidden rounded-2xl border border-[#E7E2F0] md:block">
-                      <table className="w-full text-left text-[14px]">
+                      <table className="rt w-full text-left text-[14px]">
                         <thead className="bg-[#F6F5FA] text-[13px] text-[#6B6478]">
                           <tr>
                             <th scope="col" className="px-4 py-3 font-semibold">Prestataire</th>

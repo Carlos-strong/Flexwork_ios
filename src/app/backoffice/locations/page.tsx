@@ -82,7 +82,7 @@ export default function AdminAgeRequirementsPage() {
         <div id="age" className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden scroll-mt-6">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0]"><h3 className="text-[14px] font-semibold font-mono">country_age_requirements (A13)</h3></div>
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
+            <table className="rt w-full text-[14px]">
               <thead>
                 <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                   <th className="text-left py-2.5 px-4 lg:px-5 font-semibold">Pays</th>

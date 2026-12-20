@@ -564,3 +564,157 @@ tr:hover { background: var(--bg); }
   .fw-slide:first-child { opacity: 1; }
   .fw-fill-1, .fw-fill-2, .fw-fill-3 { animation: none; width: 0; }
 }
+
+/* ═══════════════════════════════════════════════════════════
+   TABLEAUX RESPONSIVES (2026-12-19) — classe `rt` sur <table>
+   En mode carte (`rt-stack`), plus de défilement horizontal ni de colonnes hors écran : chaque ligne devient
+   une carte, la première cellule en titre, puis une ligne « libellé de colonne — valeur » par
+   cellule. Les libellés (data-label) sont posés par src/components/ResponsiveTables.tsx.
+   À partir de 1024 px : tableau classique, cellules centrées verticalement, en-têtes sur une
+   seule ligne.
+   ═══════════════════════════════════════════════════════════ */
+table.rt td,
+table.rt th {
+  vertical-align: middle;
+}
+table.rt thead th {
+  white-space: nowrap;
+}
+/* Un montant ne se coupe jamais entre le nombre et la devise. */
+table.rt .tabular-nums,
+table.rt td.tabular-nums {
+  white-space: nowrap;
+}
+
+/* Mode carte : classe `rt-stack` posée par ResponsiveTables sous 1024 px, ou dès que le tableau
+   ne tient pas dans son conteneur (pages à barre latérale) — jamais de défilement horizontal. */
+table.rt.rt-stack {
+  min-width: 0 !important;
+  width: 100% !important;
+  table-layout: auto !important;
+}
+/* En-tête masqué visuellement mais conservé pour les lecteurs d'écran. */
+table.rt.rt-stack thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+table.rt.rt-stack,
+table.rt.rt-stack tfoot {
+  display: block;
+}
+/* Une colonne de cartes sur mobile ; plusieurs côte à côte quand la place le permet, pour que le
+   libellé ne soit jamais à des centaines de pixels de sa valeur. */
+table.rt.rt-stack tbody {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+table.rt.rt-stack tr {
+  display: block;
+  padding: 12px 16px;
+  border-bottom: 1px solid #efeaf8;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  table.rt.rt-stack tbody {
+    gap: 12px;
+    padding: 12px;
+  }
+  table.rt.rt-stack tr {
+    border: 1px solid #efeaf8;
+    border-radius: 16px;
+  }
+}
+/* Ligne fusionnée (état vide, détail déplié) : toute la largeur de la grille. */
+table.rt.rt-stack tr:has(> td[colspan]) {
+  grid-column: 1 / -1;
+}
+/* Libellé de colonne à gauche (largeur fixe), contenu de la cellule empilé et aligné à droite :
+   un titre suivi de sa référence, un montant suivi de sa date restent groupés. */
+table.rt.rt-stack td,
+table.rt.rt-stack tbody th {
+  position: relative;
+  /* Ligne flexible : les éléments en ligne (badges, montants « 0 XOF / 0 XOF ») restent côte à
+     côte, chaque bloc (titre, référence) prend sa propre ligne, le tout centré verticalement face
+     au libellé et aligné à droite. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: flex-end;
+  column-gap: 0;
+  row-gap: 4px;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 32px;
+  padding: 6px 0 6px calc(min(40%, 160px) + 12px) !important;
+  border: 0 !important;
+  text-align: right !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+table.rt.rt-stack td::before,
+table.rt.rt-stack tbody th::before {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  width: min(40%, 160px);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: #6b6478;
+}
+table.rt.rt-stack td > *,
+table.rt.rt-stack tbody th > * {
+  max-width: 100%;
+}
+table.rt.rt-stack td > div,
+table.rt.rt-stack td > p {
+  flex: 0 0 100%;
+  justify-content: flex-end;
+  text-align: right;
+}
+/* Première cellule = titre de la carte : pleine largeur, sans libellé, alignée à gauche. */
+table.rt.rt-stack tr > :first-child {
+  display: block;
+  text-align: left !important;
+  padding: 0 0 8px !important;
+}
+table.rt.rt-stack tr > :first-child > div,
+table.rt.rt-stack tr > :first-child > p {
+  justify-content: flex-start;
+  text-align: left;
+}
+table.rt.rt-stack tr > :first-child::before,
+table.rt.rt-stack td[data-label=""]::before,
+table.rt.rt-stack td:not([data-label])::before {
+  display: none;
+}
+/* Cellule sans libellé (fusionnée, état vide) : centrée sur toute la largeur. */
+table.rt.rt-stack td[data-label=""],
+table.rt.rt-stack td:not([data-label]) {
+  padding-left: 0 !important;
+}
+table.rt.rt-stack td[colspan] {
+  text-align: center !important;
+}
+/* Cellules secondaires masquées sur petit écran (`hidden md:table-cell`) : restent masquées. */
+table.rt.rt-stack td.hidden,
+table.rt.rt-stack th.hidden {
+  display: none !important;
+}
+/* Cellules vides (« — ») : la ligne reste lisible sans prendre de place inutile. */
+table.rt.rt-stack td:empty {
+  display: none;
+}

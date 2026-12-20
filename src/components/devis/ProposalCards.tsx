@@ -367,7 +367,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
 
       {compare && compared.length >= 2 && (
         <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto pop">
-          <table className="w-full min-w-[560px] text-[14px]">
+          <table className="rt w-full min-w-[560px] text-[14px]">
             <thead>
               <tr className="bg-[#EFEAF8]">
                 <th scope="col" className="text-left py-3.5 px-4 font-bold text-[#191224] normal-case tracking-normal text-[14px] bg-transparent">Prestataire</th>
@@ -396,7 +396,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
         </p>
       ) : view === "table" ? (
         <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto [-webkit-overflow-scrolling:touch]">
-          <table className="w-full min-w-[920px] text-[14px]">
+          <table className="rt w-full min-w-[920px] text-[14px]">
             <thead>
               <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-wide text-[#6B6478]">
                 <th scope="col" className="text-left font-semibold py-3 px-4">Prestataire</th>
@@ -433,7 +433,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                     <td className="py-3 px-3 text-center">
                       <IconLink href={`/missions/${eng.id}/publique`} label={`Suivi de la mission de ${authorDisplayName(p.provider)}`} icon={Activity} />
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         {/* Action attendue selon la phase de l'engagement (retainedStep). */}
                         {step.cta ? (
@@ -493,7 +493,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                     </td>
                     {/* Pas de suivi avant d'être retenu : la mission n'est pas engagée. */}
                     <td className="py-3 px-3 text-center text-[#C9C2D6]" aria-label="Suivi disponible une fois le prestataire retenu" title="Suivi disponible une fois le prestataire retenu">—</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <button type="button" onClick={() => onOpen(p.id)} className={TABLE_BTN}>
                           {isQuote ? "Devis" : "Détail"}

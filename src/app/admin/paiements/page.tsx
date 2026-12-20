@@ -221,7 +221,7 @@ function ContractsTable({
 
       <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-[14px] min-w-[980px]">
+          <table className="rt w-full text-[14px] min-w-[980px]">
             <thead>
               <tr className="text-[12px] tracking-widest text-[#6B6478] uppercase bg-[#F6F5FA] border-b border-[#E7E2F0]">
                 <th className={th}>Mission</th>

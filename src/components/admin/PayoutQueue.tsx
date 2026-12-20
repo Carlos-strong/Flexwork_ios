@@ -120,7 +120,7 @@ export function PayoutQueue() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table className="rt w-full border-collapse">
               <thead className="border-b border-[#E7E2F0] bg-[#F6F5FA]">
                 <tr>
                   <th className={tableHead}>Prestataire</th>
