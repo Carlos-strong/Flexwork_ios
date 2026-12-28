@@ -30,12 +30,39 @@ export type MailParams = { to: string; subject: string; text: string; html?: str
  * (src/lib/mail-queue.ts) attend pour programmer une reprise. Les appelants directs passent par
  * `sendMail`, qui absorbe l'erreur.
  */
+/**
+ * Boîte qui reçoit les e-mails des comptes de démonstration (2026-12-28), lue dans
+ * DEMO_MAIL_REDIRECT_TO — jamais écrite dans le code. Absente ou invalide : e-mails écartés.
+ */
+export function demoMailRedirect(): string | null {
+  const to = process.env.DEMO_MAIL_REDIRECT_TO?.trim();
+  return to && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) ? to : null;
+}
+
+/** E-mail d'un compte démo réécrit vers la boîte de l'équipe, destinataire d'origine en clair. */
+export function redirectDemoMail(params: MailParams, to: string): MailParams {
+  const note = `[Compte démo] Message destiné à ${params.to}`;
+  return {
+    to,
+    subject: `[Démo → ${params.to}] ${params.subject}`,
+    text: `${note}\n\n${params.text ?? ""}`,
+    html: params.html
+      ? `<p style="margin:0 0 16px;padding:8px 12px;background:#F0EAFF;color:#4C1D95;border-radius:8px;font:13px sans-serif">${note.replace(/</g, "&lt;")}</p>${params.html}`
+      : undefined,
+  };
+}
+
 export async function deliverMail(params: MailParams): Promise<void> {
-  // Comptes de démonstration (2026-12-28) : leur adresse n'existe pas — l'e-mail est écarté
-  // sans erreur, pour ne pas encombrer la boîte d'envoi de reprises vouées à l'échec.
+  // Comptes de démonstration (2026-12-28) : leur adresse n'existe pas. L'e-mail part vers la
+  // boîte de l'équipe (DEMO_MAIL_REDIRECT_TO), qui pilote ces comptes ; sans elle, il est
+  // écarté sans erreur, pour ne pas encombrer la boîte d'envoi de reprises vouées à l'échec.
   if (isDemoEmail(params.to)) {
-    console.log(`[mail] compte démo, e-mail non envoyé : to=${params.to} subject="${params.subject}"`);
-    return;
+    const redirect = demoMailRedirect();
+    if (!redirect) {
+      console.log(`[mail] compte démo, e-mail non envoyé : to=${params.to} subject="${params.subject}"`);
+      return;
+    }
+    params = redirectDemoMail(params, redirect);
   }
   await getTransporter().sendMail({
     from: process.env.MAIL_FROM ?? "Jobkito <noreply@jobkito.com>",
