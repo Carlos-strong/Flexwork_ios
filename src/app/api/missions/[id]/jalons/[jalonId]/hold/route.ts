@@ -12,6 +12,7 @@ import { canHoldJalonSequential, firstBlockingSequentialJalon, isJalonUnengaged 
 import { isVirtualPspEnabled, shouldAutoConfirmStub, virtualPspName } from "@/lib/psp-virtual";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
 import { fundingBlockFor } from "@/lib/kyc-policy";
+import { demoFundingRefusal } from "@/lib/demo-accounts";
 
 // Version scopée-jalon de POST /api/missions/[id]/escrow/hold (US-501) — même garde-fous
 // (contrat signé des deux côtés, flag PSP par zone, assurance effective si risque élevé),
@@ -42,6 +43,9 @@ export async function POST(
   if (!contract.clientSignedAt || !contract.providerSignedAt) {
     return NextResponse.json({ error: "contract_not_signed" }, { status: 409 });
   }
+  // Comptes de démonstration (2026-12-28) : jamais d'argent entre un démo et un compte réel.
+  const demo = await demoFundingRefusal(contract.clientId, contract.providerId);
+  if (demo) return NextResponse.json({ error: demo.error, message: demo.message }, { status: demo.status });
   // Échéance de financement dépassée (2026-11-27) : le dépôt est refusé et la sélection annulée
   // (src/lib/engagement-deadlines.ts).
   if (await enforceDeadlineNow(missionId)) {

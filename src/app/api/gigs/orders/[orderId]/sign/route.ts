@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { demoFundingRefusal } from "@/lib/demo-accounts";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { kycBlockFor } from "@/lib/kyc-policy";
@@ -40,6 +41,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ orderId
   if (!order) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const signerIsClient = userId === order.clientId;
+  // Comptes de démonstration (2026-12-28) : le client finance en signant — jamais d'argent entre
+  // un démo et un compte réel.
+  if (signerIsClient) {
+    const demo = await demoFundingRefusal(order.clientId, order.providerId);
+    if (demo) return NextResponse.json({ error: demo.error, message: demo.message }, { status: demo.status });
+  }
   // Le client signe en finançant, le prestataire en s'engageant : identité vérifiée exigée des
   // deux (src/lib/kyc-policy.ts).
   const kycBlock = await kycBlockFor(userId, signerIsClient ? "financer" : "signer");

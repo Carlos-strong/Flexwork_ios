@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { retireDemoForRealArrival } from "@/lib/demo-accounts";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { recordVerificationHistory } from "@/lib/verification-history";
@@ -106,6 +107,9 @@ export async function POST(req: Request) {
     subjectId: userId,
     event: `provider:activated:${providerType}`,
   });
+
+  // Comptes de démonstration (2026-12-28) : un vrai prestataire arrive, un démo de sa filière s'en va.
+  await retireDemoForRealArrival({ id: userId, role: updated.role, country: user.country, isDemo: user.isDemo });
 
   return NextResponse.json(updated, { status: 201 });
 }

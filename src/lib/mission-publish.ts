@@ -3,6 +3,7 @@ import { getFinancingMode } from "@/lib/financing-modes";
 import { notifyMatchingProviders, notifyMissionUser } from "@/lib/mission-notify";
 import { profileDomainFilter } from "@/lib/domain-match";
 import { LISTED_PROVIDER_WHERE } from "@/lib/profile-visibility";
+import { retireDemoForRealArrival } from "@/lib/demo-accounts";
 
 // Publication d'une mission — règles et effets PARTAGÉS (2026-10-06).
 //
@@ -98,6 +99,18 @@ export async function announcePublication(
     });
   } catch (e) {
     console.error("[mission-publish] notification de publication échouée (non bloquant) :", e);
+  }
+
+  // Comptes de démonstration (2026-12-28) : la PREMIÈRE mission publiée d'un vrai client retire
+  // un client démo, de préférence du même pays. Non bloquant (voir retireDemoForRealArrival).
+  try {
+    const client = await prisma.user.findUnique({ where: { id: clientId }, select: { country: true, isDemo: true } });
+    if (client && !client.isDemo) {
+      const published = await prisma.mission.count({ where: { clientId, status: { not: "brouillon" }, parentMissionId: null } });
+      if (published === 1) await retireDemoForRealArrival({ id: clientId, role: "client", country: client.country, isDemo: false });
+    }
+  } catch (e) {
+    console.error("[mission-publish] retrait d'un client démo échoué (non bloquant) :", e);
   }
 }
 

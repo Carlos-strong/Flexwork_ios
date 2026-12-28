@@ -10,6 +10,9 @@ import { getLocale, getMessages } from "next-intl/server";
 import { getPublishedFrontendConfig, resolveMenu, resolveSetting } from "@/lib/frontend-config";
 import SiteHeader from "@/components/SiteHeader";
 import { CountryFlagPolyfill } from "@/components/CountryFlagPolyfill";
+import { DemoActingBanner } from "@/components/DemoActingBanner";
+import { prisma } from "@/lib/db";
+import { personFullName } from "@/lib/person-name";
 
 // Polices du modèle UI/UX « Marketplace Escrow » (2026-11-11) : IBM Plex Sans pour le texte,
 // Sora pour les titres et les montants clés (classes .font-display / .font-fraunces, globals.css).
@@ -78,9 +81,15 @@ export default async function RootLayout({
     getMessages(),
   ]);
 
+  // Pilotage d'un compte démo par le superviseur (src/lib/demo-accounts.ts) : bandeau permanent.
+  const actingAs = session?.user?.impersonatorId
+    ? await prisma.user.findUnique({ where: { id: session.user.id }, select: { firstname: true, lastname: true, email: true } })
+    : null;
+
   return (
     <html lang={locale}>
       <body className={`overflow-x-hidden ${body.variable} ${display.variable}`}>
+        {actingAs && <DemoActingBanner name={personFullName(actingAs) || actingAs.email} />}
         <CountryFlagPolyfill />
         <ResponsiveTables />
         <NextIntlClientProvider locale={locale} messages={messages}>

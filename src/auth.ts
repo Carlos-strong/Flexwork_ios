@@ -6,6 +6,7 @@ import { isSessionRevoked, newSessionId, revokeSession } from "@/lib/session-rev
 import type { OtpPurpose } from "@prisma/client";
 import { cookies } from "next/headers";
 import { LOCALE_COOKIE, LOCALE_COOKIE_OPTIONS, isLocale } from "@/i18n/config";
+import { canImpersonate } from "@/lib/demo-accounts";
 
 // Échec de connexion PRÉCIS (2026-11-09). `authorize` rendait `null` pour tout : l'écran
 // /verify-otp ne pouvait qu'afficher « Code invalide ou expiré », que le code soit faux,
@@ -34,7 +35,7 @@ if (
   );
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/signin" },
   providers: [
@@ -121,8 +122,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
-    async jwt({ token, user }) {
-      const t = token as typeof token & { id?: string; sid?: string; role?: string; isAdmin?: boolean };
+    async jwt({ token, user, trigger, session }) {
+      const t = token as typeof token & { id?: string; sid?: string; role?: string; isAdmin?: boolean; impersonatorId?: string };
       if (user) {
         t.id = user.id;
         t.sid = newSessionId();
@@ -140,6 +141,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // la requête suivante — déconnexion automatique de toute session dont le compte
       // n'existe plus ou n'est plus actif (suspendu/banni).
       if (!t.id) return null;
+
+      // Pilotage d'un compte de démonstration (2026-12-28, src/lib/demo-accounts.ts). Demandé par
+      // `unstable_update` (POST /api/admin/comptes-demo/[id]/act-as, POST /api/demo/stop), mais
+      // la donnée d'un `update` vient aussi du navigateur (useSession().update) : le droit est
+      // donc revérifié ICI, en base, et jamais déduit de ce qui est reçu.
+      if (trigger === "update" && session && typeof session === "object") {
+        const demo = (session as { demo?: { actAs?: unknown; stop?: unknown } }).demo;
+        const actor = t.impersonatorId ?? t.id;
+        if (demo?.stop && t.impersonatorId) {
+          await prisma.adminAuditLog.create({
+            data: { adminId: t.impersonatorId, action: "demo_act_as_stop", targetType: "User", targetId: t.id, justification: "Fin du pilotage du compte démo" },
+          });
+          t.id = t.impersonatorId;
+          delete t.impersonatorId;
+        } else if (typeof demo?.actAs === "string" && (await canImpersonate(actor, demo.actAs))) {
+          await prisma.adminAuditLog.create({
+            data: { adminId: actor, action: "demo_act_as_start", targetType: "User", targetId: demo.actAs, justification: "Pilotage du compte démo" },
+          });
+          t.impersonatorId = actor;
+          t.id = demo.actAs;
+        }
+      } else if (t.impersonatorId && !(await canImpersonate(t.impersonatorId, t.id))) {
+        // Le droit a disparu en cours de route (rôle retiré, compte démo suspendu ou retiré) :
+        // la session revient à l'administrateur.
+        t.id = t.impersonatorId;
+        delete t.impersonatorId;
+      }
 
       // Session fermée par une déconnexion (src/lib/session-revocation.ts) : le cookie a pu
       // être réécrit après coup par une requête en vol — il est refusé, et effacé.
@@ -165,9 +193,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return t;
     },
     async session({ session, token }) {
-      const t = token as typeof token & { id?: string; role?: string; isAdmin?: boolean };
+      const t = token as typeof token & { id?: string; role?: string; isAdmin?: boolean; impersonatorId?: string };
       if (session.user && t.id) {
         session.user.id = t.id;
+        if (t.impersonatorId) session.user.impersonatorId = t.impersonatorId;
         session.user.role = t.role ?? "client";
         session.user.isAdmin = t.isAdmin ?? false;
       }

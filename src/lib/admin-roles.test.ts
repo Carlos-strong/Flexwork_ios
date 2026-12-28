@@ -155,6 +155,15 @@ const CONTRACT: {
     ],
   },
   { module: "queues", reads: [{ route: "queues", method: "GET" }] },
+  {
+    module: "comptes-demo",
+    reads: [{ route: "comptes-demo", method: "GET" }],
+    acts: [
+      { route: "comptes-demo", method: "PATCH" },
+      { route: "comptes-demo/[id]/act-as", method: "POST" },
+      { route: "comptes-demo/retire", method: "POST" },
+    ],
+  },
   { module: "finance", reads: [{ route: "finance", method: "GET" }] },
   {
     module: "localisation",

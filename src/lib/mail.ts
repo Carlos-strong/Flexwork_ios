@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { isDemoEmail } from "@/lib/demo-email";
 
 // Envoi d'e-mails de notification (OTP par e-mail, mise en relation d'une mission) via
 // Mailtrap. En "Sandbox" (MAILTRAP_MODE=sandbox, par défaut), rien ne part réellement vers
@@ -30,6 +31,12 @@ export type MailParams = { to: string; subject: string; text: string; html?: str
  * `sendMail`, qui absorbe l'erreur.
  */
 export async function deliverMail(params: MailParams): Promise<void> {
+  // Comptes de démonstration (2026-12-28) : leur adresse n'existe pas — l'e-mail est écarté
+  // sans erreur, pour ne pas encombrer la boîte d'envoi de reprises vouées à l'échec.
+  if (isDemoEmail(params.to)) {
+    console.log(`[mail] compte démo, e-mail non envoyé : to=${params.to} subject="${params.subject}"`);
+    return;
+  }
   await getTransporter().sendMail({
     from: process.env.MAIL_FROM ?? "Jobkito <noreply@jobkito.com>",
     to: params.to,

@@ -12,6 +12,8 @@ declare module "next-auth" {
       id: string;
       role: string;
       isAdmin: boolean;
+      /** Superviseur qui pilote ce compte de démonstration (src/lib/demo-accounts.ts). */
+      impersonatorId?: string;
     } & DefaultSession["user"];
   }
 

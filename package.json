@@ -16,6 +16,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed-catalog": "tsx prisma/seed-catalog.ts",
     "db:translate-catalog": "tsx prisma/translate-catalog.ts",
+    "demo:seed": "tsx scripts/seed-demo.ts",
     "test": "vitest run",
     "test:db:prepare": "tsx scripts/prepare-test-db.ts",
     "worker": "tsx src/worker/index.ts"

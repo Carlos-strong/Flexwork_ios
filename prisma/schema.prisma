@@ -125,6 +125,13 @@ model User {
   garantRequiredSetById String?
   garantRequiredSetAt   DateTime?
 
+  // Compte de démonstration (2026-12-28) — créé par `npm run demo:seed`, piloté par le
+  // superviseur (« Agir en tant que », /admin/comptes-demo) et retiré au fil des inscriptions
+  // réelles (src/lib/demo-accounts.ts). Aucun argent ne circule entre un compte démo et un
+  // compte réel : le séquestre refuse tout financement mixte.
+  isDemo    Boolean @default(false)
+  demoBatch String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -193,6 +200,7 @@ model User {
 
   @@index([kycStatus])
   @@index([role])
+  @@index([isDemo])
 }
 
 // Acceptation des CGU, VERSIONNÉE et chaînée par hash (2026-09-23).

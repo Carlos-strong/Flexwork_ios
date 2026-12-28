@@ -273,6 +273,15 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
       "flexwork_job calcule des embeddings de profils (pgvector) pour recommander des prestataires. Ce dépôt n'a ni modèle d'embedding, ni index vectoriel, ni service Uma. Et une recommandation sur critère non publié heurterait la règle de conformité n°5 : la plateforme ne recommande pas un prestataire sur un critère que le client ne peut pas lire.",
   },
   {
+    id: "comptes-demo",
+    space: "admin",
+    label: "Comptes démo",
+    href: "/admin/comptes-demo",
+    icon: "🎭",
+    roles: ["superviseur"],
+    hint: "Comptes fictifs de test : agir en leur nom, les retirer au fil des inscriptions réelles.",
+  },
+  {
     id: "queues",
     space: "admin",
     label: "Queues",

@@ -10,6 +10,7 @@ import { siteManagerMissingForFunding } from "@/lib/validation-mode";
 import { isVirtualPspEnabled, shouldAutoConfirmStub, virtualPspName } from "@/lib/psp-virtual";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
 import { isProviderPayable } from "@/lib/mobile-money";
+import { demoFundingRefusal } from "@/lib/demo-accounts";
 
 // Le montant séquestré doit être le PRIX DU CONTRAT (termsSnapshot.prix = montant de la
 // proposition acceptée), pas le budget initialement publié de la mission : une contre-
@@ -40,10 +41,16 @@ type FundingRefusal = { ok: false; error: string; status: number };
 export async function assertFundingPreconditions(contract: {
   id: string;
   missionId: string;
+  clientId: string;
+  providerId: string;
   client: { country: string | null };
   mission: { budget: number; riskLevel: string };
   termsSnapshot: unknown;
 }): Promise<FundingRefusal | null> {
+  // Comptes de démonstration (2026-12-28) : jamais d'argent entre un démo et un compte réel.
+  const demo = await demoFundingRefusal(contract.clientId, contract.providerId);
+  if (demo) return demo;
+
   const enabled = await isFeatureEnabledForZone("psp_montage_valide", contract.client.country ?? "BJ");
   if (!enabled) {
     return { ok: false, error: "psp_not_enabled", status: 403 };
