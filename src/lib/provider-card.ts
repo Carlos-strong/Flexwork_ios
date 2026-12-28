@@ -15,17 +15,31 @@
 //     échange rapide ferait une promesse.
 
 import { prisma } from "@/lib/db";
-import { CARD_MAX_SKILLS, RESPONSE_TIME_MIN_REPLIES, isRecentlyAvailable, responseTimeLabel } from "@/lib/provider-card-rules";
+import { CARD_SKILLS_KEPT, RESPONSE_TIME_MIN_REPLIES, isRecentlyAvailable, responseTimeLabel } from "@/lib/provider-card-rules";
+import { portfolioImageUrls } from "@/lib/provider-card-slides";
 
 export * from "@/lib/provider-card-rules";
 
-export type CardStats = { responseMinutes: Map<string, number>; missionsDone: Map<string, number> };
+export type CardStats = {
+  responseMinutes: Map<string, number>;
+  missionsDone: Map<string, number>;
+  /** Catégorie du métier, par id de métier et par libellé de métier en minuscules. */
+  categoryByMetier: Map<string, string>;
+};
 
-/** Temps de réponse médian et missions réalisées, pour une liste de prestataires (2 requêtes). */
-export async function providerCardStats(providerIds: string[]): Promise<CardStats> {
-  if (providerIds.length === 0) return { responseMinutes: new Map(), missionsDone: new Map() };
+type ProfileTaxonomy = { metierId?: string | null; mainDomain?: string | null };
 
-  const [replies, done] = await Promise.all([
+/**
+ * Temps de réponse médian, missions réalisées et catégorie des métiers (pour les visuels par
+ * défaut de la carte), pour une liste de prestataires et leurs profils (3 requêtes).
+ */
+export async function providerCardStats(providerIds: string[], profiles: ProfileTaxonomy[] = []): Promise<CardStats> {
+  if (providerIds.length === 0) return { responseMinutes: new Map(), missionsDone: new Map(), categoryByMetier: new Map() };
+
+  const metierIds = [...new Set(profiles.map((p) => p.metierId).filter((x): x is string => !!x))];
+  const domains = [...new Set(profiles.map((p) => p.mainDomain?.trim()).filter((x): x is string => !!x))];
+
+  const [replies, done, metiers] = await Promise.all([
     prisma.$queryRaw<{ pid: string; minutes: number; n: number }[]>`
       WITH pairs AS (
         SELECT DISTINCT mp."providerId" AS pid, m.id AS mid, m."clientId" AS cid
@@ -50,18 +64,41 @@ export async function providerCardStats(providerIds: string[]): Promise<CardStat
       where: { providerId: { in: providerIds }, mission: { status: { in: ["validee", "cloturee"] } } },
       _count: { _all: true },
     }),
+    metierIds.length || domains.length
+      ? prisma.metier.findMany({
+          where: { OR: [{ id: { in: metierIds } }, { libelle: { in: domains, mode: "insensitive" } }] },
+          select: { id: true, libelle: true, categorie: { select: { libelle: true } } },
+        })
+      : Promise.resolve([]),
   ]);
+
+  const categoryByMetier = new Map<string, string>();
+  for (const m of metiers) {
+    categoryByMetier.set(m.id, m.categorie.libelle);
+    categoryByMetier.set(m.libelle.toLowerCase(), m.categorie.libelle);
+  }
 
   return {
     responseMinutes: new Map(replies.filter((r) => r.n >= RESPONSE_TIME_MIN_REPLIES).map((r) => [r.pid, r.minutes])),
     missionsDone: new Map(done.map((d) => [d.providerId, d._count._all])),
+    categoryByMetier,
   };
 }
 
 /** Ce que la carte affiche, au-delà de l'identité. */
 export type ProviderCardFacts = {
+  /** Titre du profil (« Designer UX/UI pour applications mobiles »). */
+  title: string | null;
   bio: string | null;
+  /** Compétences du profil, dans l'ordre (la carte en montre 3, puis « +N »). */
   skills: string[];
+  skillCount: number;
+  /** Badge « Pro vérifié » accordé par l'équipe (Profile.badgeStatus). */
+  verifiedPro: boolean;
+  /** Photos téléversées dans le portfolio — servies par /api/profile/portfolio-image. */
+  portfolioImages: string[];
+  /** Catégorie du métier : couleurs et pictogramme des visuels par défaut. */
+  category: string | null;
   available: boolean;
   portfolioCount: number;
   responseLabel: string | null;
@@ -70,13 +107,34 @@ export type ProviderCardFacts = {
 };
 
 export function cardFacts(
-  profile: { description?: string | null; tags?: string[] | null; portfolioUrls?: string[] | null; availability?: string | null; currency?: string | null } | undefined,
+  profile:
+    | {
+        title?: string | null;
+        description?: string | null;
+        tags?: string[] | null;
+        portfolioUrls?: string[] | null;
+        availability?: string | null;
+        currency?: string | null;
+        badgeStatus?: string | null;
+        metierId?: string | null;
+        mainDomain?: string | null;
+      }
+    | undefined,
   user: { id: string; lastSeenAt?: Date | null },
   stats: CardStats,
 ): ProviderCardFacts {
+  const tags = (profile?.tags ?? []).filter(Boolean);
   return {
+    title: profile?.title?.trim() || null,
     bio: profile?.description?.trim() || null,
-    skills: (profile?.tags ?? []).filter(Boolean).slice(0, CARD_MAX_SKILLS),
+    skills: tags.slice(0, CARD_SKILLS_KEPT),
+    skillCount: tags.length,
+    verifiedPro: profile?.badgeStatus === "accorde",
+    portfolioImages: portfolioImageUrls(profile?.portfolioUrls),
+    category:
+      (profile?.metierId && stats.categoryByMetier.get(profile.metierId)) ||
+      (profile?.mainDomain && stats.categoryByMetier.get(profile.mainDomain.trim().toLowerCase())) ||
+      null,
     available: isRecentlyAvailable(user.lastSeenAt, profile?.availability),
     portfolioCount: profile?.portfolioUrls?.length ?? 0,
     responseLabel: responseTimeLabel(stats.responseMinutes.get(user.id)),

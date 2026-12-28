@@ -2,7 +2,10 @@
 // formulaire (composant client) comme par le serveur. Données : src/lib/provider-card.ts.
 
 export const BIO_MAX_CHARS = 140;
-export const CARD_MAX_SKILLS = 4;
+/** Étiquettes affichées sur la carte ; les suivantes sont résumées par « +N ». */
+export const CARD_MAX_SKILLS = 3;
+/** Compétences transmises à la carte (étiquettes + vignettes des visuels par défaut). */
+export const CARD_SKILLS_KEPT = 8;
 export const AVAILABLE_WITHIN_DAYS = 3;
 export const RESPONSE_TIME_MIN_REPLIES = 3;
 

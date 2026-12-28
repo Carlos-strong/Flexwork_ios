@@ -199,8 +199,11 @@ export function SearchResults({
                   bio={p.bio}
                   skills={p.skills}
                   available={p.available}
-                  missionsDone={p.missionsDone}
-                  portfolioCount={p.portfolioCount}
+                  title={p.title}
+                  skillCount={p.skillCount}
+                  verifiedPro={p.verifiedPro}
+                  portfolioImages={p.portfolioImages}
+                  category={p.category}
                   responseLabel={p.responseLabel}
                   href={`/profil/${p.id}?returnTo=${returnTo}`}
                 />

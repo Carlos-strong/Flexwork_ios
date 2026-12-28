@@ -43,7 +43,7 @@ export async function getFeaturedProviders(limit = 4): Promise<FeaturedProvider[
     _count: { note: true },
   });
   const byProvider = new Map(ratings.map((r) => [r.targetId, r]));
-  const stats = await providerCardStats(providers.map((p) => p.id));
+  const stats = await providerCardStats(providers.map((p) => p.id), providers.flatMap((p) => p.profiles));
 
   const ranked = providers
     .map((p) => {

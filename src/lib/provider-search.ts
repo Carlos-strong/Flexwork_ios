@@ -95,7 +95,7 @@ export async function searchProviders(searchParams: URLSearchParams) {
   // /profil/[id] et la carte candidat du tiroir de /missions/[id]/proposals, pour que la
   // carte de résultat de recherche (profil.png) affiche une vraie note, jamais fabriquée.
   const providerIds = providers.map((p) => p.id);
-  const stats = await providerCardStats(providerIds);
+  const stats = await providerCardStats(providerIds, providers.flatMap((p) => p.profiles));
   const reviews = await prisma.review.findMany({
     where: { targetId: { in: providerIds }, suspendu: false },
     select: { targetId: true, note: true },
