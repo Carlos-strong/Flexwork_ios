@@ -6,6 +6,8 @@ import {
   BadgeCheck,
   Briefcase,
   ChefHat,
+  ChevronLeft,
+  ChevronRight,
   Code2,
   Factory,
   FlaskConical,
@@ -42,7 +44,7 @@ import { buildCardSlides, type SlideIcon, type SlideTile } from "@/lib/provider-
 //   2. titre + bio  titre du profil en gras, bio courte coupée à 2 lignes
 //   3. compétences  3 étiquettes, puis « +N » pour les suivantes
 //   4. diapos       photos téléversées du portfolio, sinon visuels du métier
-//                   (src/lib/provider-card-slides.ts) — mosaïque 1 grande + 2 petites, points
+//                   (src/lib/provider-card-slides.ts) — une image entière par diapo, flèches, points
 //   5. pied         « À partir de 40 000 FCFA / jour » · « Paiement sécurisé jusqu'à validation »,
 //                   bouton à droite
 //
@@ -274,41 +276,63 @@ export function PersonCard({
   );
 }
 
-/** Carrousel de mosaïques : défilement natif (glisser au doigt), points cliquables. */
-function CardSlides({ slides, href, name }: { slides: SlideTile[][]; href: string; name: string }) {
+/**
+ * Carrousel : une image par diapo, montrée EN ENTIER (object-contain) sur un fond flouté de la
+ * même image — rien n'est recadré. Défilement natif (glisser au doigt), flèches et points.
+ */
+function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string; name: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   if (slides.length === 0) return null;
 
   const go = (i: number) => {
     const el = track.current;
-    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    if (!el) return;
+    const next = (i + slides.length) % slides.length;
+    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
+  const arrow =
+    "absolute top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#191224] shadow transition hover:bg-white sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100";
 
   return (
     <div className="relative z-10 mt-4">
-      <div
-        ref={track}
-        className="flex snap-x snap-mandatory overflow-x-auto rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-        }}
-        aria-roledescription="carrousel"
-        aria-label={`Aperçu des prestations de ${name}`}
-      >
-        {slides.map((tiles, i) => (
-          <Link
-            key={i}
-            href={href}
-            tabIndex={-1}
-            aria-hidden={i !== index}
-            className="block w-full shrink-0 snap-start"
-            style={{ textDecoration: "none" }}
-          >
-            <Mosaic tiles={tiles} eager={i === 0} />
-          </Link>
-        ))}
+      <div className="relative">
+        <div
+          ref={track}
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+          }}
+          aria-roledescription="carrousel"
+          aria-label={`Aperçu des prestations de ${name}`}
+        >
+          {slides.map((tile, i) => (
+            <Link
+              key={i}
+              href={href}
+              tabIndex={-1}
+              aria-hidden={i !== index}
+              className="block w-full shrink-0 snap-start"
+              style={{ textDecoration: "none" }}
+            >
+              <Slide tile={tile} eager={i === 0} />
+            </Link>
+          ))}
+        </div>
+        {slides.length > 1 && (
+          <>
+            <button type="button" onClick={() => go(index - 1)} aria-label="Image précédente" className={`${arrow} left-2`}>
+              <ChevronLeft size={18} aria-hidden />
+            </button>
+            <button type="button" onClick={() => go(index + 1)} aria-label="Image suivante" className={`${arrow} right-2`}>
+              <ChevronRight size={18} aria-hidden />
+            </button>
+            <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
+              {index + 1}/{slides.length}
+            </span>
+          </>
+        )}
       </div>
       {slides.length > 1 && (
         <div className="mt-2.5 flex justify-center gap-1.5">
@@ -317,7 +341,7 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[][]; href: strin
               key={i}
               type="button"
               onClick={() => go(i)}
-              aria-label={`Diapositive ${i + 1} sur ${slides.length}`}
+              aria-label={`Image ${i + 1} sur ${slides.length}`}
               aria-current={i === index}
               className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-[#6D28D9]" : "w-1.5 bg-[#D9D3E5] hover:bg-[#B9AFCC]"}`}
             />
@@ -328,24 +352,15 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[][]; href: strin
   );
 }
 
-function Mosaic({ tiles, eager }: { tiles: SlideTile[]; eager: boolean }) {
-  const layout =
-    tiles.length >= 3 ? "grid-cols-[1.45fr_1fr] grid-rows-2" : tiles.length === 2 ? "grid-cols-2 grid-rows-1" : "grid-cols-1 grid-rows-1";
-  return (
-    <div className={`grid h-[150px] gap-1.5 sm:h-[160px] ${layout}`}>
-      {tiles.slice(0, 3).map((t, i) => (
-        <Tile key={i} tile={t} big={i === 0} span={tiles.length >= 3 && i === 0} eager={eager} />
-      ))}
-    </div>
-  );
-}
-
-function Tile({ tile, big, span, eager }: { tile: SlideTile; big: boolean; span: boolean; eager: boolean }) {
+function Slide({ tile, eager }: { tile: SlideTile; eager: boolean }) {
   const [failed, setFailed] = useState(false);
-  const cls = `relative overflow-hidden rounded-lg ${span ? "row-span-2" : ""}`;
+  const box = "relative aspect-[16/10] w-full overflow-hidden rounded-xl";
   if (tile.kind === "image" && !failed) {
     return (
-      <div className={`${cls} bg-[#F1F0F4]`}>
+      <div className={`${box} bg-[#F1F0F4]`}>
+        {/* Fond : la même image, floutée, pour habiller les bandes autour d'une photo entière. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={tile.src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" draggable={false} />
         {/* Photo de portfolio (route dynamique) ou visuel du site : <img> simple, comme Avatar. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -354,7 +369,7 @@ function Tile({ tile, big, span, eager }: { tile: SlideTile; big: boolean; span:
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
+          className="relative h-full w-full object-contain"
           draggable={false}
         />
       </div>
@@ -364,16 +379,9 @@ function Tile({ tile, big, span, eager }: { tile: SlideTile; big: boolean; span:
     tile.kind === "art" ? tile : { label: tile.alt, icon: "briefcase" as SlideIcon, from: "#6D28D9", to: "#4C1D95" };
   const Icon = ICONS[art.icon];
   return (
-    <div
-      className={`${cls} flex flex-col justify-end p-2.5 text-white`}
-      style={{ backgroundImage: `linear-gradient(135deg, ${art.from}, ${art.to})` }}
-    >
-      <Icon
-        aria-hidden
-        strokeWidth={1.5}
-        className={`absolute text-white/25 ${big ? "-right-3 -top-3 h-24 w-24" : "-right-2 -top-2 h-14 w-14"}`}
-      />
-      <span className={`relative line-clamp-2 font-semibold leading-tight ${big ? "text-[14px]" : "text-[12px]"}`}>{art.label}</span>
+    <div className={`${box} flex flex-col justify-end p-4 text-white`} style={{ backgroundImage: `linear-gradient(135deg, ${art.from}, ${art.to})` }}>
+      <Icon aria-hidden strokeWidth={1.5} className="absolute -right-4 -top-4 h-32 w-32 text-white/25" />
+      <span className="relative line-clamp-2 text-[17px] font-semibold leading-tight">{art.label}</span>
     </div>
   );
 }

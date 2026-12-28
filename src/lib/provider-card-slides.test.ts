@@ -32,7 +32,7 @@ describe("visuels par défaut", () => {
     expect(servicePhoto("Coiffure", "Beauté et Soins esthétiques")).toBeNull();
   });
 
-  it("sans portfolio : photo du service puis une vignette par compétence, 3 par diapo", () => {
+  it("sans portfolio : photo du service puis une diapo par compétence (3 au plus)", () => {
     const slides = buildCardSlides({
       portfolioImages: [],
       name: "Awa",
@@ -40,18 +40,17 @@ describe("visuels par défaut", () => {
       category: "BTP et Construction",
       skills: ["Fuites", "Sanitaires", "Chauffe-eau", "Débouchage"],
     });
-    expect(slides.map((s) => s.length)).toEqual([3, 2]);
-    expect(slides[0][0]).toMatchObject({ kind: "image", src: "/images/services/plomberie.webp", own: false });
-    expect(slides[0][1]).toMatchObject({ kind: "art", label: "Fuites", icon: "hardhat" });
+    expect(slides).toHaveLength(4);
+    expect(slides[0]).toMatchObject({ kind: "image", src: "/images/services/plomberie.webp", own: false });
+    expect(slides[1]).toMatchObject({ kind: "art", label: "Fuites", icon: "hardhat" });
   });
 
-  it("toujours au moins une mosaïque complète, même sans compétence", () => {
+  it("toujours au moins une diapo, même sans compétence", () => {
     const slides = buildCardSlides({ portfolioImages: [], name: "Awa", domain: "Coiffure", category: null, skills: [] });
-    expect(slides).toHaveLength(1);
-    expect(slides[0]).toHaveLength(3);
+    expect(slides).toEqual([expect.objectContaining({ kind: "art", label: "Coiffure" })]);
   });
 
-  it("avec portfolio : les photos d'abord, la dernière diapo complétée par les visuels du métier", () => {
+  it("avec portfolio : une diapo par photo, sans visuel par défaut", () => {
     const slides = buildCardSlides({
       portfolioImages: ["/a", "/b", "/c", "/d"],
       name: "Awa",
@@ -59,9 +58,7 @@ describe("visuels par défaut", () => {
       category: "BTP et Construction",
       skills: ["Fuites"],
     });
-    expect(slides.map((s) => s.length)).toEqual([3, 3]);
-    expect(slides[0].every((t) => t.kind === "image" && t.own)).toBe(true);
-    expect(slides[1][0]).toMatchObject({ kind: "image", src: "/d", own: true });
-    expect(slides[1][1]).toMatchObject({ kind: "image", own: false });
+    expect(slides).toHaveLength(4);
+    expect(slides.every((t) => t.kind === "image" && t.own)).toBe(true);
   });
 });

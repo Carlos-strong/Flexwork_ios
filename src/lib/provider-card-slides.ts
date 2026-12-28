@@ -1,10 +1,9 @@
 // Diapos de la carte prestataire (2026-12-28) — fichier PUR, utilisé par la carte (client) et
 // testé seul.
 //
-// Une diapo est une mosaïque de 3 vignettes au plus : une grande à gauche, deux petites à droite.
+// Une diapo = UNE image, affichée en entier sur toute la largeur de la carte (2026-12-28).
 //
-//   - Le prestataire a téléversé des PHOTOS dans son portfolio : elles passent en premier, 3 par
-//     diapo (9 au plus). Une diapo incomplète est complétée par les visuels par défaut.
+//   - Le prestataire a téléversé des PHOTOS dans son portfolio : une diapo par photo (9 au plus).
 //   - Sinon, diapos PAR DÉFAUT qui correspondent à sa prestation : une photo du service quand le
 //     métier en a une (public/images/services), puis des vignettes illustrées aux couleurs de sa
 //     catégorie, une par compétence.
@@ -118,7 +117,7 @@ export function portfolioImageUrls(portfolioUrls: string[] | null | undefined): 
     .map((p) => `/api/profile/portfolio-image?p=${encodeURIComponent(p)}`);
 }
 
-/** Vignettes par défaut : photo du service (s'il y en a une), puis une vignette par compétence. */
+/** Diapos par défaut : photo du service (s'il y en a une), puis une vignette par compétence. */
 export function defaultTiles(input: { domain?: string | null; category?: string | null; skills: string[] }): SlideTile[] {
   const theme = cardTheme(input.category);
   const label = input.domain || input.category || "Prestation";
@@ -126,43 +125,30 @@ export function defaultTiles(input: { domain?: string | null; category?: string 
   const lead: SlideTile = photo
     ? { kind: "image", src: photo, alt: label, own: false }
     : { kind: "art", label, ...theme };
-  // Deux nuances alternées pour que les petites vignettes se distinguent de la grande.
-  const art = input.skills.slice(0, 5).map<SlideTile>((s, i) => ({
+  // Deux nuances alternées pour que les diapos successives se distinguent.
+  const art = input.skills.slice(0, 3).map<SlideTile>((s, i) => ({
     kind: "art",
     label: s,
     icon: theme.icon,
     from: i % 2 === 0 ? theme.to : theme.from,
     to: i % 2 === 0 ? theme.from : theme.to,
   }));
-  const tiles = [lead, ...art];
-  while (tiles.length < 3) tiles.push({ kind: "art", label, ...theme, from: theme.to, to: theme.from });
-  return tiles;
+  return [lead, ...art];
 }
 
-/** Diapos de la carte, 3 vignettes chacune. */
+/** Diapos de la carte : une image chacune — les photos du portfolio, sinon les visuels du métier. */
 export function buildCardSlides(input: {
   portfolioImages: string[];
   name: string;
   domain?: string | null;
   category?: string | null;
   skills: string[];
-}): SlideTile[][] {
-  const fallback = defaultTiles(input);
-  let tiles: SlideTile[];
-  if (input.portfolioImages.length > 0) {
-    tiles = input.portfolioImages.map((src, i) => ({
-      kind: "image" as const,
-      src,
-      alt: `Réalisation ${i + 1} de ${input.name}`,
-      own: true,
-    }));
-    // Une diapo incomplète est complétée par les visuels du métier (photo d'abord).
-    let k = 0;
-    while (tiles.length % 3 !== 0 && k < fallback.length) tiles.push(fallback[k++]);
-  } else {
-    tiles = fallback;
-  }
-  const slides: SlideTile[][] = [];
-  for (let i = 0; i < tiles.length; i += 3) slides.push(tiles.slice(i, i + 3));
-  return slides;
+}): SlideTile[] {
+  if (input.portfolioImages.length === 0) return defaultTiles(input);
+  return input.portfolioImages.map((src, i) => ({
+    kind: "image" as const,
+    src,
+    alt: `Réalisation ${i + 1} de ${input.name}`,
+    own: true,
+  }));
 }
