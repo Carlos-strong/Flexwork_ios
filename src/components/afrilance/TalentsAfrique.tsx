@@ -60,8 +60,7 @@ export default async function TalentsAfrique() {
                 title={t.title}
                 skillCount={t.skillCount}
                 verifiedPro={t.verifiedPro}
-                portfolioImages={t.portfolioImages}
-                category={t.category}
+                photos={t.photos}
                 responseLabel={t.responseLabel}
                 href={`/profil/${t.id}?returnTo=%2F`}
               />

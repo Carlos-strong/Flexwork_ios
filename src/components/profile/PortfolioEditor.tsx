@@ -105,6 +105,16 @@ export function PortfolioEditor({ profile, onSaved }: { profile: ProviderProfile
             + Ajouter des photos
           </button>
         </div>
+        {/* Carte prestataire (2026-12-28) : ses diapos n'existent que si des photos sont chargées. */}
+        <p
+          className={`mt-2 rounded-xl px-3 py-2 text-[13px] leading-snug ${
+            photos.length > 0 ? "bg-emerald-50 text-emerald-800" : "bg-violet-50 text-violet-900"
+          }`}
+        >
+          {photos.length > 0
+            ? "Vos photos défilent sur votre carte dans les résultats de recherche — la première est vue en premier."
+            : "Ajoutez des photos de vos réalisations : elles apparaîtront sur votre carte dans les résultats de recherche. Sans photo, votre carte n'en affiche aucune."}
+        </p>
         {photos.length > 0 ? (
           <ul className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
             {photos.map((p) => (

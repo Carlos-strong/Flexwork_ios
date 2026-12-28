@@ -2,37 +2,11 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import {
-  BadgeCheck,
-  Briefcase,
-  ChefHat,
-  ChevronLeft,
-  ChevronRight,
-  Code2,
-  Factory,
-  FlaskConical,
-  GraduationCap,
-  HandHeart,
-  Hammer,
-  HardHat,
-  HeartPulse,
-  Megaphone,
-  Package,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  SprayCan,
-  Sprout,
-  Truck,
-  Wrench,
-  Zap,
-  type LucideIcon,
-} from "lucide-react";
+import { BadgeCheck, ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { countryFlag } from "@/lib/country-flag";
 import { countryName } from "@/lib/world-countries";
 import { CARD_MAX_SKILLS } from "@/lib/provider-card-rules";
-import { buildCardSlides, type SlideIcon, type SlideTile } from "@/lib/provider-card-slides";
 
 // Carte prestataire — « Talents d'Afrique » (accueil) et résultats de /recherche.
 //
@@ -43,13 +17,14 @@ import { buildCardSlides, type SlideIcon, type SlideTile } from "@/lib/provider-
 //                   à droite « Pro vérifié » (badge accordé) sinon « Disponible », s'il y a lieu
 //   2. titre + bio  titre du profil en gras, bio courte coupée à 2 lignes
 //   3. compétences  3 étiquettes, puis « +N » pour les suivantes
-//   4. diapos       photos téléversées du portfolio, sinon visuels du métier
-//                   (src/lib/provider-card-slides.ts) — une image entière par diapo, flèches, points
+//   4. diapos       SEULEMENT si le prestataire a chargé des photos (portfolio, puis services
+//                   publiés — src/lib/provider-card-slides.ts) : une photo entière par diapo,
+//                   flèches, points. Sans photo, pas de zone d'images.
 //   5. pied         « À partir de 40 000 FCFA / jour » · « Paiement sécurisé jusqu'à validation »,
 //                   bouton à droite
 //
 // Rien n'est inventé : sans avis, pas de note ni de « 0 avis » ; « Disponible » est masqué plutôt
-// que remplacé par « indisponible » ; une vignette par défaut ne se présente pas comme un projet.
+// que remplacé par « indisponible » ; aucune image générique n'est montrée à la place d'une vraie réalisation.
 //
 // Toute la carte est cliquable (le lien du nom la couvre) ; les diapos et le bouton passent
 // au-dessus — la diapo pour pouvoir glisser d'une image à l'autre sans ouvrir le profil.
@@ -84,37 +59,13 @@ export type PersonCardProps = {
   reviewCount?: number;
   /** « ~1 h » — null tant que le temps de réponse n'est pas mesurable. */
   responseLabel?: string | null;
-  /** Photos téléversées du portfolio (URL servies par /api/profile/portfolio-image). */
-  portfolioImages?: string[];
-  /** Catégorie du métier : visuels par défaut. */
-  category?: string | null;
+  /** Photos chargées par le prestataire (portfolio, puis services publiés). Vide : pas de diapos. */
+  photos?: string[];
   /** Tarif indicatif : « 40 000 FCFA » et « jour » — null : « Sur devis ». */
   price?: { amount: string; unit: string | null } | null;
   href: string;
   ctaLabel?: string;
   className?: string;
-};
-
-const ICONS: Record<SlideIcon, LucideIcon> = {
-  code: Code2,
-  megaphone: Megaphone,
-  hardhat: HardHat,
-  zap: Zap,
-  hammer: Hammer,
-  package: Package,
-  wrench: Wrench,
-  sparkles: Sparkles,
-  heart: HeartPulse,
-  graduation: GraduationCap,
-  spray: SprayCan,
-  chef: ChefHat,
-  truck: Truck,
-  sprout: Sprout,
-  shield: Shield,
-  briefcase: Briefcase,
-  factory: Factory,
-  flask: FlaskConical,
-  "hand-heart": HandHeart,
 };
 
 export function PersonCard({
@@ -134,8 +85,7 @@ export function PersonCard({
   rating,
   reviewCount = 0,
   responseLabel,
-  portfolioImages = [],
-  category,
+  photos = [],
   price,
   href,
   ctaLabel = "Voir le profil",
@@ -147,7 +97,6 @@ export function PersonCard({
   const shown = skills.slice(0, CARD_MAX_SKILLS);
   const more = Math.max(0, (skillCount ?? skills.length) - shown.length);
   const heading = title || domain || roleLabel;
-  const slides = buildCardSlides({ portfolioImages, name, domain: domain || roleLabel, category, skills });
 
   // Ligne sous le nom : la note quand elle existe, sinon le métier (ou le temps de réponse).
   const lead: React.ReactNode = confirmed ? (
@@ -242,7 +191,7 @@ export function PersonCard({
       )}
 
       {/* 4. Diapos */}
-      <CardSlides slides={slides} href={href} name={name} />
+      {photos.length > 0 && <CardSlides photos={photos} href={href} name={name} />}
 
       {/* 5. Pied */}
       <div className="mt-auto pt-4">
@@ -280,15 +229,14 @@ export function PersonCard({
  * Carrousel : une image par diapo, montrée EN ENTIER (object-contain) sur un fond flouté de la
  * même image — rien n'est recadré. Défilement natif (glisser au doigt), flèches et points.
  */
-function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string; name: string }) {
+function CardSlides({ photos, href, name }: { photos: string[]; href: string; name: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  if (slides.length === 0) return null;
 
   const go = (i: number) => {
     const el = track.current;
     if (!el) return;
-    const next = (i + slides.length) % slides.length;
+    const next = (i + photos.length) % photos.length;
     el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
   const arrow =
@@ -307,7 +255,7 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string;
           aria-roledescription="carrousel"
           aria-label={`Aperçu des prestations de ${name}`}
         >
-          {slides.map((tile, i) => (
+          {photos.map((src, i) => (
             <Link
               key={i}
               href={href}
@@ -316,11 +264,11 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string;
               className="block w-full shrink-0 snap-start"
               style={{ textDecoration: "none" }}
             >
-              <Slide tile={tile} eager={i === 0} />
+              <Slide src={src} alt={`Réalisation ${i + 1} de ${name}`} eager={i === 0} />
             </Link>
           ))}
         </div>
-        {slides.length > 1 && (
+        {photos.length > 1 && (
           <>
             <button type="button" onClick={() => go(index - 1)} aria-label="Image précédente" className={`${arrow} left-2`}>
               <ChevronLeft size={18} aria-hidden />
@@ -329,19 +277,19 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string;
               <ChevronRight size={18} aria-hidden />
             </button>
             <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white">
-              {index + 1}/{slides.length}
+              {index + 1}/{photos.length}
             </span>
           </>
         )}
       </div>
-      {slides.length > 1 && (
+      {photos.length > 1 && (
         <div className="mt-2.5 flex justify-center gap-1.5">
-          {slides.map((_, i) => (
+          {photos.map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => go(i)}
-              aria-label={`Image ${i + 1} sur ${slides.length}`}
+              aria-label={`Image ${i + 1} sur ${photos.length}`}
               aria-current={i === index}
               className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-[#6D28D9]" : "w-1.5 bg-[#D9D3E5] hover:bg-[#B9AFCC]"}`}
             />
@@ -352,36 +300,30 @@ function CardSlides({ slides, href, name }: { slides: SlideTile[]; href: string;
   );
 }
 
-function Slide({ tile, eager }: { tile: SlideTile; eager: boolean }) {
+function Slide({ src, alt, eager }: { src: string; alt: string; eager: boolean }) {
   const [failed, setFailed] = useState(false);
-  const box = "relative aspect-[16/10] w-full overflow-hidden rounded-xl";
-  if (tile.kind === "image" && !failed) {
-    return (
-      <div className={`${box} bg-[#F1F0F4]`}>
-        {/* Fond : la même image, floutée, pour habiller les bandes autour d'une photo entière. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={tile.src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" draggable={false} />
-        {/* Photo de portfolio (route dynamique) ou visuel du site : <img> simple, comme Avatar. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={tile.src}
-          alt={tile.alt}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          onError={() => setFailed(true)}
-          className="relative h-full w-full object-contain"
-          draggable={false}
-        />
-      </div>
-    );
-  }
-  const art =
-    tile.kind === "art" ? tile : { label: tile.alt, icon: "briefcase" as SlideIcon, from: "#6D28D9", to: "#4C1D95" };
-  const Icon = ICONS[art.icon];
   return (
-    <div className={`${box} flex flex-col justify-end p-4 text-white`} style={{ backgroundImage: `linear-gradient(135deg, ${art.from}, ${art.to})` }}>
-      <Icon aria-hidden strokeWidth={1.5} className="absolute -right-4 -top-4 h-32 w-32 text-white/25" />
-      <span className="relative line-clamp-2 text-[17px] font-semibold leading-tight">{art.label}</span>
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#F1F0F4]">
+      {failed ? (
+        <span className="absolute inset-0 flex items-center justify-center text-[13px] text-[#9A93A8]">Photo indisponible</span>
+      ) : (
+        <>
+          {/* Fond : la même image, floutée, pour habiller les bandes autour d'une photo entière. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" draggable={false} />
+          {/* Photo chargée par le prestataire (route dynamique) : <img> simple, comme Avatar. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            onError={() => setFailed(true)}
+            className="relative h-full w-full object-contain"
+            draggable={false}
+          />
+        </>
+      )}
     </div>
   );
 }

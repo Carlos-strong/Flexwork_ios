@@ -16,30 +16,23 @@
 
 import { prisma } from "@/lib/db";
 import { CARD_SKILLS_KEPT, RESPONSE_TIME_MIN_REPLIES, isRecentlyAvailable, responseTimeLabel } from "@/lib/provider-card-rules";
-import { portfolioImageUrls } from "@/lib/provider-card-slides";
+import { cardPhotos, portfolioImageUrls } from "@/lib/provider-card-slides";
+import { gigImageUrl } from "@/lib/gig-serialize";
 
 export * from "@/lib/provider-card-rules";
 
 export type CardStats = {
   responseMinutes: Map<string, number>;
   missionsDone: Map<string, number>;
-  /** Catégorie du métier, par id de métier et par libellé de métier en minuscules. */
-  categoryByMetier: Map<string, string>;
+  /** Photos des services PUBLIÉS, par prestataire (les plus récents d'abord). */
+  serviceImages: Map<string, string[]>;
 };
 
-type ProfileTaxonomy = { metierId?: string | null; mainDomain?: string | null };
+/** Temps de réponse médian, missions réalisées et photos des services publiés (3 requêtes). */
+export async function providerCardStats(providerIds: string[]): Promise<CardStats> {
+  if (providerIds.length === 0) return { responseMinutes: new Map(), missionsDone: new Map(), serviceImages: new Map() };
 
-/**
- * Temps de réponse médian, missions réalisées et catégorie des métiers (pour les visuels par
- * défaut de la carte), pour une liste de prestataires et leurs profils (3 requêtes).
- */
-export async function providerCardStats(providerIds: string[], profiles: ProfileTaxonomy[] = []): Promise<CardStats> {
-  if (providerIds.length === 0) return { responseMinutes: new Map(), missionsDone: new Map(), categoryByMetier: new Map() };
-
-  const metierIds = [...new Set(profiles.map((p) => p.metierId).filter((x): x is string => !!x))];
-  const domains = [...new Set(profiles.map((p) => p.mainDomain?.trim()).filter((x): x is string => !!x))];
-
-  const [replies, done, metiers] = await Promise.all([
+  const [replies, done, gigs] = await Promise.all([
     prisma.$queryRaw<{ pid: string; minutes: number; n: number }[]>`
       WITH pairs AS (
         SELECT DISTINCT mp."providerId" AS pid, m.id AS mid, m."clientId" AS cid
@@ -64,24 +57,26 @@ export async function providerCardStats(providerIds: string[], profiles: Profile
       where: { providerId: { in: providerIds }, mission: { status: { in: ["validee", "cloturee"] } } },
       _count: { _all: true },
     }),
-    metierIds.length || domains.length
-      ? prisma.metier.findMany({
-          where: { OR: [{ id: { in: metierIds } }, { libelle: { in: domains, mode: "insensitive" } }] },
-          select: { id: true, libelle: true, categorie: { select: { libelle: true } } },
-        })
-      : Promise.resolve([]),
+    // Mêmes photos que la carte du service : publiques une fois le service publié
+    // (/api/gigs/[id]/images/[index]).
+    prisma.gig.findMany({
+      where: { providerId: { in: providerIds }, status: "publie", NOT: { imagePaths: { isEmpty: true } } },
+      select: { id: true, providerId: true, imagePaths: true, updatedAt: true },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
 
-  const categoryByMetier = new Map<string, string>();
-  for (const m of metiers) {
-    categoryByMetier.set(m.id, m.categorie.libelle);
-    categoryByMetier.set(m.libelle.toLowerCase(), m.categorie.libelle);
+  const serviceImages = new Map<string, string[]>();
+  for (const g of gigs) {
+    const list = serviceImages.get(g.providerId) ?? [];
+    list.push(...g.imagePaths.map((_, i) => gigImageUrl(g.id, i, g.updatedAt)));
+    serviceImages.set(g.providerId, list);
   }
 
   return {
     responseMinutes: new Map(replies.filter((r) => r.n >= RESPONSE_TIME_MIN_REPLIES).map((r) => [r.pid, r.minutes])),
     missionsDone: new Map(done.map((d) => [d.providerId, d._count._all])),
-    categoryByMetier,
+    serviceImages,
   };
 }
 
@@ -95,10 +90,11 @@ export type ProviderCardFacts = {
   skillCount: number;
   /** Badge « Pro vérifié » accordé par l'équipe (Profile.badgeStatus). */
   verifiedPro: boolean;
-  /** Photos téléversées dans le portfolio — servies par /api/profile/portfolio-image. */
-  portfolioImages: string[];
-  /** Catégorie du métier : couleurs et pictogramme des visuels par défaut. */
-  category: string | null;
+  /**
+   * Photos chargées par le prestataire : portfolio, puis services publiés (9 au plus). Vide =
+   * pas de diapos sur la carte.
+   */
+  photos: string[];
   available: boolean;
   portfolioCount: number;
   responseLabel: string | null;
@@ -116,8 +112,6 @@ export function cardFacts(
         availability?: string | null;
         currency?: string | null;
         badgeStatus?: string | null;
-        metierId?: string | null;
-        mainDomain?: string | null;
       }
     | undefined,
   user: { id: string; lastSeenAt?: Date | null },
@@ -130,11 +124,7 @@ export function cardFacts(
     skills: tags.slice(0, CARD_SKILLS_KEPT),
     skillCount: tags.length,
     verifiedPro: profile?.badgeStatus === "accorde",
-    portfolioImages: portfolioImageUrls(profile?.portfolioUrls),
-    category:
-      (profile?.metierId && stats.categoryByMetier.get(profile.metierId)) ||
-      (profile?.mainDomain && stats.categoryByMetier.get(profile.mainDomain.trim().toLowerCase())) ||
-      null,
+    photos: cardPhotos(portfolioImageUrls(profile?.portfolioUrls), stats.serviceImages.get(user.id) ?? []),
     available: isRecentlyAvailable(user.lastSeenAt, profile?.availability),
     portfolioCount: profile?.portfolioUrls?.length ?? 0,
     responseLabel: responseTimeLabel(stats.responseMinutes.get(user.id)),

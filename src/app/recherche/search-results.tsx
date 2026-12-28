@@ -202,8 +202,7 @@ export function SearchResults({
                   title={p.title}
                   skillCount={p.skillCount}
                   verifiedPro={p.verifiedPro}
-                  portfolioImages={p.portfolioImages}
-                  category={p.category}
+                  photos={p.photos}
                   responseLabel={p.responseLabel}
                   href={`/profil/${p.id}?returnTo=${returnTo}`}
                 />
