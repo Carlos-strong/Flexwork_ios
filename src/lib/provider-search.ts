@@ -4,6 +4,7 @@ import type { UserRole } from "@prisma/client";
 // recopiée à l'identique dans six fichiers.
 import { PROVIDER_ROLES } from "@/lib/provider-options";
 import { ANYWHERE_INTERNATIONAL } from "@/lib/countries";
+import { cardFacts, localizeSkills, providerCardStats } from "@/lib/provider-card";
 
 // Recherche de prestataires par domaine, rôle, tags, zone et rubrique de la taxonomie.
 // Extraite de la route /api/search/prestataires (2026-10-06) pour que la page /recherche, devenue
@@ -94,6 +95,7 @@ export async function searchProviders(searchParams: URLSearchParams) {
   // /profil/[id] et la carte candidat du tiroir de /missions/[id]/proposals, pour que la
   // carte de résultat de recherche (profil.png) affiche une vraie note, jamais fabriquée.
   const providerIds = providers.map((p) => p.id);
+  const stats = await providerCardStats(providerIds);
   const reviews = await prisma.review.findMany({
     where: { targetId: { in: providerIds }, suspendu: false },
     select: { targetId: true, note: true },
@@ -103,7 +105,7 @@ export async function searchProviders(searchParams: URLSearchParams) {
     (ratingsByProvider.get(r.targetId) ?? ratingsByProvider.set(r.targetId, []).get(r.targetId)!).push(r.note);
   }
 
-  return providers.map((p) => {
+  return localizeSkills(providers.map((p) => {
     // Même correspondance partielle que le filtre SQL ci-dessus, sinon un prestataire à
     // plusieurs profils remonté par `contains` se verrait afficher le profil par défaut
     // plutôt que celui qui a réellement matché la recherche.
@@ -133,6 +135,9 @@ export async function searchProviders(searchParams: URLSearchParams) {
       zoneRayonKm: profile?.zoneRayonKm ?? null,
       averageRating: ratings?.length ? ratings.reduce((s, n) => s + n, 0) / ratings.length : null,
       reviewCount: ratings?.length ?? 0,
+      // Carte prestataire (src/lib/provider-card.ts) : bio, 4 compétences, preuves mesurées.
+      // `lastSeenAt` reste en base : seul le booléen « disponible » en sort.
+      ...cardFacts(profile, p, stats),
     };
-  });
+  }));
 }

@@ -31,11 +31,25 @@ export function providerInitials(p: ProviderIdentity): string {
   return `${a}${b}`.toUpperCase() || "?";
 }
 
-/** Ligne « 4 550 FCFA / heure », null si aucun tarif indicatif déclaré — jamais inventé. */
-export function providerPriceLabel(
+/**
+ * Tarif indicatif de la carte : montant (« 40 000 FCFA ») et unité (« jour »), à afficher sur
+ * deux niveaux. null si aucun tarif n'est déclaré — jamais inventé. La devise est celle du profil :
+ * un tarif en nairas ne s'affiche pas en FCFA.
+ */
+export function providerPrice(
   indicativeRate: number | null,
   tarifUnite: string | null,
-): string | null {
+  currency: string | null = "XOF",
+): { amount: string; unit: string | null } | null {
   if (!indicativeRate) return null;
-  return `${indicativeRate.toLocaleString("fr-FR")} FCFA${tarifUnite ? ` / ${tarifUnite}` : ""}`;
+  const symbol = !currency || currency === "XOF" ? "FCFA" : currency;
+  return { amount: `${indicativeRate.toLocaleString("fr-FR")} ${symbol}`, unit: tarifUnite ? TARIF_UNIT_LABEL[tarifUnite] ?? tarifUnite : null };
+}
+
+const TARIF_UNIT_LABEL: Record<string, string> = { heure: "heure", jour: "jour", semaine: "semaine", mois: "mois", mission: "prestation" };
+
+/** Ligne « 4 550 FCFA / heure », null si aucun tarif indicatif déclaré — jamais inventé. */
+export function providerPriceLabel(indicativeRate: number | null, tarifUnite: string | null, currency: string | null = "XOF"): string | null {
+  const price = providerPrice(indicativeRate, tarifUnite, currency);
+  return price ? `${price.amount}${price.unit ? ` / ${price.unit}` : ""}` : null;
 }

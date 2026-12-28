@@ -132,6 +132,11 @@ model User {
   isDemo    Boolean @default(false)
   demoBatch String?
 
+  // Dernière activité connue (2026-12-28) — rafraîchie au plus une fois par quart d'heure par le
+  // callback jwt (src/auth.ts). Sert au badge « Disponible » des cartes prestataire, affiché
+  // seulement après une connexion récente (src/lib/provider-card.ts) ; jamais montrée telle quelle.
+  lastSeenAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

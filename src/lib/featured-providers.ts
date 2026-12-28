@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db";
 import { LISTED_PROVIDER_WHERE } from "@/lib/profile-visibility";
+import { cardFacts, localizeSkills, providerCardStats, type ProviderCardFacts } from "@/lib/provider-card";
 
-export type FeaturedProvider = {
+export type FeaturedProvider = ProviderCardFacts & {
   id: string;
   role: string;
   firstname: string | null;
@@ -42,8 +43,9 @@ export async function getFeaturedProviders(limit = 4): Promise<FeaturedProvider[
     _count: { note: true },
   });
   const byProvider = new Map(ratings.map((r) => [r.targetId, r]));
+  const stats = await providerCardStats(providers.map((p) => p.id));
 
-  return providers
+  const ranked = providers
     .map((p) => {
       const profile = p.profiles.find((pf) => pf.isDefault) ?? p.profiles[0];
       const agg = byProvider.get(p.id);
@@ -61,8 +63,10 @@ export async function getFeaturedProviders(limit = 4): Promise<FeaturedProvider[
         tarifUnite: profile?.tarifUnite ?? null,
         averageRating: agg?._avg.note ?? null,
         reviewCount: agg?._count.note ?? 0,
+        ...cardFacts(profile, p, stats),
       };
     })
     .sort((a, b) => (b.averageRating ?? -1) - (a.averageRating ?? -1))
     .slice(0, limit);
+  return localizeSkills(ranked);
 }

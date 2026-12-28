@@ -6,7 +6,7 @@ import {
   PROVIDER_ROLE_LABEL,
   providerDisplayName,
   providerInitials,
-  providerPriceLabel,
+  providerPrice,
 } from '@/lib/provider-display'
 
 // Section « Talents » de la page d'accueil — composant serveur alimenté par la BASE, plus
@@ -53,7 +53,13 @@ export default async function TalentsAfrique() {
                 city={t.zoneVille}
                 rating={t.averageRating}
                 reviewCount={t.reviewCount}
-                priceLabel={providerPriceLabel(t.indicativeRate, t.tarifUnite)}
+                price={providerPrice(t.indicativeRate, t.tarifUnite, t.currency)}
+                bio={t.bio}
+                skills={t.skills}
+                available={t.available}
+                missionsDone={t.missionsDone}
+                portfolioCount={t.portfolioCount}
+                responseLabel={t.responseLabel}
                 href={`/profil/${t.id}?returnTo=%2F`}
               />
               </li>

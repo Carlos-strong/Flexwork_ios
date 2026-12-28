@@ -10,7 +10,7 @@ import {
   PROVIDER_ROLE_LABEL,
   providerDisplayName,
   providerInitials,
-  providerPriceLabel,
+  providerPrice,
 } from "@/lib/provider-display";
 
 // Formulaire et résultats de /recherche. Les résultats sont calculés par la page SERVEUR
@@ -195,7 +195,13 @@ export function SearchResults({
                   city={p.zoneVille}
                   rating={p.averageRating}
                   reviewCount={p.reviewCount}
-                  priceLabel={providerPriceLabel(p.indicativeRate, p.tarifUnite)}
+                  price={providerPrice(p.indicativeRate, p.tarifUnite, p.currency)}
+                  bio={p.bio}
+                  skills={p.skills}
+                  available={p.available}
+                  missionsDone={p.missionsDone}
+                  portfolioCount={p.portfolioCount}
+                  responseLabel={p.responseLabel}
                   href={`/profil/${p.id}?returnTo=${returnTo}`}
                 />
               </div>

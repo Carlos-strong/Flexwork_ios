@@ -1,4 +1,5 @@
 import { isPublicationDuration } from "@/lib/mission-expiry";
+import { BIO_MAX_CHARS } from "@/lib/provider-card-rules";
 import { MAX_SECONDARY_METIERS } from "@/lib/metier-eligibility";
 import { z } from "zod";
 import { isFinancingModeKey } from "@/lib/financing-modes";
@@ -130,7 +131,8 @@ export const profileSchema = z.object({
     })
     .optional(),
   // Profil enrichi 2026-08-06
-  description: z.string().max(2000).optional(),
+  // Bio courte des cartes (2026-12-28) : 140 caractères, coupée à 3 lignes (src/lib/provider-card.ts).
+  description: z.string().max(BIO_MAX_CHARS).optional(),
   // Photos téléversées (relPaths "portfolio/...") OU URLs externes — on accepte les deux,
   // une URL externe n'est pas requise pour un fichier stocké localement.
   portfolioUrls: z.array(z.string().max(500)).max(10).optional(),

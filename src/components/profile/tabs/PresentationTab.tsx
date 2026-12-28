@@ -11,6 +11,7 @@
 // une image, l'envoi EST l'enregistrement). Les trois autres champs partent ensemble.
 
 import { useRef, useState } from "react";
+import { BIO_MAX_CHARS } from "@/lib/provider-card-rules";
 import { Avatar } from "@/components/avatar";
 import { PROVIDER_KINDS, PROVIDER_KIND_LABELS, providerKindForRole } from "@/lib/provider-options";
 import { LANGUAGES, LANGUAGE_LEVELS, MAX_LANGUAGES, readLanguages, type SpokenLanguage } from "@/lib/languages";
@@ -255,10 +256,10 @@ export function PresentationTab({
         <div className="space-y-5">
           <div>
             <CounterLabel htmlFor="description" label="Bio courte">
-              {/* Le seuil est celui du barème serveur : l'afficher évite qu'un utilisateur croie
-                  avoir rempli la section avec un mot, et découvre le contraire dans le pourcentage. */}
-              <span className={bioLength >= BIO_MIN ? "text-emerald-600" : "text-zinc-400"}>
-                {bioLength >= BIO_MIN ? `✓ ${bioLength} caractères` : `${bioLength} / ${BIO_MIN} min.`}
+              {/* Deux bornes : le minimum du barème serveur (une bio d'un mot ne compte pas) et le
+                  plafond de la carte, où la bio est coupée à 3 lignes. */}
+              <span className={bioLength > BIO_MAX_CHARS ? "text-red-600" : bioLength >= BIO_MIN ? "text-emerald-600" : "text-zinc-400"}>
+                {bioLength} / {BIO_MAX_CHARS}
               </span>
             </CounterLabel>
             <textarea
@@ -266,11 +267,29 @@ export function PresentationTab({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              maxLength={2000}
+              maxLength={BIO_MAX_CHARS}
               className={textareaClass}
-              placeholder="En deux ou trois phrases : votre expérience et ce que vous faites le mieux."
+              placeholder="Designer UX/UI spécialisée en applications mobiles. Maquettes prêtes à développer, livrées sur Figma."
             />
-            <p className="mt-1.5 text-[13px] leading-snug text-zinc-500">Affichée sur les cartes de vos offres et candidatures.</p>
+            {/* La formule évite les « motivée, sérieuse et passionnée » qui ne disent rien au client :
+                ce qu'on fait, puis ce qu'on livre. */}
+            <div className="mt-2 rounded-xl border border-[#DDD6FE] bg-[#F7F4FF] p-3 text-[13px] leading-snug text-[#4A4258]">
+              <p className="font-semibold text-[#191224]">Formule : [Métier + spécialité]. [Résultat ou livrable + outil].</p>
+              <p className="mt-1.5">
+                <span className="font-semibold text-[#047857]">✓ Qui vend :</span> « Plombier spécialisé en salles de bain. Rénovation
+                complète en 5 jours, garantie 3 mois sur les raccords. »
+              </p>
+              <p className="mt-1">
+                <span className="font-semibold text-[#B42318]">✗ À éviter :</span> « Passionné et sérieux, je réalise tous vos projets avec
+                créativité. »
+              </p>
+              <p className="mt-1.5 text-zinc-500">Affichée sur votre carte (3 lignes au plus) et en tête de votre profil.</p>
+            </div>
+            {bioLength > BIO_MAX_CHARS && (
+              <p className="mt-1.5 text-[13px] font-medium text-red-600">
+                Votre bio dépasse {BIO_MAX_CHARS} caractères : raccourcissez-la pour pouvoir enregistrer.
+              </p>
+            )}
           </div>
 
           {/* Le modèle en demande 500 caractères pour un profil abouti — mais l'exiger d'emblée

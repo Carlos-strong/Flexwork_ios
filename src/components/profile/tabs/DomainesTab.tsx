@@ -31,7 +31,7 @@ import {
   type RiskLevelValue,
   type TaxonomySelection,
 } from "@/components/mission/TaxonomyCascade";
-import { MAX_COMPETENCES, MAX_COMPETENCE_LENGTH } from "@/lib/provider-options";
+import { MAX_COMPETENCES } from "@/lib/provider-options";
 import { MIN_COMPETENCES } from "@/lib/provider-profile-completion";
 import { MAX_SECONDARY_METIERS, isMetierRestrictedRole } from "@/lib/metier-eligibility";
 import {
@@ -56,7 +56,6 @@ export function DomainesTab({
   // Elles servent à distinguer celles du catalogue de celles ajoutées à la main : sans cette
   // distinction, un ajout n'apparaîtrait nulle part — la cascade n'affiche que son catalogue.
   const [catalogueCompetences, setCatalogueCompetences] = useState<string[]>([]);
-  const [competenceDraft, setCompetenceDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   // Les compétences déjà déclarées sont restituées telles quelles : la cascade les remontera
@@ -171,23 +170,6 @@ export function DomainesTab({
   // (modele-skillafrica-v3 §7.2) — on ne réécrit pas la condition ici, on la lit.
   const insuranceRequired = riskLevel === "high";
 
-  // Les compétences proposées ici s'AJOUTENT à celles du catalogue : elles ne les remplacent
-  // pas et partagent le même plafond, parce qu'elles déclarent exactement la même chose.
-  //
-  // Tant qu'aucun métier n'est choisi, l'ajout est refusé : les compétences déclarées
-  // appartiennent à un métier, et changer de métier les efface — laisser saisir avant, ce
-  // serait accepter un texte pour le perdre au clic suivant.
-  function addCompetence() {
-    const value = competenceDraft.trim();
-    if (!value || !taxonomy.metierId || competences.length >= MAX_COMPETENCES) return;
-    // Même règle que le serveur : « calcul » ne s'ajoute pas à « Calcul » déjà déclarée.
-    const key = value.toLocaleLowerCase("fr");
-    if (!competences.some((c) => c.toLocaleLowerCase("fr") === key)) {
-      updateTaxonomy({ ...taxonomy, competences: [...competences, value] });
-    }
-    setCompetenceDraft("");
-  }
-
   function removeCompetence(value: string) {
     updateTaxonomy({ ...taxonomy, competences: competences.filter((c) => c !== value) });
   }
@@ -289,38 +271,17 @@ export function DomainesTab({
         )}
       </ProfileCard>
 
+      {/* Compétences en texte libre retirées le 2026-12-28 : elles s'affichent sur la carte
+          prestataire, qui ne doit montrer que des compétences du catalogue — comparables d'un
+          profil à l'autre et cherchables par les clients. Celles déjà ajoutées restent visibles,
+          et retirables ; aucune nouvelle ne s'ajoute à la main. */}
+      {addedCompetences.length > 0 && (
       <ProfileCard
-        title="Compétences proposées"
-        description="Ajoutez ce que le catalogue du métier ne liste pas. Elles rejoignent vos compétences déclarées et comptent dans le même plafond."
+        title="Compétences ajoutées à la main"
+        description="Elles ne figurent pas au catalogue de votre métier. Vous pouvez les retirer ; les nouvelles compétences se choisissent dans la liste du catalogue ci-dessus."
       >
-        <div className="flex gap-2">
-          <input
-            value={competenceDraft}
-            onChange={(e) => setCompetenceDraft(e.target.value)}
-            onKeyDown={(e) => {
-              // Entrée ajoute la compétence au lieu de soumettre l'onglet : dans un champ de
-              // liste, la touche doit faire ce que l'utilisateur attend d'une liste.
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addCompetence();
-              }
-            }}
-            maxLength={MAX_COMPETENCE_LENGTH}
-            disabled={!taxonomy.metierId}
-            className={`${inputClass} disabled:bg-zinc-50 disabled:text-zinc-400`}
-            placeholder={taxonomy.metierId ? "Installation électrique résidentielle" : "Choisissez d'abord un métier"}
-          />
-          <button
-            type="button"
-            onClick={addCompetence}
-            disabled={!competenceDraft.trim() || !taxonomy.metierId || competences.length >= MAX_COMPETENCES}
-            className={`${btnSecondary} whitespace-nowrap disabled:opacity-50`}
-          >
-            Ajouter
-          </button>
-        </div>
-        <p className="mt-1 text-[12px] text-zinc-400">
-          {competences.length} / {MAX_COMPETENCES} compétences déclarées au total
+        <p className="text-[12px] text-zinc-400">
+          {competences.length} / {MAX_COMPETENCES} compétences déclarées au total — les 4 premières s&apos;affichent sur votre carte.
         </p>
         {addedCompetences.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -339,6 +300,7 @@ export function DomainesTab({
           </ul>
         )}
       </ProfileCard>
+      )}
 
       {isArtisan && (
         <ProfileCard

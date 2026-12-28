@@ -74,7 +74,14 @@ const MODE_EN: Record<string, string> = { presentiel: "on site", distance: "remo
 
 // ── Catalogue ────────────────────────────────────────────────────────────────────────────────
 
-type MetierRow = { id: string; libelle: string; categorieId: string; riskLevel: "low" | "medium" | "high"; categorie: { libelle: string; secteur: string | null } };
+type MetierRow = {
+  id: string;
+  libelle: string;
+  categorieId: string;
+  riskLevel: "low" | "medium" | "high";
+  categorie: { libelle: string; secteur: string | null };
+  services: { libelle: string }[];
+};
 let catalog: MetierRow[] = [];
 const missing = new Set<string>();
 
@@ -88,7 +95,8 @@ function findMetier([cat, met]: MetierRef): MetierRow | null {
 
 type Kind = "independant" | "artisan" | "manoeuvre";
 
-function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
+/** Présentation détaillée du profil (`Profile.overview`). */
+function providerTexts(p: DemoProvider, kind: Kind, rayon: number): string {
   const en = p.country === "NG";
   const amount = money(p.country, p.rate);
   const modes = kind === "independant" ? p.modes ?? ["distance"] : ["presentiel"];
@@ -109,7 +117,6 @@ function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
           : kind === "artisan"
             ? `For every job: a conversation first to understand exactly what you need, a detailed quote, careful finishing and deadlines kept. I work in person only, in ${p.city} and within ${rayon} km.`
           : `Punctual, physically fit and used to working in a team, I follow the safety instructions on every job. I work on site in ${p.city} and the surrounding area.`;
-    const overview = `${p.title}. Based in ${p.city}, with ${p.years} years of experience. ${p.spec}`;
     const description = [
       `Based in ${p.city} (${p.quartier}), ${COUNTRY_NAME[p.country]}, I have ${p.years} years of experience ${field}. ${p.spec}`,
       `What I offer: ${listEn(p.tags.map(lowerFirst))}.`,
@@ -117,7 +124,7 @@ function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
       method,
       `Training: ${p.diploma.name} (${school}). Indicative rate: ${rate} ${UNIT_EN[p.unit]}, confirmed in a quote once I have the details of your request.`,
     ].join("\n\n");
-    return { overview, description };
+    return description;
   }
 
   const rate = `${amount.toLocaleString("fr-FR")} ${currencyOf(p.country)}`;
@@ -129,7 +136,6 @@ function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
         : kind === "artisan"
           ? `Pour chaque prestation : un échange d'abord pour bien comprendre votre besoin, un devis détaillé, des finitions soignées et des délais tenus. Je travaille uniquement en présentiel, à ${p.city} et dans un rayon de ${rayon} km.`
         : `${e(p.g, "Ponctuel", "Ponctuelle")}, en bonne condition physique et ${e(p.g, "habitué", "habituée")} au travail en équipe, je respecte les consignes de sécurité sur chaque mission. Je travaille sur place, à ${p.city} et dans les environs.`;
-  const overview = `${p.title}. ${e(p.g, "Basé", "Basée")} à ${p.city}, ${p.years} ans d'expérience. ${p.spec}`;
   const description = [
     `${e(p.g, "Basé", "Basée")} à ${p.city} (${p.quartier}), ${COUNTRY_NAME[p.country]}, j'exerce depuis ${p.years} ans. ${p.spec}`,
     `Ce que je propose : ${listFr(p.tags.map(lowerFirst))}.`,
@@ -137,7 +143,7 @@ function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
     method,
     `Formation : ${p.diploma.name} (${school}). Tarif indicatif : ${rate} ${UNIT_FR[p.unit]}, confirmé par un devis une fois votre demande précisée.`,
   ].join("\n\n");
-  return { overview, description };
+  return description;
 }
 
 /** Minuscule initiale, sauf sigle ou nom propre (« SQL », « Microsoft 365 », « Figma »). */
@@ -183,6 +189,9 @@ async function upsertUser(data: {
     dateNaissance: data.dateNaissance,
     isDemo: true,
     demoBatch: BATCH,
+    // Connexion récente, échelonnée : le badge « Disponible » (3 jours) s'éteint de lui-même
+    // pour les comptes que personne ne pilote plus.
+    lastSeenAt: new Date(now.getTime() - ((data.n * 7) % 48) * 3600 * 1000),
   };
   if (DRY) {
     console.log(`  [dry] ${data.role.padEnd(18)} ${email}`);
@@ -266,7 +275,12 @@ async function seedProvider(p: DemoProvider, n: number, kind: Kind) {
   const metier = findMetier(p.metier);
   const secondary = (p.secondary ?? []).map(findMetier).filter((m): m is MetierRow => !!m && m.id !== metier?.id).slice(0, 2);
   const rayon = kind === "independant" ? 50 : kind === "artisan" ? 30 : 15;
-  const { overview, description } = providerTexts(p, kind, rayon);
+  // Bio courte des cartes dans `description`, présentation détaillée dans `overview` — les deux
+  // champs du formulaire (onglet Présentation). Compétences : celles du CATALOGUE du métier, comme
+  // le formulaire l'impose depuis le 2026-12-28 ; le détail déclaré reste dans la présentation.
+  const overview = providerTexts(p, kind, rayon);
+  const description = p.bio;
+  const tags = metier?.services.map((s) => s.libelle).slice(0, 6) ?? p.tags.slice(0, 6);
   const workModes: WorkMode[] = kind === "independant" ? p.modes ?? ["distance"] : ["presentiel"];
   const languages = [MAIN_LANG[p.country], ...(p.extraLangs ?? [])].filter((l, i, all) => all.findIndex((x) => x.code === l.code) === i);
 
@@ -281,7 +295,7 @@ async function seedProvider(p: DemoProvider, n: number, kind: Kind) {
     tarifUnite: p.unit,
     declaredExperienceYears: p.years,
     declaredLevel: p.level,
-    tags: p.tags,
+    tags,
     title: p.title,
     providerKind,
     overview,
@@ -381,7 +395,14 @@ async function main() {
   console.log(`🎭 Comptes démo (${BATCH}) — ${total} comptes${DRY ? " [simulation]" : ""}\n`);
 
   catalog = (await prisma.metier.findMany({
-    select: { id: true, libelle: true, categorieId: true, riskLevel: true, categorie: { select: { libelle: true, secteur: true } } },
+    select: {
+      id: true,
+      libelle: true,
+      categorieId: true,
+      riskLevel: true,
+      categorie: { select: { libelle: true, secteur: true } },
+      services: { select: { libelle: true }, orderBy: { libelle: "asc" } },
+    },
   })) as MetierRow[];
   if (catalog.length === 0) throw new Error("Catalogue vide : lancer d'abord `npm run db:seed`.");
 

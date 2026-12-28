@@ -22,6 +22,7 @@ class OtpSigninError extends CredentialsSignin {
 }
 
 const OTP_PURPOSES: readonly OtpPurpose[] = ["login", "signup"];
+const LAST_SEEN_REFRESH_MS = 15 * 60 * 1000;
 
 // Le secret signe/chiffre les JWT de session — quiconque le connaît peut forger une
 // session valide pour n'importe quel compte. Refuser explicitement de démarrer en
@@ -190,6 +191,14 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       // sans attendre l'expiration du JWT existant.
       t.role = dbUser.role;
       t.isAdmin = dbUser.isAdmin;
+
+      // Dernière activité (badge « Disponible », src/lib/provider-card.ts) : une écriture au plus
+      // par quart d'heure et par session, jamais bloquante pour la requête.
+      const seenAt = (t as { seenAt?: number }).seenAt ?? 0;
+      if (Date.now() - seenAt > LAST_SEEN_REFRESH_MS) {
+        (t as { seenAt?: number }).seenAt = Date.now();
+        await prisma.user.update({ where: { id: t.id }, data: { lastSeenAt: new Date() } }).catch(() => null);
+      }
       return t;
     },
     async session({ session, token }) {
