@@ -225,7 +225,7 @@ export default function ProposalsPage() {
             {isQuote ? (
               <DevisPanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
             ) : (
-              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
+              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker timeMission={missionMeta.budgetType === "RATE"} />
             )}
 
             {/* Bandeau contrat — en bas de page, juste après l'historique des révisions (2026-11-24). */}

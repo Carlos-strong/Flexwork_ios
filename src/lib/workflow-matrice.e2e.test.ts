@@ -27,6 +27,7 @@ vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 import { POST as missionPost } from "@/app/api/missions/route";
 import { POST as proposalPost } from "@/app/api/missions/[id]/proposals/route";
 import { POST as acceptPost } from "@/app/api/missions/[id]/proposals/[proposalId]/accept/route";
+import { POST as requestRevisionPost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/request-revision/route";
 import { POST as devisPost } from "@/app/api/missions/[id]/devis/route";
 import { POST as devisValidatePost } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
 import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
@@ -72,6 +73,7 @@ const CAS: Cas[] = [
   { nom: "Prix fixe · J3", type: "FIXED", mode: "J3" },
   { nom: "Prix fixe · J4", type: "FIXED", mode: "J4" },
   { nom: "Prix fixe · S1", type: "FIXED", mode: "S1" },
+  { nom: "Prix fixe · F2 · un seul jalon", type: "FIXED", mode: "F2", jalonsProposes: true },
   { nom: "Prix fixe · J1 · jalons du prestataire", type: "FIXED", mode: "J1", jalonsProposes: true },
   { nom: "Prix fixe · J4 · jalons du prestataire", type: "FIXED", mode: "J4", jalonsProposes: true },
   { nom: "Devis · F2", type: "QUOTE", mode: "F2" },
@@ -93,6 +95,8 @@ const JALONS_SAISIS = [
   { titre: "Gros œuvre", montant: 70_000 },
   { titre: "Finitions", montant: 50_000 },
 ];
+// Prix fixe proposé en jalons : UN seul jalon (2026-12-28).
+const JALON_UNIQUE = [{ titre: "Prestation complète", montant: PRIX_FIXE }];
 // Devis : deux lignes, sans TVA ni main d'œuvre — le prix du contrat vaut 150 000.
 const LIGNES_DEVIS = [
   { description: "Fournitures et pose", quantity: 1, unit: "forfait", unitPrice: 100_000 },
@@ -231,8 +235,9 @@ async function candidaterEtRetenir(cas: Cas, missionId: string, prestataireId: s
       cas.type === "RATE"
         ? { montant: 0, unitRate: TEMPS[cas.mode].rate }
         : cas.jalonsProposes
-          ? // Le prix envoyé est ignoré : c'est la somme des jalons (70 000 + 50 000).
-            { montant: 1, financingModeKey: cas.mode, jalons: JALONS_SAISIS }
+          ? // Le prix envoyé est ignoré : c'est la somme des jalons (70 000 + 50 000, ou un
+            // jalon unique de 120 000 pour un prix fixe).
+            { montant: 1, financingModeKey: cas.mode, jalons: cas.mode === "F2" ? JALON_UNIQUE : JALONS_SAISIS }
           : { montant: PRIX_FIXE, financingModeKey: cas.mode };
     const res = await ok(await proposalPost(postReq(corps), at(missionId)), "candidature du prestataire");
     proposalId = (await res.json()).id;
@@ -415,9 +420,10 @@ describe("matrice des parcours : publication → candidature → contrat → pai
         expect(contrat.validationMode).toBe(cas.opr ? "opr" : "client");
         expect(contrat.jalons).toHaveLength(cas.type === "RATE" || cas.mode === "F2" ? 0 : 2);
         if (cas.jalonsProposes) {
-          // Les jalons du contrat sont exactement ceux de la candidature.
+          // Les jalons du contrat sont exactement ceux de la candidature ; un jalon unique reste
+          // un prix fixe (aucun jalon au contrat, une seule libération).
           expect(proposition.montant).toBe(PRIX_FIXE);
-          expect(contrat.jalons.map((j) => ({ titre: j.titre, montant: j.montant }))).toEqual(JALONS_SAISIS);
+          expect(contrat.jalons.map((j) => ({ titre: j.titre, montant: j.montant }))).toEqual(cas.mode === "F2" ? [] : JALONS_SAISIS);
         }
         if (cas.mode === "J3") expect(contrat.financingMode).toBe("progressive");
         if (cas.mode === "J4") expect(contrat.retentionRate).toBe(0.05);
@@ -486,4 +492,66 @@ describe("matrice des parcours : publication → candidature → contrat → pai
       LONG
     );
   }
+});
+
+// Révision demandée par le client sur une candidature PAR JALONS (2026-12-28) : le prestataire
+// révise ses jalons, jamais seulement un montant ; le contrat reprend les jalons révisés.
+describe("révision d'une candidature par jalons", () => {
+  it(
+    "jalons révisés exigés, puis repris au contrat",
+    async () => {
+      const cas: Cas = { nom: "Révision jalons", type: "FIXED", mode: "J1", jalonsProposes: true };
+      const prestataire = await nouvelUtilisateur("p-revision-jalons", "expert_digital");
+      const annonceId = await publier(cas, "revision-jalons");
+
+      authAs(prestataire.id);
+      const res = await ok(
+        await proposalPost(postReq({ montant: 1, financingModeKey: "J1", jalons: JALONS_SAISIS }), at(annonceId)),
+        "candidature par jalons"
+      );
+      const proposalId = (await res.json()).id as string;
+
+      authAs(ids.client);
+      await ok(
+        await requestRevisionPost(postReq({ message: "Ajoutez la livraison à part." }), { params: Promise.resolve({ id: annonceId, proposalId }) }),
+        "demande de révision"
+      );
+
+      // Un prix fixe ne porte qu'un jalon.
+      authAs(prestataire.id);
+      const fixeMulti = await proposalPost(postReq({ montant: 1, financingModeKey: "F2", jalons: JALONS_SAISIS }), at(annonceId));
+      expect(fixeMulti.status).toBe(400);
+      expect((await fixeMulti.json()).error).toBe("fixed_price_single_jalon");
+
+      // Un montant seul effacerait les jalons : refusé.
+      authAs(prestataire.id);
+      const sansJalons = await proposalPost(postReq({ montant: 110_000 }), at(annonceId));
+      expect(sansJalons.status).toBe(400);
+      expect((await sansJalons.json()).error).toBe("jalons_required");
+
+      const revises = [
+        { titre: "Gros œuvre", montant: 60_000 },
+        { titre: "Finitions", montant: 40_000 },
+        { titre: "Livraison", montant: 15_000 },
+      ];
+      await ok(await proposalPost(postReq({ montant: 1, jalons: revises }), at(annonceId)), "révision des jalons");
+      const revisee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } });
+      expect(revisee.status).toBe("en_negociation");
+      expect(revisee.roundActuel).toBe(2);
+      expect(revisee.montant).toBe(115_000);
+      const devis = revisee.devisData as { financingModeKey: string; jalonsProposes: boolean; lineItems: { description: string }[] };
+      expect(devis).toMatchObject({ financingModeKey: "J1", jalonsProposes: true });
+      expect(devis.lineItems.map((l) => l.description)).toEqual(["Gros œuvre", "Finitions", "Livraison"]);
+
+      authAs(ids.client);
+      const a = await ok(await acceptPost(postReq(), { params: Promise.resolve({ id: annonceId, proposalId }) }), "acceptation");
+      const engagementId = (await a.json()).engagementId as string;
+      const contrat = await prisma.prestationContract.findUniqueOrThrow({
+        where: { missionId: engagementId },
+        include: { jalons: { orderBy: { ordre: "asc" } } },
+      });
+      expect(contrat.jalons.map((j) => ({ titre: j.titre, montant: j.montant }))).toEqual(revises);
+    },
+    LONG
+  );
 });

@@ -12,6 +12,7 @@ import { refreshBadges } from "@/lib/badge-sync";
 import { missionFlow } from "@/lib/mission-flow";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
+import { OfferJalons, filledJalonsOf, offerError, offerModeKey, type JalonRow } from "@/components/mission/JalonsEditor";
 import { announceKycRequired } from "@/components/kyc/KycRequiredBanner";
 
 // Panneau de négociation de devis : affiche l'état de la candidature, le devis courant,
@@ -183,6 +184,40 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
   // Le modèle de paiement fait partie du devis (2026-10-01) : le client l'accepte avec le
   // prix, il doit donc le lire AVANT le tableau, pas le découvrir à la génération du contrat.
   const paymentMode = devis.financingModeKey ? getFinancingMode(devis.financingModeKey) : null;
+  // Candidature par jalons (2026-12-28) : pas de devis, pas de TVA — la liste des jalons et leur
+  // total, dans les mots de la candidature.
+  if (devis.jalonsProposes) {
+    return (
+      <div>
+        {paymentMode && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6B6478]">Modèle de paiement</span>
+            <PaymentModelBadge modeKey={paymentMode.key} />
+          </div>
+        )}
+        <ol className="divide-y divide-[#EFEAF8] rounded-lg border border-[#E7E2F0]">
+          {devis.lineItems.map((item, i) => (
+            <li key={i} className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-[14px]">
+              <span className="min-w-0 text-[#191224]">
+                <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
+                {item.description}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                {item.total.toLocaleString("fr-FR")} {currency}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-3 flex items-baseline justify-between gap-3 px-3">
+          <span className="text-[14px] font-semibold text-[#191224]">Prix total</span>
+          <span className="text-[17px] font-bold tabular-nums text-[#047857]">
+            {devis.totalTTC.toLocaleString("fr-FR")} {currency}
+          </span>
+        </div>
+        <p className="mt-2 px-3 text-[12px] text-[#6B6478]">Chaque jalon est payé à la validation de ses preuves.</p>
+      </div>
+    );
+  }
   return (
     <div>
       {paymentMode && (
@@ -534,6 +569,8 @@ export function FixedPricePanel({
   currency,
   hideTracker = false,
   hideRevisions = false,
+  timeMission = false,
+  imposedModeKey = null,
 }: {
   missionId: string;
   maxRounds: number;
@@ -541,6 +578,10 @@ export function FixedPricePanel({
   isClient: boolean;
   onChanged?: () => void;
   currency: string;
+  /** Mission au temps (budgetType RATE) : la révision porte un prix, pas des jalons. */
+  timeMission?: boolean;
+  /** Modèle de paiement imposé par le client à la publication, s'il est connu. */
+  imposedModeKey?: string | null;
   /** Masque la carte « Ma candidature » (round + étapes) ; le statut passe alors dans l'en-tête du prix. */
   hideTracker?: boolean;
   /** Masque l'« Historique des révisions » (page mission, 2026-11-24). */
@@ -610,7 +651,17 @@ export function FixedPricePanel({
         noun="prix"
       />
 
-      {canResubmit && <ResubmitPrice missionId={missionId} suggestedAmount={proposal.montant} onSubmitted={onChanged} />}
+      {canResubmit && (
+        <ResubmitPrice
+          missionId={missionId}
+          suggestedAmount={proposal.montant}
+          devis={devis}
+          timeMission={timeMission}
+          imposedModeKey={imposedModeKey}
+          currency={currency}
+          onSubmitted={onChanged}
+        />
+      )}
 
       {(canAccept || canRequestRevision) && (
         <div className="flex flex-col sm:flex-row gap-3">
@@ -883,15 +934,42 @@ export function AcceptFixedPrice({
 // n'a pas besoin d'une page dédiée à jalons comme /missions/[id]/devis). Passe par la même
 // route que la 1ʳᵉ soumission (POST /api/missions/[id]/proposals, upsert) — voir ce fichier
 // pour la logique de round côté serveur.
+// Révision demandée par le client (2026-12-28). Mission à prix fixe : le prestataire révise son
+// OFFRE PAR JALONS — jalons du round précédent repris et modifiables, un jalon = prix fixe, deux
+// ou plus = variante de jalons (OfferJalons) ; le nouveau prix en est la somme. Le serveur refuse
+// une révision qui omettrait des jalons existants (`jalons_required`). Mission au temps : un
+// nouveau prix, comme avant.
 function ResubmitPrice({
   missionId,
   suggestedAmount,
+  devis,
+  timeMission,
+  imposedModeKey,
+  currency,
   onSubmitted,
 }: {
   missionId: string;
   suggestedAmount: number;
+  /** Offre du round précédent. */
+  devis: DevisData | null;
+  timeMission: boolean;
+  imposedModeKey?: string | null;
+  currency: string;
   onSubmitted?: () => void;
 }) {
+  const offerMode = !timeMission;
+  const previousKey = devis?.financingModeKey ?? null;
+  const [jalonRows, setJalonRows] = useState<JalonRow[]>(() =>
+    devis?.jalonsProposes && devis.lineItems.length
+      ? devis.lineItems.map((l) => ({ titre: l.description, montant: String(l.total) }))
+      : // Offre antérieure aux jalons : son prix devient l'unique jalon.
+        [{ titre: devis?.lineItems[0]?.description ?? "", montant: suggestedAmount > 0 ? String(suggestedAmount) : "" }]
+  );
+  const [jalonVariant, setJalonVariant] = useState<string | null>(
+    previousKey && getFinancingMode(previousKey)?.family === "jalon" ? previousKey : null
+  );
+  const filledJalons = filledJalonsOf(jalonRows);
+  const modeKey = offerModeKey(filledJalons.length, jalonVariant, imposedModeKey);
   const [amount, setAmount] = useState(String(suggestedAmount));
   const [delay, setDelay] = useState("");
   const [message, setMessage] = useState("");
@@ -899,8 +977,14 @@ function ResubmitPrice({
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function submit() {
-    const montant = Number(amount);
-    if (!amount || !(montant > 0)) {
+    const montant = offerMode ? filledJalons.reduce((sum, j) => sum + j.montant, 0) : Number(amount);
+    if (offerMode) {
+      const err = offerError(filledJalons, modeKey, imposedModeKey);
+      if (err) {
+        setFeedback(err);
+        return;
+      }
+    } else if (!amount || !(montant > 0)) {
       setFeedback("Indiquez un montant valide.");
       return;
     }
@@ -910,7 +994,12 @@ function ResubmitPrice({
     const res = await fetch(`/api/missions/${missionId}/proposals`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ montant, delaiPropose, message: message.trim() || undefined }),
+      body: JSON.stringify({
+        montant,
+        delaiPropose,
+        message: message.trim() || undefined,
+        ...(offerMode ? { financingModeKey: modeKey, jalons: filledJalons } : {}),
+      }),
     });
     setPending(false);
     if (res.ok) {
@@ -918,33 +1007,34 @@ function ResubmitPrice({
       onSubmitted?.();
     } else {
       const d = await res.json().catch(() => ({}));
-      setFeedback(d.message ?? "Échec de l'envoi du nouveau prix.");
+      setFeedback(d.message ?? "Échec de l'envoi de votre révision.");
     }
   }
 
+  const field =
+    "w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-3">
-      <h3 className="text-[14px] font-semibold">Proposer un nouveau prix</h3>
-      <div>
-        <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
-        <input
-          type="number"
-          min={1}
-          step={500}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
+      <h3 className="text-[14px] font-semibold">{offerMode ? "Réviser votre offre" : "Proposer un nouveau prix"}</h3>
+      {offerMode ? (
+        <OfferJalons
+          rows={jalonRows}
+          onRowsChange={setJalonRows}
+          variant={jalonVariant}
+          onVariantChange={setJalonVariant}
+          imposedKey={imposedModeKey ?? null}
+          currency={currency}
+          cap={null}
         />
-      </div>
+      ) : (
+        <div>
+          <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
+          <input type="number" min={1} step={500} value={amount} onChange={(e) => setAmount(e.target.value)} className={field} />
+        </div>
+      )}
       <div>
         <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau délai (jours) — optionnel</label>
-        <input
-          type="number"
-          min={1}
-          value={delay}
-          onChange={(e) => setDelay(e.target.value)}
-          className="w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-        />
+        <input type="number" min={1} value={delay} onChange={(e) => setDelay(e.target.value)} className={field} />
       </div>
       <div>
         <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Message (optionnel)</label>
@@ -958,7 +1048,7 @@ function ResubmitPrice({
       </div>
       {feedback && <p className="text-[13px] text-red-600">{feedback}</p>}
       <button onClick={submit} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-        {pending ? "Envoi..." : "Envoyer le nouveau prix"}
+        {pending ? "Envoi..." : offerMode ? "Envoyer mon offre révisée" : "Envoyer le nouveau prix"}
       </button>
     </div>
   );

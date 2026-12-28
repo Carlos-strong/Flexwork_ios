@@ -119,15 +119,40 @@ export async function submitProposalAs({
     // autre mode envoyé explicitement est refusé plutôt que remplacé en silence.
     const imposed = imposedModeOf(mission);
     if (imposed && parsed.data.financingModeKey && parsed.data.financingModeKey !== imposed.key) {
-      return NextResponse.json({ error: "payment_mode_imposed", imposed: imposed.key }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: "payment_mode_imposed",
+          imposed: imposed.key,
+          message: imposed.family === "fixe"
+            ? "Le client a imposé un prix fixe : proposez un seul jalon."
+            : "Le client a imposé un paiement par jalons : proposez au moins deux jalons.",
+        },
+        { status: 400 }
+      );
     }
     const requestedKey = imposed?.key ?? parsed.data.financingModeKey ?? previousModeKey ?? legacyMissionKey ?? DEVIS_FIXED_MODE_KEY;
-    // Jalons définis par le prestataire (2026-12-28) : seulement pour un mode qui découpe le prix
-    // en lignes (J1, J3, J4, S1). Ils sont alors contrôlés comme les lignes d'un devis — une
-    // retenue de garantie exige au moins deux jalons.
+    // Offre PAR JALONS (2026-12-28) — toute candidature à prix fixe se chiffre en jalons : UN
+    // jalon pour un prix fixe (F2), deux ou plus pour un mode qui découpe le prix en lignes (J1,
+    // J3, J4, S1), contrôlés comme les lignes d'un devis (retenue : au moins deux jalons).
     const requested = isDevisPaymentModeKey(requestedKey) ? getFinancingMode(requestedKey) : null;
     const splitsLines = requested?.jalonStrategy === "devis_lines" || requested?.jalonStrategy === "equal_split";
-    if (parsed.data.jalons && splitsLines) proposedJalons = parsed.data.jalons;
+    if (parsed.data.jalons && requested?.family === "fixe" && parsed.data.jalons.length > 1) {
+      return NextResponse.json(
+        { error: "fixed_price_single_jalon", message: "Un prix fixe se propose en un seul jalon : choisissez un modèle par jalons pour en définir plusieurs." },
+        { status: 400 }
+      );
+    }
+    if (parsed.data.jalons && (splitsLines || requested?.family === "fixe")) proposedJalons = parsed.data.jalons;
+    // Révision d'une offre PAR JALONS : les jalons sont renvoyés à chaque round. Une révision
+    // qui ne porterait qu'un montant les effacerait sans le dire — le contrat retomberait sur
+    // une saisie du client, avec un prix que plus aucun jalon n'explique.
+    const previousHadJalons = (existing?.devisData as { jalonsProposes?: boolean } | null)?.jalonsProposes === true;
+    if (!proposedJalons && previousHadJalons) {
+      return NextResponse.json(
+        { error: "jalons_required", message: "Révision d'une candidature par jalons : renvoyez vos jalons (tâche et montant)." },
+        { status: 400 }
+      );
+    }
     const paymentMode = checkDevisPaymentMode(requestedKey, {
       lineCount: proposedJalons?.length ?? 1,
       quoteMode: proposedJalons !== null,

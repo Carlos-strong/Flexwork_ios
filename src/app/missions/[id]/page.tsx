@@ -794,6 +794,8 @@ export default function MissionDetailPage() {
             currency={mission.currency}
             hideTracker
             hideRevisions
+            timeMission={mission.budgetType === "RATE"}
+            imposedModeKey={mission.imposedFinancingModeKey ?? null}
           />
         )}
 
