@@ -70,7 +70,7 @@ const otherCities = (country: string, city: string) => (CITIES_BY_COUNTRY[countr
 const UNIT_FR: Record<string, string> = { heure: "de l'heure", jour: "par jour", semaine: "par semaine", mois: "par mois", mission: "par prestation" };
 const UNIT_EN: Record<string, string> = { heure: "per hour", jour: "per day", semaine: "per week", mois: "per month", mission: "per job" };
 const MODE_FR: Record<string, string> = { presentiel: "sur place", distance: "à distance", hybride: "en hybride" };
-const MODE_EN: Record<string, string> = { presentiel: "on site", distance: "remotely", hybride: "hybrid" };
+const MODE_EN: Record<string, string> = { presentiel: "on site", distance: "remotely", hybride: "in a hybrid setup" };
 
 // ── Catalogue ────────────────────────────────────────────────────────────────────────────────
 
@@ -90,44 +90,67 @@ type Kind = "independant" | "artisan" | "manoeuvre";
 
 function providerTexts(p: DemoProvider, kind: Kind, rayon: number) {
   const en = p.country === "NG";
-  const rate = `${money(p.country, p.rate).toLocaleString("fr-FR")} ${currencyOf(p.country)}`;
+  const amount = money(p.country, p.rate);
   const modes = kind === "independant" ? p.modes ?? ["distance"] : ["presentiel"];
-  const around = otherCities(p.country, p.city);
+  const school = `${p.diploma.school}, ${p.diploma.year}`;
+  // Métiers du bâtiment : le vocabulaire du chantier. Les autres artisans (atelier, salon,
+  // garage, cuisine) travaillent à la commande, pas sur un chantier.
+  const building = BUILDING_CATEGORIES.includes(p.metier[0]);
 
   if (en) {
-    const overview = `${p.title} based in ${p.city}, ${p.years} years of experience. ${p.spec}`;
+    // Montant au format anglais (« NGN 15,000 »), jamais au format français (« 15 000 NGN »).
+    const rate = `${currencyOf(p.country)} ${amount.toLocaleString("en-US")}`;
+    const field = kind === "independant" ? "in this field" : kind === "artisan" ? "in my trade" : "in this line of work";
     const method =
       kind === "independant"
-        ? `How I work: a written brief before starting, regular check-ins and deliverables approved one by one. I work ${modes.map((m) => MODE_EN[m]).join(", ")}.`
-        : kind === "artisan"
-          ? `On every job: a site visit and a detailed quote before starting, quality materials, and a clean site at the end of each day. I only work on site, in ${p.city} and within ${rayon} km.`
-          : `Punctual, physically fit and used to working in a team, I follow safety instructions on every site. I work on site in ${p.city} and nearby areas${around.length ? ` (${around.join(", ")} on request)` : ""}.`;
+        ? `How I work: a written brief before we start, regular progress updates and deliverables approved one at a time. I work ${listEn(modes.map((m) => MODE_EN[m]), "or")}.`
+        : kind === "artisan" && building
+          ? `On every job: a site visit and a detailed quote before any work starts, quality materials, and a clean site at the end of each day. I work on site only, in ${p.city} and within ${rayon} km.`
+          : kind === "artisan"
+            ? `For every job: a conversation first to understand exactly what you need, a detailed quote, careful finishing and deadlines kept. I work in person only, in ${p.city} and within ${rayon} km.`
+          : `Punctual, physically fit and used to working in a team, I follow the safety instructions on every job. I work on site in ${p.city} and the surrounding area.`;
+    const overview = `${p.title}. Based in ${p.city}, with ${p.years} years of experience. ${p.spec}`;
     const description = [
-      `I am a ${p.title.charAt(0).toLowerCase()}${p.title.slice(1)} based in ${p.city} (${p.quartier}), ${COUNTRY_NAME[p.country]}, with ${p.years} years of experience. ${p.spec}`,
-      `What I offer: ${p.tags.join(", ")}.`,
-      `Recent work: ${p.xp.desc} — ${p.xp.client}.`,
+      `Based in ${p.city} (${p.quartier}), ${COUNTRY_NAME[p.country]}, I have ${p.years} years of experience ${field}. ${p.spec}`,
+      `What I offer: ${listEn(p.tags.map(lowerFirst))}.`,
+      `Recent work for ${p.xp.client}: ${lowerFirst(p.xp.desc)}`,
       method,
-      `Training: ${p.diploma.name} (${p.diploma.school}, ${p.diploma.year}). Indicative rate: ${rate} ${UNIT_EN[p.unit]}, confirmed in a quote once I know the details of your request.`,
+      `Training: ${p.diploma.name} (${school}). Indicative rate: ${rate} ${UNIT_EN[p.unit]}, confirmed in a quote once I have the details of your request.`,
     ].join("\n\n");
     return { overview, description };
   }
 
-  const overview = `${p.title}, ${e(p.g, "basé", "basée")} à ${p.city}, ${p.years} ans d'expérience. ${p.spec}`;
+  const rate = `${amount.toLocaleString("fr-FR")} ${currencyOf(p.country)}`;
   const method =
     kind === "independant"
-      ? `Ma méthode : un cadrage écrit avant de commencer, des points d'étape réguliers et des livrables validés un à un. Je travaille ${modes.map((m) => MODE_FR[m]).join(", ")}.`
-      : kind === "artisan"
+      ? `Ma méthode : un cadrage écrit avant de commencer, des points d'étape réguliers et des livrables validés un à un. Je travaille ${listFr(modes.map((m) => MODE_FR[m]), "ou")}.`
+      : kind === "artisan" && building
         ? `Sur chaque chantier : visite et devis détaillé avant d'intervenir, matériel de qualité, chantier propre en fin de journée. J'interviens uniquement sur place, à ${p.city} et dans un rayon de ${rayon} km.`
-        : `${e(p.g, "Ponctuel", "Ponctuelle")}, en bonne condition physique et ${e(p.g, "habitué", "habituée")} au travail en équipe, je respecte les consignes de sécurité sur chaque chantier. Je travaille sur place à ${p.city} et dans les environs${around.length ? ` (${around.join(", ")} sur demande)` : ""}.`;
+        : kind === "artisan"
+          ? `Pour chaque prestation : un échange d'abord pour bien comprendre votre besoin, un devis détaillé, des finitions soignées et des délais tenus. Je travaille uniquement en présentiel, à ${p.city} et dans un rayon de ${rayon} km.`
+        : `${e(p.g, "Ponctuel", "Ponctuelle")}, en bonne condition physique et ${e(p.g, "habitué", "habituée")} au travail en équipe, je respecte les consignes de sécurité sur chaque mission. Je travaille sur place, à ${p.city} et dans les environs.`;
+  const overview = `${p.title}. ${e(p.g, "Basé", "Basée")} à ${p.city}, ${p.years} ans d'expérience. ${p.spec}`;
   const description = [
     `${e(p.g, "Basé", "Basée")} à ${p.city} (${p.quartier}), ${COUNTRY_NAME[p.country]}, j'exerce depuis ${p.years} ans. ${p.spec}`,
-    `Ce que je propose : ${p.tags.join(", ")}.`,
-    `Réalisation récente : ${p.xp.desc} — ${p.xp.client}.`,
+    `Ce que je propose : ${listFr(p.tags.map(lowerFirst))}.`,
+    `Réalisation récente (${p.xp.client}) : ${lowerFirst(p.xp.desc)}`,
     method,
-    `Formation : ${p.diploma.name} (${p.diploma.school}, ${p.diploma.year}). Tarif indicatif : ${rate} ${UNIT_FR[p.unit]}, confirmé par un devis une fois votre demande précisée.`,
+    `Formation : ${p.diploma.name} (${school}). Tarif indicatif : ${rate} ${UNIT_FR[p.unit]}, confirmé par un devis une fois votre demande précisée.`,
   ].join("\n\n");
   return { overview, description };
 }
+
+/** Minuscule initiale, sauf sigle ou nom propre (« SQL », « Microsoft 365 », « Figma »). */
+function lowerFirst(s: string): string {
+  const word = s.split(/\s/)[0];
+  if (word.length > 1 && (word === word.toUpperCase() || /[A-Z].*[A-Z]/.test(word) || KEEP_CASE.has(word))) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+const KEEP_CASE = new Set(["Python", "Figma", "Flutter", "Kotlin", "Firebase", "React", "Next.js", "Node.js", "PostgreSQL", "Linux", "Docker", "Microsoft", "Google", "Meta", "Facebook", "Instagram", "TikTok", "WhatsApp", "Premiere", "After", "Illustrator", "Photoshop", "ArchiCAD", "AutoCAD", "Windows", "Sage", "Power", "Hausa", "Casamance", "Agadez"]);
+
+const BUILDING_CATEGORIES = ["BTP et Construction", "Énergie et Électricité"];
+const listEn = (items: string[], last = "and") => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items[items.length - 1]}`);
+const listFr = (items: string[], last = "et") => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${last} ${items[items.length - 1]}`);
 
 // ── Création ─────────────────────────────────────────────────────────────────────────────────
 
@@ -177,19 +200,27 @@ async function upsertUser(data: {
 }
 
 async function seedDeclarations(profileId: string, p: DemoProvider) {
-  const existing = await prisma.professionalDeclaration.count({ where: { profileId } });
-  if (existing > 0) return;
+  // Compte démo : ses déclarations sont refaites à chaque passage, pour que leur texte suive les
+  // données. La chaîne (hash-chain.ts) repart de zéro et reste donc intègre. Jamais appliqué à un
+  // compte réel : seul ce script, qui ne touche que des comptes démo, appelle cette fonction.
+  await prisma.professionalDeclaration.deleteMany({ where: { profileId, profile: { user: { isDemo: true } } } });
   let previous: string | null = null;
+  const en = p.country === "NG";
+  const period = `${p.xp.from}${p.xp.to ? ` – ${p.xp.to}` : en ? " – present" : " – en cours"}`;
   const blocks = [
     {
       declarationType: "experience" as const,
       label: p.xp.role,
-      text: `Je déclare sur l'honneur l'expérience suivante : ${p.xp.role} pour ${p.xp.client} (${p.xp.from}${p.xp.to ? ` – ${p.xp.to}` : " – en cours"}). ${p.xp.desc}`,
+      text: en
+        ? `I declare on my honour the following experience: ${p.xp.role} for ${p.xp.client} (${period}). ${p.xp.desc}`
+        : `Je déclare sur l'honneur l'expérience suivante : ${p.xp.role} pour ${p.xp.client} (${period}). ${p.xp.desc}`,
     },
     {
       declarationType: "qualification" as const,
       label: p.diploma.name,
-      text: `Je déclare sur l'honneur détenir la qualification suivante : ${p.diploma.name}, ${p.diploma.school}, ${p.diploma.year}.`,
+      text: en
+        ? `I declare on my honour that I hold the following qualification: ${p.diploma.name}, ${p.diploma.school}, ${p.diploma.year}.`
+        : `Je déclare sur l'honneur détenir la qualification suivante : ${p.diploma.name}, ${p.diploma.school}, ${p.diploma.year}.`,
     },
   ];
   for (const b of blocks) {
@@ -259,7 +290,8 @@ async function seedProvider(p: DemoProvider, n: number, kind: Kind) {
     zoneVille: p.city,
     quartier: p.quartier,
     zoneRayonKm: rayon,
-    coverageZones: [p.city, ...(kind === "manoeuvre" ? [] : otherCities(p.country, p.city).slice(0, kind === "artisan" ? 1 : 2))],
+    // Artisans et manœuvres : leur ville seulement, cohérente avec le rayon (30 / 15 km).
+    coverageZones: [p.city, ...(kind === "independant" ? otherCities(p.country, p.city) : [])],
     workModes,
     availability: (kind === "manoeuvre" ? "temps_plein" : p.level === "expert" ? "temps_partiel" : "ponctuel") as "temps_plein" | "temps_partiel" | "ponctuel",
     deplacement: kind === "independant" ? ["voiture"] : kind === "artisan" ? ["moto"] : ["moto", "pied"],
