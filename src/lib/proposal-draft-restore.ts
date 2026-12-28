@@ -17,6 +17,9 @@ export function proposalDraftFromPayload(payload: Payload): Omit<ProposalDraft, 
     delaiPropose: num(payload.delaiPropose),
     message: str(payload.message) ?? "",
     financingModeKey: str(payload.financingModeKey),
+    jalons: Array.isArray(payload.jalons)
+      ? (payload.jalons as Payload[]).map((j) => ({ titre: str(j.titre) ?? "", montant: num(j.montant) ?? 0 }))
+      : undefined,
   };
 }
 

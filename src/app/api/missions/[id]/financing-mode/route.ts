@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { getFinancingMode, resolveFinancing, effectiveFinancingModeKey, DEFAULT_FINANCING_MODE_KEY } from "@/lib/financing-modes";
-import type { DevisData } from "@/lib/devis";
+import { splittingDevis } from "@/lib/devis";
 import { expectedMaxAmount, resolveTimeTerms } from "@/lib/spot-time";
 
 // Mode de financement d'UNE mission (2026-09-10) — le client le choisit à la publication
@@ -53,7 +53,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   // Même règle que la génération du contrat : seul le devis d'une mission en mode devis découpe.
   // La ligne synthétique d'une candidature à prix fixe n'est pas un découpage — l'aperçu doit
   // renvoyer `devis_required` pour que le client saisisse ses jalons.
-  const devis = mission.budgetType === "QUOTE" ? ((proposal?.devisData as DevisData | null) ?? null) : null;
+  const devis = splittingDevis(mission.budgetType, proposal?.devisData);
 
   // Aperçu seulement si un prix est déjà arrêté (proposition acceptée) — avant cela il n'y a
   // rien à répartir.

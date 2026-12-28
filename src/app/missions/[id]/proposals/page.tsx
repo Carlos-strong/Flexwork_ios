@@ -610,6 +610,23 @@ export default function ProposalsPage() {
                   </div>
                   <div className="text-[22px] font-bold text-[#047857]">{openProposal.montant.toLocaleString("fr-FR")} {currency}</div>
                   <PaymentModelBadge modeKey={openProposal.devisData?.financingModeKey} className="mt-2" />
+                  {/* Candidature par jalons (2026-12-28) : les jalons définis par le prestataire,
+                      repris tels quels au contrat. */}
+                  {openProposal.devisData?.jalonsProposes && (
+                    <ol className="mt-3 divide-y divide-[#EFEAF8] rounded-lg border border-[#E7E2F0]">
+                      {openProposal.devisData.lineItems.map((item, i) => (
+                        <li key={i} className="flex items-baseline justify-between gap-3 px-3 py-2 text-[14px]">
+                          <span className="min-w-0 text-[#191224]">
+                            <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
+                            {item.description}
+                          </span>
+                          <span className="shrink-0 font-semibold tabular-nums">
+                            {item.total.toLocaleString("fr-FR")} {currency}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </div>
 
                 <Revisions revisions={openProposal.revisions} />

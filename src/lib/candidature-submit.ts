@@ -111,6 +111,7 @@ export async function submitProposalAs({
   // cette règle. En dernier recours, un montant unique proposé sans autre précision EST un prix
   // fixe — contrairement au devis détaillé, où l'absence de choix est refusée.
   let paymentModeKey: string | undefined;
+  let proposedJalons: { titre: string; montant: number }[] | null = null;
   if (timeMode?.family !== "temps") {
     const previousModeKey = (existing?.devisData as { financingModeKey?: string } | null)?.financingModeKey;
     const legacyMissionKey = isDevisPaymentModeKey(mission.financingModeKey) ? mission.financingModeKey : null;
@@ -120,14 +121,28 @@ export async function submitProposalAs({
     if (imposed && parsed.data.financingModeKey && parsed.data.financingModeKey !== imposed.key) {
       return NextResponse.json({ error: "payment_mode_imposed", imposed: imposed.key }, { status: 400 });
     }
-    const paymentMode = checkDevisPaymentMode(
-      imposed?.key ?? parsed.data.financingModeKey ?? previousModeKey ?? legacyMissionKey ?? DEVIS_FIXED_MODE_KEY,
-      { lineCount: 1, quoteMode: false }
-    );
+    const requestedKey = imposed?.key ?? parsed.data.financingModeKey ?? previousModeKey ?? legacyMissionKey ?? DEVIS_FIXED_MODE_KEY;
+    // Jalons définis par le prestataire (2026-12-28) : seulement pour un mode qui découpe le prix
+    // en lignes (J1, J3, J4, S1). Ils sont alors contrôlés comme les lignes d'un devis — une
+    // retenue de garantie exige au moins deux jalons.
+    const requested = isDevisPaymentModeKey(requestedKey) ? getFinancingMode(requestedKey) : null;
+    const splitsLines = requested?.jalonStrategy === "devis_lines" || requested?.jalonStrategy === "equal_split";
+    if (parsed.data.jalons && splitsLines) proposedJalons = parsed.data.jalons;
+    const paymentMode = checkDevisPaymentMode(requestedKey, {
+      lineCount: proposedJalons?.length ?? 1,
+      quoteMode: proposedJalons !== null,
+    });
     if (!paymentMode.ok) {
-      return NextResponse.json({ error: "payment_mode_invalid" }, { status: 400 });
+      return NextResponse.json(
+        paymentMode.error === "retention_requires_two_lines"
+          ? { error: "retention_requires_two_jalons", message: "Avec une retenue de garantie, définissez au moins deux jalons." }
+          : { error: "payment_mode_invalid" },
+        { status: 400 }
+      );
     }
     paymentModeKey = paymentMode.mode.key;
+    // Le prix proposé est la somme des jalons : rien à ressaisir, rien qui puisse diverger.
+    if (proposedJalons) montant = proposedJalons.reduce((sum, j) => sum + j.montant, 0);
   }
 
   // Prix fixe (2026-11-27) : le budget publié est un plafond — src/lib/fixed-budget.ts.
@@ -138,10 +153,24 @@ export async function submitProposalAs({
     );
   }
 
-  // Ligne synthétique unique — un prix fixe/taux n'a pas de jalons, seulement un montant.
+  // Jalons définis par le prestataire : une ligne par jalon, marquées `jalonsProposes` pour que
+  // le contrat les reprenne (splittingDevis, src/lib/devis.ts). Sinon, ligne synthétique unique
+  // — un prix fixe/taux n'a pas de jalons, seulement un montant.
   // tvaRate/laborCost à 0 : totalTTC === montant exactement, aucun calcul caché. Au temps, la ligne
   // énonce le tarif et la quantité, pour que la négociation se lise dans les termes du contrat.
-  const devis = computeDevisData(
+  const devis = proposedJalons
+    ? {
+        ...computeDevisData(
+          proposedJalons.map((j) => ({ description: j.titre, quantity: 1, unit: "jalon", unitPrice: j.montant })),
+          "",
+          parsed.data.message?.trim() ?? "",
+          0,
+          0,
+          paymentModeKey
+        ),
+        jalonsProposes: true as const,
+      }
+    : computeDevisData(
     [
       unitRate !== null && timeMode?.rateUnit
         ? {

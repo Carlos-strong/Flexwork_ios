@@ -387,6 +387,13 @@ export const proposalSchema = z.object({
   // publication, qui le fixe. Exigé à la première soumission hors mission au temps ; une
   // révision qui l'omet garde celui du round précédent (voir POST .../proposals).
   financingModeKey: z.string().refine(isFinancingModeKey, "mode_de_financement_inconnu").optional(),
+  // Candidature PAR JALONS (2026-12-28) : les tâches et leur montant, définis par le prestataire.
+  // Leur somme devient le prix proposé (`montant` est alors recalculé côté serveur).
+  jalons: z
+    .array(z.object({ titre: z.string().trim().min(1).max(200), montant: z.number().int().positive() }))
+    .min(1)
+    .max(30)
+    .optional(),
 });
 
 // Offre formelle envoyée par le client à un candidat à partir d'une proposition existante

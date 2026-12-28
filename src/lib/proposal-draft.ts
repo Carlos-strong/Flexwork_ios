@@ -12,6 +12,8 @@ export type ProposalDraft = {
   // Modèle de paiement proposé (fixe ou par jalons, 2026-10-01) — optionnel pour relire les
   // brouillons antérieurs.
   financingModeKey?: string;
+  // Candidature par jalons (2026-12-28) : les tâches et leurs montants saisis.
+  jalons?: { titre: string; montant: number }[];
   savedAt: string;
 };
 

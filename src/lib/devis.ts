@@ -36,7 +36,22 @@ export type DevisData = {
   // devis qui le fixe, et le client qui l'accepte avec lui. Absent sur les devis antérieurs :
   // le contrat retombe alors sur Mission.financingModeKey (voir effectiveFinancingModeKey).
   financingModeKey?: string;
+  // Candidature PAR JALONS sur une mission à prix fixe (2026-12-28) : le prestataire a défini
+  // lui-même ses jalons (une ligne = une tâche = un jalon). Sans ce marqueur, la ligne d'une
+  // candidature à prix fixe n'est qu'une ligne synthétique, jamais un découpage.
+  jalonsProposes?: boolean;
 };
+
+/**
+ * Devis qui DÉCOUPE le contrat en jalons : celui d'une mission en mode devis, ou les jalons
+ * définis par le prestataire dans sa candidature (`jalonsProposes`). Toute autre ligne de
+ * candidature à prix fixe est synthétique — le client saisit alors les jalons au contrat.
+ */
+export function splittingDevis(budgetType: string | null | undefined, devisData: unknown): DevisData | null {
+  const devis = (devisData as DevisData | null) ?? null;
+  if (!devis) return null;
+  return budgetType === "QUOTE" || devis.jalonsProposes === true ? devis : null;
+}
 
 // Une proposition dans l'un de ces statuts empêche toute nouvelle négociation de devis
 // ailleurs (exclusivité d'une candidature active par prestataire).

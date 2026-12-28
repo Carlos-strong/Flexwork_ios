@@ -63,7 +63,8 @@ const LONG = 120_000;
 // ── Les combinaisons ────────────────────────────────────────────────────────────────────────
 
 type TypeCandidature = "FIXED" | "QUOTE" | "RATE";
-type Cas = { nom: string; type: TypeCandidature; mode: string; opr?: boolean };
+// `jalonsProposes` : candidature PAR JALONS — le prestataire définit ses jalons (2026-12-28).
+type Cas = { nom: string; type: TypeCandidature; mode: string; opr?: boolean; jalonsProposes?: boolean };
 
 const CAS: Cas[] = [
   { nom: "Prix fixe · F2", type: "FIXED", mode: "F2" },
@@ -71,6 +72,8 @@ const CAS: Cas[] = [
   { nom: "Prix fixe · J3", type: "FIXED", mode: "J3" },
   { nom: "Prix fixe · J4", type: "FIXED", mode: "J4" },
   { nom: "Prix fixe · S1", type: "FIXED", mode: "S1" },
+  { nom: "Prix fixe · J1 · jalons du prestataire", type: "FIXED", mode: "J1", jalonsProposes: true },
+  { nom: "Prix fixe · J4 · jalons du prestataire", type: "FIXED", mode: "J4", jalonsProposes: true },
   { nom: "Devis · F2", type: "QUOTE", mode: "F2" },
   { nom: "Devis · J1", type: "QUOTE", mode: "J1" },
   { nom: "Devis · J3", type: "QUOTE", mode: "J3" },
@@ -224,7 +227,13 @@ async function candidaterEtRetenir(cas: Cas, missionId: string, prestataireId: s
     const v = await ok(await devisValidatePost(postReq(), { params: Promise.resolve({ id: missionId, proposalId }) }), "validation du devis");
     engagementId = (await v.json()).engagementId;
   } else {
-    const corps = cas.type === "RATE" ? { montant: 0, unitRate: TEMPS[cas.mode].rate } : { montant: PRIX_FIXE, financingModeKey: cas.mode };
+    const corps =
+      cas.type === "RATE"
+        ? { montant: 0, unitRate: TEMPS[cas.mode].rate }
+        : cas.jalonsProposes
+          ? // Le prix envoyé est ignoré : c'est la somme des jalons (70 000 + 50 000).
+            { montant: 1, financingModeKey: cas.mode, jalons: JALONS_SAISIS }
+          : { montant: PRIX_FIXE, financingModeKey: cas.mode };
     const res = await ok(await proposalPost(postReq(corps), at(missionId)), "candidature du prestataire");
     proposalId = (await res.json()).id;
     authAs(ids.client);
@@ -236,7 +245,8 @@ async function candidaterEtRetenir(cas: Cas, missionId: string, prestataireId: s
 
 async function contratEtSignatures(cas: Cas, missionId: string, prestataireId: string, prestataireCert: string) {
   // Candidature à prix fixe en mode à jalons : le découpage est saisi par le client au contrat.
-  const corps = cas.type === "FIXED" && cas.mode !== "F2" ? { jalons: JALONS_SAISIS } : {};
+  // Jalons définis par le prestataire dans sa candidature : rien à saisir, contrat automatique.
+  const corps = cas.type === "FIXED" && cas.mode !== "F2" && !cas.jalonsProposes ? { jalons: JALONS_SAISIS } : {};
   // Généré automatiquement à la sélection (2026-11-25), sauf découpage en jalons à saisir.
   authAs(ids.client);
   const auto = await prisma.prestationContract.findUnique({ where: { missionId }, select: { id: true } });
@@ -404,6 +414,11 @@ describe("matrice des parcours : publication → candidature → contrat → pai
         expect((contrat.termsSnapshot as { financingModeKey: string; prix: number })).toMatchObject({ financingModeKey: cas.mode, prix });
         expect(contrat.validationMode).toBe(cas.opr ? "opr" : "client");
         expect(contrat.jalons).toHaveLength(cas.type === "RATE" || cas.mode === "F2" ? 0 : 2);
+        if (cas.jalonsProposes) {
+          // Les jalons du contrat sont exactement ceux de la candidature.
+          expect(proposition.montant).toBe(PRIX_FIXE);
+          expect(contrat.jalons.map((j) => ({ titre: j.titre, montant: j.montant }))).toEqual(JALONS_SAISIS);
+        }
         if (cas.mode === "J3") expect(contrat.financingMode).toBe("progressive");
         if (cas.mode === "J4") expect(contrat.retentionRate).toBe(0.05);
         if (cas.mode === "S1") expect(contrat.fundingGranularity).toBe("upfront");

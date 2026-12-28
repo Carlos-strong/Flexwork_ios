@@ -4,7 +4,7 @@ import { computeAge, isChantierRole } from "@/lib/age-gate";
 import { assertNoSelfDealing } from "@/lib/invariants";
 import { validateJalonsSum, type JalonInput } from "@/lib/jalons";
 import { getFinancingMode, resolveFinancing, effectiveFinancingModeKey, RETENTION_DELAY_DAYS } from "@/lib/financing-modes";
-import type { DevisData } from "@/lib/devis";
+import { splittingDevis } from "@/lib/devis";
 import { notifyMissionParties } from "@/lib/mission-notify";
 import { resolveTimeTerms, type SpotTimeTerms } from "@/lib/spot-time";
 import { personFullName } from "@/lib/person-name";
@@ -128,7 +128,7 @@ export async function generateContract(
   const derived = mode
     ? resolveFinancing(
         mode,
-        mission.budgetType === "QUOTE" ? ((proposal.devisData as DevisData | null) ?? null) : null,
+        splittingDevis(mission.budgetType, proposal.devisData),
         proposal.montant
       )
     : null;
