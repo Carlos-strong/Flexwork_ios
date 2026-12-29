@@ -214,7 +214,16 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
             {devis.totalTTC.toLocaleString("fr-FR")} {currency}
           </span>
         </div>
-        <p className="mt-2 px-3 text-[12px] text-[#6B6478]">Chaque jalon est payé à la validation de ses preuves.</p>
+        <p className="mt-2 px-3 text-[12px] text-[#6B6478]">
+          {devis.lineItems.length > 1
+            ? "Chaque jalon est payé à la validation de ses preuves."
+            : "Un seul jalon : paiement unique à la fin, après validation des preuves."}
+        </p>
+        {devis.notes && (
+          <p className="mt-3 border-t border-[#EFEAF8] px-3 pt-3 text-[14px] text-[#4A4258] whitespace-pre-wrap">
+            <span className="font-semibold">Message :</span> {devis.notes}
+          </p>
+        )}
       </div>
     );
   }
@@ -616,7 +625,12 @@ export function FixedPricePanel({
       {devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
-            <h3 className="text-[14px] font-semibold">Prix proposé — Round {proposal.roundActuel}</h3>
+            <h3 className="text-[14px] font-semibold">
+              Prix proposé — Round {proposal.roundActuel}
+              {devis.jalonsProposes && (
+                <span className="font-normal text-[#6B6478]"> · {devis.lineItems.length} jalon{devis.lineItems.length > 1 ? "s" : ""}</span>
+              )}
+            </h3>
             {hideTracker ? <ProposalStatusBadge status={proposal.status} /> : <span className="text-[12px] text-[#9A93A8]">Read-only • envoyé</span>}
           </div>
           <div className="p-4 lg:p-5">
@@ -1077,8 +1091,22 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
               <span className="text-[12px] text-[#9A93A8]">{new Date(rev.createdAt).toLocaleDateString("fr-FR")}</span>
             </div>
             {rev.comment && <p className="mt-1 text-[13px] text-[#4A4258]">{rev.comment}</p>}
+            {/* Offre par jalons : chaque round garde son découpage, pour comparer les versions. */}
+            {rev.devisData.jalonsProposes && (
+              <ol className="mt-2 space-y-1 text-[13px] text-[#4A4258]">
+                {rev.devisData.lineItems.map((item, i) => (
+                  <li key={i} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
+                      {item.description}
+                    </span>
+                    <span className="shrink-0 tabular-nums">{item.total.toLocaleString("fr-FR")}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
             <div className="mt-2 inline-flex px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[12px] font-medium">
-              Total TTC {rev.devisData.totalTTC.toLocaleString("fr-FR")}
+              {rev.devisData.jalonsProposes ? "Prix total" : "Total TTC"} {rev.devisData.totalTTC.toLocaleString("fr-FR")}
             </div>
           </div>
         ))}

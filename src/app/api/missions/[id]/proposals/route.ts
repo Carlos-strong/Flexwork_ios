@@ -93,6 +93,8 @@ export async function GET(
       where: { id: missionId },
       select: {
         budgetType: true,
+        // Modèle imposé par le client : borne les jalons d'une révision (FixedPricePanel).
+        imposedFinancingModeKey: true,
         maxRevisionRounds: true,
         status: true,
         currency: true,
