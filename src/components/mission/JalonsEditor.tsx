@@ -9,8 +9,8 @@
 // modèle imposé par le client à la publication l'emporte (un jalon pour un prix fixe imposé,
 // au moins deux pour un modèle par jalons imposé).
 //
-// Utilisé par la candidature (ProposalApplyForm) et la révision demandée par le client
-// (ResubmitPrice, src/components/devis/devis-panel.tsx). Hors missions au temps (tarif ×
+// Utilisé par la candidature (ProposalApplyForm) ; la révision demandée par le client repart de la
+// grille existante (JalonsRevisionForm). Hors missions au temps (tarif ×
 // quantité) et sur devis (formulaire de devis, déjà ligne par ligne).
 
 import {
@@ -69,7 +69,7 @@ export function offerError(jalons: ProposedJalon[], modeKey: string, imposedKey?
   return null;
 }
 
-const MAX_JALONS = 30;
+export const MAX_JALONS = 30;
 
 /**
  * Éditeur de l'offre : les jalons, leur total, et — à partir de deux jalons — le choix de la
@@ -186,33 +186,7 @@ export function OfferJalons({
           Modèle de paiement{imposedKey ? " — imposé par le client" : ""}
         </p>
         {multiple && !imposedKey ? (
-          <div className="mt-2 space-y-1.5" role="radiogroup" aria-label="Variante de paiement par jalons">
-            {jalonVariants().map((m) => (
-              <label
-                key={m.key}
-                className={`flex cursor-pointer gap-2.5 rounded-lg border p-2.5 transition ${
-                  modeKey === m.key ? "border-[#4C1D95] bg-white" : "border-transparent hover:bg-white"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="offerJalonVariant"
-                  checked={modeKey === m.key}
-                  onChange={() => onVariantChange(m.key)}
-                  className="mt-0.5 accent-[#4C1D95]"
-                />
-                <span>
-                  <span className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-[#191224]">
-                    {m.label}
-                    {m.key === DEFAULT_FINANCING_MODE_KEY && (
-                      <span className="rounded-full bg-[#F0EAFF] px-1.5 py-0.5 text-[11px] font-semibold text-[#4C1D95]">Recommandé</span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-[#6B6478]">{offerDefinition(m)}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+          <PaymentVariantChoice modeKey={modeKey} onChange={onVariantChange} />
         ) : (
           <p className="mt-1 text-[13px] text-[#4A4258]">
             <strong className="text-[#191224]">{mode?.family === "fixe" ? "Prix fixe" : mode?.label}</strong>
@@ -221,6 +195,39 @@ export function OfferJalons({
         )}
       </div>
     </fieldset>
+  );
+}
+
+/** Choix de la variante de paiement par jalons — candidature et révision (JalonsRevisionForm). */
+export function PaymentVariantChoice({ modeKey, onChange }: { modeKey: string; onChange: (key: string) => void }) {
+  return (
+    <div className="mt-2 space-y-1.5" role="radiogroup" aria-label="Variante de paiement par jalons">
+      {jalonVariants().map((m) => (
+        <label
+          key={m.key}
+          className={`flex cursor-pointer gap-2.5 rounded-lg border p-2.5 transition ${
+            modeKey === m.key ? "border-[#4C1D95] bg-white" : "border-transparent hover:bg-white"
+          }`}
+        >
+          <input
+            type="radio"
+            name="offerJalonVariant"
+            checked={modeKey === m.key}
+            onChange={() => onChange(m.key)}
+            className="mt-0.5 accent-[#4C1D95]"
+          />
+          <span>
+            <span className="flex flex-wrap items-center gap-2 text-[14px] font-semibold text-[#191224]">
+              {m.label}
+              {m.key === DEFAULT_FINANCING_MODE_KEY && (
+                <span className="rounded-full bg-[#F0EAFF] px-1.5 py-0.5 text-[11px] font-semibold text-[#4C1D95]">Recommandé</span>
+              )}
+            </span>
+            <span className="mt-0.5 block text-[13px] leading-snug text-[#6B6478]">{offerDefinition(m)}</span>
+          </span>
+        </label>
+      ))}
+    </div>
   );
 }
 

@@ -22,6 +22,7 @@ import { ON_SITE_ONLY_MESSAGE, isModeAllowedForRole } from "@/lib/on-site-only";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { getFinancingMode } from "@/lib/financing-modes";
+import { fixedBudgetCap } from "@/lib/fixed-budget";
 import { clientJalonsOf, clientPaymentSummary } from "@/lib/client-payment-model";
 import { riskLevelLabel } from "@/lib/metier-risk";
 import { ATTENDANCE_VALIDATION_LABEL } from "@/lib/spot-time";
@@ -796,6 +797,7 @@ export default function MissionDetailPage() {
             hideRevisions
             timeMission={mission.budgetType === "RATE"}
             imposedModeKey={mission.imposedFinancingModeKey ?? null}
+            cap={fixedBudgetCap(mission)}
           />
         )}
 

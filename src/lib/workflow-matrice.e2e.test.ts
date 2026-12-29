@@ -506,7 +506,7 @@ describe("révision d'une candidature par jalons", () => {
 
       authAs(prestataire.id);
       const res = await ok(
-        await proposalPost(postReq({ montant: 1, financingModeKey: "J1", jalons: JALONS_SAISIS }), at(annonceId)),
+        await proposalPost(postReq({ montant: 1, financingModeKey: "J1", jalons: JALONS_SAISIS, delaiPropose: 8 }), at(annonceId)),
         "candidature par jalons"
       );
       const proposalId = (await res.json()).id as string;
@@ -539,6 +539,8 @@ describe("révision d'une candidature par jalons", () => {
       expect(revisee.status).toBe("en_negociation");
       expect(revisee.roundActuel).toBe(2);
       expect(revisee.montant).toBe(115_000);
+      // Délai non renvoyé : celui du round précédent est conservé.
+      expect(revisee.delaiPropose).toBe(8);
       const devis = revisee.devisData as { financingModeKey: string; jalonsProposes: boolean; lineItems: { description: string }[] };
       expect(devis).toMatchObject({ financingModeKey: "J1", jalonsProposes: true });
       expect(devis.lineItems.map((l) => l.description)).toEqual(["Gros œuvre", "Finitions", "Livraison"]);

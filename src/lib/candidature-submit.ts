@@ -231,7 +231,8 @@ export async function submitProposalAs({
       update: {
         montant,
         unitRate,
-        delaiPropose: parsed.data.delaiPropose ?? null,
+        // Révision : un délai omis garde celui du round précédent, il n'est jamais effacé en silence.
+        delaiPropose: parsed.data.delaiPropose ?? existing?.delaiPropose ?? null,
         message: parsed.data.message,
         status: "en_negociation",
         roundActuel: newRound,

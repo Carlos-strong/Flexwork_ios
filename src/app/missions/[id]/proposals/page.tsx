@@ -14,6 +14,7 @@ import { isRevisionPending, REVISION_REQUESTED_BADGE, REVISION_REQUESTED_LABEL }
 import { revisionsExhausted, revisionsUsed } from "@/lib/devis";
 import { candidaturesHrefForRole } from "@/lib/role-dashboard";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
+import { fixedBudgetCap } from "@/lib/fixed-budget";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
 import { ProposalCards, WithdrawButton } from "@/components/devis/ProposalCards";
 import { canWithdrawEngagement } from "@/lib/engagement-withdrawal-rules";
@@ -226,7 +227,7 @@ export default function ProposalsPage() {
             {isQuote ? (
               <DevisPanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
             ) : (
-              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker timeMission={missionMeta.budgetType === "RATE"} imposedModeKey={missionMeta.imposedFinancingModeKey ?? null} />
+              <FixedPricePanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker timeMission={missionMeta.budgetType === "RATE"} imposedModeKey={missionMeta.imposedFinancingModeKey ?? null} cap={fixedBudgetCap({ budgetType: missionMeta.budgetType, budget: missionMeta.budget })} />
             )}
 
             {/* Bandeau contrat — en bas de page, juste après l'historique des révisions (2026-11-24). */}

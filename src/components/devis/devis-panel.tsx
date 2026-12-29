@@ -12,7 +12,7 @@ import { refreshBadges } from "@/lib/badge-sync";
 import { missionFlow } from "@/lib/mission-flow";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
-import { OfferJalons, filledJalonsOf, offerError, offerModeKey, type JalonRow } from "@/components/mission/JalonsEditor";
+import { JalonsRevisionForm } from "@/components/mission/JalonsRevisionForm";
 import { announceKycRequired } from "@/components/kyc/KycRequiredBanner";
 
 // Panneau de négociation de devis : affiche l'état de la candidature, le devis courant,
@@ -580,6 +580,7 @@ export function FixedPricePanel({
   hideRevisions = false,
   timeMission = false,
   imposedModeKey = null,
+  cap = null,
 }: {
   missionId: string;
   maxRounds: number;
@@ -591,6 +592,8 @@ export function FixedPricePanel({
   timeMission?: boolean;
   /** Modèle de paiement imposé par le client à la publication, s'il est connu. */
   imposedModeKey?: string | null;
+  /** Plafond du prix (budget publié d'une mission à prix fixe), null si aucun. */
+  cap?: number | null;
   /** Masque la carte « Ma candidature » (round + étapes) ; le statut passe alors dans l'en-tête du prix. */
   hideTracker?: boolean;
   /** Masque l'« Historique des révisions » (page mission, 2026-11-24). */
@@ -606,6 +609,9 @@ export function FixedPricePanel({
     !isClosed &&
     !exhausted &&
     canProviderReviseDevis({ hasDevis: !!devis, revisionRequested: !!proposal.revisionRequestedAt });
+  // Offre par jalons en cours de révision (2026-12-29) : la grille devient modifiable SUR PLACE,
+  // au lieu d'un second formulaire sous l'offre en lecture seule.
+  const revisingJalons = canResubmit && !timeMission;
   // Révision demandée (2026-12-19) : le client attend le nouveau prix avant de pouvoir accepter.
   const canAccept = isClient && !isClosed && !awaitingRevision;
   const canRequestRevision =
@@ -622,7 +628,7 @@ export function FixedPricePanel({
     <div className="space-y-4">
       {!hideTracker && <NegotiationTracker status={proposal.status} roundActuel={proposal.roundActuel} maxRounds={maxRounds} />}
 
-      {devis ? (
+      {revisingJalons ? null : devis ? (
         <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
           <div className="p-4 lg:p-5 border-b border-[#E7E2F0] flex items-center justify-between gap-3">
             <h3 className="text-[14px] font-semibold">
@@ -663,19 +669,24 @@ export function FixedPricePanel({
         nextRevision={revisionsUsed(proposal.roundActuel) + 1}
         maxRounds={maxRounds}
         noun="prix"
+        jalons={!timeMission}
       />
 
-      {canResubmit && (
-        <ResubmitPrice
+      {revisingJalons && (
+        <JalonsRevisionForm
+          key={`${proposal.id}-${proposal.roundActuel}`}
           missionId={missionId}
-          suggestedAmount={proposal.montant}
           devis={devis}
-          timeMission={timeMission}
+          montant={proposal.montant}
+          delaiPropose={proposal.delaiPropose}
+          round={proposal.roundActuel}
           imposedModeKey={imposedModeKey}
           currency={currency}
+          cap={cap}
           onSubmitted={onChanged}
         />
       )}
+      {canResubmit && timeMission && <ResubmitPrice missionId={missionId} suggestedAmount={proposal.montant} onSubmitted={onChanged} />}
 
       {(canAccept || canRequestRevision) && (
         <div className="flex flex-col sm:flex-row gap-3">
@@ -775,6 +786,7 @@ export function NegotiationNotice({
   nextRevision,
   maxRounds,
   noun,
+  jalons = false,
 }: {
   isClient: boolean;
   isClosed: boolean;
@@ -786,6 +798,8 @@ export function NegotiationNotice({
   nextRevision: number;
   maxRounds: number;
   noun: "devis" | "prix";
+  /** Offre par jalons : la révision se fait dans la grille affichée juste dessous. */
+  jalons?: boolean;
 }) {
   if (isClosed || !hasOffer) return null;
   const asked = revisionRequestedAt ? new Date(revisionRequestedAt).toLocaleDateString("fr-FR") : null;
@@ -801,7 +815,7 @@ export function NegotiationNotice({
     ) : (
       <div role="status" className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8]">
         <strong>Le client a demandé une révision</strong> (révision {nextRevision}/{maxRounds}, le {asked}){quote}.
-        <span className="block mt-1 text-[13px]">Le client attend votre {version} : soumettez-le ci-dessous.</span>
+        <span className="block mt-1 text-[13px]">{jalons ? "Ajustez vos jalons ci-dessous, puis envoyez la révision." : `Le client attend votre ${version} : soumettez-le ci-dessous.`}</span>
       </div>
     );
   }
@@ -943,47 +957,10 @@ export function AcceptFixedPrice({
   );
 }
 
-// Resoumission d'un prix par le prestataire après une demande de révision du client — pendant
-// pour ce mode du lien "Réviser mon devis" de DevisPanel, en formulaire inline (un prix fixe
-// n'a pas besoin d'une page dédiée à jalons comme /missions/[id]/devis). Passe par la même
-// route que la 1ʳᵉ soumission (POST /api/missions/[id]/proposals, upsert) — voir ce fichier
-// pour la logique de round côté serveur.
-// Révision demandée par le client (2026-12-28). Mission à prix fixe : le prestataire révise son
-// OFFRE PAR JALONS — jalons du round précédent repris et modifiables, un jalon = prix fixe, deux
-// ou plus = variante de jalons (OfferJalons) ; le nouveau prix en est la somme. Le serveur refuse
-// une révision qui omettrait des jalons existants (`jalons_required`). Mission au temps : un
-// nouveau prix, comme avant.
-function ResubmitPrice({
-  missionId,
-  suggestedAmount,
-  devis,
-  timeMission,
-  imposedModeKey,
-  currency,
-  onSubmitted,
-}: {
-  missionId: string;
-  suggestedAmount: number;
-  /** Offre du round précédent. */
-  devis: DevisData | null;
-  timeMission: boolean;
-  imposedModeKey?: string | null;
-  currency: string;
-  onSubmitted?: () => void;
-}) {
-  const offerMode = !timeMission;
-  const previousKey = devis?.financingModeKey ?? null;
-  const [jalonRows, setJalonRows] = useState<JalonRow[]>(() =>
-    devis?.jalonsProposes && devis.lineItems.length
-      ? devis.lineItems.map((l) => ({ titre: l.description, montant: String(l.total) }))
-      : // Offre antérieure aux jalons : son prix devient l'unique jalon.
-        [{ titre: devis?.lineItems[0]?.description ?? "", montant: suggestedAmount > 0 ? String(suggestedAmount) : "" }]
-  );
-  const [jalonVariant, setJalonVariant] = useState<string | null>(
-    previousKey && getFinancingMode(previousKey)?.family === "jalon" ? previousKey : null
-  );
-  const filledJalons = filledJalonsOf(jalonRows);
-  const modeKey = offerModeKey(filledJalons.length, jalonVariant, imposedModeKey);
+// Resoumission d'un prix par le prestataire après une demande de révision du client — mission au
+// TEMPS seulement : à prix fixe, la révision part de la grille de jalons (JalonsRevisionForm).
+// Même route que la 1ʳᵉ soumission (POST /api/missions/[id]/proposals). Délai laissé vide = conservé.
+function ResubmitPrice({ missionId, suggestedAmount, onSubmitted }: { missionId: string; suggestedAmount: number; onSubmitted?: () => void }) {
   const [amount, setAmount] = useState(String(suggestedAmount));
   const [delay, setDelay] = useState("");
   const [message, setMessage] = useState("");
@@ -991,29 +968,17 @@ function ResubmitPrice({
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function submit() {
-    const montant = offerMode ? filledJalons.reduce((sum, j) => sum + j.montant, 0) : Number(amount);
-    if (offerMode) {
-      const err = offerError(filledJalons, modeKey, imposedModeKey);
-      if (err) {
-        setFeedback(err);
-        return;
-      }
-    } else if (!amount || !(montant > 0)) {
+    const montant = Number(amount);
+    if (!amount || !(montant > 0)) {
       setFeedback("Indiquez un montant valide.");
       return;
     }
     setPending(true);
     setFeedback(null);
-    const delaiPropose = delay.trim() ? Number(delay) : undefined;
     const res = await fetch(`/api/missions/${missionId}/proposals`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        montant,
-        delaiPropose,
-        message: message.trim() || undefined,
-        ...(offerMode ? { financingModeKey: modeKey, jalons: filledJalons } : {}),
-      }),
+      body: JSON.stringify({ montant, delaiPropose: delay.trim() ? Number(delay) : undefined, message: message.trim() || undefined }),
     });
     setPending(false);
     if (res.ok) {
@@ -1029,23 +994,11 @@ function ResubmitPrice({
     "w-full h-10 px-3 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
   return (
     <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 space-y-3">
-      <h3 className="text-[14px] font-semibold">{offerMode ? "Réviser votre offre" : "Proposer un nouveau prix"}</h3>
-      {offerMode ? (
-        <OfferJalons
-          rows={jalonRows}
-          onRowsChange={setJalonRows}
-          variant={jalonVariant}
-          onVariantChange={setJalonVariant}
-          imposedKey={imposedModeKey ?? null}
-          currency={currency}
-          cap={null}
-        />
-      ) : (
-        <div>
-          <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
-          <input type="number" min={1} step={500} value={amount} onChange={(e) => setAmount(e.target.value)} className={field} />
-        </div>
-      )}
+      <h3 className="text-[14px] font-semibold">Proposer un nouveau prix</h3>
+      <div>
+        <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau prix *</label>
+        <input type="number" min={1} step={500} value={amount} onChange={(e) => setAmount(e.target.value)} className={field} />
+      </div>
       <div>
         <label className="block text-[13px] font-medium text-[#4A4258] mb-1">Nouveau délai (jours) — optionnel</label>
         <input type="number" min={1} value={delay} onChange={(e) => setDelay(e.target.value)} className={field} />
@@ -1062,7 +1015,7 @@ function ResubmitPrice({
       </div>
       {feedback && <p className="text-[13px] text-red-600">{feedback}</p>}
       <button onClick={submit} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-        {pending ? "Envoi..." : offerMode ? "Envoyer mon offre révisée" : "Envoyer le nouveau prix"}
+        {pending ? "Envoi..." : "Envoyer le nouveau prix"}
       </button>
     </div>
   );
