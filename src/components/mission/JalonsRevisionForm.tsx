@@ -7,15 +7,9 @@ import { useState } from "react";
 import type { DevisData } from "@/lib/devis";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { overBudgetMessage } from "@/lib/fixed-budget";
-import { hasJalonChanges, revisedJalonsOf, revisionRowState, revisionRowsOf, type RevisionRow, type RevisionRowState } from "@/lib/jalon-revision";
-import { MAX_JALONS, PaymentVariantChoice, offerError, offerModeKey } from "@/components/mission/JalonsEditor";
+import { hasRowChanges, jalonsOf, offerTotals, previousRates, revisionRowsOf, type OfferRow } from "@/lib/offer-lines";
+import { OfferLinesEditor, PaymentVariantChoice, offerError, offerModeKey } from "@/components/mission/JalonsEditor";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
-
-const STATE_BADGE: Record<Exclude<RevisionRowState, "inchange">, { label: string; className: string }> = {
-  modifie: { label: "Modifié", className: "bg-[#FFF6E3] text-[#92400E]" },
-  ajoute: { label: "Ajouté", className: "bg-[#E7F7EF] text-[#047857]" },
-  retire: { label: "Retiré", className: "bg-[#FEECEB] text-[#B42318]" },
-};
 
 const INPUT =
   "h-10 w-full rounded-lg border border-[#E7E2F0] bg-white px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]";
@@ -44,7 +38,10 @@ export function JalonsRevisionForm({
   onSubmitted?: () => void;
 }) {
   const previousKey = devis?.financingModeKey ?? null;
-  const [rows, setRows] = useState<RevisionRow[]>(() => revisionRowsOf(devis, previousTotal));
+  const [rows, setRows] = useState<OfferRow[]>(() => revisionRowsOf(devis, previousTotal));
+  const [previous] = useState(() => previousRates(devis));
+  const [laborRate, setLaborRate] = useState(previous.laborRate);
+  const [tvaRate, setTvaRate] = useState(previous.tvaRate);
   const [variant, setVariant] = useState<string | null>(previousKey && getFinancingMode(previousKey)?.family === "jalon" ? previousKey : null);
   const [choosingModel, setChoosingModel] = useState(false);
   const [delay, setDelay] = useState(delaiPropose ? String(delaiPropose) : "");
@@ -52,18 +49,15 @@ export function JalonsRevisionForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const jalons = revisedJalonsOf(rows);
-  const total = jalons.reduce((sum, j) => sum + j.montant, 0);
-  const diff = total - previousTotal;
+  const jalons = jalonsOf(rows);
+  const totals = offerTotals(jalons, laborRate, tvaRate);
+  const total = totals.totalTTC;
   const modeKey = offerModeKey(jalons.length, variant, imposedModeKey);
   const fixedOnly = !!imposedModeKey && getFinancingMode(imposedModeKey)?.family === "fixe";
-  const keptCount = rows.filter((r) => !r.removed).length;
   const over = cap !== null && total > cap;
   const delayChanged = delay.trim() !== "" && Number(delay) !== delaiPropose;
-  const changed = hasJalonChanges(rows) || (!!previousKey && modeKey !== previousKey) || delayChanged || message.trim() !== "";
-  const money = (n: number) => `${n.toLocaleString("fr-FR")} ${currency}`;
-
-  const setRow = (key: string, patch: Partial<RevisionRow>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const ratesChanged = laborRate !== previous.laborRate || tvaRate !== previous.tvaRate;
+  const changed = hasRowChanges(rows) || ratesChanged || (!!previousKey && modeKey !== previousKey) || delayChanged || message.trim() !== "";
 
   async function submit() {
     const invalid =
@@ -86,6 +80,8 @@ export function JalonsRevisionForm({
           message: message.trim() || undefined,
           financingModeKey: modeKey,
           jalons,
+          laborCost: totals.laborCost,
+          tvaRate,
         }),
       });
       if (res.ok) {
@@ -108,98 +104,18 @@ export function JalonsRevisionForm({
         <p className="mt-1 text-[13px] text-[#6B6478]">Modifiez seulement ce qui doit changer : le reste de votre offre est conservé.</p>
       </div>
       <div className="p-4 lg:p-5 space-y-4">
-        <ol className="divide-y divide-[#EFEAF8] rounded-lg border border-[#E7E2F0]">
-          {rows.map((r, i) => {
-            const state = revisionRowState(r);
-            const badge = state === "inchange" ? null : STATE_BADGE[state];
-            return (
-              <li key={r.key} className="px-3 py-3">
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[12px] font-semibold text-[#6B6478]">
-                    Jalon {i + 1}
-                    {badge && <span className={`rounded-full px-2 py-0.5 text-[11px] ${badge.className}`}>{badge.label}</span>}
-                  </span>
-                  <span className="flex gap-3 text-[13px] font-medium">
-                    {r.base && state !== "inchange" && (
-                      <button
-                        type="button"
-                        onClick={() => setRow(r.key, { titre: r.base!.titre, montant: String(r.base!.montant), removed: false })}
-                        aria-label={`Rétablir le jalon ${i + 1}`}
-                        className="text-[#4C1D95] hover:underline"
-                      >
-                        Rétablir
-                      </button>
-                    )}
-                    {!r.removed && keptCount > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => (r.base ? setRow(r.key, { removed: true }) : setRows((all) => all.filter((x) => x.key !== r.key)))}
-                        aria-label={`Retirer le jalon ${i + 1}`}
-                        className="text-[#B42318] hover:underline"
-                      >
-                        Retirer
-                      </button>
-                    )}
-                  </span>
-                </div>
-                {!r.removed && (
-                  <div className="grid gap-2 sm:grid-cols-[1fr_11rem]">
-                    <input
-                      value={r.titre}
-                      maxLength={200}
-                      onChange={(e) => setRow(r.key, { titre: e.target.value })}
-                      placeholder="Tâche ou livrable"
-                      aria-label={`Jalon ${i + 1} : tâche ou livrable`}
-                      className={INPUT}
-                    />
-                    <div className="relative">
-                      <input
-                        type="number"
-                        min={1}
-                        inputMode="numeric"
-                        value={r.montant}
-                        onChange={(e) => setRow(r.key, { montant: e.target.value })}
-                        placeholder="Montant"
-                        aria-label={`Jalon ${i + 1} : montant (${currency})`}
-                        className={`${INPUT} pr-14 tabular-nums`}
-                      />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#6B6478]">{currency}</span>
-                    </div>
-                  </div>
-                )}
-                {r.base && state !== "inchange" && (
-                  <p className="mt-1.5 text-[12px] text-[#6B6478]">
-                    Avant : <span className={r.removed ? "line-through" : ""}>{r.base.titre} · {money(r.base.montant)}</span>
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        {!fixedOnly && keptCount < MAX_JALONS && (
-          <button
-            type="button"
-            onClick={() => setRows((all) => [...all, { key: crypto.randomUUID?.() ?? `add-${Date.now()}`, base: null, titre: "", montant: "", removed: false }])}
-            className="text-[13px] font-semibold text-[#4C1D95] hover:underline"
-          >
-            + Ajouter un jalon
-          </button>
-        )}
-
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[#E7E2F0] pt-3">
-          <span className="text-[14px] font-semibold">Prix total révisé</span>
-          <span className="text-right tabular-nums">
-            <span className={`text-[17px] font-bold ${over ? "text-[#B42318]" : "text-[#047857]"}`}>{money(total)}</span>
-            {diff !== 0 && (
-              <span className="block text-[12px] text-[#6B6478]">
-                {diff > 0 ? "+" : "−"}{money(Math.abs(diff))} par rapport à {money(previousTotal)}
-              </span>
-            )}
-          </span>
-        </div>
-        {cap !== null && (
-          <p className={`text-[12px] tabular-nums ${over ? "text-[#B42318]" : "text-[#6B6478]"}`}>{money(cap)} maximum (budget de la mission).</p>
-        )}
+        <OfferLinesEditor
+          rows={rows}
+          onRowsChange={setRows}
+          laborRate={laborRate}
+          onLaborRateChange={setLaborRate}
+          tvaRate={tvaRate}
+          onTvaRateChange={setTvaRate}
+          currency={currency}
+          cap={cap}
+          fixedOnly={fixedOnly}
+          previousTotal={previousTotal}
+        />
 
         <div className="border-t border-[#E7E2F0] pt-3">
           <div className="flex flex-wrap items-center gap-2">

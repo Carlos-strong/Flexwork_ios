@@ -529,12 +529,19 @@ describe("révision d'une candidature par jalons", () => {
       expect(sansJalons.status).toBe(400);
       expect((await sansJalons.json()).error).toBe("jalons_required");
 
-      const revises = [
-        { titre: "Gros œuvre", montant: 60_000 },
-        { titre: "Finitions", montant: 40_000 },
-        { titre: "Livraison", montant: 15_000 },
+      // Colonnes du devis : le serveur recalcule quantité × PU, puis main d'œuvre et TVA.
+      const envoyes = [
+        { titre: "Gros œuvre", montant: 1, quantity: 2.5, unit: "m²", unitPrice: 20_000, echeance: "S1" },
+        { titre: "Finitions", montant: 1, quantity: 2, unit: "Jours", unitPrice: 15_000 },
+        { titre: "Livraison", montant: 1, quantity: 1, unit: "forfait", unitPrice: 10_000 },
       ];
-      await ok(await proposalPost(postReq({ montant: 1, jalons: revises }), at(annonceId)), "révision des jalons");
+      // Sous-total 90 000 + main d'œuvre 10 000 = 100 000 HT, TVA 15 % : 115 000 TTC, réparti au prorata.
+      const revises = [
+        { titre: "Gros œuvre", montant: 63_889 },
+        { titre: "Finitions", montant: 38_333 },
+        { titre: "Livraison", montant: 12_778 },
+      ];
+      await ok(await proposalPost(postReq({ montant: 1, jalons: envoyes, laborCost: 10_000, tvaRate: 15 }), at(annonceId)), "révision des jalons");
       const revisee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalId } });
       expect(revisee.status).toBe("en_negociation");
       expect(revisee.roundActuel).toBe(2);
@@ -544,6 +551,8 @@ describe("révision d'une candidature par jalons", () => {
       const devis = revisee.devisData as { financingModeKey: string; jalonsProposes: boolean; lineItems: { description: string }[] };
       expect(devis).toMatchObject({ financingModeKey: "J1", jalonsProposes: true });
       expect(devis.lineItems.map((l) => l.description)).toEqual(["Gros œuvre", "Finitions", "Livraison"]);
+      expect(devis).toMatchObject({ laborCost: 10_000, totalHT: 100_000, tvaRate: 15, tva: 15_000, totalTTC: 115_000 });
+      expect(devis.lineItems[0]).toMatchObject({ quantity: 2.5, unit: "m²", unitPrice: 20_000, total: 50_000, echeance: "S1" });
 
       authAs(ids.client);
       const a = await ok(await acceptPost(postReq(), { params: Promise.resolve({ id: annonceId, proposalId }) }), "acceptation");

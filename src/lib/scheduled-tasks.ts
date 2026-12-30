@@ -3,6 +3,9 @@ import { notifyMissionUser } from "@/lib/mission-notify";
 import { closeAnnonce } from "@/lib/annonce-close";
 import { processEngagementDeadlines, sendDeadlineReminders } from "@/lib/engagement-deadlines";
 import { refundExpiredOrder, PROVIDER_SIGN_DEADLINE_MS } from "@/lib/gig-expiry";
+import { sendStartAlerts, startConfig } from "@/lib/mission-start";
+import { flagExpiredReports } from "@/lib/non-start";
+import { isStartSecured } from "@/lib/mission-start-rules";
 import { deleteStoredFile } from "@/lib/storage";
 import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, reserveUntil } from "@/lib/mission-expiry";
 
@@ -20,11 +23,14 @@ import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, reserveUntil } from "@/lib/
  */
 export async function expireUnsignedContracts(
   now: Date = new Date()
-): Promise<{ cancelled: number; suspended: number; initialized: number; reminders: number }> {
+): Promise<{ cancelled: number; suspended: number; initialized: number; reminders: number; startReminders: number; startOverdue: number; nonStartExpired: number }> {
   // Annulations d'abord : une échéance dépassée n'a plus de rappel à recevoir.
   const deadlines = await processEngagementDeadlines(now);
   const { sent } = await sendDeadlineReminders(now);
-  return { ...deadlines, reminders: sent };
+  // Démarrage des missions financées (2026-12-29) : même rythme, même tâche.
+  const start = await sendStartAlerts(now);
+  const nonStartExpired = await flagExpiredReports(now);
+  return { ...deadlines, reminders: sent, startReminders: start.reminded, startOverdue: start.overdue, nonStartExpired };
 }
 
 // Clôture des annonces échues (2026-11-10) — remplace l'annulation des seules négociations de
@@ -61,8 +67,9 @@ export async function closeExpiredAnnonces(now: Date = new Date()): Promise<{ cl
 // Libération des réserves (2026-11-11) : sur une annonce close, les candidatures présélectionnées
 // en réserve sont refusées — et leurs auteurs prévenus — quand :
 //   - la réserve a expiré (RESERVE_DAYS après la date limite, reserveUntil) ;
-//   - ou toutes les places sont pourvues par des engagements dont le contrat est signé des deux
-//     parties : plus aucun désistement n'est possible (src/lib/engagement-withdrawal.ts).
+//   - ou toutes les places sont pourvues par des engagements dont le DÉMARRAGE est acquis
+//     (2026-12-29, src/lib/mission-start-rules.ts). La signature suffisait auparavant : la réserve
+//     disparaissait au moment même où un prestataire signé pouvait encore ne pas venir.
 export async function releaseReserves(now: Date = new Date()): Promise<{ released: number }> {
   const annonces = await prisma.mission.findMany({
     where: { status: { in: ["annonce_close", "expiree_sans_attribution"] }, parentMissionId: null, proposals: { some: { status: "preselectionnee" } } },
@@ -73,17 +80,23 @@ export async function releaseReserves(now: Date = new Date()): Promise<{ release
       dateExpiration: true,
       reserveOpenUntil: true,
       maxCandidatures: true,
-      engagements: { where: PLACE_TAKING_ENGAGEMENT, select: { contract: { select: { clientSignedAt: true, providerSignedAt: true } } } },
+      engagements: { where: PLACE_TAKING_ENGAGEMENT, 
+        select: {
+          status: true, observedProgress: true, startDueAt: true, startedAt: true, startConfirmedAt: true,
+          contract: { select: { jalons: { select: { status: true, observedProgress: true } } } },
+        },
+      },
     },
   });
+  const cfg = startConfig();
   let released = 0;
   for (const a of annonces) {
     const until = reserveUntil(a);
     const expired = !until || until.getTime() <= now.getTime();
-    const allSigned =
+    const allStarted =
       a.engagements.length >= placesRecherchees(a) &&
-      a.engagements.every((e) => !!e.contract?.clientSignedAt && !!e.contract?.providerSignedAt);
-    if (!expired && !allSigned) continue;
+      a.engagements.every((e) => isStartSecured(e, cfg, now));
+    if (!expired && !allStarted) continue;
     const reserve = await prisma.missionProposal.findMany({ where: { missionId: a.id, status: "preselectionnee" }, select: { providerId: true } });
     const r = await prisma.missionProposal.updateMany({
       where: { missionId: a.id, status: "preselectionnee" },
@@ -99,7 +112,7 @@ export async function releaseReserves(now: Date = new Date()): Promise<{ release
           message: `« ${a.titre} » : la liste de réserve est close, votre candidature n'a pas été retenue.`,
           email: {
             subject: `Réserve close — ${a.titre}`,
-            text: `Le client de la mission « ${a.titre} » a pourvu toutes ses places : la liste de réserve est close et votre candidature n'a pas été retenue. Merci pour votre disponibilité.`,
+            text: `La liste de réserve de la mission « ${a.titre} » est close et votre candidature n'a pas été retenue. Merci pour votre disponibilité.`,
           },
         })
       )

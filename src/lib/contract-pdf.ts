@@ -393,7 +393,10 @@ class ContractPdf {
   private table(b: Extract<ContractBlock, { kind: "table" }>, indent: number) {
     const x0 = MX + indent;
     const tw = CW - indent;
-    const fr = b.columns.length === 5 ? [0.08, 0.38, 0.14, 0.2, 0.2] : b.columns.map(() => 1 / b.columns.length);
+    // 4 colonnes (forfait), 5 (contrat au temps), 6 (chiffrage du devis : unité, quantité, PU).
+    const fr =
+      { 4: [0.08, 0.52, 0.18, 0.22], 5: [0.08, 0.38, 0.14, 0.2, 0.2], 6: [0.07, 0.33, 0.12, 0.13, 0.17, 0.18] }[b.columns.length] ??
+      b.columns.map(() => 1 / b.columns.length);
     const widths = fr.map((f) => f * tw);
     const xs = widths.map((_, i) => x0 + widths.slice(0, i).reduce((a, v) => a + v, 0));
     const pad = 8;

@@ -23,6 +23,7 @@ export async function GET() {
   return NextResponse.json({
     items: mediations.map((m) => ({
       id: m.id,
+      kind: m.kind,
       reason: m.reason,
       proposedResolution: m.proposedResolution,
       createdAt: m.createdAt,

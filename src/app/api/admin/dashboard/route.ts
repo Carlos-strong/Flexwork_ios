@@ -3,6 +3,7 @@ import type { AdminRole } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/adminGuard";
 import { loadFinanceSnapshot } from "@/lib/admin-finance";
+import { countStartAlerts } from "@/lib/start-alerts";
 import { getAutomationBacklog } from "@/lib/automation-backlog";
 
 export const dynamic = "force-dynamic";
@@ -49,8 +50,9 @@ export async function GET() {
         ]).then(([reportsOpen, suspended]) => ({ reportsOpen, suspended }))
       : null,
     can("mediation")
-      ? Promise.all([prisma.mediation.count({ where: { outcome: "en_cours" } }), loadFinanceSnapshot()]).then(([open, snap]) => ({
+      ? Promise.all([prisma.mediation.count({ where: { outcome: "en_cours" } }), loadFinanceSnapshot(), countStartAlerts()]).then(([open, snap, start]) => ({
           open,
+          start,
           held: snap.total.held,
           funded: snap.total.funded,
           released: snap.total.released,

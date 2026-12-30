@@ -49,9 +49,7 @@ describe("validateJalonsSum", () => {
 });
 
 describe("jalon status guards", () => {
-  // Financer (HOLD) et redécouper (split) posaient la même question sous deux noms : une seule
-  // règle depuis 2026-09-11, donc un seul cas de test.
-  it("isJalonUnengaged n'autorise que en_attente — ni HOLD ni scission après engagement", () => {
+  it("isJalonUnengaged n'autorise que en_attente — pas de second HOLD après engagement", () => {
     expect(isJalonUnengaged("en_attente")).toBe(true);
     expect(isJalonUnengaged("fonds_sous_sequestre")).toBe(false);
     expect(isJalonUnengaged("valide")).toBe(false);

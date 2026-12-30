@@ -108,10 +108,13 @@ const COLUMN_LABEL: Record<string, string> = {
   PRESTATION: "Prestation",
   "UNITÉ": "Unité",
   PRIX: "Prix",
-  "DÉLAI": "Délai",
+  "QUANTITÉ": "Quantité",
+  "PU HT": "PU HT",
   TARIF: "Tarif",
   "QUANTITÉ MAX.": "Quantité max.",
 };
+
+const NUMERIC_COLUMNS = new Set(["QUANTITÉ", "PU HT", "QUANTITÉ MAX."]);
 
 function sentenceCase(s: string): string {
   const lower = s.toLocaleLowerCase("fr-FR");
@@ -119,8 +122,7 @@ function sentenceCase(s: string): string {
 }
 
 // Tableau de l'Article 2 au format du modèle : montant en dernière colonne, en-têtes en
-// casse de phrase, délai par jalon renvoyant à l'Article 3 (le schéma ne porte pas de délai
-// par jalon : l'échéance est celle de la mission).
+// casse de phrase. Pas de colonne de délai (2026-12-30) : il est énoncé à l'Article 3.
 function tableBlock(t: { columns: string[]; rows: string[][]; totalLabel: string; totalValue: string }): ContractBlock {
   const priceIdx = t.columns.findIndex((c) => c === "PRIX" || c === "TARIF");
   const order = t.columns.map((_, i) => i);
@@ -134,11 +136,8 @@ function tableBlock(t: { columns: string[]; rows: string[][]; totalLabel: string
     if (c === "LIVRABLE / JALON") return multi ? "Jalon / livrable" : "Livrable";
     return COLUMN_LABEL[c] ?? sentenceCase(c);
   });
-  const delaiIdx = t.columns.indexOf("DÉLAI");
-  const rows = t.rows.map((r) => order.map((i) => (i === delaiIdx && r[i] === "À définir" ? "Voir Article 3" : tidy(r[i]))));
-  const numeric = priceIdx >= 0 ? [columns.length - 1] : [];
-  const qtyIdx = order.indexOf(t.columns.indexOf("QUANTITÉ MAX."));
-  if (t.columns.includes("QUANTITÉ MAX.") && qtyIdx >= 0) numeric.unshift(qtyIdx);
+  const rows = t.rows.map((r) => order.map((i) => tidy(r[i])));
+  const numeric = order.flatMap((i, pos) => (i === priceIdx || NUMERIC_COLUMNS.has(t.columns[i]) ? [pos] : []));
   return { kind: "table", columns, rows, totalLabel: sentenceCase(t.totalLabel), totalValue: tidy(t.totalValue), numeric };
 }
 

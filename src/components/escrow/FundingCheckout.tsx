@@ -7,7 +7,7 @@
 //
 // Le montant n'est jamais saisi librement : le serveur ne séquestre que le prix du contrat
 // (src/lib/escrow.ts::requestContractHold) ou le montant d'un jalon (…/jalons/[id]/hold). Le
-// client choisit seulement QUOI financer (le contrat entier, ou un jalon en attente).
+// client choisit seulement QUOI financer : un jalon ou tous, si le contrat le permet (2026-12-30).
 //
 // Données de paiement : elles ne quittent JAMAIS le navigateur. Aucune route de la plateforme
 // ne reçoit de numéro de carte ni de numéro Mobile Money — Jobkito ne détient ni les fonds ni
@@ -28,6 +28,13 @@ import { notifyEscrowChanged } from "@/lib/escrow-events";
 import { PayerVerificationNotice, formatTel, isPayerReady, usePayer } from "@/components/escrow/PayerVerification";
 
 export type CheckoutJalon = { id: string; ordre: number; titre: string; montant: number; status: string };
+
+/** Financement écrit au contrat : une seule fois, jalon après jalon, ou au choix du client. */
+export type FundingTerms = "once" | "ordered" | "free";
+
+const ALL = "all";
+/** Référence d'un paiement couvrant tous les jalons (HOLD_ALL_PREFIX, src/lib/escrow.ts). */
+const isAllReference = (ref: string | null) => !!ref?.startsWith("hold_all_");
 
 type Method = "mobile_money" | "card";
 const OPERATORS = ["MTN MoMo", "Moov Money", "Celtiis Cash"] as const;
@@ -57,6 +64,8 @@ function holdError(code: string | undefined, message?: string): string {
       return "Le délai de financement est dépassé : la sélection a été annulée. Aucun montant n'a été débité.";
     case "mission_closed":
       return "Cette mission n'est plus finançable (annulée ou close). Aucun montant n'a été débité.";
+    case "nothing_to_fund":
+      return "Tous les jalons sont déjà financés.";
     case "operation_not_pending":
       return "Ce paiement a déjà été traité.";
     default:
@@ -100,6 +109,23 @@ async function post(url: string, body?: unknown): Promise<Response | null> {
   }
 }
 
+function ScopeOption({ checked, onSelect, value, title, amount, children }: { checked: boolean; onSelect: () => void; value: string; title: string; amount: string; children?: React.ReactNode }) {
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
+        checked ? "border-[#4C1D95] bg-[#F7F3FF]" : "border-[#E7E2F0] bg-white hover:border-[#4C1D95]/40"
+      }`}
+    >
+      <input type="radio" name="scope" value={value} checked={checked} onChange={onSelect} className="accent-[#4C1D95]" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold text-[#191224]">{title}</span>
+        {children && <span className="block text-[12px] text-[#6B6478]">{children}</span>}
+      </span>
+      <span className="shrink-0 text-[14px] font-bold text-[#047857]">{amount}</span>
+    </label>
+  );
+}
+
 export function FundingCheckout({
   missionId,
   titre,
@@ -108,7 +134,8 @@ export function FundingCheckout({
   jalons,
   pendingHoldReference,
   retentionRate,
-  onSplit,
+  funding,
+  initialJalonId,
   onFunded,
 }: {
   missionId: string;
@@ -120,11 +147,15 @@ export function FundingCheckout({
   /** HOLD global déjà créé à la contre-signature et en attente d'autorisation (PSP virtuelle). */
   pendingHoldReference: string | null;
   retentionRate: number;
-  onSplit?: (jalonId: string) => void;
+  funding: FundingTerms;
+  /** Jalon choisi sur la page de validation (« Financer ce jalon »). */
+  initialJalonId?: string;
   onFunded: (result: { amount: number; confirmed: boolean }) => void;
 }) {
   const perJalon = jalons.length > 0;
-  const [scope, setScope] = useState<string>(perJalon ? jalons[0].id : "whole");
+  // Le client choisit entre un jalon et le tout, si le contrat le permet et qu'il en reste plusieurs.
+  const canPayAll = perJalon && funding === "free" && jalons.length > 1;
+  const [scope, setScope] = useState<string>(isAllReference(pendingHoldReference) ? ALL : (jalons.find((j) => j.id === initialJalonId) ?? jalons[0])?.id ?? ALL);
   const [method, setMethod] = useState<Method>("mobile_money");
   const [operator, setOperator] = useState<(typeof OPERATORS)[number]>(OPERATORS[0]);
   const [cardNumber, setCardNumber] = useState("");
@@ -138,8 +169,11 @@ export function FundingCheckout({
   const { payer, reload: loadPayer } = usePayer();
   const payerReady = isPayerReady(payer);
 
-  const selectedJalon = perJalon ? jalons.find((j) => j.id === scope) ?? jalons[0] : null;
-  const amount = selectedJalon ? selectedJalon.montant : contractTotal;
+  const jalonsTotal = jalons.reduce((sum, j) => sum + j.montant, 0);
+  const payAll = canPayAll && scope === ALL;
+  // `once` : le serveur séquestre tout le contrat, l'écran annonce donc ce montant-là.
+  const selectedJalon = perJalon && funding !== "once" && !payAll ? jalons.find((j) => j.id === scope) ?? jalons[0] : null;
+  const amount = selectedJalon ? selectedJalon.montant : payAll ? jalonsTotal : contractTotal;
   const money = (n: number) => `${n.toLocaleString("fr-FR")} ${currency === "XOF" ? "FCFA" : currency}`;
 
   const formError = useMemo(() => {
@@ -163,15 +197,12 @@ export function FundingCheckout({
     setBusy(true);
     try {
       // 1. Instruction HOLD — sauf si celle de la contre-signature attend déjà son autorisation.
-      let reference: string | null = !selectedJalon ? pendingHoldReference : null;
+      let reference: string | null = !selectedJalon && (!payAll || isAllReference(pendingHoldReference)) ? pendingHoldReference : null;
       let status: string | null = null;
       if (!reference) {
-        let res = await post(selectedJalon ? `/api/missions/${missionId}/jalons/${selectedJalon.id}/hold` : `/api/missions/${missionId}/escrow/hold`);
-        // Contrat à jalons financé en une fois (`upfront`) : le serveur exige le HOLD global.
-        if (res && res.status === 409 && selectedJalon) {
-          const data = await res.clone().json().catch(() => ({}));
-          if (data.error === "use_contract_hold") res = await post(`/api/missions/${missionId}/escrow/hold`);
-        }
+        const res = selectedJalon
+          ? await post(`/api/missions/${missionId}/jalons/${selectedJalon.id}/hold`)
+          : await post(`/api/missions/${missionId}/escrow/hold`, payAll ? { scope: "all_jalons" } : undefined);
         if (!res) return setError(NETWORK_ERROR);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -221,43 +252,40 @@ export function FundingCheckout({
       </div>
 
       <div className="p-5 space-y-5">
-        {/* Ce qui est financé — jalons en attente, ou le contrat entier. */}
-        {perJalon && (
+        {/* Ce qui est financé — selon le choix de financement écrit au contrat. */}
+        {perJalon && funding === "once" && (
+          <div>
+            <p className={label}>Tous les jalons, en un seul paiement</p>
+            <ul className="divide-y divide-[#EFEAF8] rounded-xl border border-[#E7E2F0]">
+              {jalons.map((j) => (
+                <li key={j.id} className="flex items-baseline justify-between gap-3 px-3.5 py-2.5 text-[14px]">
+                  <span className="min-w-0 text-[#191224]">#{j.ordre} — {j.titre}</span>
+                  <span className="shrink-0 font-semibold tabular-nums text-[#4A4258]">{money(j.montant)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-[13px] text-[#6B6478]">Votre contrat prévoit un financement en une fois.</p>
+          </div>
+        )}
+        {perJalon && funding !== "once" && (
           <fieldset>
-            <legend className={label}>Jalon à financer</legend>
+            <legend className={label}>Que voulez-vous financer ?</legend>
             <div className="space-y-2">
-              {jalons.map((j) => {
-                const active = j.id === scope;
-                return (
-                  <div
-                    key={j.id}
-                    className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors ${
-                      active ? "border-[#4C1D95] bg-[#F7F3FF]" : "border-[#E7E2F0] bg-white hover:border-[#4C1D95]/40"
-                    }`}
-                  >
-                    <label className="flex flex-1 min-w-0 items-center gap-3 cursor-pointer">
-                      <input type="radio" name="scope" value={j.id} checked={active} onChange={() => setScope(j.id)} className="accent-[#4C1D95]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-semibold text-[#191224] truncate">
-                          #{j.ordre} — {j.titre}
-                        </span>
-                        {retentionAmount(j.montant, retentionRate) > 0 && (
-                          <span className="block text-[12px] text-[#92400E]">
-                            {releasableBeforeRetention(j.montant, retentionRate).toLocaleString("fr-FR")} libérés à la validation,{" "}
-                            {retentionAmount(j.montant, retentionRate).toLocaleString("fr-FR")} retenus en garantie
-                          </span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-[14px] font-bold text-[#047857]">{money(j.montant)}</span>
-                    </label>
-                    {onSplit && (
-                      <button type="button" onClick={() => onSplit(j.id)} className="shrink-0 text-[13px] font-semibold text-[#4C1D95] hover:underline">
-                        Scinder
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+              {canPayAll && (
+                <ScopeOption checked={payAll} onSelect={() => setScope(ALL)} value={ALL} title={`Tous les jalons (${jalons.length})`} amount={money(jalonsTotal)}>
+                  Un seul paiement. Chaque jalon reste versé au prestataire à sa validation.
+                </ScopeOption>
+              )}
+              {jalons.map((j) => (
+                <ScopeOption key={j.id} checked={selectedJalon?.id === j.id} onSelect={() => setScope(j.id)} value={j.id} title={`#${j.ordre} — ${j.titre}`} amount={money(j.montant)}>
+                  {retentionAmount(j.montant, retentionRate) > 0 && (
+                    <>
+                      {releasableBeforeRetention(j.montant, retentionRate).toLocaleString("fr-FR")} libérés à la validation,{" "}
+                      {retentionAmount(j.montant, retentionRate).toLocaleString("fr-FR")} retenus en garantie
+                    </>
+                  )}
+                </ScopeOption>
+              ))}
             </div>
           </fieldset>
         )}
@@ -278,7 +306,7 @@ export function FundingCheckout({
             </span>
           </div>
           <p className="mt-1.5 text-[13px] text-[#6B6478]">
-            {selectedJalon ? "Montant du jalon fixé au contrat." : "Prix fixé au contrat signé par les deux parties."}
+            {selectedJalon ? "Montant du jalon fixé au contrat." : payAll ? "Total des jalons restant à financer, fixé au contrat." : "Prix fixé au contrat signé par les deux parties."}
           </p>
         </div>
 

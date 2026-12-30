@@ -32,6 +32,10 @@ export type DevisProposalPayload = {
   // renseigne jamais ces deux champs.
   devisRejectedAt: string | null;
   devisRejectionReason: string | null;
+  /** Ordre de préférence du client ; non nul = favori (src/lib/reserve-rules.ts). */
+  reserveRank?: number | null;
+  /** Le prestataire a lui-même quitté la réserve. */
+  reserveDeclinedAt?: string | null;
   createdAt: string;
   provider: { id: string; email: string; firstname: string | null; lastname: string | null; avatarPath?: string | null; country?: string | null };
   // Note moyenne réelle (Review, suspendu:false) et nombre d'offres déjà envoyées à ce

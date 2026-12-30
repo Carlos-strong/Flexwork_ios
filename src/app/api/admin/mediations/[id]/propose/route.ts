@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdminRole } from "@/lib/adminGuard";
 import { logAdminAction } from "@/lib/admin-audit";
+import { notifyMissionUser } from "@/lib/mission-notify";
 import { escrowBalance } from "@/lib/escrow";
 
 const schema = z.object({
@@ -36,7 +37,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_payload" }, { status: 400 });
   }
 
-  const existing = await prisma.mediation.findUnique({ where: { id }, select: { contractId: true, outcome: true } });
+  const existing = await prisma.mediation.findUnique({ where: { id }, select: { contractId: true, outcome: true, contract: { select: { clientId: true, providerId: true, missionId: true, mission: { select: { titre: true } } } } } });
   if (!existing) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
@@ -72,6 +73,16 @@ export async function POST(
     targetId: id,
     justification: parsed.data.justification,
   });
+
+  // Sans leur réponse le litige n'avance pas : les deux parties sont prévenues (2026-12-29).
+  const { clientId, providerId, missionId, mission } = existing.contract;
+  const text = `« ${mission.titre} » : le médiateur propose une résolution. Acceptez-la ou refusez-la depuis la page du litige ; elle ne s'applique que si les deux parties l'acceptent.`;
+  const notes = await Promise.allSettled(
+    [clientId, providerId].map((userId) =>
+      notifyMissionUser({ missionId, userId, type: "mediation_proposition", message: text, email: { subject: `Résolution proposée — ${mission.titre}`, text } }),
+    ),
+  );
+  for (const n of notes) if (n.status === "rejected") console.error("[mediation] notification :", n.reason);
 
   return NextResponse.json(mediation);
 }

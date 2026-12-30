@@ -13,8 +13,7 @@
 // garantie :
 //   - financement unique (`upfront`) : le séquestre déjà constitué ne couvre pas le jalon ajouté,
 //     et la route de financement par jalon le refuse ;
-//   - retenue de garantie : son total est écrit à l'Article 4 du contrat signé (même raison qui
-//     interdit la scission d'un jalon, .../jalons/[jalonId]/split).
+//   - retenue de garantie : son total est écrit à l'Article 4 du contrat signé.
 // Dans ces deux cas, l'avenant n'est pas proposable : les parties conviennent d'une nouvelle
 // mission.
 

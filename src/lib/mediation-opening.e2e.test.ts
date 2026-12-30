@@ -119,6 +119,14 @@ describe("Ouvrir un litige — formulaire structuré", () => {
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("mediation_ouverte");
   });
 
+  it("prévient les deux parties, et personne d'autre", async () => {
+    const notes = await prisma.notification.findMany({ where: { missionId, type: "litige_ouvert" } });
+    expect(notes.map((n) => n.userId).sort()).toEqual([clientId, providerId].sort());
+    const other = notes.find((n) => n.userId === providerId)!;
+    expect(other.message).toContain("Le client a ouvert un litige");
+    expect(other.message).toContain("gelés");
+  });
+
   it("le prestataire relit le dossier et la pièce ; un candidat écarté, non", async () => {
     authAs(providerId);
     const body = await (await mediationGet(new Request("http://localhost/api"), at())).json();

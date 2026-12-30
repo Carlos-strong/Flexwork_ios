@@ -17,6 +17,11 @@ describe("destination des notifications", () => {
     expect(notificationHref("engagement_annule_defaut", "m1")).toBe("/missions/m1");
     expect(notificationHref("abandon_avertissement", "m1")).toBe("/missions/m1");
   });
+  it("non-démarrage : le support va à sa file, le réserviste à sa candidature", () => {
+    expect(notificationHref("non_demarrage_a_decider", "m1")).toBe("/admin/disputes");
+    expect(notificationHref("reserve_prealerte", "m1")).toBe("/missions/m1/proposals");
+    expect(notificationHref("non_demarrage_signale", "m1")).toBe("/missions/m1");
+  });
   it("sans mission rattachée : pas de lien", () => {
     expect(notificationHref("kyc_verifie", null)).toBeNull();
   });

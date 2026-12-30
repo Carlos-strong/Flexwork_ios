@@ -22,6 +22,7 @@ import { PaymentModelPicker, PaymentModelBadge } from "@/components/financing/pa
 import { getFinancingMode } from "@/lib/financing-modes";
 import { clientJalonsOf, imposedModeOf, withClientJalons } from "@/lib/client-payment-model";
 import { uuid } from "@/lib/uuid";
+import { splitLine } from "@/lib/offer-lines";
 import { DEFAULT_DEVIS_UNIT, devisUnitOptions, normalizeDevisUnit } from "@/lib/devis-units";
 import { QuantityInput } from "@/components/devis/QuantityInput";
 import { AutoGrowTextarea } from "@/components/devis/AutoGrowTextarea";
@@ -312,6 +313,17 @@ export default function OffreCandidaturePage() {
   const laborCost = laborAmount(linesSubtotal(items ?? []), laborRate);
   const delayValue = delayDays(delay);
   const totals = items ? computeDevisData(items.map((i) => ({ description: i.description, quantity: i.quantity, unit: i.unit, unitPrice: i.unitPrice, echeance: i.echeance })), delay ?? "", message ?? "", tvaRate, laborCost) : null;
+
+  // Scinder une ligne en deux, au même total (2026-12-30, splitLine).
+  function splitItem(id: string) {
+    setItems((prev) =>
+      (prev ?? []).flatMap((i) => {
+        if (i.id !== id) return [i];
+        const [a, b] = splitLine(i);
+        return [{ ...i, ...a }, { ...i, ...b, id: uuid() }];
+      })
+    );
+  }
 
   function addItem() {
     setItems((prev) => [...(prev ?? []), { id: uuid(), description: "", quantity: 1, unit: DEFAULT_DEVIS_UNIT, unitPrice: 0 }]);
@@ -669,7 +681,7 @@ export default function OffreCandidaturePage() {
                       <th className="text-right px-1.5 py-2.5 w-[100px]">PU HT</th>
                       <th className="text-right px-2 py-2.5 w-[96px]">Montant</th>
                       <th className="text-center px-1.5 py-2.5 w-[80px]">Échéance</th>
-                      <th className="w-[72px]" />
+                      <th className="w-[104px]" />
                     </tr>
                   </thead>
                   <tbody>
@@ -706,6 +718,7 @@ export default function OffreCandidaturePage() {
                           <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition">
                             <button onClick={() => moveItem(idx, -1)} disabled={idx <= lockedCount} className="w-6 h-6 py-0 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↑</button>
                             <button onClick={() => moveItem(idx, 1)} disabled={idx < lockedCount || idx === items.length - 1} className="w-6 h-6 py-0 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">↓</button>
+                            <button onClick={() => splitItem(item.id)} disabled={idx < lockedCount || item.quantity * item.unitPrice <= 1} aria-label={`Scinder le ${lineWord} ${idx + 1}`} title="Scinder en deux, au même total" className="w-6 h-6 py-0 rounded bg-white border border-[#E7E2F0] flex items-center justify-center hover:bg-[#F6F5FA] disabled:opacity-30">÷</button>
                             <button onClick={() => setDeleteId(item.id)} disabled={idx < lockedCount || items.length <= 1} className="w-6 h-6 py-0 rounded bg-white border border-[#FECACA] text-[#EF4444] flex items-center justify-center hover:bg-[#FEECEB] disabled:opacity-30">✕</button>
                           </div>
                         </td>
@@ -759,6 +772,7 @@ export default function OffreCandidaturePage() {
                     <div className="flex gap-1">
                       <button onClick={() => moveItem(idx, -1)} disabled={idx <= lockedCount} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▲</button>
                       <button onClick={() => moveItem(idx, 1)} disabled={idx < lockedCount || idx === items.length - 1} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-[11px] disabled:opacity-30">▼</button>
+                      <button onClick={() => splitItem(item.id)} disabled={idx < lockedCount || item.quantity * item.unitPrice <= 1} aria-label={`Scinder le ${lineWord} ${idx + 1}`} title="Scinder en deux, au même total" className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-xs disabled:opacity-30">÷</button>
                       <button onClick={() => setDeleteId(item.id)} disabled={idx < lockedCount || items.length <= 1} className="w-7 h-7 py-0 rounded-lg border border-[#E7E2F0] bg-white text-red-500 text-xs disabled:opacity-30">✕</button>
                     </div>
                   </div>

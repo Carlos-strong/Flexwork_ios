@@ -25,6 +25,7 @@ import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { SiteManagerCard } from "@/components/validation-client/SiteManagerCard";
 import { personFullName } from "@/lib/person-name";
 import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
+import { StartPanel } from "@/components/engagement/StartPanel";
 
 const FALLBACK_USER: DashboardUser = {
   initials: "CL",
@@ -86,6 +87,7 @@ export default function ClientValidationWorkspace({
         <MissionTracker missionId={missionId} compact compactActions />
         {/* Échéance de financement, ou annulation pour défaut et relance (2026-11-27). */}
         {!estResponsable && <EngagementDeadlinePanel missionId={missionId} isClient isProvider={false} />}
+        {!estResponsable && <StartPanel missionId={missionId} />}
         {/* Client en OPR : désigner, remplacer ou retirer le responsable, là où il valide. */}
         {!estResponsable && <SiteManagerCard missionId={missionId} />}
         <ValidationClientView missionId={missionId} viewerRole={role} />

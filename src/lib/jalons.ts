@@ -42,10 +42,8 @@ export function canSubmitJalonDeliverable(status: string, observedProgress = 0):
   return status === "livrable_soumis" && observedProgress > 0 && observedProgress < 100;
 }
 
-// Le montant du jalon n'est pas encore engagé auprès du PSP : il reste donc à la fois
-// FINANÇABLE (HOLD, POST .../hold) et REDÉCOUPABLE (POST .../split). Les deux gestes posaient
-// la même question sous deux noms — `canHoldJalon` et `canSplitJalon` avaient le même corps.
-// Une seule règle, un seul nom : une fois le HOLD transmis, ni l'un ni l'autre n'est possible.
+// Le montant du jalon n'est pas encore engagé auprès du PSP : il reste FINANÇABLE (HOLD). Il ne se
+// redécoupe plus (2026-12-30) : la scission se fait dans l'offre, avant la signature.
 export function isJalonUnengaged(status: string): boolean {
   return status === "en_attente";
 }

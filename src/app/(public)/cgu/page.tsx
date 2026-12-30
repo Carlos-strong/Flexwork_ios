@@ -20,7 +20,7 @@ const SECTIONS = [
   },
   {
     t: "4. Paiement séquestre",
-    d: "Les fonds sont détenus par un prestataire de paiement agréé (Mobile Money) selon les conditions du contrat de prestation. La libération intervient sur validation du client, ou par acceptation tacite après le délai contractuel, ou par accord de médiation.",
+    d: "Les fonds sont détenus par un prestataire de paiement agréé (Mobile Money) selon les conditions du contrat de prestation. La libération intervient sur validation du client, ou par acceptation tacite après le délai contractuel, ou par accord de médiation. Les fonds sont restitués au client si le contrat est résilié pour non-démarrage (article 6).",
   },
   {
     t: "5. Non-garantie du résultat",
@@ -28,7 +28,7 @@ const SECTIONS = [
   },
   {
     t: "6. Litiges et médiation",
-    d: "En cas de désaccord, une médiation facultative peut être proposée par la plateforme. Elle ne lie pas les parties et ne remplace pas la juridiction compétente. La plateforme n'a pas autorité pour trancher.",
+    d: "En cas de désaccord, une médiation facultative peut être proposée par la plateforme. Elle ne lie pas les parties et ne remplace pas la juridiction compétente. La plateforme n'a pas autorité pour trancher, à une exception près, prévue au contrat de prestation : lorsqu'un prestataire n'a pas commencé une mission dont les fonds sont déposés, le support peut, après lui avoir laissé un délai pour s'expliquer, constater le non-démarrage, mettre fin au contrat et faire restituer les fonds au client. Chaque partie peut saisir la juridiction compétente.",
   },
   {
     t: "7. Responsabilité de la plateforme",
@@ -50,7 +50,7 @@ export default function CguPage() {
       <PageHero
         badge="Conditions générales"
         title="Conditions générales d'utilisation"
-        subtitle="Dernière mise à jour : 15 décembre 2026."
+        subtitle="Dernière mise à jour : 29 décembre 2026."
       />
 
       <section className="page-shell [&>*]:max-w-3xl py-12 lg:py-16 space-y-5">

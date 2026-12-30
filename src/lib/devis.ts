@@ -71,8 +71,9 @@ export const ACTIVE_NEGOCIATION_STATUSES: ProposalStatus[] = [
 // que de réécrire après coup un statut de proposition dont la valeur historique (« cette
 // candidature a été retenue ») doit rester vraie. `validee` y figure au même titre que
 // `cloturee` : tous les jalons sont payés, seule la retenue de garantie est encore en vol
-// (mode J4), et le prestataire n'a plus rien à y faire.
-export const EXCLUSIVITY_RELEASING_MISSION_STATUSES = ["cloturee", "validee"] as const;
+// (mode J4), et le prestataire n'a plus rien à y faire. `remboursee` aussi (2026-12-29) : le
+// séquestre est rendu au client, l'engagement est fini — sans elle, le prestataire restait bloqué.
+export const EXCLUSIVITY_RELEASING_MISSION_STATUSES = ["cloturee", "validee", "remboursee"] as const;
 
 // Une proposition dans l'un de ces statuts ne peut plus recevoir de devis.
 export const CLOSED_PROPOSAL_STATUSES: ProposalStatus[] = [
@@ -144,10 +145,11 @@ export function checkReapplication(
 const OPEN_NEGOTIATION_STATUSES: ProposalStatus[] = ["envoyee", "preselectionnee", "en_negociation"];
 
 // Présélection (« Shortlister », 2026-11-11) — bascule envoyee ⇄ preselectionnee, rien d'autre.
-// Une candidature déjà en négociation (en_negociation : révision en cours, ou tout devis en mode
-// QUOTE) n'est pas présélectionnable : POST .../devis/validate n'accepte que "en_negociation",
-// la déplacer la rendrait inacceptable. Statut cible renvoyé, ou null si la bascule est refusée.
+// Une candidature en négociation (révision en cours, ou tout devis en mode QUOTE) garde son statut
+// pour que la négociation continue : seul `reserveRank` la marque favorite (2026-12-29,
+// src/lib/reserve-rules.ts). Statut cible renvoyé, ou null si la bascule est refusée.
 export function shortlistTarget(status: ProposalStatus, shortlisted: boolean): ProposalStatus | null {
+  if (status === "en_negociation") return "en_negociation";
   if (shortlisted && status === "envoyee") return "preselectionnee";
   if (!shortlisted && status === "preselectionnee") return "envoyee";
   return null;

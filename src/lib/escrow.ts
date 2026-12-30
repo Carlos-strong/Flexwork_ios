@@ -81,8 +81,15 @@ export async function assertFundingPreconditions(contract: {
 // ait vu la page de dépôt.
 // L'autorisation (seul le client peut financer) reste à la charge de l'appelant : ici on ne
 // reçoit que le contractId, pas de userId — le déclenchement automatique n'a pas d'acteur.
+//
+// `allJalons` (2026-12-30) : contrat financé jalon par jalon, que le client préfère régler en une
+// fois. UN seul paiement couvre tous les jalons encore à financer ; sa confirmation les ouvre
+// (HOLD_ALL_PREFIX, src/lib/psp-webhook.ts). Le contrat, lui, ne change pas.
+export const HOLD_ALL_PREFIX = "hold_all_";
+
 export async function requestContractHold(
-  contractId: string
+  contractId: string,
+  { allJalons = false }: { allJalons?: boolean } = {}
 ): Promise<
   { ok: true; operation: PspEscrowOperation } | { ok: false; error: string; status: number }
 > {
@@ -115,7 +122,9 @@ export async function requestContractHold(
   // En granularité `upfront` (§8, mode S1), c'est exactement l'inverse : UN financement couvre
   // tout le contrat et les jalons le consomment. Le refus ci-dessous ne s'applique donc pas —
   // c'est même le seul chemin de financement de ces contrats.
-  if (contract.jalons.length > 0 && contract.fundingGranularity !== "upfront") {
+  const perJalon = contract.jalons.length > 0 && contract.fundingGranularity !== "upfront";
+  // Jalons séquentiels : le suivant ne se finance qu'une fois le précédent validé.
+  if (perJalon && (!allJalons || contract.jalonsSequential)) {
     return { ok: false, error: "use_jalon_hold", status: 409 };
   }
   // Vérification OPR : pas de financement tant qu'aucun responsable n'est désigné.
@@ -134,20 +143,34 @@ export async function requestContractHold(
   //
   // Cette garde vise le financement INITIAL. Une recharge délibérée du séquestre (§13) passe
   // par un chemin distinct, avec sa propre garde — voir src/lib/escrow-recharge.ts.
-  if (await hasInFlightHold({ contractId: contract.id })) {
-    return { ok: false, error: "hold_already_requested", status: 409 };
-  }
-
-  const operation = await prisma.pspEscrowOperation.create({
-    data: {
-      contractId: contract.id,
-      pspName: virtualPspName(),
-      pspReference: `hold_${randomUUID()}`,
-      amount: contractPrice(contract),
-      currency: contract.mission.currency,
-      instructionType: "hold",
-    },
-  });
+  //
+  // Contrôle et création SOUS VERROU du contrat (2026-12-30) : deux onglets — ou « tous les
+  // jalons » et un jalon seul — ne peuvent plus débiter deux fois le même poste.
+  const operation = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "PrestationContract" WHERE id = ${contract.id} FOR UPDATE`;
+    let amount = contractPrice(contract);
+    if (perJalon) {
+      // Un paiement en vol (jalon ou lot) laisse ses jalons `en_attente` : on attend son dénouement.
+      const pending = await tx.pspEscrowOperation.count({ where: { contractId: contract.id, instructionType: "hold", status: "pending" } });
+      if (pending > 0) return "hold_already_requested" as const;
+      const due = await tx.jalon.aggregate({ where: { contractId: contract.id, status: "en_attente" }, _sum: { montant: true } });
+      amount = due._sum.montant ?? 0;
+      if (amount <= 0) return "nothing_to_fund" as const;
+    } else if (await hasInFlightHold({ contractId: contract.id }, tx)) {
+      return "hold_already_requested" as const;
+    }
+    return tx.pspEscrowOperation.create({
+      data: {
+        contractId: contract.id,
+        pspName: virtualPspName(),
+        pspReference: `${perJalon ? HOLD_ALL_PREFIX : "hold_"}${randomUUID()}`,
+        amount,
+        currency: contract.mission.currency,
+        instructionType: "hold",
+      },
+    });
+  }, LOCKED_TX_OPTIONS);
+  if (typeof operation === "string") return { ok: false, error: operation, status: 409 };
 
   // PSP virtuelle (développement) : en mode autoconfirm (ESCROW_STUB_AUTOCONFIRM=true), la
   // confirmation webhook signée est renvoyée immédiatement par le PSP simulé — le flux
@@ -246,8 +269,7 @@ const LOCKED_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
 // `requestContractHold` avait cette garde depuis 2026-09-10, la variante JALON ne l'avait
 // jamais eue : un double-clic ou deux onglets transmettaient DEUX instructions de débit Mobile
 // Money pour le même jalon, sans qu'aucune route ne permette d'annuler la seconde. Une seule
-// définition désormais, utilisée des deux côtés — et par la scission, qui doit refuser de
-// supprimer un jalon dont le paiement est déjà parti.
+// définition désormais, utilisée des deux côtés.
 export async function hasInFlightHold(
   where: { jalonId: string } | { contractId: string },
   client: Prisma.TransactionClient | typeof prisma = prisma

@@ -1,3 +1,4 @@
+import { PLACE_TAKING_ENGAGEMENT } from "@/lib/mission-expiry";
 import { prisma } from "@/lib/db";
 import { publishedAgo } from "@/lib/latest-missions";
 import { contractPrice } from "@/lib/escrow";
@@ -105,7 +106,7 @@ export async function getPublicMission(id: string, opts: { ownerId?: string } = 
       },
       engagements: {
         // Un engagement annulé (désistement, 2026-11-11) ne compte plus parmi les retenus.
-        where: { status: { not: "annulee" } },
+        where: PLACE_TAKING_ENGAGEMENT,
         select: {
           id: true,
           status: true,
@@ -151,7 +152,7 @@ export async function getPublicMission(id: string, opts: { ownerId?: string } = 
       categorie: { select: { libelle: true, icon: true } },
       client: { select: { kycStatus: true, country: true } },
       // Même décompte que l'accueil (src/lib/latest-missions.ts) : candidatures encore en jeu.
-      _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: { where: { status: { not: "annulee" } } } } },
+      _count: { select: { proposals: { where: { status: { notIn: ["refusee", "annulee_definitive"] } } }, engagements: { where: PLACE_TAKING_ENGAGEMENT } } },
     },
   });
   if (!m) return null;

@@ -4,6 +4,8 @@
 // mission à risque élevé, voir checkCandidatureEligibility dans src/lib/candidature-guard.ts).
 // Plutôt que de perdre la saisie du prestataire, on la conserve côté navigateur : il complète
 // son profil sur /profile, puis revient sur la mission où son montant/message est restauré.
+import type { OfferJalon } from "@/lib/offer-lines";
+
 export type ProposalDraft = {
   montant: number;
   // Contre-proposition : délai proposé (jours) — optionnel, restauré avec le reste.
@@ -12,8 +14,10 @@ export type ProposalDraft = {
   // Modèle de paiement proposé (fixe ou par jalons, 2026-10-01) — optionnel pour relire les
   // brouillons antérieurs.
   financingModeKey?: string;
-  // Candidature par jalons (2026-12-28) : les tâches et leurs montants saisis.
-  jalons?: { titre: string; montant: number }[];
+  // Candidature par jalons (2026-12-28), aux colonnes du devis (2026-12-29).
+  jalons?: OfferJalon[];
+  laborCost?: number;
+  tvaRate?: number;
   savedAt: string;
 };
 

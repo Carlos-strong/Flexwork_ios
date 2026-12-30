@@ -15,6 +15,7 @@ import {
 import { avenantContractBlocker } from "@/lib/avenant-rules";
 import { providerUrl } from "@/lib/provider-urls";
 import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
+import { notifyMissionParties } from "@/lib/mission-notify";
 import { saveMissionAttachment, signPrivateFileToken } from "@/lib/storage";
 import { getMediationNegotiationHours, negotiationDeadlineFrom } from "@/lib/platform-settings";
 import {
@@ -199,6 +200,27 @@ export async function POST(
   // Transmission au PSP hors transaction (outbox) — jusqu'ici ce gel était écrit sans jamais être
   // transmis : en développement il restait `pending` faute d'autoconfirmation.
   if (mediation.freeze) await afterInstructionCommitted(mediation.freeze);
+
+  // Les deux parties sont prévenues (2026-12-29) : l'autre partie n'apprenait le litige, et le
+  // délai de négociation qui court contre elle, qu'en rouvrant la mission. Ne rejette jamais.
+  const titre = contract.mission.titre;
+  const until = negotiationDeadline.toLocaleString("fr-FR", {
+    day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Porto-Novo",
+  });
+  const frozen = held > 0 ? " Les fonds sous séquestre sont gelés pendant le litige." : "";
+  const opener = role === "client" ? "Le client" : "Le prestataire";
+  const actorText = `Votre litige sur « ${titre} » est ouvert.${frozen} Vous avez jusqu'au ${until} pour trouver un accord avec l'autre partie.`;
+  const counterpartText = `${opener} a ouvert un litige sur « ${titre} ».${frozen} Consultez le dossier et répondez avant le ${until}.`;
+  await notifyMissionParties({
+    missionId,
+    type: "litige_ouvert",
+    actor: { userId, message: actorText, email: { subject: `Litige ouvert — ${titre}`, text: actorText } },
+    counterpart: {
+      userId: role === "client" ? contract.providerId : contract.clientId,
+      message: counterpartText,
+      email: { subject: `Litige ouvert — ${titre}`, text: `${counterpartText}\n\nMotif : ${reason}` },
+    },
+  });
 
   return NextResponse.json(mediation.created);
 }

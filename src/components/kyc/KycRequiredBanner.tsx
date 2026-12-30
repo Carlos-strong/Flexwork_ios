@@ -9,7 +9,7 @@ import { ShieldAlert } from "lucide-react";
 // compte n'est pas vérifié, plutôt que de laisser le client cliquer « Accepter » pour découvrir
 // un refus sous le bouton.
 //
-// Les boutons d'action (AcceptFixedPrice, ValidateDevis) signalent un 403 KYC par l'événement
+// Les boutons d'action (AcceptOffer) signalent un 403 KYC par l'événement
 // KYC_REQUIRED_EVENT : si un bandeau est présent sur la page, il l'intercepte (preventDefault),
 // remonte en vue et se met en évidence — le bouton n'affiche alors rien de plus. Sans bandeau
 // sur la page, le bouton garde son message sous lui.

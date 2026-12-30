@@ -13,6 +13,7 @@ type Dashboard = {
   moderation: { reportsOpen: number; suspended: number } | null;
   mediation: {
     open: number;
+    start: { toDecide: number; waiting: number; late: number };
     held: number;
     funded: number;
     released: number;
@@ -79,6 +80,9 @@ export function AdminDashboard() {
       { icon: "⚖️", label: "Litiges", value: data.mediation.open, hint: "médiations en cours", tone: data.mediation.open > 0 ? "amber" : "neutral", href: "/admin/disputes" },
       { icon: "🔒", label: "Sous séquestre", value: formatXof(data.mediation.held), hint: "détenu par le PSP", tone: "green", href: "/admin/paiements" },
     );
+    const { toDecide, late } = data.mediation.start;
+    if (toDecide > 0) alerts.push({ tone: "red", text: `${toDecide} non-démarrage(s) à trancher`, href: "/admin/disputes" });
+    if (late > 0) alerts.push({ tone: "red", text: `${late} mission(s) en retard de démarrage`, href: "/admin/disputes" });
     if (data.mediation.open > 0) alerts.push({ tone: "amber", text: `${data.mediation.open} litige(s) en attente de résolution`, href: "/admin/disputes" });
     if (data.mediation.criticalAnomalies > 0)
       alerts.push({ tone: "red", text: `${data.mediation.criticalAnomalies} anomalie(s) critique(s) sur le séquestre`, href: "/admin/paiements" });

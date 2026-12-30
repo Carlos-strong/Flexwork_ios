@@ -18,8 +18,17 @@ export function proposalDraftFromPayload(payload: Payload): Omit<ProposalDraft, 
     message: str(payload.message) ?? "",
     financingModeKey: str(payload.financingModeKey),
     jalons: Array.isArray(payload.jalons)
-      ? (payload.jalons as Payload[]).map((j) => ({ titre: str(j.titre) ?? "", montant: num(j.montant) ?? 0 }))
+      ? (payload.jalons as Payload[]).map((j) => ({
+          titre: str(j.titre) ?? "",
+          montant: num(j.montant) ?? 0,
+          quantity: num(j.quantity),
+          unit: str(j.unit),
+          unitPrice: num(j.unitPrice),
+          echeance: str(j.echeance),
+        }))
       : undefined,
+    laborCost: num(payload.laborCost),
+    tvaRate: num(payload.tvaRate),
   };
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { markMissionStarted } from "@/lib/mission-start";
 import { canReportDeclaredProgress, isAboveProgressFloor, isValidProgress } from "@/lib/jalons";
 
 // Le prestataire déclare sa propre estimation d'avancement (0-100) sur un jalon — purement
@@ -51,6 +52,8 @@ export async function POST(
         progress < 100 ? null : jalon.status === "livrable_soumis" ? (jalon.completeSubmittedAt ?? new Date()) : jalon.completeSubmittedAt,
     },
   });
+
+  if (progress > 0) await markMissionStarted(missionId);
 
   return NextResponse.json({ declaredProgress: updated.declaredProgress });
 }

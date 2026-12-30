@@ -328,7 +328,8 @@ describe("présélection (Shortlister)", () => {
     expect(shortlistTarget("preselectionnee", false)).toBe("envoyee");
   });
   it("refuse toute autre transition", () => {
-    expect(shortlistTarget("en_negociation", true)).toBeNull();
+    // Favori sans quitter la négociation (2026-12-29) : seule `reserveRank` change.
+    expect(shortlistTarget("en_negociation", true)).toBe("en_negociation");
     expect(shortlistTarget("acceptee", true)).toBeNull();
     expect(shortlistTarget("refusee", true)).toBeNull();
     expect(shortlistTarget("envoyee", false)).toBeNull();

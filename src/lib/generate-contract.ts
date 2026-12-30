@@ -5,8 +5,11 @@ import { assertNoSelfDealing } from "@/lib/invariants";
 import { validateJalonsSum, type JalonInput } from "@/lib/jalons";
 import { getFinancingMode, resolveFinancing, effectiveFinancingModeKey, RETENTION_DELAY_DAYS } from "@/lib/financing-modes";
 import { splittingDevis } from "@/lib/devis";
+import { normalizeDevisUnit } from "@/lib/devis-units";
+import { contractStartDate } from "@/lib/contract-start-date";
 import { notifyMissionParties } from "@/lib/mission-notify";
 import { resolveTimeTerms, type SpotTimeTerms } from "@/lib/spot-time";
+import { NON_START_CLAUSE } from "@/lib/non-start-rules";
 import { personFullName } from "@/lib/person-name";
 import { firstSignatureDueFrom } from "@/lib/engagement-deadlines";
 
@@ -268,10 +271,38 @@ export async function generateContract(
   // par la mission — fallback sur mission.delaiJours pour les candidatures antérieures qui
   // n'ont pas de delaiPropose. Idem pour le prix (prix: proposal.montant ci-dessous).
   const delaiJours = proposal.delaiPropose ?? mission.delaiJours;
+  // Date CONVENUE, et non celle de la génération (2026-12-29, src/lib/contract-start-date.ts).
+  const dateDebut = contractStartDate({ devisData: proposal.devisData, missionStart: mission.dateDebut });
+  const dateDebutLabel = dateDebut.toLocaleDateString("fr-FR");
 
   // Régime affiché sous le tableau de l'Article 2, au format du modèle de référence
   // (« Le régime de rémunération applicable est : … »).
   const REGIME: Record<string, string> = { FIXED: "Prix fixe", RATE: "Taux (horaire/journalier)", QUOTE: "Sur devis" };
+
+  // Chiffrage de l'offre acceptée, repris à l'Article 2 : une ligne par jalon, ou la ligne unique
+  // d'un prix fixe. Un devis à plusieurs lignes payé en une fois reste un livrable au forfait.
+  const devis = splittingDevis(mission.budgetType, proposal.devisData);
+  const lignes =
+    devis && devis.lineItems.length === (jalonsDerived && jalons ? jalons.length : 1)
+      ? devis.lineItems.map((l) => ({ unite: normalizeDevisUnit(l.unit), quantite: l.quantity, prixUnitaire: l.unitPrice }))
+      : null;
+  const montantTexte = (n: number) => `${n.toLocaleString("fr-FR")} ${mission.currency}`;
+  const inclus = lignes
+    ? [
+        devis!.laborCost > 0 ? `la main d'œuvre (${montantTexte(devis!.laborCost)})` : null,
+        devis!.tva > 0 ? `la TVA de ${devis!.tvaRate.toLocaleString("fr-FR")} % (${montantTexte(devis!.tva)})` : null,
+      ].filter(Boolean)
+    : [];
+  const clausePrixJalons = inclus.length
+    ? `Les prix du tableau comprennent ${inclus.join(" et ")}${jalons && jalons.length > 1 ? ", réparties entre les jalons au prorata de leur montant hors taxes" : ""}.`
+    : null;
+  const clauseFinancement = !jalons
+    ? null
+    : effectiveFundingGranularity === "upfront"
+      ? "Financement en une fois : le Client place sous séquestre le montant total du contrat avant le démarrage. Chaque jalon validé est payé sur ce séquestre unique."
+      : jalonsSequential
+        ? "Financement par jalon : le Client place le montant de chaque jalon sous séquestre avant son démarrage, dans l'ordre du tableau de l'Article 2."
+        : "Financement par jalon : le Client place le montant de chaque jalon sous séquestre avant son démarrage. Il peut aussi financer en une seule fois tous les jalons restants, au titre du présent contrat.";
 
   const termsSnapshot = {
     // Bloc « LE CLIENT » / « ET LE PRESTATAIRE » de l'en-tête (modèle de référence) : identité,
@@ -313,10 +344,10 @@ export async function generateContract(
     // ── Clauses complètes (modèle « Contrat de prestation », adaptées au contexte Bénin /
     //    XOF : sans SIRET ni forme juridique — non collectées —, droit béninois). Figées
     //    dans le snapshot immuable comme le reste des conditions. ──
-    dateDebut: new Date().toISOString(),
+    dateDebut: dateDebut.toISOString(),
     clauseDuree: conditionsTemps
-      ? `La mission débute le ${new Date().toLocaleDateString("fr-FR")} pour une durée prévisionnelle de ${delaiJours} jours. Cette durée est indicative. Le présent contrat prend effet à sa signature par les deux parties et s'achève à la clôture de la mission par le Client, ou à l'épuisement de la quantité maximale convenue à l'Article 2, sauf résiliation anticipée.`
-      : `La mission débute le ${new Date().toLocaleDateString("fr-FR")} pour une durée prévisionnelle de ${delaiJours} jours, soit une échéance au ${new Date(Date.now() + delaiJours * 86400000).toLocaleDateString("fr-FR")}. Cette durée est indicative et pourra être ajustée d'un commun accord selon l'avancement des jalons. Le présent contrat prend effet à sa signature par les deux parties et s'achève à la validation et au paiement du dernier jalon, sauf résiliation anticipée.`,
+      ? `La mission débute le ${dateDebutLabel} pour une durée prévisionnelle de ${delaiJours} jours. Cette durée est indicative. Le présent contrat prend effet à sa signature par les deux parties et s'achève à la clôture de la mission par le Client, ou à l'épuisement de la quantité maximale convenue à l'Article 2, sauf résiliation anticipée.`
+      : `La mission débute le ${dateDebutLabel} pour une durée prévisionnelle de ${delaiJours} jours, soit une échéance au ${new Date(dateDebut.getTime() + delaiJours * 86400000).toLocaleDateString("fr-FR")}. Cette durée est indicative et pourra être ajustée d'un commun accord selon l'avancement des jalons. Le présent contrat prend effet à sa signature par les deux parties et s'achève à la validation et au paiement du dernier jalon, sauf résiliation anticipée.`,
     clauseStatutIndependant:
       "Le Prestataire exerce sa mission en toute indépendance, sans lien de subordination juridique avec le Client. Il organise librement son travail, ses méthodes et ses horaires, sous la seule réserve du respect des délais convenus. Il est seul responsable de ses obligations sociales, fiscales et déclaratives.",
     clauseProprieteIntellectuelle:
@@ -326,6 +357,7 @@ export async function generateContract(
     clauseResiliation: conditionsTemps
       ? "Chaque partie peut résilier le présent contrat en cas de manquement grave non réparé dans les quinze jours suivant une mise en demeure restée sans effet. Les relevés de présence constatés à la date de résiliation restent dus ; le solde non consommé du plafond est restitué au Client."
       : "Chaque partie peut résilier le présent contrat en cas de manquement grave non réparé dans les quinze jours suivant une mise en demeure restée sans effet. Les jalons achevés et validés à la date de résiliation restent dus ; les jalons non engagés ne donnent lieu à aucun paiement.",
+    clauseNonDemarrage: NON_START_CLAUSE,
     clauseResponsabilite:
       "Le Prestataire est tenu à une obligation de moyens dans l'exécution de sa mission. Sa responsabilité ne peut être engagée qu'en cas de faute prouvée, et est en tout état de cause limitée au montant total perçu au titre du présent contrat.",
     clauseDroitApplicable:
@@ -339,6 +371,9 @@ export async function generateContract(
     // Mode devis (QUOTE) : le détail du devis validé est figé intégralement.
     devis: proposal.devisData ?? null,
     jalons: jalons ?? null,
+    lignes,
+    clausePrixJalons,
+    clauseFinancement,
     // Figés au même titre que `jalons` — voir le commentaire sur
     // PrestationContract.financingMode (prisma/schema.prisma).
     financingMode,

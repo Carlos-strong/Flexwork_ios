@@ -178,7 +178,7 @@ describe("Triptyque livrable — contrat SANS jalon (mission entière)", () => {
     // L'upload seul n'a PAS basculé le statut (contrairement à l'ancien comportement) :
     // c'est bien POST .../deliverable/submit qui doit être appelé explicitement.
     const mission = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
-    expect(mission.status).toBe("fonds_sous_sequestre");
+    expect(mission.status).toBe("en_cours"); // une preuve déposée démarre la mission, sans la soumettre
   });
 
   it("N4 — GET .../deliverable liste les 2 preuves accumulées", async () => {

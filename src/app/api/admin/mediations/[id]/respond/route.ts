@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { emitUnfreeze } from "@/lib/escrow";
 import { executeMediationAgreement } from "@/lib/mediation-execution";
 import { notifyUser } from "@/lib/notify";
+import { notifyMissionParties } from "@/lib/mission-notify";
 
 const schema = z.object({ accept: z.boolean() });
 
@@ -74,6 +75,24 @@ export async function POST(
   // reconduirait le blocage que ce correctif supprime.
   const restoredStatus = mediation.previousStatus ?? "fonds_sous_sequestre";
 
+  // Signalement de non-démarrage (2026-12-29) : refuser une résolution amiable n'y met pas fin.
+  // Sinon le prestataire absent échapperait au constat par un simple refus. La proposition tombe,
+  // le dossier reste ouvert et les fonds gelés.
+  if (!parsed.data.accept && mediation.kind === "non_demarrage") {
+    const updated = await prisma.mediation.update({
+      where: { id },
+      data: { proposedResolution: null, resolutionAmount: null, refundAmount: null, clientAccepted: null, providerAccepted: null },
+    });
+    const { clientId, providerId, missionId, mission } = mediation.contract;
+    const text = `« ${mission.titre} » : ${isClient ? "le client" : "le prestataire"} a refusé la résolution proposée. Le signalement reste ouvert et les fonds gelés ; le support poursuit l'examen.`;
+    await notifyMissionParties({
+      missionId, type: "mediation_proposition",
+      actor: { userId, message: text },
+      counterpart: { userId: isClient ? providerId : clientId, message: text, email: { subject: `Résolution refusée — ${mission.titre}`, text } },
+    });
+    return NextResponse.json(updated);
+  }
+
   if (!parsed.data.accept) {
     const updated = await prisma.$transaction(async (tx) => {
       const m = await tx.mediation.update({
@@ -96,6 +115,15 @@ export async function POST(
     await emitUnfreeze({
       contractId: mediation.contractId,
       currency: mediation.contract.mission.currency,
+    });
+    const { clientId, providerId, missionId, mission } = mediation.contract;
+    const after = "Le litige est clos sans accord : la mission reprend et le gel des fonds est levé ; ils restent au séquestre, à libérer selon le contrat.";
+    const other = `« ${mission.titre} » : ${isClient ? "le client" : "le prestataire"} a refusé la résolution proposée. ${after}`;
+    await notifyMissionParties({
+      missionId,
+      type: "mediation_sans_accord",
+      actor: { userId, message: `« ${mission.titre} » : vous avez refusé la résolution proposée. ${after}` },
+      counterpart: { userId: isClient ? providerId : clientId, message: other, email: { subject: `Litige clos sans accord — ${mission.titre}`, text: other } },
     });
     return NextResponse.json(updated);
   }

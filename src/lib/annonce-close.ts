@@ -1,6 +1,7 @@
 import type { ProposalStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
+import { FAVORITE_WHERE, reservePositions } from "@/lib/reserve-rules";
 import { closeMissionDrafts } from "@/lib/proposal-drafts-close";
 import { RESERVE_DAYS } from "@/lib/mission-expiry";
 
@@ -25,12 +26,18 @@ export async function closeAnnonce(
   reason: AnnonceCloseReason,
   now: Date = new Date(),
 ): Promise<number | null> {
-  const open = { missionId: annonce.id, status: { in: ["envoyee", "en_negociation"] as ProposalStatus[] } };
+  // Un favori en négociation n'est pas refusé : il rejoint la réserve (src/lib/reserve-rules.ts).
+  const open = {
+    missionId: annonce.id,
+    status: { in: ["envoyee", "en_negociation"] as ProposalStatus[] },
+    NOT: FAVORITE_WHERE,
+  };
   const losers = await prisma.missionProposal.findMany({ where: open, select: { providerId: true } });
   const reserve = await prisma.missionProposal.findMany({
-    where: { missionId: annonce.id, status: "preselectionnee" },
-    select: { providerId: true },
+    where: { missionId: annonce.id, ...FAVORITE_WHERE },
+    select: { id: true, providerId: true, status: true, reserveRank: true, createdAt: true },
   });
+  const positions = reservePositions(reserve);
   const refused = await prisma.$transaction(async (tx) => {
     const m = await tx.mission.updateMany({
       where: { id: annonce.id, status: "publiee", parentMissionId: null },
@@ -40,6 +47,10 @@ export async function closeAnnonce(
     const r = await tx.missionProposal.updateMany({
       where: open,
       data: { status: "refusee", revisionRequestedAt: null, revisionRequestMessage: null },
+    });
+    await tx.missionProposal.updateMany({
+      where: { missionId: annonce.id, status: "en_negociation", reserveRank: { not: null } },
+      data: { status: "preselectionnee", revisionRequestedAt: null, revisionRequestMessage: null },
     });
     return r.count;
   });
@@ -69,10 +80,10 @@ export async function closeAnnonce(
         missionId: annonce.id,
         userId: r.providerId,
         type: "candidature_reserve",
-        message: `« ${titre} » : votre candidature est placée en liste de réserve pendant ${RESERVE_DAYS} jours. Le client pourra vous retenir si une place se libère.`,
+        message: `« ${titre} » : vous êtes n°${positions.get(r.id)} en réserve. Votre prix reste valable : si le prestataire retenu ne démarre pas, le client pourra vous choisir. Vous pouvez quitter la réserve à tout moment, sans conséquence.`,
         email: {
           subject: `En liste de réserve — ${titre}`,
-          text: `${closedWhy} pour « ${titre} ». Le client vous a présélectionné : votre candidature reste en réserve pendant ${RESERVE_DAYS} jours et pourra être retenue si un prestataire se désiste. Vous restez libre de candidater à d'autres missions.`,
+          text: `${closedWhy} pour « ${titre} ». Vous êtes n°${positions.get(r.id)} en réserve. Votre prix reste valable jusqu'à ce que la mission ait démarré, en général ${RESERVE_DAYS} jours au plus : si un prestataire retenu se désiste ou ne démarre pas, le client pourra vous choisir. Vous restez libre de candidater à d'autres missions, et vous pouvez quitter la réserve depuis la page de votre candidature, sans conséquence.`,
         },
       })
     ),

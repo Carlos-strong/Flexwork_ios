@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { markMissionStarted } from "@/lib/mission-start";
 import { escrowBalance } from "@/lib/escrow";
 import { attendanceAmount, fundingAlert } from "@/lib/spot-time";
 import { RECOGNIZED_ATTENDANCE_STATUSES, submitAttendance } from "@/lib/spot-time-actions";
@@ -143,6 +144,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!res.ok) {
     return NextResponse.json({ error: res.error }, { status: res.error === "not_found" ? 404 : 409 });
   }
+  await markMissionStarted(missionId);
   return NextResponse.json({ id: res.attendanceId }, { status: 201 });
 }
 

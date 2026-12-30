@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { markMissionStarted } from "@/lib/mission-start";
 import { canReportMissionDeclaredProgress, isAboveProgressFloor, isValidProgress } from "@/lib/attachments";
 
 // Pendant, au niveau MISSION ENTIÈRE (contrat SANS jalon), de
@@ -54,6 +55,8 @@ export async function POST(
         progress < 100 ? null : contract.mission.status === "livrable_soumis" ? (contract.mission.completeSubmittedAt ?? new Date()) : contract.mission.completeSubmittedAt,
     },
   });
+
+  if (progress > 0) await markMissionStarted(missionId);
 
   return NextResponse.json({ declaredProgress: updated.declaredProgress });
 }

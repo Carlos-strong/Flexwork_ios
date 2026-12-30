@@ -1,9 +1,10 @@
+import { onMissionFunded } from "@/lib/mission-start";
 import { closeMission } from "@/lib/mission-closure";
 import { randomUUID } from "crypto";
 import type { PspOperationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { verifyWebhookSignatureGeneric } from "@/lib/webhook-signing";
-import { contractPrice, heldBalance, instructOwedPayables, providerPayoutReady, releasedAmounts } from "@/lib/escrow";
+import { HOLD_ALL_PREFIX, contractPrice, heldBalance, instructOwedPayables, providerPayoutReady, releasedAmounts } from "@/lib/escrow";
 import { IN_FLIGHT_STATUSES } from "@/lib/escrow-instructions";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
 import { scheduleFailedPayableRetry } from "@/lib/psp/payable-retry";
@@ -464,9 +465,10 @@ async function applyPspWebhookEventCore(
     if (operation.instructionType === "hold") {
       await prisma.jalon.update({ where: { id: operation.jalonId }, data: { status: "fonds_sous_sequestre" } });
       await prisma.mission.updateMany({
-        where: { id: contract.missionId, status: { notIn: ["fonds_sous_sequestre", "livrable_soumis", "validee", "cloturee"] } },
+        where: { id: contract.missionId, status: { notIn: ["fonds_sous_sequestre", "en_cours", "livrable_soumis", "mediation_ouverte", "validee", "cloturee", "remboursee"] } },
         data: { status: "fonds_sous_sequestre" },
       });
+      await onMissionFunded(contract.missionId);
       // Des fonds viennent d'entrer : une créance qui les attendait peut partir (voir contrat).
       await instructOwedPayables(contractId);
     } else if (operation.instructionType === "release") {
@@ -501,13 +503,20 @@ async function applyPspWebhookEventCore(
     // sa confirmation arrivait forcément au début du cycle. La branche JALON portait déjà cette
     // garde (voir plus haut), pour la même raison et avec la même liste — c'est la variante
     // contrat qui ne l'avait jamais eue.
+    //
+    // `mediation_ouverte` et `remboursee` (2026-12-29) : un dépôt confirmé pendant un litige en
+    // faisait sortir la mission, et un dépôt tardif ressuscitait une mission remboursée. Le
+    // reliquat de cette dernière est rendu par la tâche `residual-refunds`.
     await prisma.mission.updateMany({
       where: {
         id: contract.missionId,
-        status: { notIn: ["fonds_sous_sequestre", "livrable_soumis", "validee", "cloturee"] },
+        status: { notIn: ["fonds_sous_sequestre", "en_cours", "livrable_soumis", "mediation_ouverte", "validee", "cloturee", "remboursee"] },
       },
       data: { status: "fonds_sous_sequestre" },
     });
+
+    // Première entrée de fonds : échéance de démarrage (2026-12-29, src/lib/mission-start.ts).
+    await onMissionFunded(contract.missionId);
 
     // Granularité `upfront` (§8, mode S1) : ce financement unique couvre TOUS les jalons, qui
     // n'auront jamais de HOLD à eux. Sans cette bascule ils resteraient `en_attente` — et
@@ -519,9 +528,14 @@ async function applyPspWebhookEventCore(
     // `updateMany` gardé sur `en_attente` : un jalon déjà plus avancé (livrable soumis, validé,
     // libéré) ne doit pas revenir en arrière — même prudence que la garde de statut de mission
     // juste au-dessus, et pour la même raison (une recharge arrive en cours de route).
-    if (contract.fundingGranularity === "upfront") {
+    //
+    // Même bascule quand le client a payé d'un coup tous les jalons d'un contrat financé jalon par
+    // jalon (2026-12-30) — bornée aux jalons qui existaient au paiement : celui qu'un avenant
+    // ajouterait entre-temps n'est pas couvert. Une recharge (`hold_recharge_`) n'ouvre rien.
+    const paidAll = !!operation.pspReference?.startsWith(HOLD_ALL_PREFIX);
+    if (contract.fundingGranularity === "upfront" || paidAll) {
       await prisma.jalon.updateMany({
-        where: { contractId, status: "en_attente" },
+        where: { contractId, status: "en_attente", ...(paidAll ? { createdAt: { lte: operation.instructionSentAt } } : {}) },
         data: { status: "fonds_sous_sequestre" },
       });
     }

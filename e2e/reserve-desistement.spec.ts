@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { createUser } from "./support/accounts";
 import { login } from "./support/auth";
 import { prisma } from "./support/db";
+import { signedFixedContract } from "./support/contracts";
 import { applyTo } from "./support/missions";
 import { closeExpiredAnnonces, releaseReserves } from "../src/lib/scheduled-tasks";
 
@@ -60,15 +61,17 @@ test.describe("R — réserve et désistement", () => {
   // Vue « Cartes » (le tableau est la vue par défaut depuis 2026-11-24) — mémorisée ensuite.
   await cp.getByRole("button", { name: "Cartes" }).click();
   const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
-  await expect(carte("Ama Dossa").getByText("En réserve", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(cp.getByText(/Votre réserve reste disponible jusqu'au .* en cas de désistement/)).toBeVisible();
+  await expect(carte("Ama Dossa").getByText("En réserve n°1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(cp.getByText(/Votre réserve reste disponible jusqu'au .* tant que la mission n'a pas démarré/)).toBeVisible();
   // Filtre « Favoris » : les deux candidats de la réserve.
   await cp.getByRole("button", { name: "⭐ Favoris (2)" }).click();
   await expect(cp.locator("article")).toHaveCount(2);
   await cp.getByRole("button", { name: /^Toutes/ }).click();
-  await carte("Ama Dossa").getByRole("button", { name: "Choisir ce prestataire" }).click();
-  await cp.getByRole("button", { name: /Passer au contrat/ }).click();
-  await expect(cp).toHaveURL(/\/missions\/[^/]+\/contract$/, { timeout: 30_000 });
+  // Accepter le devis vaut choix du prestataire (2026-12-30) : plus de bouton « Choisir ».
+  await expect(cp.getByRole("button", { name: /Choisir/ })).toHaveCount(0);
+  await carte("Ama Dossa").getByRole("button", { name: /^Voir (le devis|l'offre)$/ }).click();
+  await cp.getByRole("button", { name: "Accepter le devis" }).click();
+  await expect.poll(() => st("Ama"), { timeout: 30_000 }).toBe("acceptee");
   const eng2 = await prisma.mission.findFirstOrThrow({ where: { parentMissionId: annonceId, status: { not: "annulee" } } });
   expect(eng2.id).not.toBe(eng1.id);
   expect(await st("Ama")).toBe("acceptee");
@@ -117,5 +120,117 @@ test.describe("R — réserve et désistement", () => {
     expect(r.status()).toBe(409);
     expect((await r.json()).error).toBe("no_favorites");
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: eng.id } })).status).not.toBe("annulee");
+  });
+
+  test("R-03 le client classe sa réserve, un réserviste la quitte ; démarrage déclaré puis confirmé", async ({ browser }, info) => {
+    test.setTimeout(300_000);
+    const client = await createUser({ label: "startcli", firstname: "Rubens", lastname: "Florès" });
+    const pro = await createUser({ label: "startpro", role: "artisan", firstname: "Kofi", lastname: "Mensah" });
+    const ama = await createUser({ label: "startama", role: "artisan", firstname: "Ama", lastname: "Dossa" });
+    const yao = await createUser({ label: "startyao", role: "artisan", firstname: "Yao", lastname: "Agbo" });
+    const annonce = await prisma.mission.create({
+      data: { clientId: client.id, titre: "Pose de carrelage", description: "Pose de carrelage dans deux pièces.", domaine: "batiment", budget: 120_000, budgetType: "FIXED", currency: "XOF", delaiJours: 5, status: "annonce_close", dateExpiration: new Date(Date.now() - 1000) },
+    });
+    for (const [i, u] of [ama, yao].entries()) {
+      await prisma.missionProposal.create({ data: { missionId: annonce.id, providerId: u.id, montant: 100_000, status: "preselectionnee", reserveRank: i + 1 } });
+    }
+
+    const cp = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    await login(cp, client);
+    await cp.goto(`/missions/${annonce.id}/proposals`);
+    await cp.getByRole("button", { name: "Cartes" }).click();
+    const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
+    await expect(carte("Yao Agbo").getByText("En réserve n°2", { exact: true })).toBeVisible({ timeout: 30_000 });
+    await carte("Yao Agbo").getByRole("button", { name: "Passer n°1 de la réserve" }).click();
+    await expect(carte("Yao Agbo").getByText("En réserve n°1", { exact: true })).toBeVisible();
+    await expect(carte("Ama Dossa").getByText("En réserve n°2", { exact: true })).toBeVisible();
+    await cp.screenshot({ path: info.outputPath("reserve-client.png") });
+
+    // Écran de téléphone : le réserviste se retire.
+    const ap = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+    await login(ap, ama);
+    await ap.goto(`/missions/${annonce.id}/proposals`);
+    await expect(ap.getByText("Vous êtes en réserve pour cette mission")).toBeVisible({ timeout: 30_000 });
+    await ap.screenshot({ path: info.outputPath("reserve-prestataire.png") });
+    await ap.getByRole("button", { name: "Je ne suis plus disponible" }).click();
+    await ap.getByRole("button", { name: "Quitter la réserve" }).click();
+    await expect(ap.getByText("Vous êtes en réserve pour cette mission")).toHaveCount(0);
+
+    const signed = await signedFixedContract(client.id, pro.id);
+    const missionId = signed.mission.id;
+    await prisma.mission.update({ where: { id: missionId }, data: { status: "fonds_sous_sequestre", startDueAt: new Date(Date.now() + DAY) } });
+    const pp = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+    await login(pp, pro);
+    await pp.goto(`/missions/${missionId}/deliverable`);
+    await expect(pp.getByText(/Démarrage attendu avant le/)).toBeVisible({ timeout: 30_000 });
+    await pp.screenshot({ path: info.outputPath("demarrage-prestataire.png") });
+    await pp.getByRole("button", { name: "J'ai démarré" }).click();
+    await expect(pp.getByText("Démarrage signalé")).toBeVisible();
+
+    await cp.goto(`/missions/${missionId}`);
+    await expect(cp.getByText("Le prestataire a démarré")).toBeVisible({ timeout: 30_000 });
+    await cp.screenshot({ path: info.outputPath("demarrage-client.png") });
+    await cp.getByRole("button", { name: "Confirmer le démarrage" }).click();
+    await expect(cp.getByText("Le prestataire a démarré")).toHaveCount(0);
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).startConfirmedAt).not.toBeNull();
+  });
+
+  test("R-04 non-démarrage signalé, prestataire muet : le support constate, le client choisit un remplaçant", async ({ browser }, info) => {
+    test.setTimeout(300_000);
+    const client = await createUser({ label: "nscli", firstname: "Rubens", lastname: "Florès" });
+    const pro = await createUser({ label: "nspro", role: "artisan", firstname: "Kofi", lastname: "Mensah" });
+    const yao = await createUser({ label: "nsyao", role: "artisan", firstname: "Yao", lastname: "Agbo" });
+    const admin = await createUser({ label: "nsadmin", firstname: "Aïcha", lastname: "Support" });
+    await prisma.user.update({ where: { id: admin.id }, data: { isAdmin: true, adminRole: "mediation" } });
+    const annonce = await prisma.mission.create({
+      data: { clientId: client.id, titre: "Pose de carrelage", description: "Pose de carrelage dans deux pièces.", domaine: "batiment", budget: 120_000, budgetType: "FIXED", currency: "XOF", delaiJours: 5, status: "annonce_close", dateExpiration: new Date(Date.now() - 1000) },
+    });
+    await prisma.missionProposal.create({ data: { missionId: annonce.id, providerId: yao.id, montant: 100_000, status: "preselectionnee", reserveRank: 1 } });
+    const signed = await signedFixedContract(client.id, pro.id);
+    const missionId = signed.mission.id;
+    await prisma.mission.update({ where: { id: missionId }, data: { status: "fonds_sous_sequestre", parentMissionId: annonce.id, startDueAt: new Date(Date.now() - 3_600_000) } });
+    const contract = await prisma.prestationContract.findUniqueOrThrow({ where: { missionId } });
+    await prisma.prestationContract.update({ where: { id: contract.id }, data: { termsSnapshot: { ...(contract.termsSnapshot as object), clauseNonDemarrage: "Non-démarrage." } } });
+
+    const cp = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    await login(cp, client);
+    await cp.goto(`/missions/${missionId}`);
+    await expect(cp.getByText("Démarrage en retard")).toBeVisible({ timeout: 30_000 });
+    await cp.getByRole("button", { name: "Signaler le non-démarrage" }).click();
+    await cp.getByLabel("Que s'est-il passé ?").fill("Personne ne s'est présenté ce matin et il ne répond plus au téléphone.");
+    await cp.screenshot({ path: info.outputPath("signalement-client.png") });
+    await cp.getByRole("button", { name: "Envoyer le signalement" }).click();
+    await expect(cp.getByText("Non-démarrage signalé")).toBeVisible();
+
+    // Écran de téléphone : le prestataire voit le signalement et les réponses possibles.
+    const pp = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
+    await login(pp, pro);
+    await pp.goto(`/missions/${missionId}`);
+    await pp.getByLabel("Je propose une nouvelle date").check();
+    await expect(pp.getByLabel("Démarrage avant le")).toBeVisible();
+    await pp.screenshot({ path: info.outputPath("signalement-prestataire.png"), fullPage: true });
+
+    const ap = await (await browser.newContext({ viewport: { width: 1300, height: 1000 } })).newPage();
+    await login(ap, admin);
+    await ap.goto("/admin/disputes");
+    const card = ap.locator("article", { hasText: "Personne ne s'est présenté ce matin" });
+    await card.getByLabel("Motif, transmis aux deux parties").fill("Aucune réponse aux relances du support.");
+    await expect(card.getByRole("button", { name: "Constater, résilier et rembourser" })).toBeDisabled();
+    await prisma.mediation.updateMany({ where: { contractId: contract.id }, data: { responseDueAt: new Date(Date.now() - 1000) } });
+    await ap.reload();
+    await card.getByLabel("Motif, transmis aux deux parties").fill("Aucune réponse aux relances du support.");
+    await card.scrollIntoViewIfNeeded();
+    await ap.screenshot({ path: info.outputPath("alertes-support.png") });
+    await card.getByRole("button", { name: "Constater, résilier et rembourser" }).click();
+    await expect(ap.getByText("contrat résilié, remboursement lancé")).toBeVisible();
+
+    await cp.goto(`/missions/${missionId}`);
+    await expect(cp.getByText("Contrat résilié pour non-démarrage")).toBeVisible({ timeout: 30_000 });
+    await cp.screenshot({ path: info.outputPath("resiliation-client.png") });
+    await cp.getByRole("link", { name: "Choisir un remplaçant" }).click();
+    await cp.getByRole("button", { name: "Cartes" }).click();
+    const yaoCard = cp.locator("article", { has: cp.getByRole("heading", { name: "Yao Agbo" }) });
+    await yaoCard.getByRole("button", { name: /^Voir (le devis|l'offre)$/ }).click({ timeout: 30_000 });
+    await expect(cp.getByRole("button", { name: "Accepter le devis" })).toBeEnabled();
   });
 });

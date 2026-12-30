@@ -103,7 +103,7 @@ export const ADMIN_ROLE_META: Record<AdminRole, AdminRoleMeta> = {
   },
   mediation: {
     label: "Médiation",
-    tagline: "Proposer une résolution aux deux parties. Vous ne tranchez pas.",
+    tagline: "Proposer une résolution aux deux parties. Vous ne tranchez que le non-démarrage.",
     home: "/admin",
     accent: "#2D5BE3",
   },
@@ -221,6 +221,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     readOnly: ["superviseur"],
     hint: "Médiations ouvertes, proposition de répartition, réponse des parties.",
     children: [
+      { id: "litiges-demarrage", label: "Alertes de démarrage", href: "#start-alerts", hint: "Non-démarrages signalés et missions en retard." },
       { id: "litiges-file", label: "Litiges ouverts", href: "/admin/disputes", hint: "File des médiations en cours." },
       { id: "litiges-proposer", label: "Proposer une résolution", href: "#proposer", hint: "Répartition entre les deux parties.", roles: ["mediation"] },
     ],

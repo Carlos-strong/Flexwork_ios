@@ -12,6 +12,7 @@ import { refreshBadges } from "@/lib/badge-sync";
 import { missionFlow } from "@/lib/mission-flow";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
+import { offerDefinition } from "@/components/mission/JalonsEditor";
 import { JalonsRevisionForm } from "@/components/mission/JalonsRevisionForm";
 import { announceKycRequired } from "@/components/kyc/KycRequiredBanner";
 
@@ -170,7 +171,7 @@ export function DevisPanel({
 
       {(canValidate || canRequestRevision) && (
         <div className="flex flex-col sm:flex-row gap-3">
-          {canValidate && <ValidateDevis missionId={missionId} proposalId={proposal.id} onValidated={onChanged} />}
+          {canValidate && <AcceptOffer missionId={missionId} proposalId={proposal.id} isQuote onAccepted={onChanged} />}
           {canRequestRevision && <RequestRevision missionId={missionId} proposalId={proposal.id} onRequested={onChanged} />}
         </div>
       )}
@@ -184,49 +185,11 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
   // Le modèle de paiement fait partie du devis (2026-10-01) : le client l'accepte avec le
   // prix, il doit donc le lire AVANT le tableau, pas le découvrir à la génération du contrat.
   const paymentMode = devis.financingModeKey ? getFinancingMode(devis.financingModeKey) : null;
-  // Candidature par jalons (2026-12-28) : pas de devis, pas de TVA — la liste des jalons et leur
-  // total, dans les mots de la candidature.
-  if (devis.jalonsProposes) {
-    return (
-      <div>
-        {paymentMode && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6B6478]">Modèle de paiement</span>
-            <PaymentModelBadge modeKey={paymentMode.key} />
-          </div>
-        )}
-        <ol className="divide-y divide-[#EFEAF8] rounded-lg border border-[#E7E2F0]">
-          {devis.lineItems.map((item, i) => (
-            <li key={i} className="flex items-baseline justify-between gap-3 px-3 py-2.5 text-[14px]">
-              <span className="min-w-0 text-[#191224]">
-                <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
-                {item.description}
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums">
-                {item.total.toLocaleString("fr-FR")} {currency}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-3 flex items-baseline justify-between gap-3 px-3">
-          <span className="text-[14px] font-semibold text-[#191224]">Prix total</span>
-          <span className="text-[17px] font-bold tabular-nums text-[#047857]">
-            {devis.totalTTC.toLocaleString("fr-FR")} {currency}
-          </span>
-        </div>
-        <p className="mt-2 px-3 text-[12px] text-[#6B6478]">
-          {devis.lineItems.length > 1
-            ? "Chaque jalon est payé à la validation de ses preuves."
-            : "Un seul jalon : paiement unique à la fin, après validation des preuves."}
-        </p>
-        {devis.notes && (
-          <p className="mt-3 border-t border-[#EFEAF8] px-3 pt-3 text-[14px] text-[#4A4258] whitespace-pre-wrap">
-            <span className="font-semibold">Message :</span> {devis.notes}
-          </p>
-        )}
-      </div>
-    );
-  }
+  // Offre par jalons à prix fixe (2026-12-29) : mêmes colonnes que le devis, une ligne = un jalon.
+  const offer = devis.jalonsProposes === true;
+  const extras = devis.laborCost > 0 || devis.tva > 0;
+  // Colonne « Délai » seulement si une ligne en porte un (2026-12-30).
+  const hasDelays = devis.lineItems.some((l) => l.echeance);
   return (
     <div>
       {paymentMode && (
@@ -235,7 +198,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
             <span className="text-[12px] font-semibold uppercase tracking-wide text-[#6B6478]">Modèle de paiement</span>
             <PaymentModelBadge modeKey={paymentMode.key} />
           </div>
-          <p className="text-[13px] text-[#4A4258] mt-1.5 leading-relaxed">{paymentMode.definition}</p>
+          <p className="text-[13px] text-[#4A4258] mt-1.5 leading-relaxed">{offer ? offerDefinition(paymentMode) : paymentMode.definition}</p>
         </div>
       )}
       <div className="overflow-x-auto rounded-lg border border-[#E7E2F0]">
@@ -243,7 +206,7 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
           <thead>
             <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-widest text-[#6B6478] border-b border-[#E7E2F0]">
               <th className="text-left py-2.5 px-3 font-semibold">Description</th>
-              <th className="text-right py-2.5 px-3 font-semibold">Délai</th>
+              {hasDelays && <th className="text-right py-2.5 px-3 font-semibold">Délai</th>}
               <th className="text-right py-2.5 px-3 font-semibold">Unité</th>
               <th className="text-right py-2.5 px-3 font-semibold">Prix unitaire</th>
               <th className="text-right py-2.5 px-3 font-semibold">Montant</th>
@@ -253,15 +216,18 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
             {devis.lineItems.map((item, idx) => (
               <tr key={idx} className="border-b border-[#EFEAF8] last:border-0 hover:bg-[#FBFDFC] transition-colors">
                 <td className="py-2.5 px-3 align-top">
+                  {offer && <div className="text-[12px] font-semibold text-[#6B6478]">Jalon {idx + 1}</div>}
                   <div className="font-medium text-[#191224]">{item.description}</div>
                 </td>
-                <td className="py-2.5 px-3 text-right align-top">
-                  {item.echeance ? (
-                    <span className="inline-flex px-2 py-0.5 rounded-full bg-white border border-[#E7E2F0] text-[12px] text-[#6B6478]">{item.echeance}</span>
-                  ) : (
-                    <span className="text-[#D4CCE3]">—</span>
-                  )}
-                </td>
+                {hasDelays && (
+                  <td className="py-2.5 px-3 text-right align-top">
+                    {item.echeance ? (
+                      <span className="inline-flex px-2 py-0.5 rounded-full bg-white border border-[#E7E2F0] text-[12px] text-[#6B6478]">{item.echeance}</span>
+                    ) : (
+                      <span className="text-[#D4CCE3]">—</span>
+                    )}
+                  </td>
+                )}
                 <td className="py-2.5 px-3 text-right text-[#4A4258] align-top">{item.quantity.toLocaleString("fr-FR")} {normalizeDevisUnit(item.unit)}</td>
                 <td className="py-2.5 px-3 text-right text-[#4A4258] font-mono align-top">
                   {item.unitPrice.toLocaleString("fr-FR")} {currency}
@@ -283,82 +249,92 @@ export function DevisDetails({ devis, currency }: { devis: DevisData; currency: 
               <span className="font-mono">{devis.laborCost.toLocaleString("fr-FR")} {currency}</span>
             </div>
           )}
-          <div className="flex justify-between">
-            <span className="text-[#6B6478]">Total HT</span>
-            <span className="font-mono">{devis.totalHT.toLocaleString("fr-FR")} {currency}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[#6B6478]">TVA ({devis.tvaRate}%)</span>
-            <span className="font-mono">{devis.tva.toLocaleString("fr-FR")} {currency}</span>
-          </div>
+          {(!offer || extras) && (
+            <>
+              <div className="flex justify-between">
+                <span className="text-[#6B6478]">Total HT</span>
+                <span className="font-mono">{devis.totalHT.toLocaleString("fr-FR")} {currency}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#6B6478]">TVA ({devis.tvaRate}%)</span>
+                <span className="font-mono">{devis.tva.toLocaleString("fr-FR")} {currency}</span>
+              </div>
+            </>
+          )}
           <div className="flex justify-between font-bold text-[15px] text-[#191224] border-t border-[#191224] pt-2 mt-1">
-            <span>Total TTC</span>
+            <span>{offer && !extras ? "Prix total" : "Total TTC"}</span>
             <span className="font-mono text-[#047857]">{devis.totalTTC.toLocaleString("fr-FR")} {currency}</span>
           </div>
         </div>
       </div>
 
+      {offer && (
+        <p className="mt-2 text-[12px] text-[#6B6478]">
+          {devis.lineItems.length === 1
+            ? "Un seul jalon : paiement unique à la fin, après validation des preuves."
+            : `Chaque jalon est payé à la validation de ses preuves.${extras ? " Main d'œuvre et TVA sont réparties sur les jalons au contrat." : ""}`}
+        </p>
+      )}
+
       {(devis.delay || devis.notes) && (
         <div className="mt-4 pt-3 border-t border-[#EFEAF8] space-y-1">
           {devis.delay && <p className="text-[14px] text-[#6B6478]">Délai global : {devis.delay}</p>}
-          {devis.notes && <p className="text-[14px] text-[#6B6478] whitespace-pre-wrap">Notes : {devis.notes}</p>}
+          {devis.notes && <p className="text-[14px] text-[#6B6478] whitespace-pre-wrap">{offer ? "Message" : "Notes"} : {devis.notes}</p>}
         </div>
       )}
     </div>
   );
 }
 
-export function ValidateDevis({
+/**
+ * « Accepter le devis » — le geste par lequel le client retient un prestataire (2026-12-30). Même
+ * bouton au devis et au prix fixe ; seule la route change : `devis_valide` d'un côté, `acceptee` de
+ * l'autre (POST .../devis/validate ou .../accept).
+ */
+export function AcceptOffer({
   missionId,
   proposalId,
-  onValidated,
+  isQuote,
+  onAccepted,
   stayOnPage = false,
+  timeMission = false,
 }: {
   missionId: string;
   proposalId: string;
-  onValidated?: () => void;
-  /** Reste sur la page (liste des candidatures, 2026-11-11) au lieu d'ouvrir l'étape contrat :
-   *  le prestataire retenu y apparaît avec son bouton « Signature du contrat ». */
+  isQuote: boolean;
+  onAccepted?: () => void;
+  /** Reste sur la liste des candidatures au lieu d'ouvrir l'étape contrat de l'engagement créé. */
   stayOnPage?: boolean;
+  /** Mission au temps : l'offre est un tarif, pas un devis. */
+  timeMission?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   const [failure, setFailure] = useState<ActionFailure | null>(null);
 
-  async function validate() {
+  async function accept() {
     setPending(true);
-    setFeedback(null);
     setFailure(null);
-    const res = await fetch(`/api/missions/${missionId}/proposals/${proposalId}/devis/validate`, {
-      method: "POST",
-    });
+    const res = await fetch(`/api/missions/${missionId}/proposals/${proposalId}/${isQuote ? "devis/validate" : "accept"}`, { method: "POST" });
     setPending(false);
-    if (res.ok) {
-      // Passage de relais (audit workflow A-4) : l'étape suivante de la chronologie est la
-      // génération du contrat, sur la page contrat — même motif que la redirection auto
-      // signature 2/2 → séquestre, avec le délai de 1200 ms des autres confirmations pour
-      // laisser lire le message avant le bond de page.
-      // Le parcours se poursuit sur l'ENGAGEMENT créé pour ce prestataire (2026-11-10).
-      const { engagementId } = (await res.json().catch(() => ({}))) as { engagementId?: string };
-      if (stayOnPage) {
-        onValidated?.();
-        return;
-      }
-      setFeedback("Devis validé — ouverture de l'étape contrat…");
-      onValidated?.();
-      setTimeout(() => router.push(`/missions/${engagementId ?? missionId}/contract`), 1200);
-    } else {
-      setFailure(await failureOrBanner(res, "La validation du devis a échoué."));
+    if (!res.ok) {
+      setFailure(await failureOrBanner(res, "L'acceptation a échoué. Réessayez."));
+      return;
     }
+    const { engagementId } = (await res.json().catch(() => ({}))) as { engagementId?: string };
+    onAccepted?.();
+    if (stayOnPage) return;
+    setDone(true);
+    setTimeout(() => router.push(`/missions/${engagementId ?? missionId}/contract`), 1200);
   }
 
   return (
-    <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
-      <button onClick={validate} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-        {pending ? "Validation..." : "Valider le devis"}
+    <div className="flex-1">
+      <button onClick={accept} disabled={pending || done} className="h-11 w-full rounded-full bg-[#4C1D95] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#3B1578] disabled:opacity-50">
+        {pending ? "Acceptation…" : timeMission ? "Accepter le tarif" : "Accepter le devis"}
       </button>
-      {feedback && <p className="mt-2 text-[14px] text-[#4C1D95]">{feedback}</p>}
+      {done && <p role="status" className="mt-2 text-[14px] text-[#4C1D95]">Prestataire retenu. Ouverture du contrat…</p>}
       {failure && <ActionFailureNotice failure={failure} />}
     </div>
   );
@@ -563,7 +539,7 @@ export function RejectDevis({
 //   - Pas de page dédiée pour la 1ʳᵉ soumission (missions/[id]/page.tsx garde son propre
 //     petit formulaire montant + message) : ce panneau n'est monté qu'une fois `proposal`
 //     déjà non-null, contrairement à DevisPanel qui gère aussi le cas "pas encore candidaté".
-//   - L'acceptation finale passe par POST .../accept (AcceptFixedPrice ci-dessous), PAS par
+//   - L'acceptation finale passe par POST .../accept (AcceptOffer), PAS par
 //     .../devis/validate qui pose le statut "devis_valide" : de nombreux endroits de l'app
 //     (génération de contrat exceptée, qui accepte déjà les deux) ne reconnaissent que
 //     "acceptee" comme candidature gagnante — messages, avis, stats prestataire, page
@@ -690,7 +666,7 @@ export function FixedPricePanel({
 
       {(canAccept || canRequestRevision) && (
         <div className="flex flex-col sm:flex-row gap-3">
-          {canAccept && <AcceptFixedPrice missionId={missionId} proposalId={proposal.id} onAccepted={onChanged} />}
+          {canAccept && <AcceptOffer missionId={missionId} proposalId={proposal.id} isQuote={false} timeMission={timeMission} onAccepted={onChanged} />}
           {canRequestRevision && <RequestRevision missionId={missionId} proposalId={proposal.id} onRequested={onChanged} />}
         </div>
       )}
@@ -712,6 +688,10 @@ export function ClientNegotiationFooter({
   proposal,
   maxRounds,
   isQuote,
+  timeMission = false,
+  negotiable,
+  acceptBlocked,
+  acceptNote,
   onChanged,
   onRetained,
 }: {
@@ -719,6 +699,13 @@ export function ClientNegotiationFooter({
   proposal: DevisProposalPayload;
   maxRounds: number;
   isQuote: boolean;
+  timeMission?: boolean;
+  /** Annonce ouverte : révision et rejet possibles. Après la clôture, la réserve s'accepte telle quelle. */
+  negotiable: boolean;
+  /** Raison pour laquelle l'offre ne peut pas être acceptée, ou null (src/lib/proposal-choice.ts). */
+  acceptBlocked: string | null;
+  /** Ce que l'acceptation déclenche. */
+  acceptNote: string;
   onChanged: () => void;
   onRetained: () => void;
 }) {
@@ -749,18 +736,21 @@ export function ClientNegotiationFooter({
         maxRounds={maxRounds}
         noun={isQuote ? "devis" : "prix"}
       />
-      {!awaiting && (
-        <div className="flex flex-col sm:flex-row gap-2">
-          {canReject && <RejectDevis missionId={missionId} proposalId={proposal.id} onRejected={onChanged} />}
-          {canRevise && <RequestRevision missionId={missionId} proposalId={proposal.id} onRequested={onChanged} />}
-          {isQuote ? (
-            <ValidateDevis missionId={missionId} proposalId={proposal.id} stayOnPage onValidated={onRetained} />
-          ) : (
-            <AcceptFixedPrice missionId={missionId} proposalId={proposal.id} stayOnPage onAccepted={onRetained} />
-          )}
+      {acceptBlocked ? (
+        !awaiting && <p className="text-[14px] text-[#6B6478]">{acceptBlocked}</p>
+      ) : (
+        <div>
+          <AcceptOffer missionId={missionId} proposalId={proposal.id} isQuote={isQuote} timeMission={timeMission} stayOnPage onAccepted={onRetained} />
+          <p className="mt-1.5 text-[13px] text-[#6B6478]">{acceptNote}</p>
         </div>
       )}
-      {!awaiting && !canReject && status === "en_negociation" && (
+      {negotiable && !awaiting && (canReject || canRevise) && (
+        <div className="flex flex-col sm:flex-row gap-2">
+          {canRevise && <RequestRevision missionId={missionId} proposalId={proposal.id} onRequested={onChanged} />}
+          {canReject && <RejectDevis missionId={missionId} proposalId={proposal.id} onRejected={onChanged} />}
+        </div>
+      )}
+      {negotiable && !awaiting && !canReject && status === "en_negociation" && (
         <p className="text-[13px] text-[#6B6478]">
           Négociation en cours : vous ne pourrez écarter ce prestataire qu&apos;une fois les rounds de révision épuisés
           ({revisionsLeft(proposal.roundActuel, maxRounds)} restant{revisionsLeft(proposal.roundActuel, maxRounds) > 1 ? "s" : ""}).
@@ -899,64 +889,6 @@ function NegotiationTracker({ status, roundActuel, maxRounds }: { status: string
   );
 }
 
-// Acceptation finale d'une négociation prix fixe/taux — POST .../accept (PAS
-// .../devis/validate, voir le commentaire au-dessus de FixedPricePanel). Même composant
-// utilisé par la carte "Ma candidature" (missions/[id]/page.tsx, côté client) et le tiroir
-// de /missions/[id]/proposals (voir aussi acceptProposal, cette dernière page a sa propre
-// action déjà câblée pour le bouton "Accepter" du tableau — celle-ci est pour ce panneau).
-export function AcceptFixedPrice({
-  missionId,
-  proposalId,
-  onAccepted,
-  stayOnPage = false,
-}: {
-  missionId: string;
-  proposalId: string;
-  onAccepted?: () => void;
-  /** Reste sur la page (liste des candidatures, 2026-11-11) au lieu d'ouvrir l'étape contrat :
-   *  le prestataire retenu y apparaît avec son bouton « Signature du contrat ». */
-  stayOnPage?: boolean;
-}) {
-  const router = useRouter();
-  const [pending, setPending] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
-
-  const [failure, setFailure] = useState<ActionFailure | null>(null);
-
-  async function accept() {
-    setPending(true);
-    setFeedback(null);
-    setFailure(null);
-    const res = await fetch(`/api/missions/${missionId}/proposals/${proposalId}/accept`, { method: "POST" });
-    setPending(false);
-    if (res.ok) {
-      // Passage de relais (A-4) : même chose que ValidateDevis ci-dessus — l'acceptation
-      // était le seul maillon de la chronologie sans orientation vers l'étape suivante.
-      // Le parcours se poursuit sur l'ENGAGEMENT créé pour ce prestataire (2026-11-10).
-      const { engagementId } = (await res.json().catch(() => ({}))) as { engagementId?: string };
-      if (stayOnPage) {
-        onAccepted?.();
-        return;
-      }
-      setFeedback("Prestataire retenu — contrat généré, en attente de sa signature…");
-      onAccepted?.();
-      setTimeout(() => router.push(`/missions/${engagementId ?? missionId}/contract`), 1200);
-    } else {
-      setFailure(await failureOrBanner(res, "L'acceptation a échoué. Réessayez."));
-    }
-  }
-
-  return (
-    <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5 flex-1">
-      <button onClick={accept} disabled={pending} className="h-10 px-5 rounded-full bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-        {pending ? "Acceptation..." : "Accepter le prix"}
-      </button>
-      {feedback && <p className="mt-2 text-[14px] text-[#4C1D95]">{feedback}</p>}
-      {failure && <ActionFailureNotice failure={failure} />}
-    </div>
-  );
-}
-
 // Resoumission d'un prix par le prestataire après une demande de révision du client — mission au
 // TEMPS seulement : à prix fixe, la révision part de la grille de jalons (JalonsRevisionForm).
 // Même route que la 1ʳᵉ soumission (POST /api/missions/[id]/proposals). Délai laissé vide = conservé.
@@ -1052,6 +984,7 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
                     <span className="min-w-0">
                       <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
                       {item.description}
+                      <span className="text-[#6B6478]"> · {item.quantity.toLocaleString("fr-FR")} {normalizeDevisUnit(item.unit)} × {item.unitPrice.toLocaleString("fr-FR")}</span>
                     </span>
                     <span className="shrink-0 tabular-nums">{item.total.toLocaleString("fr-FR")}</span>
                   </li>
@@ -1059,7 +992,7 @@ export function Revisions({ revisions }: { revisions: DevisProposalPayload["revi
               </ol>
             )}
             <div className="mt-2 inline-flex px-2.5 py-1 rounded-full bg-[#F6F5FA] border border-[#E7E2F0] text-[12px] font-medium">
-              {rev.devisData.jalonsProposes ? "Prix total" : "Total TTC"} {rev.devisData.totalTTC.toLocaleString("fr-FR")}
+              Total TTC {rev.devisData.totalTTC.toLocaleString("fr-FR")}
             </div>
           </div>
         ))}

@@ -16,8 +16,8 @@ import type { Prisma } from "@prisma/client";
 //     que le client a présélectionnées (« Shortlister ») — elles forment sa RÉSERVE ;
 //   - réserve (2026-11-11) : pendant RESERVE_DAYS après la clôture, une place libérée par un
 //     désistement (engagement `annulee`, src/lib/engagement-withdrawal.ts) peut être pourvue
-//     par un candidat de la réserve, sans republier. Ensuite — ou dès que toutes les places ont
-//     un contrat signé — la réserve est libérée (releaseReserves, src/lib/scheduled-tasks.ts).
+//     par un candidat de la réserve, sans republier. Ensuite — ou dès que toutes les missions ont
+//     bien démarré (src/lib/mission-start-rules.ts) — la réserve est libérée (releaseReserves, src/lib/scheduled-tasks.ts).
 // Logique pure, sauf les critères Prisma exportés.
 
 export const PUBLICATION_DURATIONS = [7, 14, 21, 30] as const;
@@ -100,5 +100,11 @@ export function isReserveOpen(m: ReserveAnnonce, now: Date = new Date()): boolea
   return !!until && until.getTime() > now.getTime();
 }
 
-/** Engagements qui occupent une place : tous, sauf ceux annulés par un désistement. */
-export const PLACE_TAKING_ENGAGEMENT: Prisma.MissionWhereInput = { status: { not: "annulee" } };
+/**
+ * Engagements qui occupent une place : tous, sauf ceux annulés avant la signature complète
+ * (`annulee`) et ceux dont le séquestre a été rendu au client (`remboursee`, 2026-12-29) — sans
+ * quoi le client remboursé ne pouvait retenir personne d'autre sur son annonce.
+ */
+export const PLACE_TAKING_ENGAGEMENT = {
+  status: { notIn: ["annulee", "remboursee"] },
+} satisfies Prisma.MissionWhereInput;

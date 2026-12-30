@@ -935,58 +935,58 @@ enum MissionStatus {
 }
 
 model Mission {
-  id                     String                @id @default(cuid())
-  clientId               String
-  client                 User                  @relation("MissionClient", fields: [clientId], references: [id], onDelete: Cascade)
-  titre                  String
-  description            String
+  id                      String                @id @default(cuid())
+  clientId                String
+  client                  User                  @relation("MissionClient", fields: [clientId], references: [id], onDelete: Cascade)
+  titre                   String
+  description             String
   // Libellé du domaine, conservé (2026-09-23) alors même que `metier` le porte désormais en
   // clé étrangère. Ce n'est PAS une redondance oubliée : `src/lib/domain-match.ts` rapproche
   // les missions des prestataires en comparant ce texte à `Profile.mainDomain`, lui aussi
   // libre. Tant que le profil prestataire n'est pas lui-même rattaché à la taxonomie, couper
   // ce champ couperait le rapprochement. Il est donc SYNCHRONISÉ depuis le métier choisi
   // (voir POST /api/missions) : la FK fait foi, le texte suit.
-  domaine                String
+  domaine                 String
   // ── Taxonomie (2026-09-23) : Catégorie → Métier → Compétences ─────────────────────────
   // Nullable : les missions publiées avant cette date n'ont que `domaine`. Les compétences
   // ne sont pas une troisième FK mais les `tags` ci-dessous, remplis depuis les libellés de
   // `Service` — `Profile.tags` les compare déjà par `hasSome`, ce qui rend le rapprochement
   // par compétence opérant dès que les deux côtés puisent dans le même catalogue.
-  categorieId            String?
-  categorie              Categorie?            @relation(fields: [categorieId], references: [id])
-  metierId               String?
-  metier                 Metier?               @relation(fields: [metierId], references: [id])
-  mode                   MissionMode           @default(presentiel)
+  categorieId             String?
+  categorie               Categorie?            @relation(fields: [categorieId], references: [id])
+  metierId                String?
+  metier                  Metier?               @relation(fields: [metierId], references: [id])
+  mode                    MissionMode           @default(presentiel)
   // ── Cadrage (2026-09-23) ──────────────────────────────────────────────────────────────
   // Le formulaire saisissait déjà une date de début, mais ne gardait que `delaiJours` qui en
   // dérive : la date elle-même était jetée après le calcul.
-  dateDebut              DateTime?
-  pays                   String? // Code ISO 2 lettres, comme User.country
-  ville                  String?
-  quartier               String?
-  urgent                 Boolean               @default(false)
-  materiel               MaterielFourniture?
+  dateDebut               DateTime?
+  pays                    String? // Code ISO 2 lettres, comme User.country
+  ville                   String?
+  quartier                String?
+  urgent                  Boolean               @default(false)
+  materiel                MaterielFourniture?
   // Complément libre à la description : plans, contraintes, attendus détaillés. Les FICHIERS
   // du cahier des charges attendent leur propre endpoint (celui des pièces jointes existantes
   // exige une mission acceptée — règle anti-travail-test gratuit US-1302).
-  cahierDesCharges       String?
+  cahierDesCharges        String?
   // Fourchette indicative, réservée au mode devis (budgetType = "QUOTE") où aucun montant
   // ferme n'est fixé. Distincte de `budget`, qui reste le prix du contrat quand aucun devis
   // ne le remplace — une fourchette ne peut pas jouer ce rôle.
-  budgetMin              Int?
-  budgetMax              Int?
+  budgetMin               Int?
+  budgetMax               Int?
   // Plafond de candidatures. `null` = illimité.
-  maxCandidatures        Int?
-  budget                 Float
-  currency               String                @default("XOF")
-  delaiJours             Int
-  riskLevel              RiskLevel             @default(low)
-  insuranceRequired      Boolean               @default(false)
+  maxCandidatures         Int?
+  budget                  Float
+  currency                String                @default("XOF")
+  delaiJours              Int
+  riskLevel               RiskLevel             @default(low)
+  insuranceRequired       Boolean               @default(false)
   // Quick win 2026-08-06 : champs saisis dans /missions/new mais jusqu'ici silencieusement
   // jetés par Zod (missionSchema ne les déclarait pas, Mission n'avait pas ces colonnes).
-  professionalType       String? // EXPERT_DIGITAL | EXPERT_BTP | ARTISAN | MANOEUVRE
-  requiredLevel          String? // Débutant | Junior | Intermédiaire | Senior | Expert
-  budgetType             String? // FIXED | RATE | QUOTE — "QUOTE" EST le mode devis (pas de booléen redondant)
+  professionalType        String? // EXPERT_DIGITAL | EXPERT_BTP | ARTISAN | MANOEUVRE
+  requiredLevel           String? // Débutant | Junior | Intermédiaire | Senior | Expert
+  budgetType              String? // FIXED | RATE | QUOTE — "QUOTE" EST le mode devis (pas de booléen redondant)
   // Mode de financement choisi par le CLIENT à la PUBLICATION (2026-09-10) : F2, F3, J1, J2, J3
   // — clé du catalogue src/lib/financing-modes.ts, jamais un enum Prisma (même convention que
   // budgetType/professionalType ci-dessus : le catalogue porte le libellé, le badge, la
@@ -1005,7 +1005,7 @@ model Mission {
   // (MissionProposal.devisData.financingModeKey, choisi par le prestataire, accepté par le
   // client). Cette colonne ne porte plus qu'un mode au TEMPS (S2*) ; une valeur fixe/jalons n'y
   // subsiste que sur les missions antérieures, comme repli (effectiveFinancingModeKey).
-  financingModeKey       String?
+  financingModeKey        String?
   // Modèle de paiement IMPOSÉ par le client à la publication (2026-12-18) : clé d'un mode
   // fixe ou par jalons (listDevisPaymentModes). Le prestataire s'y conforme — son devis ou sa
   // candidature porte ce mode, le serveur refuse tout autre. Null : le client a laissé le
@@ -1015,22 +1015,22 @@ model Mission {
   // [{ description, echeance? }]. Ils ouvrent le devis du prestataire, dans cet ordre, sans
   // pouvoir être retirés ni renommés ; il les chiffre et peut en ajouter après eux.
   // Null : le prestataire découpe lui-même selon le cahier des charges.
-  clientJalons           Json?
+  clientJalons            Json?
   // Conditions d'un contrat au TEMPS (modes S2, 2026-09-15), posées par le client à la
   // publication : un tarif indicatif par unité et une quantité maximale (20 jours, 200 heures…).
   // L'unité elle-même vient du mode (S2H/S2J/S2M), jamais d'une colonne. Le budget publié en
   // découle (`timeRate × timeMaxQuantity`) : c'est le plafond que le client séquestrera.
   // Nulles hors S2. Sans elles, aucun contrat au temps ne pouvait naître : les relevés de présence
   // exigent des conditions tarifaires que rien, avant ce correctif, ne savait produire.
-  timeRate               Float?
-  timeMaxQuantity        Float?
+  timeRate                Float?
+  timeMaxQuantity         Float?
   // Mode de pointage (2026-10-01) : règle de validation des relevés de présence, posée par le
   // CLIENT à la publication d'une mission au temps, comme le tarif et le plafond. « totale » :
   // un relevé se valide en entier ou se refuse/conteste ; « partielle » : le validateur peut
   // n'en reconnaître qu'une partie. Null hors S2. Recopié et FIGÉ dans SpotTimeTerms au contrat.
   // Ne touche pas l'outil de pointage horodaté (CheckInEvent, règle A12) : il reste facultatif
   // et soumis au consentement des deux parties.
-  attendanceValidation   AttendanceValidation?
+  attendanceValidation    AttendanceValidation?
   // Vérification / validation (2026-10-01), choisie par le CLIENT à la publication, pour tout
   // type de mission :
   //   - "client" (« Moi-même ») : le client constate les relevés et valide jalons/tâches seul.
@@ -1038,19 +1038,19 @@ model Mission {
   //     relevés et vérifie jalons/tâches (preuves, avancement), puis TRANSMET au client, qui seul
   //     prononce la validation définitive — et donc la libération des fonds.
   // Figé au contrat (PrestationContract.validationMode).
-  validationMode         ValidationMode        @default(client)
+  validationMode          ValidationMode        @default(client)
   // Responsable désigné dès la publication (facultatif — il peut l'être plus tard, sur le
   // contrat). Recopié au contrat à sa génération.
-  siteManagerId          String?
-  siteManager            User?                 @relation("MissionSiteManager", fields: [siteManagerId], references: [id], onDelete: SetNull)
-  tags                   String[] // Compétences requises (ex: "Soudure", "Placo", "Électricité BT")
-  status                 MissionStatus         @default(brouillon)
+  siteManagerId           String?
+  siteManager             User?                 @relation("MissionSiteManager", fields: [siteManagerId], references: [id], onDelete: SetNull)
+  tags                    String[] // Compétences requises (ex: "Soudure", "Placo", "Électricité BT")
+  status                  MissionStatus         @default(brouillon)
   // ── Publication demandée avant vérification d'identité (2026-10-06) ───────────────────
   // Le client a cliqué « Publier » alors que son KYC n'était pas vérifié : la mission est
   // enregistrée en BROUILLON (rien n'est perdu) et marquée ici. Dès la vérification, il est
   // notifié et peut la publier en un clic (POST /api/missions/[id]/publish), qui remet ce
   // champ à null. `null` = brouillon ordinaire, ou mission déjà publiée.
-  publicationRequestedAt DateTime?
+  publicationRequestedAt  DateTime?
 
   // Progression du livrable — contrat SANS jalon uniquement (pendant, au niveau mission, de
   // Jalon.declaredProgress/observedProgress ; un contrat à jalons suit la progression
@@ -1133,6 +1133,11 @@ model Mission {
   // « <échéance>:<heures avant>:<date d'échéance ISO> ». La date dans la clé fait qu'une nouvelle
   // échéance (relance) a ses propres rappels.
   deadlineReminders     String[]  @default([])
+  // Démarrage (2026-12-29, src/lib/mission-start-rules.ts) : attendu avant, déclaré par le
+  // prestataire, confirmé par le client. L'échéance est posée quand les fonds arrivent.
+  startDueAt            DateTime?
+  startedAt             DateTime?
+  startConfirmedAt      DateTime?
   engagements           Mission[] @relation("MissionEngagements")
 
   createdAt DateTime @default(now())
@@ -1211,6 +1216,11 @@ model MissionProposal {
   // clôturée reste dans « Propositions reçues » jusqu'à ce que le client l'archive lui-même
   // (POST /api/dashboard/client-proposals/[id]/archive). Nul = encore affiché.
   clientArchivedAt DateTime?
+
+  // Favoris et réserve (2026-12-29, src/lib/reserve-rules.ts) : ordre de préférence du client (le
+  // plus petit d'abord ; null = pas favori), et date à laquelle le prestataire a quitté la réserve.
+  reserveRank       Int?
+  reserveDeclinedAt DateTime?
 
   // Pas de `updatedAt` : l'historique des changements de devis est déjà porté par
   // DevisRevision (append-only) — inutile de le dupliquer ici.
@@ -1444,7 +1454,7 @@ model PrestationContract {
   clientSignedAt         DateTime?
   providerSignedAt       DateTime?
   // Annulation pour défaut (2026-11-27) : la piste d'audit et les signatures sont CONSERVÉES.
-  // cancellationReason : "defaut_signature" | "defaut_financement".
+  // cancellationReason : "defaut_signature" | "defaut_financement" | "non_demarrage".
   cancelledAt            DateTime?
   cancellationReason     String?   @db.VarChar(40)
   previousHash           String?
@@ -2094,6 +2104,17 @@ enum MediationOutcome {
   agreement
   no_agreement
   withdrawn
+  // Issues d'un signalement de non-démarrage (2026-12-29, src/lib/non-start-rules.ts).
+  nouvelle_date // le client a accepté la nouvelle date proposée par le prestataire
+  non_demarrage_constate // contrat résilié, fonds rendus au client
+  non_demarrage_ecarte // le support a écarté le signalement : la mission reprend
+}
+
+// Un signalement de non-démarrage EST une médiation : il gèle les fonds et suspend la mission de
+// la même façon, et une seule procédure peut être ouverte à la fois.
+enum MediationKind {
+  litige
+  non_demarrage
 }
 
 model Mediation {
@@ -2141,12 +2162,22 @@ model Mediation {
   // réglage ne déplace pas l'échéance d'un litige déjà ouvert. Null pour les médiations
   // ouvertes avant ce champ.
   negotiationDeadline DateTime?
+  // Non-démarrage (2026-12-29) : réponse attendue du prestataire avant `responseDueAt`, sa réponse
+  // ("nouvelle_date" | "desistement" | "contestation"), la date qu'il propose et la décision motivée du support.
+  kind                MediationKind      @default(litige)
+  responseDueAt       DateTime?
+  providerResponse    String?            @db.VarChar(20)
+  providerRespondedAt DateTime?
+  proposedStartAt     DateTime?
+  dateDeclinedAt      DateTime?
+  decisionReason      String?
   mediatorAdminId     String?
   mediatorAdmin       User?              @relation("MediationAdmin", fields: [mediatorAdminId], references: [id])
   createdAt           DateTime           @default(now())
   closedAt            DateTime?
 
   @@index([contractId, outcome])
+  @@index([kind, outcome])
 }
 
 // ---------------------------------------------------------------------------

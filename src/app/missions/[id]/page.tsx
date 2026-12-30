@@ -36,7 +36,9 @@ import { Avatar } from "@/components/avatar";
 import { categoryColor } from "@/components/dashboard/proto-ui";
 import { heldCandidatureHref } from "@/components/dashboard/nav";
 import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
+import { closedAnnonceHref } from "@/lib/proposal-choice";
 import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadlinePanel";
+import { StartPanel } from "@/components/engagement/StartPanel";
 import { PAYMENT_RELIABILITY_LABEL, type PaymentReliability } from "@/lib/client-abandons-rules";
 import { MissionSpecSection } from "@/components/mission/MissionSpecSection";
 
@@ -335,7 +337,14 @@ export default function MissionDetailPage() {
     requestAnimationFrame(() => document.getElementById("candidater")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }, [wantsToApply, applyIntentHandled, mission, myProposal, heldDraft, isClient, role, router]);
 
-  if (loading) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
+  // Annonce CLOSE (2026-12-30) : elle n'a ni contrat ni livrable. Elle affichait pourtant l'écran de
+  // validation, en double de celui de l'engagement — on mène désormais au prestataire retenu.
+  const closedHref = mission?.isOwner && isClosedAnnonceStatus(mission.status) ? closedAnnonceHref(mission.id, mission.engagements ?? []) : null;
+  useEffect(() => {
+    if (closedHref) router.replace(closedHref);
+  }, [closedHref, router]);
+
+  if (loading || closedHref) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
   // Visiteur non connecté : l'API répond 401, la mission reste donc nulle — annoncer
   // « Mission introuvable » désignait alors une cause fausse (la mission existe, c'est la
   // session qui manque) et laissait l'utilisateur sans moyen d'aller plus loin. On l'envoie
@@ -450,6 +459,7 @@ export default function MissionDetailPage() {
         {/* Prestataire partie au contrat : échéance en cours, ou annulation pour défaut et
             relance proposée par le client (2026-11-27). */}
         {mission.isContractProvider && !archived && <EngagementDeadlinePanel missionId={mission.id} isClient={false} isProvider />}
+        {mission.isContractProvider && !archived && <StartPanel missionId={mission.id} />}
 
         {archived && (
           <div role="status" className="rounded-2xl border border-[#E7E2F0] bg-white px-4 py-3 text-[14px] text-[#3F3850] flex flex-wrap items-center justify-between gap-2">

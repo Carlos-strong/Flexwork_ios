@@ -6,7 +6,6 @@
  * les cas où la première implémentation se trompait :
  *
  *   G1 — une retenue sur un jalon UNIQUE ne garantit rien : le contrat est refusé.
- *   G2 — scinder un jalon changerait la retenue déjà écrite au contrat signé : refusé.
  *   G3 — une libération de MÉDIATION partage le scope « contrat sans jalon » : elle ne doit ni
  *        empêcher l'émission de la retenue, ni clôturer la mission à sa place.
  *   G4 — deux arrivées concurrentes n'émettent qu'UNE retenue.
@@ -23,7 +22,6 @@ const mockAuth = vi.fn();
 vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 
 import { POST as contractPost } from "@/app/api/missions/[id]/contract/route";
-import { POST as splitPost } from "@/app/api/missions/[id]/jalons/[jalonId]/split/route";
 import { POST as settlePost } from "@/app/api/admin/contracts/[contractId]/retention/settle/route";
 import { closeJalonFullyReleased } from "@/lib/psp-webhook";
 import { emitScopedRelease } from "@/lib/escrow";
@@ -87,7 +85,7 @@ async function createMission(modeKey: string, prix: number): Promise<string> {
 }
 
 /**
- * Contrat + jalons créés DIRECTEMENT en base : pour G2 à G5 l'unité testée est la scission, le
+ * Contrat + jalons créés DIRECTEMENT en base : pour G3 à G5 l'unité testée est le
  * webhook ou le solde admin — pas la génération de contrat, déjà couverte par G1 et par
  * retention-release.e2e.test.ts. Créer l'état voulu sans le jouer évite de faire dépendre ces
  * gardes de tout le parcours signature/séquestre.
@@ -96,12 +94,6 @@ async function createSignedContract(
   missionId: string,
   retentionRate: number,
   montants: number[],
-  // Les jalons sont-ils financés ? `true` (défaut) fabrique l'état d'une mission en cours :
-  // HOLD confirmé par jalon, indispensable pour que la retenue ait un solde à instruire
-  // (heldBalance). `false` laisse les jalons NON financés — le seul état où une scission est
-  // légitime, et le seul cohérent avec un statut `en_attente` (un HOLD confirmé ferait basculer
-  // le jalon en `fonds_sous_sequestre`).
-  { withHolds = true }: { withHolds?: boolean } = {}
 ): Promise<{ contractId: string; jalonIds: string[] }> {
   const contract = await prisma.prestationContract.create({
     data: {
@@ -121,7 +113,6 @@ async function createSignedContract(
       data: { contractId: contract.id, ordre: i + 1, titre: `Jalon ${i + 1}`, montant: montants[i] },
     });
     jalonIds.push(j.id);
-    if (!withHolds) continue;
     // HOLD confirmé par jalon : indispensable, et pas seulement pour le réalisme. L'émission de
     // la retenue est bornée par le solde réellement séquestré d'après le registre
     // (heldBalance, src/lib/escrow.ts) — un contrat fabriqué sans aucune entrée de fonds a un
@@ -224,56 +215,6 @@ describe("G1 — une retenue sur un jalon unique est refusée à la génération
     expect(res.status).toBe(200);
     const contract = await prisma.prestationContract.findUniqueOrThrow({ where: { missionId } });
     expect(contract.retentionRate).toBe(RETENTION_RATE_J4);
-  });
-});
-
-describe("G2 — la scission est refusée tant qu'une retenue est figée au contrat", () => {
-  it("refuse de scinder un jalon d'un contrat à retenue", async () => {
-    const missionId = await createMission("J4", 200000);
-    const { jalonIds } = await createSignedContract(missionId, RETENTION_RATE_J4, [120000, 80000], { withHolds: false });
-    authAs(clientId);
-    const res = await splitPost(
-      postReq({ parts: [{ titre: "A", montant: 60000 }, { titre: "B", montant: 60000 }] }),
-      { params: Promise.resolve({ id: missionId, jalonId: jalonIds[0] }) }
-    );
-    expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("split_forbidden_with_retention");
-  });
-
-  it("laisse scinder un contrat SANS retenue — la garde ne déborde pas", async () => {
-    const missionId = await createMission("J1", 200000);
-    const { jalonIds } = await createSignedContract(missionId, 0, [120000, 80000], { withHolds: false });
-    authAs(clientId);
-    const res = await splitPost(
-      postReq({ parts: [{ titre: "A", montant: 60000 }, { titre: "B", montant: 60000 }] }),
-      { params: Promise.resolve({ id: missionId, jalonId: jalonIds[0] }) }
-    );
-    expect(res.status).toBe(200);
-  });
-});
-
-describe("G2bis — un jalon dont le paiement est parti n'est plus scindable", () => {
-  it("refuse la scission tant qu'un HOLD est en vol ou abouti", async () => {
-    // Le statut ne suffisait pas : un HOLD `pending` laisse le jalon `en_attente`, et la
-    // scission le SUPPRIME — l'opération PSP partait en cascade, le webhook arrivait sur une
-    // référence disparue, et le débit du client n'avait plus de trace.
-    const missionId = await createMission("J1", 200000);
-    const { jalonIds } = await createSignedContract(missionId, 0, [120000, 80000]);
-    await prisma.pspEscrowOperation.updateMany({
-      where: { jalonId: jalonIds[0] },
-      data: { status: "pending", pspConfirmedAt: null },
-    });
-
-    authAs(clientId);
-    const res = await splitPost(
-      postReq({ parts: [{ titre: "A", montant: 60000 }, { titre: "B", montant: 60000 }] }),
-      { params: Promise.resolve({ id: missionId, jalonId: jalonIds[0] }) }
-    );
-    expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("jalon_payment_in_flight");
-    // Le jalon et son opération sont intacts.
-    expect(await prisma.jalon.count({ where: { id: jalonIds[0] } })).toBe(1);
-    expect(await prisma.pspEscrowOperation.count({ where: { jalonId: jalonIds[0] } })).toBe(1);
   });
 });
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { kycBlockFor } from "@/lib/kyc-policy";
+import { isReserveOpen } from "@/lib/mission-expiry";
 import { autoGenerateContract, notifyRetained, retainProposal } from "@/lib/accept-proposal";
 
 // Le client valide le devis d'une proposition en négociation → "devis_valide".
@@ -34,7 +35,9 @@ export async function POST(
   if (kycBlock) {
     return NextResponse.json(kycBlock, { status: 403 });
   }
-  if (proposal.status !== "en_negociation") {
+  // Après la clôture, un devis de la RÉSERVE reste validable tant qu'elle court (2026-12-29).
+  const fromReserve = proposal.status === "preselectionnee" && isReserveOpen(mission);
+  if (proposal.status !== "en_negociation" && !fromReserve) {
     return NextResponse.json({ error: "not_in_negotiation" }, { status: 409 });
   }
   if (!proposal.devisData) {
@@ -52,7 +55,7 @@ export async function POST(
   const result = await retainProposal({
     annonceId: missionId,
     proposalId,
-    from: ["en_negociation"],
+    from: [fromReserve ? "preselectionnee" : "en_negociation"],
     to: "devis_valide",
     extra: { devisValideAt: new Date() },
   });

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Scale } from "lucide-react";
+import { StartAlerts } from "@/components/admin/StartAlerts";
 import { useCanActIn } from "@/components/admin/admin-role-context";
 import { AdminPageHeader, IconAction, StatCard, btnSecondary, formatXof } from "@/components/admin/admin-ui";
 
@@ -23,6 +24,7 @@ const inputCls =
 
 type MediationItem = {
   id: string;
+  kind: "litige" | "non_demarrage";
   reason: string;
   proposedResolution: string | null;
   createdAt: string;
@@ -134,6 +136,7 @@ export default function AdminMediationPage() {
   const [items, setItems] = useState<MediationItem[] | null>(null);
   const [finance, setFinance] = useState<FinanceTotals | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -189,7 +192,9 @@ export default function AdminMediationPage() {
     });
   }
 
-  const open = items ?? [];
+  // Les signalements de non-démarrage ont leur propre file, au-dessus.
+  const open = (items ?? []).filter((m) => m.kind !== "non_demarrage");
+  const nonStarts = (items ?? []).filter((m) => m.kind === "non_demarrage");
   const withProposal = open.filter((m) => m.proposedResolution).length;
   const awaitingProposal = open.filter((m) => !m.proposedResolution);
   const oldest = open[0] ?? null;
@@ -200,10 +205,10 @@ export default function AdminMediationPage() {
         <AdminPageHeader
           icon="⚖️"
           title="Litiges"
-          subtitle="Vous proposez, vous ne tranchez pas : la résolution ne s’exécute qu’acceptée par les deux parties."
+          subtitle="Vous proposez, vous ne tranchez pas : la résolution ne s’exécute qu’acceptée par les deux parties. Seule exception : le constat de non-démarrage."
           readOnly={!canAct}
           actions={
-            <button onClick={() => load()} className={btnSecondary}>
+            <button onClick={() => { load(); setRefreshKey((k) => k + 1); }} className={btnSecondary}>
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               {loading ? "Actualisation…" : "Actualiser"}
             </button>
@@ -221,6 +226,8 @@ export default function AdminMediationPage() {
             color="#4C1D95"
           />
         </div>
+
+        <StartAlerts canAct={canAct} refreshKey={refreshKey} onChanged={load} />
 
         <NegotiationSetting canAct={canAct} />
 
@@ -295,7 +302,8 @@ export default function AdminMediationPage() {
 
         <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] p-3.5 text-[14px] text-[#92400E] leading-relaxed">
           <strong>Vous proposez, vous ne tranchez pas.</strong> Ne jamais libérer ou bloquer de fonds unilatéralement.
-          Toute proposition doit être soumise à l&apos;acceptation des deux parties.{oldest ? ` Le plus ancien litige ouvert date du ${new Date(oldest.createdAt).toLocaleDateString("fr-FR")}.` : ""}
+          Toute proposition doit être soumise à l&apos;acceptation des deux parties. Seul un non-démarrage constaté dans la file ci-dessus permet
+          de résilier et de rembourser sans l&apos;accord du prestataire.{oldest ? ` Le plus ancien litige ouvert date du ${new Date(oldest.createdAt).toLocaleDateString("fr-FR")}.` : ""}
         </div>
 
         {feedback && (
@@ -313,7 +321,10 @@ export default function AdminMediationPage() {
           <form onSubmit={handlePropose} className="space-y-3">
             <div>
               <label htmlFor="mediation-id" className="block text-[13px] font-medium text-[#6B6478] mb-1">Identifiant de la médiation</label>
-              <input id="mediation-id" type="text" required value={mediationId} onChange={(e) => setMediationId(e.target.value)} className={inputCls} />
+              <input id="mediation-id" type="text" required value={mediationId} onChange={(e) => setMediationId(e.target.value)} className={inputCls} list="mediation-non-starts" />
+              <datalist id="mediation-non-starts">
+                {nonStarts.map((m) => <option key={m.id} value={m.id}>Non-démarrage — {m.mission.titre}</option>)}
+              </datalist>
             </div>
             <div>
               <label htmlFor="mediation-resolution" className="block text-[13px] font-medium text-[#6B6478] mb-1">Proposition de résolution</label>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { markMissionStarted } from "@/lib/mission-start";
 import { checkInEventSchema } from "@/lib/validation";
 import {
   isCheckInToolActive,
@@ -66,14 +67,10 @@ export async function POST(
 
   // Audit workflow A-3 : `en_cours` était déclaré dans MissionStatus mais jamais posé —
   // le cycle sautait de fonds_sous_sequestre à livrable_soumis. Le premier pointage
-  // « arrivée » du PRESTATAIRE est le seul signal réel de démarrage du travail que la
-  // plateforme capte (A12) : il fait avancer la mission, uniquement depuis
-  // fonds_sous_sequestre (le where garantit qu'on ne recule jamais un statut ultérieur).
+  // « arrivée » du PRESTATAIRE signale le démarrage du travail (A12), comme une preuve, un
+  // avancement déclaré ou un relevé de présence (src/lib/mission-start.ts).
   if (parsed.data.type === "arrivee" && userId === contract.providerId) {
-    await prisma.mission.updateMany({
-      where: { id: missionId, status: "fonds_sous_sequestre" },
-      data: { status: "en_cours" },
-    });
+    await markMissionStarted(missionId);
   }
 
   return NextResponse.json(event);

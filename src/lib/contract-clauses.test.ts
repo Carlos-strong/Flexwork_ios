@@ -52,6 +52,15 @@ describe("buildContractSections — format du modèle de référence", () => {
     expect(titles[11]).toBe("Article 12 — Médiation et statut de la plateforme");
   });
 
+  it("énonce le non-démarrage à l'Article 8, et seulement si le contrat le porte", () => {
+    const text = (s: Parameters<typeof buildContractSections>[0], n: number) => buildContractSections(s)[n - 1].paragraphs.join(" ");
+    const avec = { ...base, clauseNonDemarrage: "Non-démarrage : clause." };
+    expect(text(avec, 8)).toContain("Non-démarrage : clause.");
+    expect(text(avec, 12)).toContain("Seule exception");
+    expect(text(base, 8)).not.toContain("Non-démarrage");
+    expect(text(base, 12)).not.toContain("exception");
+  });
+
   it("conserve la clause de non-participation de la plateforme (position juridique §6.2)", () => {
     const last = buildContractSections(base)[11];
     expect(last.paragraphs.join(" ")).toContain("n'est pas partie");
@@ -63,7 +72,7 @@ describe("buildContractSections — format du modèle de référence", () => {
     expect(art10.paragraphs.join(" ")).not.toContain("français");
   });
 
-  it("Article 2 — tableau des jalons au format du modèle (# / LIVRABLE / UNITÉ / PRIX / DÉLAI)", () => {
+  it("Article 2 — tableau des jalons au format du modèle sans colonne de délai", () => {
     const sections = buildContractSections({
       ...base,
       jalons: [
@@ -73,7 +82,7 @@ describe("buildContractSections — format du modèle de référence", () => {
     });
     const art2 = sections.find((s) => s.title.startsWith("Article 2"))!;
     expect(art2.table).toBeDefined();
-    expect(art2.table!.columns).toEqual(["#", "LIVRABLE / JALON", "UNITÉ", "PRIX", "DÉLAI"]);
+    expect(art2.table!.columns).toEqual(["#", "LIVRABLE / JALON", "UNITÉ", "PRIX"]);
     expect(art2.table!.rows[0][0]).toBe("01");
     expect(art2.table!.rows[0][1]).toBe("Installation");
     expect(art2.table!.rows[0][2]).toBe("Forfait");
@@ -82,6 +91,29 @@ describe("buildContractSections — format du modèle de référence", () => {
     expect(art2.table!.totalLabel).toBe("MONTANT TOTAL DU CONTRAT");
     expect(norm(art2.table!.totalValue)).toBe("250 000 XOF");
     expect(norm(art2.paragraphs.join(" "))).toContain("Le régime de rémunération applicable est : Prix fixe.");
+  });
+
+  it("Article 2 — chiffrage du devis repris ligne par ligne, prix du jalon en dernier", () => {
+    const art2 = buildContractSections({
+      ...base,
+      jalons: [{ titre: "Pose", montant: 150000 }, { titre: "Réglages", montant: 100000 }],
+      lignes: [{ unite: "m²", quantite: 30, prixUnitaire: 5000 }, { unite: "forfait", quantite: 1, prixUnitaire: 100000 }],
+      clausePrixJalons: "Les prix du tableau comprennent la TVA.",
+      clauseFinancement: "Financement en une fois : test.",
+    }).find((s) => s.title.startsWith("Article 2"))!;
+    expect(art2.table!.columns).toEqual(["#", "LIVRABLE / JALON", "UNITÉ", "QUANTITÉ", "PU HT", "PRIX"]);
+    expect(art2.table!.rows[0].map(norm)).toEqual(["01", "Pose", "m²", "30", "5 000 XOF", "150 000 XOF"]);
+    expect(art2.paragraphs).toContain("Les prix du tableau comprennent la TVA.");
+    expect(art2.paragraphs[0]).toContain("délai global fixé à l'Article 3");
+  });
+
+  it("clause de financement à l'Article 4 ; un contrat antérieur garde son texte signé", () => {
+    const jalons = [{ titre: "Pose", montant: 250000 }];
+    const neuf = buildContractSections({ ...base, jalons, clauseFinancement: "Financement par jalon : test." });
+    expect(neuf[3].paragraphs).toContain("Financement par jalon : test.");
+    const ancien = buildContractSections({ ...base, jalons });
+    expect(ancien[1].paragraphs[0]).toContain("un délai d'exécution propres");
+    expect(ancien[3].paragraphs.join(" ")).not.toContain("Financement");
   });
 
   it("Article 2 — sans jalon : ligne unique, le tableau reste au même format", () => {

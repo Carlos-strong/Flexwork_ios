@@ -263,6 +263,8 @@ export function ValidationClientView({
   // version ouverte par « Voir » / « Ouvert » de l'historique (cumul des versions).
   // « Voir » (2026-11-25) : suivi en lecture seule du périmètre (preuves, avancement, constats,
   // localisation) — clé de la ligne ouverte.
+  // Contrat financé en une seule fois : le bouton de financement porte sur tous les jalons.
+  const [singleFunding, setSingleFunding] = useState(false);
   const [followUpKey, setFollowUpKey] = useState<string | null>(null);
   const [readOnlyBatch, setReadOnlyBatch] = useState<{ version: string; rejected: boolean; attachments: HistoryAttachment[] } | null>(null);
 
@@ -280,6 +282,7 @@ export function ValidationClientView({
         // réelle de 570 000. Le taux vient du contrat, jamais du catalogue de modes — c'est
         // celui sous lequel les deux parties ont signé.
         if (typeof c.retentionRate === "number") setRetentionRate(c.retentionRate);
+        setSingleFunding(c.fundingGranularity === "upfront");
         if (typeof c.acceptanceDeadlineDays === "number") setAcceptanceDeadlineDays(c.acceptanceDeadlineDays);
         if (c.validationMode === "opr" || c.validationMode === "client") setValidationMode(c.validationMode);
       })
@@ -1093,12 +1096,12 @@ export function ValidationClientView({
                           <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#EFEAF8] text-[#4A4258] text-[13px] font-semibold whitespace-nowrap">En attente de financement</span>
                         ) : (
                           <Link
-                            href={`/missions/${missionId}/escrow`}
+                            href={`/missions/${missionId}/escrow${!singleFunding && row.scope.kind === "jalon" ? `?jalon=${row.scope.jalonId}` : ""}`}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#047857] text-white text-[13px] font-semibold hover:bg-[#065F46] whitespace-nowrap"
                             style={{ textDecoration: "none" }}
-                            title="Mettre le montant de ce jalon sous séquestre pour que le prestataire puisse l'exécuter"
+                            title="Mettre les fonds sous séquestre pour que le prestataire puisse travailler"
                           >
-                            Financer ce jalon
+                            {singleFunding || row.scope.kind !== "jalon" ? "Financer la mission" : "Financer ce jalon"}
                           </Link>
                         )
                       )}

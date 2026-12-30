@@ -1,6 +1,6 @@
 import { PROVIDER_COUNTRY_SELECT, withProviderCountry } from "@/lib/provider-country";
 import { NextResponse } from "next/server";
-import { reserveUntil } from "@/lib/mission-expiry";
+import { PLACE_TAKING_ENGAGEMENT, reserveUntil } from "@/lib/mission-expiry";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -115,7 +115,7 @@ export async function GET(
         engagements: clientView
           ? {
               // Un engagement annulé (désistement, 2026-11-11) libère sa place.
-              where: { status: { not: "annulee" } },
+              where: PLACE_TAKING_ENGAGEMENT,
               select: {
                 id: true,
                 status: true,

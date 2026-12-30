@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { markMissionStarted } from "@/lib/mission-start";
 import { checkReplacement, readReplacesId } from "@/lib/proof-revision";
 import { saveMissionAttachment } from "@/lib/storage";
 import { canSubmitJalonDeliverable } from "@/lib/jalons";
@@ -88,6 +89,8 @@ export async function POST(
       // la colonne `replacesId` (un serveur lancé avant sa migration n'échoue que sur les révisions).
       ...(replacesId ? { replacesId } : {}) },
   });
+
+  await markMissionStarted(missionId);
 
   return NextResponse.json({ id: attachment.id, category: attachment.category });
 }

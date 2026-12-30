@@ -135,7 +135,7 @@ export async function retainProposal(opts: {
       // l'engagement : c'est là que la route contrat la trouvera.
       await tx.missionProposal.update({
         where: { id: proposalId },
-        data: { ...opts.extra, missionId: engagement.id, status: to, revisionRequestedAt: null, revisionRequestMessage: null },
+        data: { ...opts.extra, missionId: engagement.id, status: to, reserveRank: null, revisionRequestedAt: null, revisionRequestMessage: null },
       });
       // Une offre formelle qui la référence la suit.
       await tx.offer.updateMany({ where: { proposalId }, data: { missionId: engagement.id } });

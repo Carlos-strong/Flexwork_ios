@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { EscrowAccountPanel } from "@/components/escrow/escrow-account-panel";
-import { FundingCheckout } from "@/components/escrow/FundingCheckout";
+import { FundingCheckout, type FundingTerms } from "@/components/escrow/FundingCheckout";
 import { AttendancePanel } from "@/components/spot-time/attendance-panel";
 import { SiteManagerCard } from "@/components/validation-client/SiteManagerCard";
 import { totalRetentionAmount } from "@/lib/jalons";
@@ -14,30 +14,28 @@ import { EngagementDeadlinePanel } from "@/components/engagement/EngagementDeadl
 type Mission = { id: string; titre: string; budget: number; currency: string; status: string; isOwner: boolean; contractPrice: number | null; escrowHoldStatus: string | null; escrowHoldReference: string | null };
 type Jalon = { id: string; ordre: number; titre: string; montant: number; status: string };
 
-type SplitRow = { titre: string; montant: string };
-
 // Reprend public/flexwork-ui/payment-escrow.html — instruction HOLD au PSP (US-501), puis
 // RELEASE une fois le livrable soumis (US-504). La plateforme ne détient jamais les fonds :
 // c'est une instruction transmise, jamais un mouvement de solde interne.
 // Paiement fractionné (2026-08-06) : si le contrat a des jalons, cette page pilote chaque
-// jalon indépendamment (financer / scinder). La décision sur un livrable déjà soumis
+// jalon : un par un ou tous en une fois, selon le contrat (2026-12-30). Un jalon ne s'y scinde
+// plus : le découpage se fixe dans l'offre. La décision sur un livrable déjà soumis
 // (vérifier/valider/rejeter les preuves) ne se prend PAS ici : elle vit dans l'espace de
 // validation de la mission (ValidationClientView, via /missions/[id]). La vue plein écran « Validation Client » est désormais /missions/[id]
 // pour le client propriétaire (missions/[id]/validation-client redirige vers elle).
 
-export default function EscrowPage({ params }: { params: { id: string } }) {
+export default function EscrowPage({ params, searchParams }: { params: { id: string }; searchParams?: { jalon?: string } }) {
   const { id: missionId } = params;
   const [mission, setMission] = useState<Mission | null>(null);
   const [jalons, setJalons] = useState<Jalon[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState<string | null>(null);
-  const [splittingId, setSplittingId] = useState<string | null>(null);
-  const [splitRows, setSplitRows] = useState<SplitRow[]>([{ titre: "", montant: "" }, { titre: "", montant: "" }]);
 
   // Retenue de garantie figée au contrat (mode J4, 0 partout ailleurs). La page annonçait le
   // montant nominal de chaque jalon sans jamais dire qu'une part en resterait au séquestre :
   // le client finançait 600 000 en croyant que 600 000 seraient libérés à la validation.
   const [retentionRate, setRetentionRate] = useState(0);
+  // Choix de financement écrit au contrat : `once` (séquestre unique), `ordered` (jalon après jalon)
+  // ou `free` (un jalon, ou tous d'un coup).
+  const [funding, setFunding] = useState<FundingTerms | null>(null);
   // Résultat du paiement sur cette page (écran de paiement) — reste affiché après le rechargement.
   const [funded, setFunded] = useState<{ amount: number; confirmed: boolean } | null>(null);
 
@@ -46,48 +44,18 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
     fetchDedupe(`/api/missions/${missionId}/jalons`).then((r) => (r.ok ? r.json() : { items: [] })).then((d) => setJalons(d.items ?? []));
     fetchDedupe(`/api/missions/${missionId}/contract`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((c) => { if (typeof c?.retentionRate === "number") setRetentionRate(c.retentionRate); })
+      .then((c) => {
+        if (typeof c?.retentionRate === "number") setRetentionRate(c.retentionRate);
+        if (c) setFunding(c.fundingGranularity === "upfront" ? "once" : c.jalonsSequential ? "ordered" : "free");
+      })
       .catch(() => {});
   }
 
   useEffect(reload, [missionId]);
 
-  function openSplit(jalonId: string) {
-    setSplittingId(jalonId);
-    setSplitRows([{ titre: "", montant: "" }, { titre: "", montant: "" }]);
-  }
-
-  async function submitSplit(jalon: Jalon) {
-    setError(null);
-    const parts = splitRows
-      .filter((r) => r.titre.trim() && Number(r.montant) > 0)
-      .map((r) => ({ titre: r.titre.trim(), montant: Number(r.montant) }));
-    setSubmitting(jalon.id);
-    const res = await fetch(`/api/missions/${missionId}/jalons/${jalon.id}/split`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ parts }),
-    });
-    setSubmitting(null);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(
-        data.error === "jalons_sum_mismatch"
-          ? `La somme des parts doit être exactement égale au montant du jalon (${jalon.montant.toLocaleString("fr-FR")}).`
-          : "Échec de la scission du jalon."
-      );
-      return;
-    }
-    setSplittingId(null);
-    reload();
-  }
-
   if (!mission || jalons === null) return <div className="min-h-screen bg-[#F6F5FA] flex items-center justify-center text-[14px] text-[#6B6478]">Chargement...</div>;
 
   const usesJalons = jalons.length > 0;
-  const splitTotal = splitRows.reduce((sum, r) => sum + (Number(r.montant) || 0), 0);
-  const splittingJalon = jalons.find((j) => j.id === splittingId) ?? null;
-  const splitValid = splittingJalon && splitRows.filter((r) => r.titre.trim() && Number(r.montant) > 0).length >= 2 && Math.abs(splitTotal - splittingJalon.montant) < 0.01;
 
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
@@ -121,12 +89,10 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
             </div>
           </div>
 
-          {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
-
           {!mission.isOwner && <p className="text-[14px] text-[#6B6478]">Seul le client gère le paiement.</p>}
         </div>
 
-        {/* Financement par jalon (Financer/Scinder) — section distincte : la décision sur un
+        {/* Financement par jalon — section distincte : la décision sur un
             livrable déjà soumis (table Validation Client ci-dessous) ne couvre pas le
             financement. */}
         {usesJalons && totalRetentionAmount(jalons, retentionRate) > 0 && (
@@ -166,7 +132,7 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
         {/* Engagement annulé ou mission close : plus de formulaire de paiement, même avec des jalons
             encore « en attente » (le serveur refuserait le dépôt, mission_closed). */}
         {mission.isOwner && !funded && !isMissionFundingClosed(mission.status) && (usesJalons
-          ? jalons.some((j) => j.status === "en_attente")
+          ? !!funding && jalons.some((j) => j.status === "en_attente")
           : mission.status === "contrat_signe" && mission.escrowHoldStatus !== "confirmed" && (mission.escrowHoldStatus !== "pending" || !!mission.escrowHoldReference)) && (
           <FundingCheckout
             missionId={missionId}
@@ -176,7 +142,8 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
             jalons={usesJalons ? jalons.filter((j) => j.status === "en_attente") : []}
             pendingHoldReference={mission.escrowHoldStatus === "pending" ? mission.escrowHoldReference : null}
             retentionRate={retentionRate}
-            onSplit={usesJalons ? openSplit : undefined}
+            funding={funding ?? "ordered"}
+            initialJalonId={searchParams?.jalon}
             onFunded={(r) => { setFunded(r); reload(); }}
           />
         )}
@@ -206,49 +173,6 @@ export default function EscrowPage({ params }: { params: { id: string } }) {
           ← Retour au détail de la mission
         </Link>
       </div>
-
-      {splittingJalon && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSplittingId(null)} />
-          <div className="relative w-full max-w-[480px] bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
-            <h3 className="text-[14px] font-semibold mb-2">Scinder le jalon « {splittingJalon.titre} »</h3>
-            <p className="text-[14px] text-[#6B6478] mb-3 leading-relaxed">
-              Répartissez le montant de <strong className="text-[#191224]">{splittingJalon.montant.toLocaleString("fr-FR")} {mission.currency}</strong> en 2 parts ou plus. Le total ne change pas.
-            </p>
-            <div className="space-y-2">
-              {splitRows.map((row, i) => (
-                <div key={i} className="flex gap-2">
-                  <input
-                    type="text" placeholder={`Sous-jalon ${i + 1} — titre`} value={row.titre}
-                    onChange={(e) => setSplitRows((rows) => rows.map((r, j) => (j === i ? { ...r, titre: e.target.value } : r)))}
-                    className="flex-[2] h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                  />
-                  <input
-                    type="number" placeholder="Montant" value={row.montant}
-                    onChange={(e) => setSplitRows((rows) => rows.map((r, j) => (j === i ? { ...r, montant: e.target.value } : r)))}
-                    className="flex-1 h-9 px-2.5 rounded-lg border border-[#E7E2F0] text-[14px] focus:outline-none focus:ring-2 focus:ring-[#4C1D95]/20 focus:border-[#4C1D95]"
-                  />
-                  {splitRows.length > 2 && (
-                    <button type="button" onClick={() => setSplitRows((rows) => rows.filter((_, j) => j !== i))} className="h-9 px-3 rounded-lg border border-[#E7E2F0] bg-white text-[14px] hover:bg-[#F6F5FA]">×</button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <button type="button" onClick={() => setSplitRows((rows) => [...rows, { titre: "", montant: "" }])} className="mt-2 h-8 px-3 rounded-md border border-[#E7E2F0] bg-white text-[12px] font-medium hover:bg-[#EFEAF8]">
-              + Ajouter une part
-            </button>
-            <p className={`text-[14px] mt-2 ${Math.abs(splitTotal - splittingJalon.montant) < 0.01 ? "text-[#047857]" : "text-[#B42318]"}`}>
-              Total réparti : <span>{splitTotal.toLocaleString("fr-FR")}</span> / <span>{splittingJalon.montant.toLocaleString("fr-FR")}</span>
-            </p>
-            <div className="flex gap-2 mt-3">
-              <button onClick={() => setSplittingId(null)} className="flex-1 h-10 rounded-lg border border-[#E7E2F0] bg-white text-[14px] font-medium hover:bg-[#F6F5FA]">Annuler</button>
-              <button disabled={!splitValid || submitting === splittingJalon.id} onClick={() => submitSplit(splittingJalon)} className="flex-1 h-10 rounded-lg bg-[#4C1D95] text-white text-[14px] font-semibold hover:bg-[#3B1578] transition-colors disabled:opacity-50">
-                {submitting === splittingJalon.id ? "Envoi..." : "Confirmer la scission"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

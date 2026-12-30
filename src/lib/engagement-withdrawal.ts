@@ -17,6 +17,7 @@
 import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
 import { isReserveOpen } from "@/lib/mission-expiry";
+import { FAVORITE_WHERE } from "@/lib/reserve-rules";
 import { canWithdrawEngagement, favoritesAvailable, WITHDRAWABLE_ENGAGEMENT_STATUSES } from "@/lib/engagement-withdrawal-rules";
 
 export { canWithdrawEngagement, favoritesAvailable, WITHDRAWABLE_ENGAGEMENT_STATUSES };
@@ -54,7 +55,7 @@ export async function withdrawEngagement(opts: {
   if (!canWithdrawEngagement(e)) return { ok: false, error: "not_withdrawable" };
   // Le client ne change de prestataire que si un favori peut le remplacer (2026-11-11).
   if (actor === "client" && e.parentMission) {
-    const favoris = await prisma.missionProposal.count({ where: { missionId: e.parentMission.id, status: "preselectionnee" } });
+    const favoris = await prisma.missionProposal.count({ where: { missionId: e.parentMission.id, ...FAVORITE_WHERE } });
     if (!favoritesAvailable({ annonceStatus: e.parentMission.status, reserveOpen: isReserveOpen(e.parentMission), favoris })) {
       return { ok: false, error: "no_favorites" };
     }

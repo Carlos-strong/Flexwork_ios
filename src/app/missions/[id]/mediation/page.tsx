@@ -14,6 +14,7 @@ import {
   type MediationMotif,
   type MediationProposalKind,
 } from "@/lib/mediation-opening";
+import { StartPanel } from "@/components/engagement/StartPanel";
 import { AVENANT_BLOCKER_MESSAGE, AVENANT_STATUS_LABEL, amicableRevisionMessage, type AvenantBlocker } from "@/lib/avenant-rules";
 
 type Piece = { name: string; mimeType: string; size: number; url: string };
@@ -30,7 +31,8 @@ type Mediation = {
   proposedResolution: string | null;
   clientAccepted: boolean | null;
   providerAccepted: boolean | null;
-  outcome: "en_cours" | "agreement" | "no_agreement" | "withdrawn";
+  outcome: "en_cours" | "agreement" | "no_agreement" | "withdrawn" | "nouvelle_date" | "non_demarrage_constate" | "non_demarrage_ecarte";
+  kind: "litige" | "non_demarrage";
   createdAt: string;
   negotiationDeadline: string | null;
   clientElements: Elements | null;
@@ -67,6 +69,9 @@ const OUTCOME_LABEL: Record<Mediation["outcome"], string> = {
   agreement: "Accord trouvé",
   no_agreement: "Sans accord",
   withdrawn: "Retiré",
+  nouvelle_date: "Nouvelle date acceptée",
+  non_demarrage_constate: "Contrat résilié",
+  non_demarrage_ecarte: "Signalement écarté",
 };
 
 const OPEN_ERRORS: Record<string, string> = {
@@ -126,7 +131,8 @@ function sizeLabel(bytes: number) {
 
 // Litige — maquettes « Ouvrir un litige » et « Litige en cours » (2026-11-27).
 // Ouverture structurée (motif, description, pièces, proposition), puis proposition de l'Admin
-// Médiation acceptée ou refusée par chaque partie. La plateforme ne tranche jamais.
+// Médiation acceptée ou refusée par chaque partie. La plateforme ne tranche pas, sauf le constat de
+// non-démarrage (src/lib/non-start-rules.ts), affiché par StartPanel.
 export default function MediationPage({ params }: { params: { id: string } }) {
   const { id: missionId } = params;
 
@@ -159,7 +165,9 @@ export default function MediationPage({ params }: { params: { id: string } }) {
       setResult(
         accept
           ? "Vous avez accepté la proposition. En attente de l'accord de l'autre partie..."
-          : "Vous avez refusé la proposition. Les fonds restent gelés selon les conditions du PSP. Vous pouvez saisir la juridiction compétente."
+          : open?.kind === "non_demarrage"
+            ? "Vous avez refusé la proposition. Le signalement reste ouvert et les fonds gelés ; le support poursuit l'examen."
+            : "Vous avez refusé la proposition : le litige est clos sans accord. La mission reprend et le gel des fonds est levé ; ils restent au séquestre, à libérer selon le contrat. Vous pouvez saisir la juridiction compétente."
       );
       load();
     }
@@ -182,7 +190,10 @@ export default function MediationPage({ params }: { params: { id: string } }) {
 
         {!dossier && <p className="text-[14px] text-[#6B6478]">Chargement…</p>}
 
-        {dossier && open && (
+        {/* Signalement de non-démarrage : son propre déroulé. Le litige classique ne s'affiche que
+            si le support propose en plus une résolution amiable. */}
+        {dossier && open?.kind === "non_demarrage" && <StartPanel missionId={missionId} onChanged={load} />}
+        {dossier && open && (open.kind !== "non_demarrage" || open.proposedResolution) && (
           <OpenDispute mediation={open} role={role} heldAmount={dossier.heldAmount} currency={dossier.currency} onRespond={respond} />
         )}
 

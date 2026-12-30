@@ -58,6 +58,25 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   proof_rejected: "Preuve refusée",
   progress_checkpoint: "Point d'avancement",
 
+  // — Litiges
+  litige_ouvert: "Litige ouvert",
+  mediation_proposition: "Résolution proposée",
+  mediation_sans_accord: "Litige clos sans accord",
+
+  // — Démarrage et réserve (2026-12-29)
+  rappel_demarrage: "Démarrage attendu",
+  demarrage_en_retard: "Démarrage en retard",
+  demarrage_a_confirmer: "Démarrage à confirmer",
+  demarrage_confirme: "Démarrage confirmé",
+  non_demarrage_signale: "Non-démarrage signalé",
+  non_demarrage_reponse: "Réponse au signalement",
+  non_demarrage_echu: "Délai de réponse dépassé",
+  non_demarrage_clos: "Signalement clos",
+  non_demarrage_a_decider: "Non-démarrage à examiner",
+  contrat_resilie_non_demarrage: "Contrat résilié — non-démarrage",
+  reserve_prealerte: "Une mission pourrait se libérer",
+  reserve_refusee: "Réserve — un candidat indisponible",
+
   // — Gigs (le prestataire publie, le client achète)
   gig_order_placed: "Commande à accepter",
   gig_order_locked: "Commande engagée",

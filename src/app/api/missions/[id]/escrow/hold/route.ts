@@ -14,7 +14,7 @@ import { fundingBlockFor } from "@/lib/kyc-policy";
 // propriétaire) est ici. Depuis 2026-11-25, c'est le SEUL déclencheur : la contre-signature ne
 // finance plus rien, le client dépose les fonds depuis la page séquestre.
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
@@ -37,7 +37,9 @@ export async function POST(
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const result = await requestContractHold(contract.id);
+  // `scope: "all_jalons"` : tous les jalons restants d'un contrat financé jalon par jalon.
+  const body = (await req.json().catch(() => null)) as { scope?: unknown } | null;
+  const result = await requestContractHold(contract.id, { allJalons: body?.scope === "all_jalons" });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }

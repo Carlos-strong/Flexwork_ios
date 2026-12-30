@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { isFeatureEnabledForZone } from "@/lib/feature-flags";
-import { contractPrice, hasInFlightHold } from "@/lib/escrow";
+import { HOLD_ALL_PREFIX, contractPrice, hasInFlightHold } from "@/lib/escrow";
 import { canStartMission, coversAmount } from "@/lib/mission-risk-gate";
 import { isMissionFundingClosed } from "@/lib/mission-status";
 import { DEADLINE_EXPIRED_MESSAGE, enforceDeadlineNow } from "@/lib/engagement-deadlines";
@@ -121,17 +121,34 @@ export async function POST(
     }
   }
 
-  const operation = await prisma.pspEscrowOperation.create({
-    data: {
-      contractId: contract.id,
-      jalonId: jalon.id,
-      pspName: virtualPspName(),
-      pspReference: `hold_${randomUUID()}`,
-      amount: jalon.montant,
-      currency: contract.mission.currency,
-      instructionType: "hold",
+  // Relu sous verrou du contrat (2026-12-30) : le client peut aussi payer tous les jalons en une
+  // fois (requestContractHold, src/lib/escrow.ts) — ce jalon ne doit pas être débité deux fois.
+  const operation = await prisma.$transaction(
+    async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "PrestationContract" WHERE id = ${contract.id} FOR UPDATE`;
+      const [current, inFlight, allPending] = await Promise.all([
+        tx.jalon.findUnique({ where: { id: jalon.id }, select: { status: true } }),
+        hasInFlightHold({ jalonId: jalon.id }, tx),
+        tx.pspEscrowOperation.count({
+          where: { contractId: contract.id, instructionType: "hold", status: "pending", pspReference: { startsWith: HOLD_ALL_PREFIX } },
+        }),
+      ]);
+      if (!current || !isJalonUnengaged(current.status) || inFlight || allPending > 0) return null;
+      return tx.pspEscrowOperation.create({
+        data: {
+          contractId: contract.id,
+          jalonId: jalon.id,
+          pspName: virtualPspName(),
+          pspReference: `hold_${randomUUID()}`,
+          amount: jalon.montant,
+          currency: contract.mission.currency,
+          instructionType: "hold",
+        },
+      });
     },
-  });
+    { maxWait: 10_000, timeout: 20_000 }
+  );
+  if (!operation) return NextResponse.json({ error: "hold_already_requested" }, { status: 409 });
 
   // PSP virtuelle : autoconfirm (stub) → confirmation webhook immédiate ; sinon `pending` et
   // redirection vers la page de paiement Mobile Money simulée.

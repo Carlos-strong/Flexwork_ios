@@ -1,5 +1,7 @@
 "use client";
 
+import { ReservePanel } from "@/components/engagement/ReservePanel";
+import { isFavorite } from "@/lib/reserve-rules";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -19,6 +21,7 @@ import { PaymentModelBadge } from "@/components/financing/payment-model-picker";
 import { ProposalCards, WithdrawButton } from "@/components/devis/ProposalCards";
 import { canWithdrawEngagement } from "@/lib/engagement-withdrawal-rules";
 import { isClosedAnnonceStatus } from "@/lib/mission-expiry";
+import { acceptBlockedReason, acceptConsequence } from "@/lib/proposal-choice";
 
 type MissionMeta = {
   budgetType: string | null;
@@ -97,7 +100,7 @@ const FILTERS: { id: FilterId; label: string }[] = [
 function matchesFilter(p: DevisProposalPayload, filter: FilterId, missionStatus: string | undefined): boolean {
   if (filter === "all") return true;
   if (filter === "retenus") return false; // les retenus viennent de `retained`, pas de cette liste
-  if (filter === "favoris") return p.status === "preselectionnee";
+  if (filter === "favoris") return isFavorite(p);
   if (filter === "contrat_signe") return p.status === "devis_valide" && !!missionStatus && CONTRACT_EXISTS_STATUSES.has(missionStatus);
   return p.status === filter;
 }
@@ -120,7 +123,7 @@ const FIXED_FILTERS: { id: FixedFilterId; label: string }[] = [
 ];
 function matchesFixedFilter(p: DevisProposalPayload, filter: FixedFilterId): boolean {
   if (filter === "retenus") return false; // les retenus viennent de `retained`
-  if (filter === "favoris") return p.status === "preselectionnee";
+  if (filter === "favoris") return isFavorite(p);
   return filter === "all" || p.status === filter;
 }
 
@@ -129,7 +132,7 @@ function matchesFixedFilter(p: DevisProposalPayload, filter: FixedFilterId): boo
 // vue — tableau récapitulatif (desktop) / cartes (mobile) + tiroir de détail façon Offre-
 // Soumise-Vue-Voir-Devis.html — chacun adapté à ses propres champs et contraintes :
 //   - Mode devis : devisData (jalons, délai, TTC), rounds de négociation, actions
-//     accepter/réviser/rejeter un devis précis (voir DevisDetails/ValidateDevis/
+//     accepter/réviser/rejeter un devis précis (voir DevisDetails/AcceptOffer/
 //     RequestRevision/RejectDevis, src/components/devis/devis-panel.tsx).
 //   - Mode prix fixe/taux : montant + message simples, un seul statut atteignable en dehors
 //     de "envoyee" (accepter LA candidature refuse automatiquement les autres — voir
@@ -152,7 +155,7 @@ export default function ProposalsPage() {
   const [proposals, setProposals] = useState<DevisProposalPayload[] | null>(null);
   // Candidatures retenues, déplacées sur leur engagement (2026-11-11) — client propriétaire.
   const [retained, setRetained] = useState<DevisProposalPayload[]>([]);
-  // Confirmation affichée après « Accepter le prix » / « Valider le devis » depuis le tiroir
+  // Confirmation affichée après « Accepter le devis » depuis le tiroir
   // (2026-11-11) : on reste sur la liste, filtrée sur les prestataires retenus.
   const [notice, setNotice] = useState<string | null>(null);
   // La page défile dans le conteneur du tableau de bord, pas dans la fenêtre : on amène la
@@ -224,6 +227,10 @@ export default function ProposalsPage() {
               </div>
             </div>
 
+            {mine.status === "preselectionnee" && missionMeta.reserveUntil && new Date(missionMeta.reserveUntil).getTime() > Date.now() && (
+              <ReservePanel missionId={missionId} reserveUntil={missionMeta.reserveUntil} onChanged={load} />
+            )}
+
             {isQuote ? (
               <DevisPanel missionId={missionId} maxRounds={missionMeta.maxRevisionRounds ?? 3} proposal={mine} isClient={false} onChanged={load} currency={missionMeta.currency} hideTracker />
             ) : (
@@ -255,6 +262,22 @@ export default function ProposalsPage() {
   const placesLeft = Math.max(0, placesRecherchees({ maxCandidatures: missionMeta?.maxCandidatures ?? null }) - (missionMeta?.engagements?.length ?? 0));
   const reserveOpen = !!missionMeta?.reserveUntil && new Date(missionMeta.reserveUntil).getTime() > Date.now();
 
+  // Accepter le devis dans le tiroir vaut choix du prestataire (2026-12-30).
+  const annonceOpen = missionMeta?.status === "publiee";
+  const footerProps = openProposal && {
+    negotiable: annonceOpen,
+    acceptBlocked: acceptBlockedReason(openProposal, { missionOpen: annonceOpen, reserveOpen, placesLeft, isQuote }),
+    acceptNote: acceptConsequence(
+      placesLeft,
+      (proposals ?? []).filter((p) => p.id !== openProposal.id && ["envoyee", "preselectionnee", "en_negociation"].includes(p.status)).length,
+    ),
+  };
+  // Annonce close : sa fiche renvoie au prestataire retenu, le retour mène donc à la liste.
+  const back =
+    missionMeta && isClosedAnnonceStatus(missionMeta.status)
+      ? { href: "/client/missions", crumb: "Mes missions", label: "← Retour à mes missions" }
+      : { href: `/missions/${missionId}`, crumb: "Mission", label: "← Retour au détail de la mission" };
+
   // ── Mode devis (QUOTE) — tableau + tiroir façon Offre-Soumise-Vue-Voir-Devis ──
   if (isQuote) {
     const filtered = (proposals ?? []).filter((p) => matchesFilter(p, filter, missionMeta?.status));
@@ -263,7 +286,7 @@ export default function ProposalsPage() {
       <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
         <div className="page-shell py-5 space-y-4">
           <div className="text-xs text-[#6B6478]">
-            <Link href={`/missions/${missionId}`} style={{ textDecoration: "none" }} className="hover:text-[#191224]">Mission</Link> › Candidatures
+            <Link href={back.href} style={{ textDecoration: "none" }} className="hover:text-[#191224]">{back.crumb}</Link> › Candidatures
           </div>
           {/* Retenir un prestataire exige une identité vérifiée : bandeau d'emblée (2026-11-10). */}
           <KycRequiredBanner enabled={missionMeta?.status === "publiee"} />
@@ -284,8 +307,6 @@ export default function ProposalsPage() {
             currency={currency}
             missionDelaiJours={missionMeta?.delaiJours ?? null}
             missionOpen={missionMeta?.status === "publiee"}
-            missionBudget={missionMeta?.budget ?? null}
-            placesLeft={placesLeft}
             retained={retained}
             showRetained={filter === "all" || filter === "retenus"}
             reserveOpen={reserveOpen}
@@ -312,8 +333,8 @@ export default function ProposalsPage() {
             }
           />
 
-          <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
-            ← Retour au détail de la mission
+          <Link href={back.href} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
+            {back.label}
           </Link>
         </div>
 
@@ -426,16 +447,17 @@ export default function ProposalsPage() {
               </div>
 
               {/* Pied de tiroir */}
-              {openProposal.status === "en_negociation" ? (
+              {footerProps && (openProposal.status === "en_negociation" || openProposal.status === "preselectionnee") ? (
                 <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0">
                   <ClientNegotiationFooter
                     missionId={missionId}
                     proposal={openProposal}
                     maxRounds={missionMeta?.maxRevisionRounds ?? 3}
                     isQuote
+                    {...footerProps}
                     onChanged={load}
                     onRetained={() => {
-                      setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Signez le contrat depuis sa carte.`);
+                      setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Le prestataire signe le contrat en premier, puis vous contre-signez.`);
                       setFilter("retenus");
                       setOpenId(null);
                       load();
@@ -492,7 +514,7 @@ export default function ProposalsPage() {
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
       <div className="page-shell py-5 space-y-4">
         <div className="text-xs text-[#6B6478]">
-          <Link href={`/missions/${missionId}`} style={{ textDecoration: "none" }} className="hover:text-[#191224]">Mission</Link> › Candidatures
+          <Link href={back.href} style={{ textDecoration: "none" }} className="hover:text-[#191224]">{back.crumb}</Link> › Candidatures
         </div>
         {/* Retenir un prestataire exige une identité vérifiée : bandeau d'emblée (2026-11-10). */}
         <KycRequiredBanner enabled={missionMeta?.status === "publiee"} />
@@ -520,8 +542,6 @@ export default function ProposalsPage() {
           currency={currency}
           missionDelaiJours={missionMeta?.delaiJours ?? null}
           missionOpen={missionMeta?.status === "publiee"}
-          missionBudget={missionMeta?.budget ?? null}
-          placesLeft={placesLeft}
           retained={retained}
           showRetained={fixedFilter === "all" || fixedFilter === "retenus"}
           reserveOpen={reserveOpen}
@@ -548,8 +568,8 @@ export default function ProposalsPage() {
           }
         />
 
-        <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
-          ← Retour au détail de la mission
+        <Link href={back.href} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>
+          {back.label}
         </Link>
       </div>
 
@@ -611,23 +631,12 @@ export default function ProposalsPage() {
                     <span className="text-[12px] text-[#6B6478]">Version {openProposal.roundActuel} • révisions {revisionsUsed(openProposal.roundActuel)}/{missionMeta?.maxRevisionRounds ?? 3}</span>
                   </div>
                   <div className="text-[22px] font-bold text-[#047857]">{openProposal.montant.toLocaleString("fr-FR")} {currency}</div>
-                  <PaymentModelBadge modeKey={openProposal.devisData?.financingModeKey} className="mt-2" />
-                  {/* Candidature par jalons (2026-12-28) : les jalons définis par le prestataire,
-                      repris tels quels au contrat. */}
-                  {openProposal.devisData?.jalonsProposes && (
-                    <ol className="mt-3 divide-y divide-[#EFEAF8] rounded-lg border border-[#E7E2F0]">
-                      {openProposal.devisData.lineItems.map((item, i) => (
-                        <li key={i} className="flex items-baseline justify-between gap-3 px-3 py-2 text-[14px]">
-                          <span className="min-w-0 text-[#191224]">
-                            <span className="mr-2 text-[12px] font-semibold text-[#6B6478]">Jalon {i + 1}</span>
-                            {item.description}
-                          </span>
-                          <span className="shrink-0 font-semibold tabular-nums">
-                            {item.total.toLocaleString("fr-FR")} {currency}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
+                  {/* Offre par jalons : même tableau que le devis (quantité, unité, prix unitaire,
+                      total, main d'œuvre, TVA), repris au contrat. */}
+                  {openProposal.devisData?.jalonsProposes ? (
+                    <div className="mt-3"><DevisDetails devis={openProposal.devisData} currency={currency} /></div>
+                  ) : (
+                    <PaymentModelBadge modeKey={openProposal.devisData?.financingModeKey} className="mt-2" />
                   )}
                 </div>
 
@@ -637,23 +646,24 @@ export default function ProposalsPage() {
 
             {/* Pied de tiroir — mêmes actions que le mode devis (statut "ouvert" =
                 envoyee/en_negociation, voir OPEN_NEGOTIATION_STATUSES dans src/lib/devis.ts),
-                sauf l'acceptation qui passe par AcceptFixedPrice (.../accept) et non
-                ValidateDevis (.../devis/validate, réservé au mode QUOTE — voir le commentaire
+                sauf la route d'acceptation (.../accept et non .../devis/validate, voir AcceptOffer
                 dans devis-panel.tsx). "Demander une révision" est en plus gardé par
                 canClientRequestRevision (exige devisData) : quelques candidatures créées
                 avant l'introduction de ce modèle de négociation (2026-08-29) n'en ont pas —
                 sans cette garde, le bouton s'affichait quand même et l'API renvoyait 409
                 "cannot_request_revision" au clic, sans qu'aucun message n'explique pourquoi. */}
-            {openProposal.status === "envoyee" || openProposal.status === "preselectionnee" || openProposal.status === "en_negociation" ? (
+            {footerProps && (openProposal.status === "envoyee" || openProposal.status === "preselectionnee" || openProposal.status === "en_negociation") ? (
               <div className="bg-white border-t border-[#E7E2F0] p-4 shrink-0">
                 <ClientNegotiationFooter
                   missionId={missionId}
                   proposal={openProposal}
                   maxRounds={missionMeta?.maxRevisionRounds ?? 3}
                   isQuote={false}
+                  timeMission={missionMeta?.budgetType === "RATE"}
+                  {...footerProps}
                   onChanged={load}
                   onRetained={() => {
-                    setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Signez le contrat depuis sa carte.`);
+                    setNotice(`${authorDisplayName(openProposal.provider)} est retenu(e). Le prestataire signe le contrat en premier, puis vous contre-signez.`);
                     setFixedFilter("retenus");
                     setOpenId(null);
                     load();
@@ -821,7 +831,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
             : "Annonce expirée. Vous pouvez la republier."
           : meta.status === "annonce_close"
           ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
-            ? `Candidatures closes. Votre réserve reste disponible jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : en cas de désistement.`
+            ? `Candidatures closes. Votre réserve reste disponible jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} au plus tard, tant que la mission n'a pas démarré.`
             : "Candidatures closes."
           : full
             ? "Vous avez trouvé vos prestataires."
@@ -839,7 +849,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
       )}
       {meta.status === "publiee" && (
         <p className="mt-1 text-[13px] text-[#4C1D95]">
-          ⭐ Mettez vos favoris de côté : ils remplaceront un prestataire qui se désiste.
+          ⭐ Mettez vos favoris de côté : ils forment votre réserve si le prestataire retenu se désiste ou ne démarre pas.
         </p>
       )}
       {/* Les prestataires retenus s'affichent en cartes sous l'en-tête, chacune avec son bouton

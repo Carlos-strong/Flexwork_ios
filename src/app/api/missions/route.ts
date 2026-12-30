@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { Prisma, type RiskLevel, type Secteur } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { DEFAULT_PUBLICATION_DURATION, openAnnonceWhere, placesRecherchees, publicationExpiry } from "@/lib/mission-expiry";
+import { DEFAULT_PUBLICATION_DURATION, openAnnonceWhere, PLACE_TAKING_ENGAGEMENT, placesRecherchees, publicationExpiry } from "@/lib/mission-expiry";
 import { missionSchema } from "@/lib/validation";
 import { notifyMissionUser } from "@/lib/mission-notify";
 import { announcePublication, publishBlocker } from "@/lib/mission-publish";
@@ -376,7 +376,7 @@ export async function GET() {
       // ajouté (2026-09-04) pour la colonne "Freelance" de MesMissions — identité du
       // prestataire engagé sur CE contrat, pas une liste de candidats.
       include: {
-        _count: { select: { proposals: true, engagements: { where: { status: { not: "annulee" } } } } },
+        _count: { select: { proposals: true, engagements: { where: PLACE_TAKING_ENGAGEMENT } } },
         // Prestataire retenu d'un ENGAGEMENT avant que son contrat n'existe (2026-11-10) : sans
         // lui, la colonne « Freelance » restait vide et des engagements au même titre se
         // confondaient.
@@ -421,7 +421,7 @@ export async function GET() {
       // Prestataires déjà retenus (engagements) : la carte affiche « 1/2 prestataires retenus ».
       // Le nombre de candidatures n'est pas transmis au prestataire (2026-12-16) : il reste
       // interne au client propriétaire.
-      _count: { select: { engagements: { where: { status: { not: "annulee" } } } } },
+      _count: { select: { engagements: { where: PLACE_TAKING_ENGAGEMENT } } },
       proposals: { where: { providerId: userId }, select: { id: true } },
     },
     orderBy: { createdAt: "desc" },

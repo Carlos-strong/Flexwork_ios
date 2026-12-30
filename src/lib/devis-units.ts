@@ -15,6 +15,8 @@ const LEGACY: Record<string, string> = {
   m3: "m³",
   ml: "ML",
   u: "unité",
+  // Offres par jalons du 2026-12-28, avant les unités du devis.
+  jalon: "forfait",
   unit: "unité",
   jour: "Jours",
   jours: "Jours",

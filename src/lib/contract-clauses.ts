@@ -3,7 +3,7 @@
 // FORMAT : aligné (2026-08-31) sur le modèle de référence « Contrat de prestation —
 // Électricien(ne) d'équipement / Chantier » — même en-tête (référence + bloc Parties), même
 // ordre et mêmes intitulés pour les Articles 1 à 10, même tableau de jalons
-// (# / LIVRABLE / UNITÉ / PRIX / DÉLAI + MONTANT TOTAL), même bloc de signatures.
+// (# / LIVRABLE / UNITÉ / QUANTITÉ / PU HT / PRIX + MONTANT TOTAL), même bloc de signatures.
 //
 // DEUX ÉCARTS ASSUMÉS avec le modèle de référence, qui sont des adaptations et non des
 // oublis — les recopier serait faux ici :
@@ -37,11 +37,21 @@ export type ContractSnapshot = {
   clauseProprieteIntellectuelle?: string | null;
   clauseConfidentialite?: string | null;
   clauseResiliation?: string | null;
+  // Non-démarrage (2026-12-29, src/lib/non-start-rules.ts). Absente des contrats antérieurs : le
+  // support ne peut alors pas les résilier seul.
+  clauseNonDemarrage?: string | null;
   clauseResponsabilite?: string | null;
   clauseDroitApplicable?: string | null;
   clausePlateformeNonPartie?: string | null;
   clauseMediationFacultative?: boolean;
   jalons?: { titre: string; montant: number }[] | null;
+  // Chiffrage de chaque ligne de l'offre acceptée (2026-12-30), dans l'ordre des jalons — ou LA
+  // ligne d'une offre à livrable unique. Absent des contrats antérieurs et des offres sans devis.
+  lignes?: { unite: string; quantite: number; prixUnitaire: number }[] | null;
+  // Main d'œuvre et TVA comprises dans les prix du tableau, dites sous celui-ci.
+  clausePrixJalons?: string | null;
+  // Financement en une fois ou jalon par jalon, énoncé à l'Article 4 (2026-12-30).
+  clauseFinancement?: string | null;
   // Taux de la retenue de garantie figé au contrat (mode J4) — absent/0 sur tous les autres
   // contrats, y compris ceux générés avant le 2026-09-11 : l'Article 4 n'en parle alors pas.
   retentionRate?: number | null;
@@ -79,7 +89,7 @@ export type ContractPartyBlock = {
   lines: { label: string; value: string }[];
 };
 
-// Tableau des jalons de l'Article 2 (# / LIVRABLE / UNITÉ / PRIX / DÉLAI + total).
+// Tableau des jalons de l'Article 2. Sans colonne de délai (2026-12-30) : il est à l'Article 3.
 export type ContractTable = {
   columns: string[];
   rows: string[][];
@@ -163,6 +173,20 @@ export function buildContractParties(input: {
   };
 }
 
+// Lignes du tableau de l'Article 2, au format du devis quand le contrat en porte le chiffrage.
+function jalonTable(items: { titre: string; montant: number }[], lignes: ContractSnapshot["lignes"], money: (n: number) => string) {
+  const detail = lignes && lignes.length === items.length ? lignes : null;
+  return {
+    columns: ["#", "LIVRABLE / JALON", "UNITÉ", ...(detail ? ["QUANTITÉ", "PU HT"] : []), "PRIX"],
+    rows: items.map((j, i) => [
+      String(i + 1).padStart(2, "0"),
+      j.titre,
+      ...(detail ? [detail[i].unite, detail[i].quantite.toLocaleString("fr-FR"), money(detail[i].prixUnitaire)] : ["Forfait"]),
+      money(j.montant),
+    ]),
+  };
+}
+
 export function buildContractSections(t: ContractSnapshot): ContractSection[] {
   const devise = t.devise ?? "XOF";
   const money = (n: number) => `${n.toLocaleString("fr-FR")} ${devise}`;
@@ -203,21 +227,17 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
     sections.push({
       title: "Article 2 — Jalons et livrables",
       paragraphs: [
-        "La mission est décomposée en jalons, chacun correspondant à un livrable distinct, à un prix forfaitaire et à un délai d'exécution propres. Un jalon est considéré comme achevé lorsque le livrable correspondant a été transmis au Client et validé par celui-ci.",
+        // Les contrats antérieurs gardent mot pour mot la phrase signée.
+        (t.clauseFinancement
+          ? "La mission est décomposée en jalons, chacun correspondant à un livrable distinct et à un prix propre, dans le délai global fixé à l'Article 3."
+          : "La mission est décomposée en jalons, chacun correspondant à un livrable distinct, à un prix forfaitaire et à un délai d'exécution propres.") +
+          " Un jalon est considéré comme achevé lorsque le livrable correspondant a été transmis au Client et validé par celui-ci.",
         `Le régime de rémunération applicable est : ${t.regimeRemuneration ?? "Prix fixe"}.`,
         "Toute modification du périmètre d'un jalon fait l'objet d'un avenant écrit entre les Parties, y compris via l'espace de négociation de la plateforme.",
+        ...(t.clausePrixJalons ? [t.clausePrixJalons] : []),
       ],
       table: {
-        columns: ["#", "LIVRABLE / JALON", "UNITÉ", "PRIX", "DÉLAI"],
-        // « Forfait » / « À définir » : le schéma ne porte ni unité ni délai par jalon —
-        // mêmes valeurs par défaut que le modèle de référence, plutôt qu'une colonne vide.
-        rows: t.jalons.map((j, i) => [
-          String(i + 1).padStart(2, "0"),
-          j.titre,
-          "Forfait",
-          money(j.montant),
-          "À définir",
-        ]),
+        ...jalonTable(t.jalons, t.lignes, money),
         totalLabel: "MONTANT TOTAL DU CONTRAT",
         totalValue: money(total),
       },
@@ -228,10 +248,10 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
       paragraphs: [
         "La mission n'est pas décomposée en jalons : elle donne lieu à un livrable unique, dont la validation déclenche le paiement intégral dans les conditions de l'Article 4.",
         `Le régime de rémunération applicable est : ${t.regimeRemuneration ?? "Prix fixe"}.`,
+        ...(t.clausePrixJalons ? [t.clausePrixJalons] : []),
       ],
       table: {
-        columns: ["#", "LIVRABLE / JALON", "UNITÉ", "PRIX", "DÉLAI"],
-        rows: [["01", t.objet ?? "Livrable unique", "Forfait", money(total), "À définir"]],
+        ...jalonTable([{ titre: t.objet ?? "Livrable unique", montant: total }], t.lignes, money),
         totalLabel: "MONTANT TOTAL DU CONTRAT",
         totalValue: money(total),
       },
@@ -264,6 +284,7 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
     title: "Article 4 — Rémunération et modalités de paiement",
     paragraphs: [
       `En contrepartie de la réalisation de la mission, le Client versera au Prestataire la somme totale de ${money(total)}, répartie par jalon conformément au tableau de l'Article 2.`,
+      ...(t.clauseFinancement ? [t.clauseFinancement] : []),
       "Le paiement de chaque jalon est déclenché selon les modalités suivantes :",
       "1. Le Prestataire transmet le livrable correspondant au jalon via l'espace de travail du projet ;",
       "2. Le Client dispose d'un délai de sept (7) jours calendaires pour valider le livrable ou formuler des demandes de modification motivées ;",
@@ -296,7 +317,7 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
   sections.push({ title: "Article 5 — Statut du prestataire", paragraphs: [t.clauseStatutIndependant ?? ""] });
   sections.push({ title: "Article 6 — Propriété intellectuelle", paragraphs: [t.clauseProprieteIntellectuelle ?? ""] });
   sections.push({ title: "Article 7 — Confidentialité", paragraphs: [t.clauseConfidentialite ?? ""] });
-  sections.push({ title: "Article 8 — Résiliation", paragraphs: [t.clauseResiliation ?? ""] });
+  sections.push({ title: "Article 8 — Résiliation", paragraphs: [t.clauseResiliation ?? "", ...(t.clauseNonDemarrage ? [t.clauseNonDemarrage] : [])] });
   sections.push({ title: "Article 9 — Responsabilité", paragraphs: [t.clauseResponsabilite ?? ""] });
   sections.push({ title: "Article 10 — Droit applicable et litiges", paragraphs: [t.clauseDroitApplicable ?? ""] });
 
@@ -316,7 +337,8 @@ export function buildContractSections(t: ContractSnapshot): ContractSection[] {
     title: "Article 12 — Médiation et statut de la plateforme",
     paragraphs: [
       t.clauseMediationFacultative
-        ? "En cas de contestation, une médiation facultative peut être proposée par la plateforme. Sa proposition n'est pas opposable aux parties, qui peuvent saisir la juridiction compétente."
+        ? "En cas de contestation, une médiation facultative peut être proposée par la plateforme. Sa proposition n'est pas opposable aux parties, qui peuvent saisir la juridiction compétente." +
+          (t.clauseNonDemarrage ? " Seule exception : le constat de non-démarrage prévu à l'Article 8." : "")
         : "",
       t.clausePlateformeNonPartie ?? "Jobkito n'est pas partie au présent contrat.",
     ].filter(Boolean),

@@ -93,3 +93,5 @@ Relance avec `up -d --build`, et Caddy obtient le certificat tout seul.
 Comme indiqué au message précédent, l'image Docker force `NODE_ENV=production`. En l'état, la PSP virtuelle est donc coupée : pas de paiement possible, et pas d'OTP par SMS. Pour que les testeurs puissent faire une mission de bout en bout, il faut un mode staging qui garde la PSP virtuelle active.
 
 Veux-tu que j'ajoute le mode staging, la protection par mot de passe dans le Caddyfile et un script `deploy/push-windows.sh` qui reprend l'étape 3 ?
+
+deploy/push.sh <utilisateur>@<serveur>

@@ -10,6 +10,7 @@ import { useUserIdentity } from "@/components/user-identity";
 import { missionsHrefForRole, type Role } from "@/lib/role-dashboard";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import MissionTracker from "@/components/mission-tracker";
+import { StartPanel } from "@/components/engagement/StartPanel";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import {
@@ -773,6 +774,7 @@ export default function DeliverablePage() {
             d'étape, médiation, barre des phases, fil d'Ariane et carte « Gestion des livrables »
             retirés pour alléger la page. La médiation reste accessible depuis /missions/[id]. */}
         <MissionTracker missionId={missionId} compact hideBadge />
+        <StartPanel missionId={missionId} refreshKey={mission?.status} />
 
         {/* Raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts). */}
         <MissionPayoutBlockers missionId={missionId} refreshKey={`${mission?.status}:${mission?.observedProgress}`} />

@@ -11,7 +11,9 @@ import { imposedModeOf } from "@/lib/client-payment-model";
 import { getFinancingMode } from "@/lib/financing-modes";
 import { ATTENDANCE_VALIDATION_LABEL, RATE_UNIT_LABEL } from "@/lib/spot-time";
 import { exceedsFixedBudget, fixedBudgetCap, overBudgetMessage } from "@/lib/fixed-budget";
-import { OfferJalons, filledJalonsOf, initialJalonRows, offerError, offerModeKey, type JalonRow } from "@/components/mission/JalonsEditor";
+import { OfferJalons, offerError, offerModeKey } from "@/components/mission/JalonsEditor";
+import { initialOfferRows, jalonsOf, offerTotals, rowsFromJalons, type OfferRow } from "@/lib/offer-lines";
+import { laborRateFrom } from "@/lib/devis-labor";
 
 /** Champs de la mission dont le formulaire de candidature (prix fixe / au temps) a besoin. */
 export type ApplyFormMission = {
@@ -73,7 +75,10 @@ export function ProposalApplyForm({
   const [applyMessage, setApplyMessage] = useState("");
   // Offre par jalons (2026-12-28), hors mission au temps : un jalon = prix fixe, deux ou plus =
   // la variante de jalons choisie (src/components/mission/JalonsEditor.tsx).
-  const [jalonRows, setJalonRows] = useState<JalonRow[]>(() => initialJalonRows(mission.titre));
+  const [jalonRows, setJalonRows] = useState<OfferRow[]>(() => initialOfferRows(mission.titre));
+  // Aucune main d'œuvre ni TVA ajoutée d'office : le budget de la mission est un plafond TTC.
+  const [laborRate, setLaborRate] = useState(0);
+  const [tvaRate, setTvaRate] = useState(0);
   const [jalonVariant, setJalonVariant] = useState<string | null>(() => {
     // Mission publiée avant 2026-10-01 avec un mode à jalons : point de départ de la variante.
     const legacy = mission.financingModeKey ? getFinancingMode(mission.financingModeKey) : null;
@@ -126,8 +131,11 @@ export function ProposalApplyForm({
           setApplyMessage(draft.message);
           if (draft.financingModeKey && getFinancingMode(draft.financingModeKey)?.family === "jalon") setJalonVariant(draft.financingModeKey);
           // Brouillon antérieur aux jalons : son montant devient l'unique jalon (prix fixe).
-          if (draft.jalons?.length) setJalonRows(draft.jalons.map((j) => ({ titre: j.titre, montant: j.montant > 0 ? String(j.montant) : "" })));
-          else if (draft.montant > 0) setJalonRows([{ ...initialJalonRows(mission.titre)[0], montant: String(draft.montant) }]);
+          if (draft.jalons?.length) {
+            setJalonRows(rowsFromJalons(draft.jalons));
+            setLaborRate(laborRateFrom(draft.jalons.reduce((sum, j) => sum + j.montant, 0), draft.laborCost ?? 0));
+            setTvaRate(draft.tvaRate ?? 0);
+          } else if (draft.montant > 0) setJalonRows([{ ...initialOfferRows(mission.titre)[0], unitPrice: String(draft.montant) }]);
           setRestoredFromDraft(true);
           setApplying(true);
         }
@@ -142,12 +150,12 @@ export function ProposalApplyForm({
   // Modèle imposé par le client (2026-12-18) : il l'emporte sur le nombre de jalons.
   const imposedMode = imposedModeOf(mission);
   const offerMode = !timeTermsOf(mission);
-  const filledJalons = filledJalonsOf(jalonRows);
-  const jalonsTotal = filledJalons.reduce((sum, j) => sum + j.montant, 0);
+  const filledJalons = jalonsOf(jalonRows);
+  const totals = offerTotals(filledJalons, laborRate, tvaRate);
   const modeKey = offerModeKey(filledJalons.length, jalonVariant, imposedMode?.key);
-  /** Montant proposé : la somme des jalons ; au temps, le tarif saisi. */
-  const proposedAmount = () => (offerMode ? jalonsTotal : Number(applyAmount) || 0);
-  const draftJalons = () => (offerMode && filledJalons.length ? filledJalons : undefined);
+  /** Montant proposé : le total TTC de l'offre ; au temps, le tarif saisi. */
+  const proposedAmount = () => (offerMode ? totals.totalTTC : Number(applyAmount) || 0);
+  const draftOffer = () => (offerMode && filledJalons.length ? { jalons: filledJalons, laborCost: totals.laborCost, tvaRate } : {});
   const draftModeKey = () => (offerMode ? modeKey : undefined);
 
   function saveProposalDraftNow() {
@@ -158,7 +166,7 @@ export function ProposalApplyForm({
       return;
     }
     const delaiPropose = applyDelay.trim() ? Number(applyDelay) || undefined : undefined;
-    saveProposalDraft(missionId, { montant, delaiPropose, message, financingModeKey: draftModeKey(), jalons: draftJalons() });
+    saveProposalDraft(missionId, { montant, delaiPropose, message, financingModeKey: draftModeKey(), ...draftOffer() });
     setApplyError(null);
     setDraftSavedMsg("Brouillon enregistré sur cet appareil.");
   }
@@ -208,6 +216,8 @@ export function ProposalApplyForm({
               message: applyMessage.trim() || undefined,
               financingModeKey: modeKey,
               jalons: filledJalons,
+              laborCost: totals.laborCost,
+              tvaRate,
             }
       ),
     });
@@ -217,7 +227,7 @@ export function ProposalApplyForm({
       // Profil incomplet (garant / assurance RC Pro, src/lib/candidature-guard.ts) : la
       // candidature est gardée en brouillon local et le candidat est orienté vers son profil.
       if (data.error === "garant_required" || data.error === "insurance_required") {
-        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: draftModeKey(), jalons: draftJalons() });
+        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: draftModeKey(), ...draftOffer() });
         setBlockedByProfile(data.message ?? "Votre profil doit être complété avant de candidater à cette mission.");
         return;
       }
@@ -246,7 +256,7 @@ export function ProposalApplyForm({
       // KYC non vérifié : la candidature est enregistrée en brouillon (serveur, et sur cet
       // appareil) — elle partira telle quelle une fois l'identité vérifiée.
       if (data.error === "kyc_not_verified" && (data as { draftSaved?: boolean }).draftSaved) {
-        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: draftModeKey(), jalons: draftJalons() });
+        saveProposalDraft(missionId, { montant, delaiPropose, message: applyMessage.trim(), financingModeKey: draftModeKey(), ...draftOffer() });
         setKycDraftSaved(true);
         router.push(heldRedirectHref);
         return;
@@ -256,7 +266,9 @@ export function ProposalApplyForm({
       return;
     }
     clearProposalDraft(missionId);
-    setJalonRows(initialJalonRows(mission.titre));
+    setJalonRows(initialOfferRows(mission.titre));
+    setLaborRate(0);
+    setTvaRate(0);
     setApplyAmount("");
     setApplyDelay("");
     setApplyMessage("");
@@ -332,6 +344,10 @@ export function ProposalApplyForm({
                 setJalonRows(rows);
                 setDraftSavedMsg(null);
               }}
+              laborRate={laborRate}
+              onLaborRateChange={setLaborRate}
+              tvaRate={tvaRate}
+              onTvaRateChange={setTvaRate}
               variant={jalonVariant}
               onVariantChange={setJalonVariant}
               imposedKey={imposedMode?.key ?? null}

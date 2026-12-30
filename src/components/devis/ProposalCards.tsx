@@ -10,18 +10,18 @@
 // Actions des cartes :
 //   - Voir profil       → /profil/[id]?missionId= (comme dans le tiroir) ;
 //   - Shortlister       → POST .../shortlist (envoyee ⇄ preselectionnee, voir shortlistTarget) ;
-//   - Refuser           → ouvre le tiroir de la candidature (motif de refus obligatoire) ;
-//   - Choisir           → récapitulatif du choix (ChoiceRecap), qui confirme et ouvre le contrat ;
+//   - Voir le devis     → tiroir de l'offre : l'ACCEPTER y vaut choix du prestataire (2026-12-30),
+//                         demander une révision, ou refuser (motif obligatoire) ;
 //   - Ouvrir le chat    → /missions/[id]?providerId=&chat=1, bulle ouverte sur ce candidat.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Activity, CheckCircle2, Eye, FileText, Hourglass, LayoutGrid, List, LogOut, MessageCircle, PenLine, RefreshCw, Scale, Star, Wallet } from "lucide-react";
+import { Activity, CheckCircle2, FileText, Hourglass, LayoutGrid, List, LogOut, MessageCircle, PenLine, RefreshCw, Scale, Star, Wallet, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { authorDisplayName, type DevisProposalPayload } from "@/components/devis/types";
 import { isProposalEngaged } from "@/lib/messaging-visibility";
-import { ChoiceRecap } from "@/components/devis/ChoiceRecap";
 import { canWithdrawEngagement, favoritesAvailable } from "@/lib/engagement-withdrawal-rules";
+import { isFavorite, reservePositions } from "@/lib/reserve-rules";
 import { RELIABILITY_LABEL } from "@/lib/engagement-reliability-rules";
 import { PHASE_LABEL } from "@/lib/mission-phase";
 
@@ -34,8 +34,6 @@ const AVATAR_GRADIENTS = [
   "from-[#1D4ED8] to-[#1D4ED8]",
   "from-[#4C1D95] to-[#4C1D95]",
 ];
-const SHORTLISTED = "preselectionnee";
-const OPEN = ["envoyee", "preselectionnee", "en_negociation"];
 
 type Props = {
   missionId: string;
@@ -46,10 +44,6 @@ type Props = {
   currency: string;
   missionDelaiJours: number | null;
   missionOpen: boolean;
-  /** Budget publié — tuile « Budget mission » du récapitulatif. */
-  missionBudget: number | null;
-  /** Places encore libres sur l'annonce (maxCandidatures − prestataires déjà retenus). */
-  placesLeft: number;
   statusLabel: (p: DevisProposalPayload) => string;
   onOpen: (proposalId: string) => void;
   onChanged: () => void;
@@ -65,33 +59,21 @@ type Props = {
   reserveOpen?: boolean;
 };
 
-const TABLE_BTN =
-  "inline-flex items-center h-8 px-3 rounded-full border border-[#E7E2F0] bg-white text-[14px] font-bold text-[#191224] hover:border-[#4C1D95] whitespace-nowrap";
+const ICON_BTN = "grid h-9 w-9 place-items-center rounded-full border border-[#E7E2F0] bg-white text-[#4A4258] transition hover:border-[#4C1D95]";
 
-// Bouton-icône des colonnes Profil / Suivi du tableau.
-function IconLink({ href, label, icon: Icon }: { href: string; label: string; icon: typeof Eye }) {
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="inline-grid h-8 w-8 place-items-center rounded-full border border-[#E7E2F0] bg-white text-[#4C1D95] hover:border-[#4C1D95] hover:bg-[#F0EAFF] transition"
-    >
-      <Icon className="w-4 h-4" aria-hidden />
-    </Link>
-  );
-}
-
-// Identité d'un candidat dans le tableau : avatar, nom, note.
-function CandidateIdentity({ p, gradient }: { p: DevisProposalPayload; gradient: string }) {
+// Identité d'un candidat dans le tableau : avatar, nom (lien vers le profil), note et missions.
+function CandidateIdentity({ p, gradient, missionId }: { p: DevisProposalPayload; gradient: string; missionId: string }) {
+  const missions = p.missionsCompleted ?? 0;
   return (
     <div className="flex items-center gap-3 min-w-0">
       <Avatar src={p.provider.avatarPath ? `/api/users/${p.provider.id}/avatar` : null} initials={initialsOf(p)} size={36} gradient={gradient} />
       <div className="min-w-0">
-        <div className="font-bold text-[#191224] truncate max-w-[220px]">{authorDisplayName(p.provider)}</div>
+        <Link href={`/profil/${p.provider.id}?missionId=${missionId}`} className="block max-w-[240px] truncate font-bold text-[#191224] hover:text-[#6D28D9]" style={{ textDecoration: "none" }} title="Voir le profil">
+          {authorDisplayName(p.provider)}
+        </Link>
         <div className="text-[13px] text-[#6B6478] flex items-center gap-1">
           <Star className="w-3.5 h-3.5 fill-[#F59E0B] text-[#F59E0B]" aria-hidden />
-          {p.averageRating != null ? p.averageRating.toFixed(1) : "Nouveau"}
+          {p.averageRating != null ? p.averageRating.toFixed(1) : "Nouveau"} • {missions} mission{missions > 1 ? "s" : ""}
         </div>
         {p.engagementReliability && (
           <div
@@ -114,7 +96,7 @@ type RetainedStep = {
   /** Libellé court (tableau) et phrase (cartes) de l'étape en cours. */
   short: string;
   long: string;
-  cta: { label: string; longLabel: string; href: string; cls: string; Icon: typeof Eye; title?: string } | null;
+  cta: { label: string; longLabel: string; href: string; cls: string; Icon: LucideIcon; title?: string } | null;
 };
 
 const CTA_NEUTRAL = "bg-white border-[#E7E2F0] text-[#191224] hover:border-[#4C1D95]";
@@ -225,16 +207,6 @@ function retainedStep(eng: NonNullable<DevisProposalPayload["engagement"]>): Ret
   }
 }
 
-// Pourquoi « Choisir » est désactivé (2026-11-29) — affiché au survol du bouton.
-function chooseBlockedReason({ placesLeft, isOpen, isQuote, status, missionOpen, awaitingRevision }: { placesLeft: number; isOpen: boolean; isQuote: boolean; status: string; missionOpen: boolean; awaitingRevision: boolean }): string | undefined {
-  if (status === "refusee") return "Candidature refusée";
-  if (awaitingRevision) return "Révision demandée : en attente de la nouvelle version du prestataire";
-  if (placesLeft <= 0) return "Toutes les places sont pourvues";
-  if (!isOpen) return missionOpen ? "Cette candidature n'est plus ouverte" : "Annonce close : seuls les candidats en réserve peuvent encore être choisis";
-  if (isQuote) return "Le devis doit être en négociation pour être validé";
-  return undefined;
-}
-
 const fmtMoney = (n: number, currency: string) => `${n.toLocaleString("fr-FR")} ${currency === "XOF" ? "FCFA" : currency}`;
 
 function priceOf(p: DevisProposalPayload, isQuote: boolean): number | null {
@@ -250,7 +222,7 @@ function initialsOf(p: DevisProposalPayload) {
   return authorDisplayName(p.provider).split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "?";
 }
 
-export function ProposalCards({ missionId, proposals, visible, isQuote, currency, missionDelaiJours, missionOpen, missionBudget, placesLeft, statusLabel, onOpen, onChanged, toolbar, retained = [], placesTotal = 1, showRetained = true, reserveOpen = false }: Props) {
+export function ProposalCards({ missionId, proposals, visible, isQuote, currency, missionDelaiJours, missionOpen, statusLabel, onOpen, onChanged, toolbar, retained = [], placesTotal = 1, showRetained = true, reserveOpen = false }: Props) {
   const [compare, setCompare] = useState(false);
   // Présentation (2026-11-24) : TABLEAU par défaut — une ligne par candidat, toutes les actions
   // des cartes — ou cartes, au choix (mémorisé dans ce navigateur, sans garantie).
@@ -271,8 +243,6 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
       /* ignoré */
     }
   };
-  const [choiceId, setChoiceId] = useState<string | null>(null);
-  const choice = proposals.find((p) => p.id === choiceId) ?? null;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -281,16 +251,56 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
   // exactement les cartes affichées.
   const shownRetained = showRetained ? retained : [];
   // « Changer ce prestataire » : seulement si un favori disponible peut le remplacer (2026-11-11).
-  const favoris = proposals.filter((p) => p.status === SHORTLISTED).length;
+  const favoris = proposals.filter(isFavorite).length;
   const canChangeProvider = favoritesAvailable({
     annonceStatus: missionOpen ? "publiee" : reserveOpen ? "annonce_close" : "autre",
     reserveOpen,
     favoris,
   });
   const compared = [...shownRetained, ...visible];
-  const shortlisted = proposals.filter((p) => p.status === SHORTLISTED).length;
+  const shortlisted = proposals.filter(isFavorite).length;
   const refused = proposals.filter((p) => p.status === "refusee").length;
   const gradientOf = (p: DevisProposalPayload) => AVATAR_GRADIENTS[Math.max(0, proposals.findIndex((x) => x.id === p.id)) % AVATAR_GRADIENTS.length];
+
+  // Réserve classée (2026-12-29) : le numéro suit l'ordre de préférence du client.
+  const positions = reservePositions(proposals);
+  function badgeLabel(p: DevisProposalPayload): string {
+    const n = positions.get(p.id);
+    if (p.reserveDeclinedAt) return "A quitté la réserve";
+    if (!n) return statusLabel(p);
+    if (reserveOpen) return `En réserve n°${n}`;
+    return p.status === "en_negociation" ? `${statusLabel(p)} · favori n°${n}` : `Favori n°${n}`;
+  }
+  // État d'une candidature en attente, commun au tableau et aux cartes.
+  function rowState(p: DevisProposalPayload) {
+    const starred = isFavorite(p);
+    const chosen = p.status === "acceptee" || p.status === "devis_valide";
+    return {
+      starred,
+      canStar: missionOpen && (p.status === "envoyee" || p.status === "en_negociation" || starred),
+      // La conversation s'ouvre sur la fiche de l'annonce : elle n'existe plus après la clôture.
+      canChat: missionOpen && isProposalEngaged(p.status),
+      chosen,
+      badgeCls: p.status === "refusee" ? "bg-[#FEECEB] text-[#B42318]" : chosen ? "bg-[#E7F7EF] text-[#047857]" : "bg-[#F0EAFF] text-[#4C1D95]",
+      openLabel: isQuote || p.devisData?.jalonsProposes ? "Voir le devis" : "Voir l'offre",
+    };
+  }
+  const canMoveFirst = (p: DevisProposalPayload) => (missionOpen || reserveOpen) && (positions.get(p.id) ?? 0) > 1;
+  async function moveFirst(p: DevisProposalPayload) {
+    setPendingId(p.id);
+    setError(null);
+    const res = await fetch(`/api/missions/${missionId}/proposals/${p.id}/shortlist`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ first: true }),
+    });
+    setPendingId(null);
+    if (!res.ok) {
+      setError("L'ordre de la réserve n'a pas pu être modifié (la candidature a changé entre-temps).");
+      return;
+    }
+    onChanged();
+  }
 
   async function toggleShortlist(p: DevisProposalPayload) {
     setPendingId(p.id);
@@ -298,7 +308,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
     const res = await fetch(`/api/missions/${missionId}/proposals/${p.id}/shortlist`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ shortlisted: p.status !== SHORTLISTED }),
+      body: JSON.stringify({ shortlisted: !isFavorite(p) }),
     });
     setPendingId(null);
     if (!res.ok) {
@@ -317,6 +327,16 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
     { label: "Statut", value: (p) => (p.engagement ? `Retenu · ${retainedStep(p.engagement).short}` : statusLabel(p)) },
   ];
 
+  const offerCell = (p: DevisProposalPayload) => {
+    const price = priceOf(p, isQuote);
+    return (
+      <>
+        <span className="block font-bold text-[#047857] whitespace-nowrap">{price != null ? fmtMoney(price, currency) : "—"}</span>
+        <span className="block text-[13px] text-[#6B6478] whitespace-nowrap">{delayOf(p, missionDelaiJours)}</span>
+      </>
+    );
+  };
+
   return (
     <section className="space-y-4" aria-labelledby="candidatures-recues">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -325,7 +345,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
             Candidatures reçues
           </h1>
           <p className="mt-1 text-[15px] text-[#6B6478]">
-            {proposals.length + retained.length} profil{proposals.length + retained.length > 1 ? "s" : ""} • {retained.length}/{placesTotal} retenu{retained.length > 1 ? "s" : ""} • {shortlisted} shortlisté(s) • {refused} refusé(s)
+            {proposals.length + retained.length} profil{proposals.length + retained.length > 1 ? "s" : ""} • {retained.length}/{placesTotal} retenu{retained.length > 1 ? "s" : ""} • {shortlisted} favori(s) • {refused} refusé(s)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -396,150 +416,98 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
         </p>
       ) : view === "table" ? (
         <div className="rounded-2xl border border-[#E7E2F0] bg-white overflow-x-auto [-webkit-overflow-scrolling:touch]">
-          <table className="rt w-full min-w-[920px] text-[14px]">
+          <table className="rt w-full min-w-[640px] text-[14px]">
             <thead>
               <tr className="bg-[#F6F5FA] text-[12px] uppercase tracking-wide text-[#6B6478]">
                 <th scope="col" className="text-left font-semibold py-3 px-4">Prestataire</th>
+                <th scope="col" className="text-left font-semibold py-3 px-3">{isQuote ? "Devis TTC" : "Prix"}</th>
                 <th scope="col" className="text-left font-semibold py-3 px-3">Statut</th>
-                <th scope="col" className="text-right font-semibold py-3 px-3">{isQuote ? "Devis TTC" : "Prix"}</th>
-                <th scope="col" className="text-right font-semibold py-3 px-3">Délai</th>
-                <th scope="col" className="text-center font-semibold py-3 px-3">Missions</th>
-                <th scope="col" className="text-center font-semibold py-3 px-3">Profil</th>
-                <th scope="col" className="text-center font-semibold py-3 px-3">Suivi</th>
                 <th scope="col" className="text-right font-semibold py-3 px-4">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFEAF8]">
               {shownRetained.map((p, i) => {
                 const eng = p.engagement!;
-                const c = eng.contract;
                 const step = retainedStep(eng);
-                const price = priceOf(p, isQuote);
                 return (
                   <tr key={p.id} className="align-middle">
                     <td className="py-3 px-4">
-                      <CandidateIdentity p={p} gradient={AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]} />
+                      <CandidateIdentity p={p} gradient={AVATAR_GRADIENTS[i % AVATAR_GRADIENTS.length]} missionId={eng.id} />
                     </td>
+                    <td className="py-3 px-3">{offerCell(p)}</td>
                     <td className="py-3 px-3">
                       <span className="inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full bg-[#E7F7EF] text-[#047857]">Retenu</span>
                       <span className="block mt-1 text-[13px] text-[#6B6478]">{step.short}</span>
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">{price != null ? fmtMoney(price, currency) : "—"}</td>
-                    <td className="py-3 px-3 text-right font-semibold whitespace-nowrap">{delayOf(p, missionDelaiJours)}</td>
-                    <td className="py-3 px-3 text-center">{p.missionsCompleted ?? 0}</td>
-                    <td className="py-3 px-3 text-center">
-                      <IconLink href={`/profil/${p.provider.id}?missionId=${eng.id}`} label={`Voir le profil de ${authorDisplayName(p.provider)}`} icon={Eye} />
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      <IconLink href={`/missions/${eng.id}/publique`} label={`Suivi de la mission de ${authorDisplayName(p.provider)}`} icon={Activity} />
-                    </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link href={`/missions/${eng.id}/publique`} aria-label={`Suivi de la mission de ${authorDisplayName(p.provider)}`} title="Suivi de la mission" className={ICON_BTN}>
+                          <Activity className="w-4 h-4" aria-hidden />
+                        </Link>
                         {/* Action attendue selon la phase de l'engagement (retainedStep). */}
-                        {step.cta ? (
+                        {step.cta && (
                           <Link
                             href={step.cta.href}
-                            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[14px] font-bold whitespace-nowrap ${step.cta.cls}`}
+                            className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full border text-[14px] font-bold whitespace-nowrap ${step.cta.cls}`}
                             style={{ textDecoration: "none" }}
                             title={step.cta.title ?? step.cta.longLabel}
                           >
                             <step.cta.Icon className="w-3.5 h-3.5" aria-hidden /> {step.cta.label}
                           </Link>
-                        ) : (
-                          <span className="text-[13px] text-[#9A93A8]">—</span>
                         )}
                       </div>
-                      {canWithdrawEngagement({ parentMissionId: missionId, status: eng.status, contract: c }) &&
-                        (canChangeProvider ? (
-                          <div className="mt-1 flex justify-end">
-                            <WithdrawButton engagementId={eng.id} providerName={authorDisplayName(p.provider)} onDone={onChanged} variant="link" />
-                          </div>
-                        ) : (
-                          <p className="mt-1 text-right text-[13px] text-[#6B6478]">
-                            {missionOpen ? "⭐ Shortlistez un favori pour pouvoir changer de prestataire." : "Aucun favori disponible pour changer de prestataire."}
-                          </p>
-                        ))}
+                      {canChangeProvider && canWithdrawEngagement({ parentMissionId: missionId, status: eng.status, contract: eng.contract }) && (
+                        <div className="mt-1 flex justify-end">
+                          <WithdrawButton engagementId={eng.id} providerName={authorDisplayName(p.provider)} onDone={onChanged} variant="link" />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
               })}
               {visible.map((p) => {
-                const isShortlisted = p.status === SHORTLISTED;
-                const canShortlist = missionOpen && (p.status === "envoyee" || isShortlisted);
-                const inReserve = reserveOpen && isShortlisted;
-                const isOpen = (missionOpen && OPEN.includes(p.status)) || inReserve;
-                // Révision demandée (2026-12-19) : le client attend la nouvelle version avant de choisir.
-                const awaitingRevision = !!p.revisionRequestedAt;
-                const canChoose = placesLeft > 0 && isOpen && !awaitingRevision && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
-                const canChat = isProposalEngaged(p.status);
-                const chosen = p.status === "acceptee" || p.status === "devis_valide";
-                const price = priceOf(p, isQuote);
-                const badgeCls = p.status === "refusee" ? "bg-[#FEECEB] text-[#B42318]" : chosen ? "bg-[#E7F7EF] text-[#047857]" : "bg-[#F0EAFF] text-[#4C1D95]";
+                const st = rowState(p);
                 return (
                   <tr key={p.id} className={`align-middle ${p.status === "refusee" ? "opacity-60" : ""}`}>
                     <td className="py-3 px-4">
-                      <CandidateIdentity p={p} gradient={gradientOf(p)} />
+                      <CandidateIdentity p={p} gradient={gradientOf(p)} missionId={missionId} />
                     </td>
+                    <td className="py-3 px-3">{offerCell(p)}</td>
                     <td className="py-3 px-3">
-                      <span className={`inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${badgeCls}`}>
-                        {inReserve ? "En réserve" : isShortlisted ? "Shortlisté" : statusLabel(p)}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right font-bold text-[#047857] whitespace-nowrap">{price != null ? fmtMoney(price, currency) : "—"}</td>
-                    <td className="py-3 px-3 text-right font-semibold whitespace-nowrap">{delayOf(p, missionDelaiJours)}</td>
-                    <td className="py-3 px-3 text-center">{p.missionsCompleted ?? 0}</td>
-                    <td className="py-3 px-3 text-center">
-                      <IconLink href={`/profil/${p.provider.id}?missionId=${missionId}`} label={`Voir le profil de ${authorDisplayName(p.provider)}`} icon={Eye} />
-                    </td>
-                    {/* Pas de suivi avant d'être retenu : la mission n'est pas engagée. */}
-                    <td className="py-3 px-3 text-center text-[#C9C2D6]" aria-label="Suivi disponible une fois le prestataire retenu" title="Suivi disponible une fois le prestataire retenu">—</td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex flex-wrap items-center justify-end gap-1.5">
-                        <button type="button" onClick={() => onOpen(p.id)} className={TABLE_BTN}>
-                          {isQuote ? "Devis" : "Détail"}
+                      <span className={`inline-flex text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.badgeCls}`}>{badgeLabel(p)}</span>
+                      {canMoveFirst(p) && (
+                        <button type="button" onClick={() => moveFirst(p)} disabled={pendingId === p.id} className="mt-1 block text-[13px] font-semibold text-[#4C1D95] hover:underline disabled:opacity-40" title="Placer en tête de votre réserve">
+                          Passer n°1
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleShortlist(p)}
-                          disabled={!canShortlist || pendingId === p.id}
-                          aria-pressed={isShortlisted}
-                          aria-label={isShortlisted ? "Retirer de la shortlist" : "Shortlister"}
-                          title={canShortlist ? (isShortlisted ? "Retirer de la shortlist" : "Shortlister") : "Présélection possible seulement avant toute négociation"}
-                          className={`grid h-8 w-8 place-items-center rounded-full border transition disabled:opacity-40 disabled:cursor-not-allowed ${isShortlisted ? "border-[#F59E0B] bg-[#FFF6E3]" : "border-[#E7E2F0] hover:border-[#4C1D95]"}`}
-                        >
-                          <Star className={`w-4 h-4 ${isShortlisted ? "fill-[#F59E0B] text-[#F59E0B]" : "text-[#4A4258]"}`} aria-hidden />
-                        </button>
-                        {canChat ? (
-                          <Link
-                            href={`/missions/${missionId}?providerId=${p.provider.id}&chat=1`}
-                            aria-label="Ouvrir le chat"
-                            title="Ouvrir le chat"
-                            className="grid h-8 w-8 place-items-center rounded-full border border-[#E7E2F0] hover:border-[#4C1D95]"
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {(st.canStar || st.starred) && (
+                          <button
+                            type="button"
+                            onClick={() => toggleShortlist(p)}
+                            disabled={!st.canStar || pendingId === p.id}
+                            aria-pressed={st.starred}
+                            aria-label={st.starred ? "Retirer des favoris" : "Mettre en favori"}
+                            title={!st.canStar ? "Les favoris se choisissent tant que l'annonce est ouverte" : st.starred ? "Retirer des favoris" : "Mettre en favori"}
+                            className={`${ICON_BTN} disabled:cursor-not-allowed disabled:opacity-60 ${st.starred ? "!border-[#F59E0B] !bg-[#FFF6E3]" : ""}`}
                           >
-                            <MessageCircle className="w-4 h-4 text-[#4A4258]" aria-hidden />
-                          </Link>
-                        ) : (
-                          <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full border border-[#E7E2F0] opacity-40" title="Chat disponible une fois la négociation engagée">
-                            <MessageCircle className="w-4 h-4 text-[#4A4258]" />
-                          </span>
+                            <Star className={`w-4 h-4 ${st.starred ? "fill-[#F59E0B] text-[#F59E0B]" : ""}`} aria-hidden />
+                          </button>
                         )}
-                        {chosen ? (
-                          <Link
-                            href={`/missions/${missionId}/contract`}
-                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46] whitespace-nowrap"
-                            style={{ textDecoration: "none" }}
-                          >
+                        {st.canChat && (
+                          <Link href={`/missions/${missionId}?providerId=${p.provider.id}&chat=1`} aria-label="Ouvrir le chat" title="Ouvrir le chat" className={ICON_BTN}>
+                            <MessageCircle className="w-4 h-4" aria-hidden />
+                          </Link>
+                        )}
+                        {st.chosen ? (
+                          <Link href={`/missions/${missionId}/contract`} className="inline-flex items-center h-9 px-4 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46] whitespace-nowrap" style={{ textDecoration: "none" }}>
                             Voir le contrat
                           </Link>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setChoiceId(p.id)}
-                            disabled={!canChoose}
-                            title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen, awaitingRevision })}
-                            className="inline-flex items-center h-8 px-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
-                          >
-                            Choisir
+                          <button type="button" onClick={() => onOpen(p.id)} className="inline-flex items-center h-9 px-4 rounded-full border border-[#4C1D95] bg-white text-[14px] font-bold text-[#4C1D95] hover:bg-[#F0EAFF] whitespace-nowrap">
+                            {st.openLabel}
                           </button>
                         )}
                       </div>
@@ -549,10 +517,11 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
               })}
             </tbody>
           </table>
-          {/* Refuser : depuis « Détail » (motif de refus obligatoire), comme sur les cartes. */}
-          <p className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#9A93A8]">
-            Pour refuser une candidature, ouvrez son {isQuote ? "devis" : "détail"} : un motif est demandé.
-          </p>
+          {missionOpen && visible.length > 0 && (
+            <p className="px-4 py-2.5 border-t border-[#EFEAF8] text-[13px] text-[#6B6478]">
+              Ouvrez une offre pour l&apos;accepter, demander une révision ou la refuser.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -607,7 +576,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
                     ) : (
                       <p className="mt-2 text-center text-[13px] text-[#6B6478]">
                         {missionOpen
-                          ? "⭐ Shortlistez un favori pour pouvoir changer de prestataire."
+                          ? "⭐ Mettez un candidat en favori pour pouvoir changer de prestataire."
                           : "Aucun favori disponible pour changer de prestataire."}
                       </p>
                     ))}
@@ -615,109 +584,58 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
               );
           })}
           {visible.map((p) => {
-            const isShortlisted = p.status === SHORTLISTED;
-            const canShortlist = missionOpen && (p.status === "envoyee" || isShortlisted);
-            // Réserve (2026-11-11) : après la clôture, un candidat présélectionné peut remplacer un
-            // prestataire qui s'est désisté, tant que la réserve court et qu'une place est libre.
-            const inReserve = reserveOpen && isShortlisted;
-            const isOpen = (missionOpen && OPEN.includes(p.status)) || inReserve;
-            const awaitingRevision = !!p.revisionRequestedAt;
-            const canChoose = placesLeft > 0 && isOpen && !awaitingRevision && (!isQuote || (p.status === "en_negociation" && !!p.devisData));
-            const canChat = isProposalEngaged(p.status);
-            const chosen = p.status === "acceptee" || p.status === "devis_valide";
+            const st = rowState(p);
+            const secondary = "flex items-center justify-center gap-1.5 py-2.5 rounded-full border border-[#E7E2F0] text-[14px] font-bold text-[#191224] hover:border-[#4C1D95]";
             return (
               <CandidateCard
                 key={p.id}
                 p={p}
                 gradient={gradientOf(p)}
-                badge={{ label: inReserve ? "En réserve" : isShortlisted ? "Shortlisté" : statusLabel(p), cls: p.status === "refusee" ? "bg-[#FEECEB] text-[#B42318]" : chosen ? "bg-[#E7F7EF] text-[#047857]" : "bg-[#F0EAFF] text-[#4C1D95]" }}
+                badge={{ label: badgeLabel(p), cls: st.badgeCls }}
                 isQuote={isQuote}
                 currency={currency}
                 missionDelaiJours={missionDelaiJours}
-                onDetail={() => onOpen(p.id)}
               >
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Link
-                      href={`/profil/${p.provider.id}?missionId=${missionId}`}
-                      className="flex items-center justify-center py-2.5 rounded-full border border-[#E7E2F0] text-[14px] font-bold text-[#191224] hover:border-[#4C1D95]"
-                      style={{ textDecoration: "none" }}
-                    >
-                      Voir profil
-                    </Link>
+                <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:whitespace-nowrap [&>*]:px-3">
+                  <Link href={`/profil/${p.provider.id}?missionId=${missionId}`} className={secondary} style={{ textDecoration: "none" }}>
+                    Profil
+                  </Link>
+                  {(st.canStar || st.starred) && (
                     <button
                       type="button"
                       onClick={() => toggleShortlist(p)}
-                      disabled={!canShortlist || pendingId === p.id}
-                      aria-pressed={isShortlisted}
-                      title={canShortlist ? undefined : "Présélection possible seulement avant toute négociation"}
-                      className={`flex items-center justify-center gap-1.5 py-2.5 rounded-full border text-[14px] font-bold transition disabled:opacity-40 disabled:cursor-not-allowed ${isShortlisted ? "border-[#F59E0B] bg-[#FFF6E3] text-[#B45309]" : "border-[#E7E2F0] text-[#191224] hover:border-[#4C1D95]"}`}
+                      disabled={!st.canStar || pendingId === p.id}
+                      aria-pressed={st.starred}
+                      title={st.canStar ? undefined : "Les favoris se choisissent tant que l'annonce est ouverte"}
+                      className={`${secondary} disabled:cursor-not-allowed disabled:opacity-60 ${st.starred ? "!border-[#F59E0B] bg-[#FFF6E3] !text-[#B45309]" : ""}`}
                     >
-                      <Star className={`w-4 h-4 ${isShortlisted ? "fill-[#F59E0B] text-[#F59E0B]" : ""}`} aria-hidden />
-                      {isShortlisted ? "Shortlisté" : "Shortlister"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(p.id)}
-                      disabled={!isOpen}
-                      className="py-2.5 rounded-full border border-[#E7E2F0] text-[14px] font-bold text-[#191224] hover:border-[#B42318] hover:text-[#B42318] disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      {p.status === "refusee" ? "Refusée" : "Refuser"}
-                    </button>
-                    {canChat ? (
-                      <Link
-                        href={`/missions/${missionId}?providerId=${p.provider.id}&chat=1`}
-                        className="flex items-center justify-center gap-1.5 py-2.5 rounded-full border border-[#E7E2F0] text-[14px] font-bold text-[#191224] hover:border-[#4C1D95]"
-                        style={{ textDecoration: "none" }}
-                      >
-                        <MessageCircle className="w-4 h-4" aria-hidden /> Ouvrir le chat
-                      </Link>
-                    ) : (
-                      <span className="flex items-center justify-center gap-1.5 py-2.5 rounded-full border border-[#E7E2F0] text-[14px] font-bold text-[#191224] opacity-40" aria-disabled="true">
-                        <MessageCircle className="w-4 h-4" aria-hidden /> Ouvrir le chat
-                      </span>
-                    )}
-                  </div>
-
-                  {chosen ? (
-                    <Link
-                      href={`/missions/${missionId}/contract`}
-                      className="mt-2 flex items-center justify-center py-3 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46]"
-                      style={{ textDecoration: "none" }}
-                    >
-                      Prestataire choisi — voir le contrat
-                    </Link>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setChoiceId(p.id)}
-                      disabled={!canChoose}
-                      title={canChoose ? undefined : chooseBlockedReason({ placesLeft, isOpen, isQuote, status: p.status, missionOpen, awaitingRevision })}
-                      className="mt-2 w-full py-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578] disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      Choisir ce prestataire
+                      <Star className={`w-4 h-4 ${st.starred ? "fill-[#F59E0B] text-[#F59E0B]" : ""}`} aria-hidden /> Favori
                     </button>
                   )}
+                  {st.canChat && (
+                    <Link href={`/missions/${missionId}?providerId=${p.provider.id}&chat=1`} className={secondary} style={{ textDecoration: "none" }}>
+                      <MessageCircle className="w-4 h-4" aria-hidden /> Chat
+                    </Link>
+                  )}
+                </div>
+                {canMoveFirst(p) && (
+                  <button type="button" onClick={() => moveFirst(p)} disabled={pendingId === p.id} className="mt-2 w-full py-1 text-[14px] font-semibold text-[#4C1D95] hover:underline disabled:opacity-40">
+                    Passer n°1 de la réserve
+                  </button>
+                )}
+                {st.chosen ? (
+                  <Link href={`/missions/${missionId}/contract`} className="mt-2 flex items-center justify-center py-3 rounded-full bg-[#047857] text-white text-[14px] font-bold hover:bg-[#065F46]" style={{ textDecoration: "none" }}>
+                    Voir le contrat
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => onOpen(p.id)} className="mt-2 w-full py-3 rounded-full bg-[#4C1D95] text-white text-[14px] font-bold hover:bg-[#3B1578]">
+                    {st.openLabel}
+                  </button>
+                )}
               </CandidateCard>
             );
           })}
         </div>
-      )}
-
-      {choice && (
-        <ChoiceRecap
-          missionId={missionId}
-          proposal={choice}
-          others={proposals.filter((o) => o.id !== choice.id && OPEN.includes(o.status))}
-          isQuote={isQuote}
-          currency={currency}
-          missionBudget={missionBudget}
-          delayLabel={delayOf(choice, missionDelaiJours)}
-          price={priceOf(choice, isQuote)}
-          avatarGradient={gradientOf(choice)}
-          placesLeft={placesLeft}
-          onClose={() => setChoiceId(null)}
-          onDone={onChanged}
-        />
       )}
     </section>
   );
@@ -733,7 +651,6 @@ function CandidateCard({
   isQuote,
   currency,
   missionDelaiJours,
-  onDetail,
   priceLabel,
   children,
 }: {
@@ -743,7 +660,6 @@ function CandidateCard({
   isQuote: boolean;
   currency: string;
   missionDelaiJours: number | null;
-  onDetail?: () => void;
   priceLabel?: string;
   children: React.ReactNode;
 }) {
@@ -763,12 +679,6 @@ function CandidateCard({
       </div>
 
       <p className="mt-4 text-[14px] leading-relaxed text-[#191224] line-clamp-3">{p.message || "Aucun message joint à cette candidature."}</p>
-      {onDetail && (
-        <button type="button" onClick={onDetail} className="self-start mt-1 text-[14px] font-semibold text-[#4C1D95] hover:underline">
-          {isQuote ? "Voir le devis détaillé →" : "Voir le détail →"}
-        </button>
-      )}
-
       {(p.skills?.length ?? 0) > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {p.skills!.map((s) => (

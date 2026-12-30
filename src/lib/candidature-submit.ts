@@ -19,7 +19,9 @@ import {
   EXCLUSIVITY_RELEASING_MISSION_STATUSES,
   checkReapplication,
   computeDevisData,
+  type DevisData,
 } from "@/lib/devis";
+import { lineItemOf, type OfferJalon } from "@/lib/offer-lines";
 import { getFinancingMode, checkDevisPaymentMode, isDevisPaymentModeKey, DEVIS_FIXED_MODE_KEY } from "@/lib/financing-modes";
 import { checkAgainstClientModel, imposedModeOf } from "@/lib/client-payment-model";
 import { RATE_UNIT_LABEL, expectedMaxAmount } from "@/lib/spot-time";
@@ -111,7 +113,8 @@ export async function submitProposalAs({
   // cette règle. En dernier recours, un montant unique proposé sans autre précision EST un prix
   // fixe — contrairement au devis détaillé, où l'absence de choix est refusée.
   let paymentModeKey: string | undefined;
-  let proposedJalons: { titre: string; montant: number }[] | null = null;
+  let proposedJalons: OfferJalon[] | null = null;
+  let offer: DevisData | null = null;
   if (timeMode?.family !== "temps") {
     const previousModeKey = (existing?.devisData as { financingModeKey?: string } | null)?.financingModeKey;
     const legacyMissionKey = isDevisPaymentModeKey(mission.financingModeKey) ? mission.financingModeKey : null;
@@ -166,8 +169,19 @@ export async function submitProposalAs({
       );
     }
     paymentModeKey = paymentMode.mode.key;
-    // Le prix proposé est la somme des jalons : rien à ressaisir, rien qui puisse diverger.
-    if (proposedJalons) montant = proposedJalons.reduce((sum, j) => sum + j.montant, 0);
+    // Le prix proposé est le total TTC des jalons, calculé ICI comme celui d'un devis : rien à
+    // ressaisir, rien qui puisse diverger.
+    if (proposedJalons) {
+      offer = computeDevisData(
+        proposedJalons.map(lineItemOf),
+        "",
+        parsed.data.message?.trim() ?? "",
+        parsed.data.tvaRate ?? 0,
+        parsed.data.laborCost ?? 0,
+        paymentModeKey
+      );
+      montant = offer.totalTTC;
+    }
   }
 
   // Prix fixe (2026-11-27) : le budget publié est un plafond — src/lib/fixed-budget.ts.
@@ -181,20 +195,10 @@ export async function submitProposalAs({
   // Jalons définis par le prestataire : une ligne par jalon, marquées `jalonsProposes` pour que
   // le contrat les reprenne (splittingDevis, src/lib/devis.ts). Sinon, ligne synthétique unique
   // — un prix fixe/taux n'a pas de jalons, seulement un montant.
-  // tvaRate/laborCost à 0 : totalTTC === montant exactement, aucun calcul caché. Au temps, la ligne
+  // Ligne synthétique : tvaRate/laborCost à 0, totalTTC === montant exactement, aucun calcul caché. Au temps, la ligne
   // énonce le tarif et la quantité, pour que la négociation se lise dans les termes du contrat.
-  const devis = proposedJalons
-    ? {
-        ...computeDevisData(
-          proposedJalons.map((j) => ({ description: j.titre, quantity: 1, unit: "jalon", unitPrice: j.montant })),
-          "",
-          parsed.data.message?.trim() ?? "",
-          0,
-          0,
-          paymentModeKey
-        ),
-        jalonsProposes: true as const,
-      }
+  const devis = offer
+    ? { ...offer, jalonsProposes: true as const }
     : computeDevisData(
     [
       unitRate !== null && timeMode?.rateUnit

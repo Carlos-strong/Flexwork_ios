@@ -3,7 +3,7 @@ import { checkMetierEligibility, declaredMetierIds, isMetierRestrictedRole, meti
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { placesRecherchees } from "@/lib/mission-expiry";
+import { PLACE_TAKING_ENGAGEMENT, placesRecherchees } from "@/lib/mission-expiry";
 import { contractPrice } from "@/lib/escrow";
 import { isVirtualPspEnabled } from "@/lib/psp-virtual";
 import { clientPaymentReliability } from "@/lib/client-abandons";
@@ -31,13 +31,13 @@ export async function GET(
     where: { id },
     include: {
       client: { select: { id: true, firstname: true, lastname: true, avatarPath: true, country: true, kycStatus: true, createdAt: true } },
-      _count: { select: { proposals: true, engagements: { where: { status: { not: "annulee" } } } } },
+      _count: { select: { proposals: true, engagements: { where: PLACE_TAKING_ENGAGEMENT } } },
       // Annonce et engagements (2026-11-10) : l'annonce d'origine d'un engagement, et les
       // engagements d'une annonce avec le prestataire retenu sur chacun.
       parentMission: { select: { id: true, titre: true } },
       engagements: {
         // Un engagement annulé (désistement, 2026-11-11) ne compte plus parmi les retenus.
-        where: { status: { not: "annulee" } },
+        where: PLACE_TAKING_ENGAGEMENT,
         select: {
           id: true,
           status: true,
@@ -51,7 +51,7 @@ export async function GET(
       contract: {
         select: {
           termsSnapshot: true,
-          escrowOperations: { select: { instructionType: true, status: true, pspReference: true } },
+          escrowOperations: { select: { instructionType: true, status: true, pspReference: true, jalonId: true } },
           validationMode: true,
           siteManagerId: true,
           providerId: true,
@@ -93,7 +93,10 @@ export async function GET(
   // contre-proposition, sinon retombe sur mission.delaiJours) — pour que la page mission
   // affiche le délai réellement contracté dès que le contrat existe.
   const contractDelaiJours = (contract?.termsSnapshot as { delaiJours?: number } | null)?.delaiJours ?? null;
-  const holdOp = contract?.escrowOperations.find((op) => op.instructionType === "hold");
+  // Hors jalon : le HOLD d'un seul jalon ne dit rien du financement du contrat. Celui qui attend
+  // son autorisation d'abord, pour que l'écran de paiement puisse le reprendre.
+  const holds = contract?.escrowOperations.filter((op) => op.instructionType === "hold") ?? [];
+  const holdOp = holds.find((op) => op.status === "pending" && !op.jalonId && !op.pspReference?.startsWith("hold_recharge_")) ?? holds[0];
   const escrowHoldStatus = holdOp?.status ?? null;
   // PSP virtuelle (développement uniquement) : référence du HOLD en attente, pour que la page
   // séquestre propose d'autoriser le paiement sur l'écran Mobile Money simulé. Jamais exposée

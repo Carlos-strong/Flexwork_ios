@@ -174,7 +174,7 @@ const STEPS: ChronoStep[] = [
       "Tiroir de détail d'une offre soumise : devis détaillé en lecture seule (même tableau jalons que la soumission) + actions du mode (accepter, demander une révision, rejeter) et messagerie intégrée.",
     links: [{ label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Bouton « Voir »" }],
     detail:
-      "Composants DevisDetails / ValidateDevis / RequestRevision / RejectDevis (src/components/devis/devis-panel.tsx). Bouton « Contacter » du candidat → bulle de messagerie sur /missions/[id].",
+      "Composants DevisDetails / AcceptOffer / RequestRevision / RejectDevis (src/components/devis/devis-panel.tsx). Bouton « Contacter » du candidat → bulle de messagerie sur /missions/[id].",
   },
   {
     id: "07",
@@ -220,9 +220,9 @@ const STEPS: ChronoStep[] = [
     statusTone: "green",
     description:
       "Validation du devis par le client : badge vert, verrouillage des montants et échéances, mission → proposition_acceptee, montants figés pour le futur contrat.",
-    links: [{ label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Action « Valider le devis »" }],
+    links: [{ label: "/missions/[id]/proposals", href: "/missions/[id]/proposals", note: "Action « Accepter le devis »" }],
     detail:
-      "ValidateDevis (src/components/devis/devis-panel.tsx) → POST /api/missions/[id]/proposals/[proposalId]/devis/validate. Le devis gagnant reste « devis_valide » (jamais « acceptee ») dans ce parcours.",
+      "AcceptOffer (src/components/devis/devis-panel.tsx) → POST /api/missions/[id]/proposals/[proposalId]/devis/validate. Le devis gagnant reste « devis_valide » (jamais « acceptee ») dans ce parcours.",
   },
   {
     id: "10",
@@ -340,7 +340,7 @@ const STEPS: ChronoStep[] = [
     status: "Fonds gelés",
     statusTone: "red",
     description:
-      "Branche hors parcours nominal, ouvrable par le client ou le prestataire tant que les fonds sont engagés et la mission non terminée (séquestre, en cours, livrable soumis, validée). Elle gèle les fonds chez le PSP et suspend la mission. L'Admin Médiation propose une résolution chiffrée ; elle ne s'applique que si les deux parties l'acceptent. La plateforme ne tranche jamais.",
+      "Branche hors parcours nominal, ouvrable par le client ou le prestataire tant que les fonds sont engagés et la mission non terminée (séquestre, en cours, livrable soumis, validée). Elle gèle les fonds chez le PSP et suspend la mission. L'Admin Médiation propose une résolution chiffrée ; elle ne s'applique que si les deux parties l'acceptent. La plateforme ne tranche pas, à une exception près : un non-démarrage signalé par le client, que le support peut constater après avoir laissé au prestataire le temps de répondre.",
     links: [{ label: "/missions/[id]/mediation", href: "/missions/[id]/mediation", note: "Ouvrir / suivre la médiation" }],
     detail:
       "POST /api/missions/[id]/mediation (statut → mediation_ouverte, gel transmis au PSP via outbox ; statuts recevables : src/lib/mediation-rules.ts, partagés avec le bandeau de suivi). Proposition : POST /api/admin/mediations/[id]/propose (resolutionAmount borné par ce qui reste séquestré). Réponse des parties : POST /api/admin/mediations/[id]/respond. Les avis sont suspendus tant que la médiation est ouverte.",

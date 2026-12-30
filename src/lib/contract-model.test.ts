@@ -41,16 +41,16 @@ describe("modèle de document du contrat", () => {
     expect(p.kind === "p" && p.text.endsWith("« Climatisation de ma maison ».")).toBe(true);
   });
 
-  it("Article 2 : tableau après l'introduction, prix en dernière colonne, délai renvoyant à l'Article 3", () => {
+  it("Article 2 : tableau après l'introduction, prix en dernière colonne, sans colonne de délai", () => {
     const blocks = art(2).blocks;
     expect(blocks[0].kind).toBe("p");
     const t = blocks[1];
     if (t.kind !== "table") throw new Error("tableau attendu");
-    expect(t.columns).toEqual(["N°", "Livrable", "Unité", "Délai", "Prix"]);
-    expect(t.rows[0]).toEqual(["01", "Climatisation de ma maison", "Forfait", "Voir Article 3", "54 000 XOF"]);
+    expect(t.columns).toEqual(["N°", "Livrable", "Unité", "Prix"]);
+    expect(t.rows[0]).toEqual(["01", "Climatisation de ma maison", "Forfait", "54 000 XOF"]);
     expect(t.totalLabel).toBe("Montant total du contrat");
     expect(t.totalValue).toBe("54 000 XOF");
-    expect(t.numeric).toEqual([4]);
+    expect(t.numeric).toEqual([3]);
   });
 
   it("Article 2 avec jalons : en-tête « Jalon / livrable », une ligne par jalon", () => {
@@ -58,7 +58,7 @@ describe("modèle de document du contrat", () => {
     const t = a2.blocks.find((b) => b.kind === "table");
     if (t?.kind !== "table") throw new Error("tableau attendu");
     expect(t.columns[1]).toBe("Jalon / livrable");
-    expect(t.rows.map((r) => r[4])).toEqual(["30 000 XOF", "24 000 XOF"]);
+    expect(t.rows.map((r) => r[3])).toEqual(["30 000 XOF", "24 000 XOF"]);
   });
 
   it("Article 4 : les 4 modalités deviennent des étapes numérotées, encadrées de paragraphes", () => {
@@ -140,7 +140,7 @@ describe("export HTML du contrat", () => {
     expect(html).toContain("L'essentiel en un coup d'œil");
     expect(html).toContain(`<ol class="steps">`);
     expect(html).toContain(`<dl class="decl">`);
-    expect(html).toContain(`<tr class="total"><td colspan="4">Montant total du contrat</td>`);
+    expect(html).toContain(`<tr class="total"><td colspan="3">Montant total du contrat</td>`);
     expect(html.match(/<section class="art">/g)).toHaveLength(12);
   });
 

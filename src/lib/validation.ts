@@ -388,12 +388,29 @@ export const proposalSchema = z.object({
   // révision qui l'omet garde celui du round précédent (voir POST .../proposals).
   financingModeKey: z.string().refine(isFinancingModeKey, "mode_de_financement_inconnu").optional(),
   // Candidature PAR JALONS (2026-12-28) : les tâches et leur montant, définis par le prestataire.
-  // Leur somme devient le prix proposé (`montant` est alors recalculé côté serveur).
+  // Aux colonnes du devis depuis le 2026-12-29 : quantité, unité, PU HT, échéance. Le total TTC
+  // devient le prix proposé (`montant` est recalculé côté serveur, celui des lignes aussi).
+  // Sans prix unitaire (brouillon antérieur), une ligne vaut 1 forfait à `montant`.
   jalons: z
-    .array(z.object({ titre: z.string().trim().min(1).max(200), montant: z.number().int().positive() }))
+    .array(
+      z
+        .object({
+          titre: z.string().trim().min(1).max(200),
+          montant: z.number().int().positive(),
+          quantity: z.number().positive().optional(),
+          unit: z.string().trim().min(1).max(20).optional(),
+          unitPrice: z.number().positive().optional(),
+          echeance: z.string().trim().max(60).optional(),
+        })
+        .refine((j) => (j.unitPrice === undefined) === (j.quantity === undefined), "quantite_et_prix_unitaire_ensemble")
+        .refine((j) => j.unitPrice === undefined || Math.round(j.quantity! * j.unitPrice) >= 1, "montant_de_ligne_nul")
+    )
     .min(1)
     .max(30)
     .optional(),
+  // Main d'œuvre (montant) et TVA (%) de l'offre par jalons — mêmes rubriques que devisSchema.
+  laborCost: z.number().nonnegative().optional(),
+  tvaRate: z.number().min(0).max(100).optional(),
 });
 
 // Offre formelle envoyée par le client à un candidat à partir d'une proposition existante
