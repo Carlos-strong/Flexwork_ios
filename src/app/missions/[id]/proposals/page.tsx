@@ -146,7 +146,8 @@ export default function ProposalsPage() {
   const params = useParams();
   const missionId = params.id as string;
   // Lien de la rubrique « Favoris » du client.
-  const startOnFavorites = useSearchParams().get("filtre") === "favoris";
+  const query = useSearchParams();
+  const startOnFavorites = query.get("filtre") === "favoris";
   // Page rôle-aware (2026-09-03) : le client propriétaire gère TOUTES les propositions reçues
   // (ci-dessous) ; un PRESTATAIRE arrivant ici (bouton « Voir » du dashboard candidatures)
   // voit SA candidature dans le même modèle — l'API ne renvoie que sa candidature.
@@ -169,7 +170,7 @@ export default function ProposalsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<FilterId>(startOnFavorites ? "favoris" : "all");
   const [fixedFilter, setFixedFilter] = useState<FixedFilterId>(startOnFavorites ? "favoris" : "all");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(query.get("offre"));
   const [previewOpen, setPreviewOpen] = useState(false);
 
   const isQuote = missionMeta?.budgetType === "QUOTE";
@@ -230,7 +231,7 @@ export default function ProposalsPage() {
             </div>
 
             {mine.status === "preselectionnee" && missionMeta.reserveUntil && new Date(missionMeta.reserveUntil).getTime() > Date.now() && (
-              <ReservePanel missionId={missionId} reserveUntil={missionMeta.reserveUntil} onChanged={load} />
+              <ReservePanel missionId={missionId} onChanged={load} />
             )}
 
             {isQuote ? (
@@ -836,8 +837,10 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
             ? `Sélection annulée (contrat non signé ou non payé à temps). Jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}, choisissez un candidat de votre réserve ou republiez.`
             : "Annonce expirée. Vous pouvez la republier."
           : meta.status === "annonce_close"
-          ? meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
-            ? `Candidatures closes. Votre réserve reste disponible jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} au plus tard, tant que la mission n'a pas démarré.`
+          ? (meta.engagements ?? []).length > 0
+            ? "Candidatures closes. Vos candidats non retenus restent repêchables dans vos favoris jusqu'à la fin de la mission."
+            : meta.reserveUntil && new Date(meta.reserveUntil).getTime() > Date.now()
+            ? `Candidatures closes. Votre réserve reste disponible jusqu'au ${new Date(meta.reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.`
             : "Candidatures closes."
           : full
             ? "Vous avez trouvé vos prestataires."
@@ -855,7 +858,7 @@ function RetainedPanel({ missionId, meta }: { missionId: string; meta: MissionMe
       )}
       {meta.status === "publiee" && (
         <p className="mt-1 text-[13px] text-[#4C1D95]">
-          ⭐ Mettez vos favoris de côté : ils forment votre réserve si le prestataire retenu se désiste ou ne démarre pas.
+          ⭐ Mettez vos favoris de côté : ils forment votre réserve si le prestataire retenu se désiste ou doit être remplacé.
         </p>
       )}
       {/* Les prestataires retenus s'affichent en cartes sous l'en-tête, chacune avec son bouton

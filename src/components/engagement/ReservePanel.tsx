@@ -4,7 +4,7 @@
 // pour en sortir (POST /api/missions/[id]/reserve/decline), sans conséquence.
 import { useState } from "react";
 
-export function ReservePanel({ missionId, reserveUntil, onChanged }: { missionId: string; reserveUntil: string; onChanged: () => void }) {
+export function ReservePanel({ missionId, onChanged }: { missionId: string; onChanged: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,13 +23,12 @@ export function ReservePanel({ missionId, reserveUntil, onChanged }: { missionId
     }
   }
 
-  const until = new Date(reserveUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   return (
     <div role="status" className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-[14px] text-[#78350F]">
       <p className="font-semibold">Vous êtes en réserve pour cette mission</p>
       <p className="mt-0.5 leading-relaxed">
-        Si le prestataire retenu se désiste ou ne démarre pas, le client pourra vous choisir. Votre prix reste valable
-        jusqu&apos;au {until} au plus tard. Vous restez libre de candidater ailleurs.
+        Si le prestataire retenu se désiste ou doit être remplacé, le client pourra vous choisir. Votre prix reste valable
+        tant que vous restez en réserve, au plus tard jusqu&apos;à la fin de la mission. Vous restez libre de candidater ailleurs.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {confirming ? (

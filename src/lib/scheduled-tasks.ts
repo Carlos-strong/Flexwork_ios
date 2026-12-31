@@ -3,11 +3,13 @@ import { notifyMissionUser } from "@/lib/mission-notify";
 import { closeAnnonce } from "@/lib/annonce-close";
 import { processEngagementDeadlines, sendDeadlineReminders } from "@/lib/engagement-deadlines";
 import { refundExpiredOrder, PROVIDER_SIGN_DEADLINE_MS } from "@/lib/gig-expiry";
-import { sendStartAlerts, startConfig } from "@/lib/mission-start";
+import { sendStartAlerts } from "@/lib/mission-start";
 import { flagExpiredReports } from "@/lib/non-start";
-import { isStartSecured } from "@/lib/mission-start-rules";
+import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
 import { deleteStoredFile } from "@/lib/storage";
-import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, reserveUntil } from "@/lib/mission-expiry";
+import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, RESERVE_DAYS, reserveUntil } from "@/lib/mission-expiry";
+
+const DAY_MS = 86_400_000;
 
 // ---------------------------------------------------------------------------
 // Tâches d'expiration et de purge (2026-10-01) — extraites des routes /api/cron/* pour être
@@ -64,12 +66,12 @@ export async function closeExpiredAnnonces(now: Date = new Date()): Promise<{ cl
   return { closed, refused };
 }
 
-// Libération des réserves (2026-11-11) : sur une annonce close, les candidatures présélectionnées
-// en réserve sont refusées — et leurs auteurs prévenus — quand :
-//   - la réserve a expiré (RESERVE_DAYS après la date limite, reserveUntil) ;
-//   - ou toutes les places sont pourvues par des engagements dont le DÉMARRAGE est acquis
-//     (2026-12-29, src/lib/mission-start-rules.ts). La signature suffisait auparavant : la réserve
-//     disparaissait au moment même où un prestataire signé pouvait encore ne pas venir.
+// Vie des réserves (2026-11-11, durée revue le 2026-12-31). Tant qu'une mission issue de l'annonce
+// est EN COURS, ses candidats non retenus restent repêchables : un prestataire peut faire défaut bien
+// après le démarrage (désistement, litige, remboursement). L'échéance glisse donc à chaque passage :
+// quand une place se libère, le client garde environ RESERVE_DAYS pour choisir, quelle que soit la cause.
+// La réserve est refusée — et ses auteurs prévenus — quand tout le travail est validé, ou quand elle
+// expire sans mission en cours.
 export async function releaseReserves(now: Date = new Date()): Promise<{ released: number }> {
   const annonces = await prisma.mission.findMany({
     where: { status: { in: ["annonce_close", "expiree_sans_attribution"] }, parentMissionId: null, proposals: { some: { status: "preselectionnee" } } },
@@ -80,23 +82,24 @@ export async function releaseReserves(now: Date = new Date()): Promise<{ release
       dateExpiration: true,
       reserveOpenUntil: true,
       maxCandidatures: true,
-      engagements: { where: PLACE_TAKING_ENGAGEMENT, 
-        select: {
-          status: true, observedProgress: true, startDueAt: true, startedAt: true, startConfirmedAt: true,
-          contract: { select: { jalons: { select: { status: true, observedProgress: true } } } },
-        },
-      },
+      engagements: { where: PLACE_TAKING_ENGAGEMENT, select: { id: true, status: true } },
     },
   });
-  const cfg = startConfig();
+  const validated = await fullyValidatedMissionIds(annonces.flatMap((a) => a.engagements.map((e) => e.id)));
   let released = 0;
   for (const a of annonces) {
     const until = reserveUntil(a);
+    const done = a.engagements.filter((e) => e.status === "validee" || validated.has(e.id)).length;
+    if (done < a.engagements.length) {
+      const next = new Date(now.getTime() + RESERVE_DAYS * DAY_MS);
+      // Une écriture par jour au plus.
+      if (!until || until.getTime() < next.getTime() - DAY_MS) {
+        await prisma.mission.update({ where: { id: a.id }, data: { reserveOpenUntil: next } });
+      }
+      continue;
+    }
     const expired = !until || until.getTime() <= now.getTime();
-    const allStarted =
-      a.engagements.length >= placesRecherchees(a) &&
-      a.engagements.every((e) => isStartSecured(e, cfg, now));
-    if (!expired && !allStarted) continue;
+    if (!expired && done < placesRecherchees(a)) continue;
     const reserve = await prisma.missionProposal.findMany({ where: { missionId: a.id, status: "preselectionnee" }, select: { providerId: true } });
     const r = await prisma.missionProposal.updateMany({
       where: { missionId: a.id, status: "preselectionnee" },

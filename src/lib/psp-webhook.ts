@@ -419,15 +419,19 @@ async function applyPspWebhookEventCore(
   // l'instruction qui qualifie la mission, pas le montant — et `emitContractRefund` ne
   // s'instruit jamais que sur ce qui reste réellement séquestré.
   if (operation.instructionType === "refund") {
-    await prisma.mission.updateMany({
+    const freed = await prisma.mission.updateMany({
       where: {
         id: contract.missionId,
         // `annulee` (2026-11-27) : le remboursement d'un dépôt arrivé après l'annulation pour
         // défaut ne requalifie pas l'engagement — il reste annulé, avec sa cause.
-        status: { notIn: ["mediation_ouverte", "cloturee", "annulee"] },
+        status: { notIn: ["mediation_ouverte", "cloturee", "annulee", "remboursee"] },
       },
       data: { status: "remboursee" },
     });
+    if (freed.count > 0) {
+      const { notifyPlaceFreed } = await import("@/lib/engagement-deadlines");
+      await notifyPlaceFreed(contract.missionId);
+    }
     return { ok: true };
   }
 

@@ -6,8 +6,8 @@
 //   - startedAt        : le prestataire a démarré (bouton, pointage, preuve, avancement, relevé) ;
 //   - startConfirmedAt : le client l'a confirmé, ou le prestataire a soumis une preuve (2026-12-31).
 // Le démarrage est ACQUIS dès cette confirmation, la validation d'un premier travail, ou à
-// défaut de réaction du client dans le délai `tacitHours`. Tant qu'il ne l'est pas, la réserve de
-// l'annonce reste mobilisable (releaseReserves, src/lib/scheduled-tasks.ts).
+// défaut de réaction du client dans le délai `tacitHours`. La réserve de l'annonce, elle, reste
+// mobilisable jusqu'à la fin de la mission (releaseReserves, src/lib/scheduled-tasks.ts).
 //
 // Un retard n'annule rien et ne pénalise personne ici : il prévient les deux parties.
 

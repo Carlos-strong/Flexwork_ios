@@ -22,6 +22,7 @@ import { weightedJalonsProgress } from "@/lib/jalons";
 import DashboardLayout, { CLIENT_NAV, type DashboardUser } from "@/components/dashboard/DashboardLayout";
 import ClientOffresPanel from "@/components/dashboard/gig/ClientOffresPanel";
 import ClientPropositionsSection from "@/components/dashboard/client/PropositionsSection";
+import ClientFavorisSection from "@/components/dashboard/client/FavorisSection";
 import ClientPaiementsSection from "@/components/dashboard/client/PaiementsSection";
 import DevisContratsSection from "@/components/dashboard/DevisContratsSection";
 import { ClientProfileCompletionButton } from "@/components/dashboard/ClientProfileCompletionCard";
@@ -167,7 +168,7 @@ export default function ClientDashboardPage({ initialNav = "dashboard", footer }
       {nav==="devis-contrats" && <DevisContratsSection viewer="client" />}
 
       {nav==="propositions" && <ClientPropositionsSection />}
-      {nav==="favoris" && <ClientPropositionsSection favorites />}
+      {nav==="favoris" && <ClientFavorisSection />}
       {/* Page de gestion des paiements (2026-11-29) : en-tête, indicateurs et onglets portés par
           la section elle-même. */}
       {nav==="paiements" && <ClientPaiementsSection />}

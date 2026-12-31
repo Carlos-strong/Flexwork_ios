@@ -13,11 +13,12 @@ import type { Prisma } from "@prisma/client";
 //     défaut) ; chacun obtient un engagement (src/lib/accept-proposal.ts) ;
 //   - à l'échéance, l'annonce passe à `annonce_close` (closeExpiredAnnonces,
 //     src/lib/scheduled-tasks.ts) : les candidatures non retenues sont refusées, SAUF celles
-//     que le client a présélectionnées (« Shortlister ») — elles forment sa RÉSERVE ;
+//     que le client a présélectionnées (« Shortlister ») — elles forment sa RÉSERVE. Dès
+//     qu'un prestataire est retenu, toutes y entrent (src/lib/annonce-close.ts) ;
 //   - réserve (2026-11-11) : pendant RESERVE_DAYS après la clôture, une place libérée par un
 //     désistement (engagement `annulee`, src/lib/engagement-withdrawal.ts) peut être pourvue
-//     par un candidat de la réserve, sans republier. Ensuite — ou dès que toutes les missions ont
-//     bien démarré (src/lib/mission-start-rules.ts) — la réserve est libérée (releaseReserves, src/lib/scheduled-tasks.ts).
+//     par un candidat de la réserve, sans republier. Tant qu'une mission est en cours, l'échéance
+//     glisse ; la réserve est libérée une fois le travail validé (releaseReserves, src/lib/scheduled-tasks.ts).
 // Logique pure, sauf les critères Prisma exportés.
 
 export const PUBLICATION_DURATIONS = [7, 14, 21, 30] as const;

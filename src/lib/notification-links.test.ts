@@ -15,6 +15,7 @@ describe("destination des notifications", () => {
   it("preuve refusée → gestion des livrables ; le reste → fiche mission", () => {
     expect(notificationHref("proof_rejected", "m1")).toBe("/missions/m1/deliverable");
     expect(notificationHref("engagement_annule_defaut", "m1")).toBe("/missions/m1");
+    expect(notificationHref("place_liberee", "m1")).toBe("/client/favoris?mission=m1");
     expect(notificationHref("abandon_avertissement", "m1")).toBe("/missions/m1");
   });
   it("non-démarrage : le support va à sa file, le réserviste à sa candidature", () => {

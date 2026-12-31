@@ -75,6 +75,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   non_demarrage_a_decider: "Non-démarrage à examiner",
   contrat_resilie_non_demarrage: "Contrat résilié — non-démarrage",
   reserve_prealerte: "Une mission pourrait se libérer",
+  place_liberee: "Une place est libre",
   reserve_refusee: "Réserve — un candidat indisponible",
 
   // — Gigs (le prestataire publie, le client achète)

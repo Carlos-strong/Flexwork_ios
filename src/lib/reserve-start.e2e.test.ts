@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 const mockAuth = vi.fn();
 vi.mock("@/auth", () => ({ auth: () => mockAuth() }));
 
+import { GET as clientFavoris } from "@/app/api/dashboard/client-favoris/route";
 import { GET as clientProposals } from "@/app/api/dashboard/client-proposals/route";
 import { POST as shortlistPost } from "@/app/api/missions/[id]/proposals/[proposalId]/shortlist/route";
 import { POST as validateDevis } from "@/app/api/missions/[id]/proposals/[proposalId]/devis/validate/route";
@@ -16,6 +17,7 @@ import { POST as proposePost } from "@/app/api/admin/mediations/[id]/propose/rou
 import { POST as respondPost } from "@/app/api/admin/mediations/[id]/respond/route";
 import { closeAnnonce } from "@/lib/annonce-close";
 import { prisma } from "@/lib/db";
+import { emitContractRefund } from "@/lib/escrow";
 import { confirmStartBySubmission, sendStartAlerts } from "@/lib/mission-start";
 import { operateVirtualPsp } from "@/lib/psp-virtual";
 import { releaseReserves } from "@/lib/scheduled-tasks";
@@ -112,18 +114,26 @@ describe("réserve d'une mission au devis", () => {
     expect(reserve.find((n) => n.userId === p[2])?.message, "le choix du client passe devant").toContain("n°1");
     expect(reserve.find((n) => n.userId === p[1])?.message).toContain("n°2");
 
-    const listed = async (q = "") => {
-      const { items } = await (await clientProposals(new Request(`http://localhost/api/dashboard/client-proposals${q}`))).json();
+    const listed = async () => {
+      const { items } = await (await clientProposals()).json();
       return (items as { missionId: string; providerId: string }[]).filter((i) => [a.id, e.id].includes(i.missionId)).map((i) => i.providerId).sort();
     };
     expect(await listed(), "contrat signé, pas encore payé").toEqual([...p].sort());
     expect((await e.fund()).ok).toBe(true);
     expect(await listed(), "financé : le retenu seul").toEqual([p[0]]);
-    expect(await listed("?favoris=1")).toEqual([p[1], p[2]].sort());
+    const fav = async () => (await (await clientFavoris()).json()).missions.find((m: { id: string }) => m.id === a.id);
+    const taken = await fav();
+    expect(taken).toMatchObject({ open: false, placesLeft: 0, retained: [{ engagementId: e.id, name: "E2E R1" }] });
+    expect(taken.candidates.map((c: { provider: { id: string } }) => c.provider.id), "le choix du client d'abord").toEqual([p[2], p[1]]);
+    expect(taken.candidates[0]).toMatchObject({ id: chosen.id, position: 1, montant: 50000 });
+    as(p[0]);
+    expect((await (await clientFavoris()).json()).missions, "un tiers ne voit rien").toEqual([]);
+    as(client);
 
     // Remboursé (le prestataire n'est pas venu) : la place se libère, les candidats reviennent.
     await prisma.mission.update({ where: { id: e.id }, data: { status: "remboursee" } });
     expect(await listed()).toEqual([...p].sort());
+    expect(await fav(), "repêchable").toMatchObject({ placesLeft: 1, retained: [] });
     const res = await validateDevis(req(), atP(a.id, chosen.id));
     expect(res.status).toBe(200);
     missions.push((await res.json()).engagementId);
@@ -143,7 +153,7 @@ describe("réserve d'une mission au devis", () => {
 });
 
 describe("démarrage et maintien de la réserve", () => {
-  it("la réserve survit à la signature et au financement, et n'est libérée qu'au démarrage confirmé", async () => {
+  it("la réserve survit au financement et au démarrage, et n'est libérée qu'une fois le travail validé", async () => {
     const a = await mission({ status: "annonce_close", dateExpiration: new Date(RUN - 29 * 24 * HOUR) });
     const r = await proposal(a.id, p[1], "preselectionnee");
     const e = await engagement(a.id, p[0]);
@@ -173,8 +183,52 @@ describe("démarrage et maintien de la réserve", () => {
     as(client);
     expect((await startPost(req(), at(e.id))).status).toBe(200);
     expect(await (await startGet(req(), at(e.id))).json()).toMatchObject({ role: "client", secured: true });
+    const later = new Date(RUN + 90 * 24 * HOUR);
+    await releaseReserves(later);
+    expect(await statusOf(r.id), "démarrée depuis des mois, toujours en cours").toBe("preselectionnee");
+    const slid = (await prisma.mission.findUniqueOrThrow({ where: { id: a.id } })).reserveOpenUntil!;
+    expect(slid.getTime(), "30 jours pour choisir si la place se libère ensuite").toBe(later.getTime() + 30 * 24 * HOUR);
+
+    await prisma.mission.update({ where: { id: e.id }, data: { status: "validee" } });
+    await releaseReserves(later);
+    expect(await statusOf(r.id), "travail validé").toBe("refusee");
+  });
+
+  it("place libérée après le démarrage : la réserve reste ouverte, puis expire si le client ne choisit personne", async () => {
+    const a = await mission({ status: "annonce_close", dateExpiration: new Date(RUN - 60 * 24 * HOUR) });
+    const r = await proposal(a.id, p[1], "preselectionnee");
+    const e = await engagement(a.id, p[0], "en_cours");
     await releaseReserves();
-    expect(await statusOf(r.id)).toBe("refusee");
+    await prisma.mission.update({ where: { id: e.id }, data: { status: "remboursee" } });
+    await releaseReserves(new Date(RUN + 20 * 24 * HOUR));
+    expect(await statusOf(r.id), "20 jours après").toBe("preselectionnee");
+    await releaseReserves(new Date(RUN + 31 * 24 * HOUR));
+    expect(await statusOf(r.id), "31 jours après").toBe("refusee");
+  });
+
+  it("remboursement confirmé : le client apprend que la place est libre, une seule fois", async () => {
+    const a = await mission({ status: "annonce_close", dateExpiration: new Date(RUN - 60 * 24 * HOUR) });
+    await proposal(a.id, p[1], "preselectionnee");
+    const e = await engagement(a.id, p[0]);
+    expect((await e.fund()).ok).toBe(true);
+    const refund = await emitContractRefund({ contractId: e.contractId, currency: "XOF" });
+    if ((await prisma.mission.findUniqueOrThrow({ where: { id: e.id } })).status !== "remboursee") {
+      const op = await prisma.pspEscrowOperation.findFirstOrThrow({ where: { contractId: e.contractId, instructionType: "refund" } });
+      await operateVirtualPsp("authorize", op.pspReference!);
+    }
+    expect(refund).not.toBeNull();
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: e.id } })).status).toBe("remboursee");
+    const freed = await notes(a.id, "place_liberee");
+    expect(freed.map((n) => n.userId)).toEqual([client]);
+    expect(freed[0].message).toContain("repêcher un candidat dans vos favoris");
+  });
+
+  it("annonce échue avec un prestataire retenu : les autres candidats restent repêchables", async () => {
+    const a = await mission({ maxCandidatures: 2 });
+    const other = await proposal(a.id, p[1], "envoyee");
+    await engagement(a.id, p[0]);
+    expect(await closeAnnonce(a, "expired")).toBe(0);
+    expect(await statusOf(other.id)).toBe("preselectionnee");
   });
 
   it.each(["mission sans jalon", "jalon"])("preuve soumise sans confirmation du client : démarrage confirmé d'office (%s)", async (kind) => {
@@ -202,7 +256,7 @@ describe("démarrage et maintien de la réserve", () => {
     as(client);
     expect((await startPost(req(), at(e.id))).status, "plus rien à confirmer").toBe(409);
     await releaseReserves();
-    expect(await statusOf(r.id), "réserve close").toBe("refusee");
+    expect(await statusOf(r.id), "toujours repêchable").toBe("preselectionnee");
   });
 
   it("une preuve soumise pendant un litige, ou après la confirmation, ne change rien", async () => {

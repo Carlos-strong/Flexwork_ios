@@ -25,7 +25,7 @@ import { prisma } from "@/lib/db";
 import { notifyMissionUser } from "@/lib/mission-notify";
 import { SignatureService } from "@/lib/signature";
 import { emitContractRefund } from "@/lib/escrow";
-import { PLACE_TAKING_ENGAGEMENT, placesRecherchees } from "@/lib/mission-expiry";
+import { PLACE_TAKING_ENGAGEMENT, placesRecherchees, reserveUntil } from "@/lib/mission-expiry";
 import { PREFUNDING_FUNDING_HOURS_DEFAULT } from "@/lib/client-abandons-rules";
 
 // ── Configuration ─────────────────────────────────────────────────────────────────────────
@@ -288,20 +288,34 @@ export async function reopenAnnonceAfterDefault(annonceId: string, now: Date = n
   const reserveEnd = new Date(now.getTime() + deadlineConfig().reserveAfterDefaultDays * 24 * HOUR_MS);
   const active = await prisma.mission.count({ where: { parentMissionId: annonce.id, ...PLACE_TAKING_ENGAGEMENT } });
   const unassigned = active === 0;
-  await prisma.mission.update({
+  const reopened = await prisma.mission.update({
     where: { id: annonce.id },
     data: {
       reserveOpenUntil: annonce.reserveOpenUntil && annonce.reserveOpenUntil > reserveEnd ? annonce.reserveOpenUntil : reserveEnd,
       ...(unassigned ? { status: "expiree_sans_attribution" } : {}),
     },
   });
-  const days = deadlineConfig().reserveAfterDefaultDays;
+  const until = (reserveUntil(reopened) ?? reserveEnd).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   const reserve = await prisma.missionProposal.count({ where: { missionId: annonce.id, status: "preselectionnee" } });
   const free = placesRecherchees(annonce) - active;
   if (free <= 0) return "";
   return reserve > 0
-    ? ` La date limite de l'annonce est passée : pendant ${days} jours, vous pouvez retenir un candidat de votre réserve, ou republier l'annonce.`
+    ? ` La date limite de l'annonce est passée : jusqu'au ${until}, vous pouvez repêcher un candidat dans vos favoris, ou republier l'annonce.`
     : ` La date limite de l'annonce est passée et votre réserve est vide : vous pouvez republier l'annonce.`;
+}
+
+/** Mission remboursée (accord de médiation…) : dit au client que la place est libre, et qui peut la prendre. */
+export async function notifyPlaceFreed(engagementId: string, now: Date = new Date()): Promise<void> {
+  try {
+    const e = await prisma.mission.findUnique({ where: { id: engagementId }, select: { titre: true, clientId: true, parentMissionId: true } });
+    if (!e?.parentMissionId) return;
+    const hint = await reopenAnnonceAfterDefault(e.parentMissionId, now);
+    if (!hint) return;
+    const text = `La mission « ${e.titre} » est remboursée : la place est de nouveau libre.${hint}`;
+    await notifyMissionUser({ missionId: e.parentMissionId, userId: e.clientId, type: "place_liberee", message: text, email: { subject: `Place libérée — ${e.titre}`, text } });
+  } catch (err) {
+    console.error(`[engagement-deadlines] place libérée, engagement ${engagementId} :`, err);
+  }
 }
 
 // ── Traitement planifié des échéances ─────────────────────────────────────────────────────

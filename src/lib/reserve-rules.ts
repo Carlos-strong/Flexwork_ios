@@ -36,7 +36,7 @@ const FUNDED_ENGAGEMENT_STATUSES = ["fonds_sous_sequestre", "en_cours", "livrabl
 /**
  * Toutes les places sont prises par des engagements FINANCÉS (2026-12-31) : les candidats non
  * retenus quittent la liste des candidatures du client. Ils gardent leur statut — les favoris
- * restent mobilisables jusqu'au démarrage (releaseReserves) — et reviennent d'eux-mêmes dans la
+ * restent repêchables jusqu'à la fin de la mission (releaseReserves) — et reviennent d'eux-mêmes dans la
  * liste si une place se libère (désistement, remboursement).
  */
 export function allRetainedFunded(annonce: { status: string; maxCandidatures: number | null }, engagements: readonly { status: string }[]): boolean {

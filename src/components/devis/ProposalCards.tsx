@@ -388,7 +388,8 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
       {toolbar}
       {settled && shortlisted > 0 && (
         <p className="text-[14px] text-[#6B6478]">
-          Financement confirmé : les candidats non retenus ont quitté la liste. Ils restent dans « ⭐ Favoris » jusqu&apos;au démarrage de la mission.
+          Financement confirmé : les candidats non retenus ont quitté la liste. Vous les retrouvez dans vos{" "}
+          <Link href={`/client/favoris?mission=${missionId}`} className="font-semibold text-[#4C1D95] hover:underline">favoris</Link>, jusqu&apos;à la fin de la mission.
         </p>
       )}
       {error && <p role="alert" className="rounded-2xl bg-[#FEECEB] px-4 py-3 text-[14px] text-[#B42318]">{error}</p>}

@@ -230,7 +230,7 @@ describe("sort de l'offre", () => {
     expect(window).toBeLessThanOrEqual(7 * DAY);
     expect(isReserveOpen(annonce)).toBe(true);
     const notif = await prisma.missionNotification.findFirst({ where: { userId: ids.client, missionId: e.annonceId, type: "engagement_annule_defaut" } });
-    expect(notif?.message).toMatch(/réserve/);
+    expect(notif?.message).toMatch(/repêcher un candidat dans vos favoris/);
 
     const retained = await retainProposal({ annonceId: e.annonceId, proposalId: e.reserveProposalId! });
     expect(retained.ok, "le candidat de la réserve est retenu").toBe(true);

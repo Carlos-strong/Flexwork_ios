@@ -6,7 +6,7 @@
 // (src/components/mission/ScopeRow.tsx).
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, MapPin, Scale, Star } from "lucide-react";
+import { FileText, MapPin, Scale, Star, UserPlus } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { canOpenMediation, canOpenMediationAtStatus } from "@/lib/mediation-rules";
 import { completionBadge } from "@/lib/mission-completion";
@@ -26,13 +26,14 @@ type Mission = {
   startedAt: string | null;
   ville: string | null;
   quartier: string | null;
+  parentMissionId?: string | null;
   isOwner: boolean;
   isContractProvider: boolean;
   workValidated?: boolean;
   clientValidatedAt: string | null;
   funds?: { held: number; paid: number };
 };
-type Contract = { clientSignedAt: string | null; providerSignedAt: string | null; client?: Party | null; provider?: Party | null };
+type Contract = { cancellationReason?: string | null; clientSignedAt: string | null; providerSignedAt: string | null; client?: Party | null; provider?: Party | null };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AMBER = { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400" };
@@ -140,6 +141,12 @@ export default function MissionSummaryHeader({ missionId, progress, refreshKey }
             <Link href={`/missions/${mission.id}/contract`} className={`${link} text-[#4C1D95]`} style={{ textDecoration: "none" }}>
               <FileText className="h-3.5 w-3.5" aria-hidden /> Contrat
             </Link>
+            {/* Non-démarrage : son encart porte déjà ce bouton (NonStartReport). */}
+            {mission.isOwner && mission.parentMissionId && contract.cancellationReason !== "non_demarrage" && ["annulee", "remboursee"].includes(mission.status) && (
+              <Link href={`/client/favoris?mission=${mission.parentMissionId}`} className={`${link} text-[#4C1D95]`} style={{ textDecoration: "none" }}>
+                <UserPlus className="h-3.5 w-3.5" aria-hidden /> Choisir un remplaçant
+              </Link>
+            )}
             {canReviewAtStatus(mission.status) && (
               <Link href={`/missions/${mission.id}/reviews`} className={`${link} text-[#4C1D95]`} style={{ textDecoration: "none" }}>
                 <Star className="h-3.5 w-3.5" aria-hidden /> Donner un avis

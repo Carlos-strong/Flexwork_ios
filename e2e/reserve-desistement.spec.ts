@@ -62,7 +62,7 @@ test.describe("R — réserve et désistement", () => {
   await cp.getByRole("button", { name: "Cartes" }).click();
   const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
   await expect(carte("Ama Dossa").getByText("En réserve n°1", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(cp.getByText(/Votre réserve reste disponible jusqu'au .* tant que la mission n'a pas démarré/)).toBeVisible();
+  await expect(cp.getByText(/(Votre réserve reste disponible jusqu'au|restent repêchables dans vos favoris)/)).toBeVisible();
   // Filtre « Favoris » : les trois candidats de la réserve.
   await expect(carte("Awa Sossou").getByText("En réserve n°3", { exact: true })).toBeVisible();
   await cp.getByRole("button", { name: "⭐ Favoris (3)" }).click();
@@ -123,11 +123,35 @@ test.describe("R — réserve et désistement", () => {
     await expect(cp).toHaveURL(/\/client\/favoris/, { timeout: 60_000 });
     await expect(cp.getByRole("heading", { name: "Favoris" })).toBeVisible({ timeout: 60_000 });
     for (const n of ["Ama Dossa", "Yao Agbo"]) await expect(cp.getByText(n).filter({ visible: true }).first()).toBeVisible();
-    await expect(cp.getByText("Kofi Mensah").filter({ visible: true })).toHaveCount(0);
+    // Le retenu est nommé en tête de la mission, pas parmi les candidats.
+    await expect(cp.getByRole("listitem").filter({ hasText: "Kofi Mensah" })).toHaveCount(0);
     await cp.screenshot({ path: info.outputPath("favoris-client.png") });
-    // « Voir » ouvre directement l'onglet Favoris de la mission.
-    await cp.getByRole("link", { name: "Voir", exact: true }).first().click();
-    await expect(cp.getByText("Ama Dossa").filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+    const bloc = cp.getByRole("region", { name: "Peinture de la clôture" });
+    await expect(bloc.getByText("Places pourvues")).toBeVisible();
+    await expect(bloc.getByRole("link", { name: /^Repêcher/ })).toHaveCount(0);
+
+    // Seconde mission : le choix d'une mission n'affiche que ses candidats.
+    const autre = await prisma.mission.create({ data: { ...base, titre: "Pose de carrelage", status: "annonce_close", dateExpiration: new Date() } });
+    await prisma.missionProposal.create({ data: { missionId: autre.id, providerId: yao.id, montant: 90_000, status: "preselectionnee" } });
+    await prisma.mission.update({ where: { id: eng.id }, data: { status: "remboursee" } });
+    await cp.reload();
+    await expect(cp.getByRole("region")).toHaveCount(2, { timeout: 60_000 });
+    await cp.screenshot({ path: info.outputPath("favoris-toutes.png"), fullPage: true });
+    await cp.getByLabel("Mission", { exact: true }).selectOption({ label: "Peinture de la clôture (2)" });
+    await expect(cp.getByRole("region")).toHaveCount(1);
+    await expect(bloc.getByText("1 place à pourvoir")).toBeVisible();
+    await cp.screenshot({ path: info.outputPath("favoris-mission.png"), fullPage: true });
+    await cp.setViewportSize({ width: 390, height: 844 });
+    expect(await cp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await cp.screenshot({ path: info.outputPath("favoris-telephone.png"), fullPage: true });
+    await cp.setViewportSize({ width: 1300, height: 900 });
+
+    // « Repêcher » ouvre l'offre du candidat ; l'accepter le retient.
+    await bloc.getByRole("link", { name: "Repêcher Ama Dossa" }).click();
+    await expect(cp.getByRole("button", { name: "Accepter le devis" })).toBeEnabled({ timeout: 60_000 });
+    await cp.screenshot({ path: info.outputPath("repechage.png") });
+    await cp.getByRole("button", { name: "Accepter le devis" }).click();
+    await expect.poll(() => prisma.mission.count({ where: { parentMissionId: annonce.id, status: { notIn: ["annulee", "remboursee"] } } }), { timeout: 30_000 }).toBe(1);
   });
 
   test("R-02 sans favori disponible, le client ne peut pas changer de prestataire", async ({ browser }) => {
@@ -267,9 +291,7 @@ test.describe("R — réserve et désistement", () => {
     await expect(cp.getByText("Contrat résilié pour non-démarrage")).toBeVisible({ timeout: 30_000 });
     await cp.screenshot({ path: info.outputPath("resiliation-client.png") });
     await cp.getByRole("link", { name: "Choisir un remplaçant" }).click();
-    await cp.getByRole("button", { name: "Cartes" }).click();
-    const yaoCard = cp.locator("article", { has: cp.getByRole("heading", { name: "Yao Agbo" }) });
-    await yaoCard.getByRole("button", { name: /^Voir (le devis|l'offre)$/ }).click({ timeout: 30_000 });
-    await expect(cp.getByRole("button", { name: "Accepter le devis" })).toBeEnabled();
+    await cp.getByRole("link", { name: "Repêcher Yao Agbo" }).click({ timeout: 60_000 });
+    await expect(cp.getByRole("button", { name: "Accepter le devis" })).toBeEnabled({ timeout: 60_000 });
   });
 });

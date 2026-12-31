@@ -88,8 +88,7 @@ type Stats = { total: number; enNegociation: number; acceptees: number; refusees
 // (src/lib/proposal-tracking.ts).
 
 
-/** `favorites` : rubrique « Favoris » (2026-12-31) — mêmes lignes, sans indicateurs ni filtres de statut. */
-export default function PropositionsSection({ favorites = false }: { favorites?: boolean } = {}) {
+export default function PropositionsSection() {
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("Toutes");
@@ -121,11 +120,11 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
   }
 
   useEffect(() => {
-    fetchDedupe(`/api/dashboard/client-proposals${favorites ? "?favoris=1" : ""}`)
+    fetchDedupe("/api/dashboard/client-proposals")
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d) => setProposals(d.items ?? []))
       .catch(() => setProposals([]));
-  }, [favorites]);
+  }, []);
 
   const cards: Card[] = useMemo(
     () =>
@@ -146,12 +145,12 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
           providerAvatarPath: p.provider?.avatarPath ?? null,
           flag: countryFlag(p.provider?.country),
           time: timeAgo(p.createdAt),
-          href: `/missions/${p.mission.id}/proposals${favorites ? "?filtre=favoris" : ""}`,
+          href: `/missions/${p.mission.id}/proposals`,
           missionId: p.mission.id,
           archivable: p.archivable === true,
         };
       }),
-    [proposals, favorites]
+    [proposals]
   );
 
   const stats: Stats = useMemo(
@@ -191,8 +190,8 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
       {/* Titre */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">{favorites ? "Favoris" : "Propositions reçues"}</h1>
-          <p className="text-[14px] text-gray-500 mt-2">{favorites ? "Les candidats que tu peux encore choisir si une place se libère, jusqu'au démarrage de la mission." : "Suis les offres reçues sur tes missions et fais avancer la négociation."}</p>
+          <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#191224]">Propositions reçues</h1>
+          <p className="text-[14px] text-gray-500 mt-2">Suis les offres reçues sur tes missions et fais avancer la négociation.</p>
         </div>
         <Link
           href="/missions/new"
@@ -215,7 +214,7 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
       </div>
 
       {/* Stat cards */}
-      {!favorites && <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((s) => (
           <div key={s.label} className={`bg-white rounded-[16px] p-4 border-l-4 ${s.color} shadow-[0_1px_3px_rgba(0,0,0,0.05)]`}>
             <div className="text-[12px] font-bold tracking-widest text-gray-400 uppercase">{s.label}</div>
@@ -223,11 +222,11 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
             <div className={`text-[12px] mt-1 ${s.text || "text-gray-400"}`}>{s.sub}</div>
           </div>
         ))}
-      </div>}
+      </div>
 
       {/* Filtres + vue */}
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        {!favorites && <div className="bg-white rounded-[16px] p-2 flex gap-2 overflow-x-auto border border-gray-100 shadow-sm">
+        <div className="bg-white rounded-[16px] p-2 flex gap-2 overflow-x-auto border border-gray-100 shadow-sm">
           {FILTERS.map((f) => {
             const active = activeFilter === f.id;
             return (
@@ -240,7 +239,7 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
               </button>
             );
           })}
-        </div>}
+        </div>
         <div className="self-start sm:self-auto">
           <ViewToggle view={view} onChange={setView} label="Présentation des propositions" />
         </div>
@@ -256,7 +255,7 @@ export default function PropositionsSection({ favorites = false }: { favorites?:
       ) : cards.length === 0 ? (
         <div className="bg-white rounded-[20px] border border-gray-100 p-12 text-center">
           <div className="text-4xl mb-3">📨</div>
-          <p className="text-[14px] text-zinc-500 font-medium">{favorites ? "Aucun favori pour l'instant. Les candidats non retenus s'ajoutent ici dès que toutes les places sont pourvues." : "Aucune proposition reçue pour l'instant."}</p>
+          <p className="text-[14px] text-zinc-500 font-medium">Aucune proposition reçue pour l&apos;instant.</p>
           <Link href="/missions/new" className="mt-4 inline-flex h-9 px-5 rounded-full bg-[#6D28D9] text-white text-[13px] font-semibold items-center" style={{ textDecoration: "none" }}>
             + Publier une mission
           </Link>

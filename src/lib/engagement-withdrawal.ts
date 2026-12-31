@@ -82,7 +82,7 @@ export async function withdrawEngagement(opts: {
 
   const annonce = e.parentMission;
   const reserveHint = annonce && (annonce.status === "publiee" || isReserveOpen(annonce))
-    ? " Sa place est libérée : vous pouvez retenir un autre candidat depuis la page des candidatures."
+    ? " Sa place est libérée : vous pouvez repêcher un candidat non retenu dans vos favoris."
     : " Sa place est libérée.";
   const notes = await Promise.allSettled(
     actor === "prestataire"

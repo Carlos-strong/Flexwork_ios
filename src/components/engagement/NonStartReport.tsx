@@ -212,7 +212,7 @@ export function NonStartCard({ missionId, role, report: r, onDone }: { missionId
           <p className="font-semibold text-[#191224]">Contrat résilié pour non-démarrage</p>
           <p className="mt-0.5 leading-relaxed">{provider ? "Les fonds sont rendus au client." : "Les fonds vous sont rendus."}{r.decisionReason ? ` Motif : ${r.decisionReason}` : ""}</p>
         </div>
-        {r.annonceId && <Link href={`/missions/${r.annonceId}/proposals`} className={BTN} style={{ textDecoration: "none" }}>Choisir un remplaçant</Link>}
+        {r.annonceId && <Link href={`/client/favoris?mission=${r.annonceId}`} className={BTN} style={{ textDecoration: "none" }}>Choisir un remplaçant</Link>}
       </div>
     );
   }

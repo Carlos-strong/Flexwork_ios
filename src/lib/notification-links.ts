@@ -5,7 +5,7 @@
 //   - signer, contre-signer, accepter une relance, relire un contrat annulé → page contrat ;
 //   - déposer les fonds → page séquestre ;
 //   - litige ouvert, résolution proposée ou refusée → page médiation ;
-//   - réserve → candidatures de l'annonce ;
+//   - réserve → candidatures de l'annonce ; place libérée → favoris du client sur cette mission ;
 //   - preuve refusée côté prestataire → gestion des livrables ;
 //   - tout le reste → la fiche mission, qui s'adapte au rôle (validation client, détail
 //     prestataire, annonce et candidatures).
@@ -29,6 +29,7 @@ export function notificationHref(type: string, missionId: string | null): string
   // Destinée au support, qui n'a pas accès à la page de la mission.
   if (type === "non_demarrage_a_decider") return "/admin/disputes";
   if (!missionId) return null;
+  if (type === "place_liberee") return `/client/favoris?mission=${missionId}`;
   if (CONTRACT.has(type)) return `/missions/${missionId}/contract`;
   if (ESCROW.has(type)) return `/missions/${missionId}/escrow`;
   if (PROPOSALS.has(type)) return `/missions/${missionId}/proposals`;
