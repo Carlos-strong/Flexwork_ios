@@ -98,6 +98,7 @@ const NAV_URLS: Record<string, string> = {
   missions: "/client/missions",
   messages: "/client/messages",
   propositions: "/client/propositions",
+  favoris: "/client/favoris",
   paiements: "/client/paiements",
   offres: "/client/offres",
   "devis-contrats": "/client/devis-contrats",
@@ -108,7 +109,7 @@ const NAV_URLS: Record<string, string> = {
 // réellement utilisées par les pages wrapper sont dashboard/propositions/paiements/offres/
 // devis-contrats. "devis-contrats" n'est pas un item de sidebar plat (CLIENT_NAV) — on y
 // accède uniquement via le bloc « Documents Contractuels » (voir DashboardLayout).
-type ClientNav = "dashboard" | "propositions" | "paiements" | "offres" | "devis-contrats";
+type ClientNav = "dashboard" | "propositions" | "favoris" | "paiements" | "offres" | "devis-contrats";
 
 // `footer` (2026-11-24) : pied de page des tableaux de bord (DashboardFooter, composant serveur)
 // passé par la page wrapper — même modèle que ProviderDashboard.
@@ -159,13 +160,14 @@ export default function ClientDashboardPage({ initialNav = "dashboard", footer }
 
   return (
     <DashboardLayout user={user} navItems={CLIENT_NAV} activeNav={nav} footer={footer}
-      title={nav==="propositions"?"Tableau de bord / Propositions":nav==="paiements"?"Tableau de bord / Paiements":nav==="offres"?"Tableau de bord / Offres":nav==="devis-contrats"?"Tableau de bord / Devis & Contrats":"Tableau de bord"}
+      title={nav==="propositions"?"Tableau de bord / Propositions":nav==="favoris"?"Tableau de bord / Favoris":nav==="paiements"?"Tableau de bord / Paiements":nav==="offres"?"Tableau de bord / Offres":nav==="devis-contrats"?"Tableau de bord / Devis & Contrats":"Tableau de bord"}
     >
       {nav==="offres" && <ClientOffresPanel />}
 
       {nav==="devis-contrats" && <DevisContratsSection viewer="client" />}
 
       {nav==="propositions" && <ClientPropositionsSection />}
+      {nav==="favoris" && <ClientPropositionsSection favorites />}
       {/* Page de gestion des paiements (2026-11-29) : en-tête, indicateurs et onglets portés par
           la section elle-même. */}
       {nav==="paiements" && <ClientPaiementsSection />}

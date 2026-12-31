@@ -15,6 +15,7 @@ export type ProposalBadge =
   | "Reçue"
   | "En négociation"
   | "Révision demandée"
+  | "En réserve"
   | "Acceptée"
   | "Refusée"
   | "Contrat généré"
@@ -90,6 +91,7 @@ export function proposalBadge(p: TrackableProposal, viewer: ProposalViewer): Pro
     if (p.mission.workValidated && p.mission.status !== "mediation_ouverte") return "Terminé";
     return MISSION_STAGE[p.mission.status] ?? "Acceptée";
   }
+  if (p.status === "preselectionnee" && p.mission.status === "annonce_close") return "En réserve";
   return proposalBaseStatus(p, viewer);
 }
 
@@ -109,6 +111,7 @@ export const PROPOSAL_BADGE_STYLE: Record<ProposalBadge, string> = {
   "Envoyée": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Reçue": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "En négociation": "bg-[#FEF9C3] text-[#854D0E] border-[#FDE68A]",
+  "En réserve": "bg-[#FFFBEB] text-[#78350F] border-[#FDE68A]",
   [REVISION_REQUESTED_LABEL]: "bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]",
   "Acceptée": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
   "Refusée": "bg-[#FEECEB] text-[#B42318] border-[#FECACA]",
@@ -217,6 +220,12 @@ export function trackProposal(p: TrackableProposal, viewer: ProposalViewer): Pro
     }
   }
 
+  // Annonce pourvue : le candidat est en réserve, le client n'a plus à départager (2026-12-31).
+  if (p.status === "preselectionnee" && p.mission.status === "annonce_close") {
+    return isProvider
+      ? t(1, "en_discussion", "Rester disponible", "En réserve : le client pourra vous choisir si une place se libère.")
+      : t(1, "en_discussion", "En réserve", "Dans vos favoris : à choisir si une place se libère.");
+  }
   if (p.status === "preselectionnee") {
     return isProvider
       ? t(1, "en_discussion", "Attendre la décision du client", "Présélectionnée : le client étudie votre offre.")

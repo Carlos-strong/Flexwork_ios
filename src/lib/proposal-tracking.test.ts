@@ -87,6 +87,14 @@ describe("suivi : étape et prochaine action", () => {
   });
 });
 
+describe("candidat en réserve sur une annonce pourvue", () => {
+  it("ne demande plus au client de départager", () => {
+    expect(trackProposal(p("preselectionnee", "annonce_close"), "client")).toMatchObject({ badge: "En réserve", actionRequired: false });
+    expect(trackProposal(p("preselectionnee", "annonce_close"), "provider")).toMatchObject({ badge: "En réserve", actionRequired: false });
+    expect(trackProposal(p("preselectionnee"), "client").actionRequired).toBe(true);
+  });
+});
+
 describe("répartition du tableau de bord", () => {
   it("compte chaque état et les actions attendues", () => {
     const list = [

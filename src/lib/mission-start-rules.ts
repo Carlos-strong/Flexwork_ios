@@ -4,8 +4,8 @@
 // sur la mission :
 //   - startDueAt       : démarrage attendu avant cette date, posée quand les fonds arrivent ;
 //   - startedAt        : le prestataire a démarré (bouton, pointage, preuve, avancement, relevé) ;
-//   - startConfirmedAt : le client l'a confirmé.
-// Le démarrage est ACQUIS dès la confirmation du client, la validation d'un premier travail, ou à
+//   - startConfirmedAt : le client l'a confirmé, ou le prestataire a soumis une preuve (2026-12-31).
+// Le démarrage est ACQUIS dès cette confirmation, la validation d'un premier travail, ou à
 // défaut de réaction du client dans le délai `tacitHours`. Tant qu'il ne l'est pas, la réserve de
 // l'annonce reste mobilisable (releaseReserves, src/lib/scheduled-tasks.ts).
 //

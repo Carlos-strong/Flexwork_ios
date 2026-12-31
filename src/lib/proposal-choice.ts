@@ -37,7 +37,7 @@ export function acceptBlockedReason(p: Candidate, c: ChoiceContext): string | nu
 export function acceptConsequence(placesLeft: number, otherCandidates: number): string {
   if (otherCandidates === 0) return "Accepter retient ce prestataire et génère son contrat.";
   if (placesLeft <= 1) {
-    return "Accepter retient ce prestataire et génère son contrat. L'annonce se ferme : les autres candidats sont refusés, sauf vos favoris, gardés en réserve.";
+    return "Accepter retient ce prestataire et génère son contrat. L'annonce se ferme : les autres candidats rejoignent vos favoris, en réserve.";
   }
   const left = placesLeft - 1;
   return `Accepter retient ce prestataire et génère son contrat. Il vous restera ${left} place${left > 1 ? "s" : ""} à pourvoir.`;

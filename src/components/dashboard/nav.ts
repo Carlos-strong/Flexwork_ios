@@ -46,7 +46,7 @@ export const CLIENT_NAV: NavItem[] = [
   // (achat et signature 1/2). Remplace les pages autonomes /gigs* supprimees.
   { id: "offres", label: "Offres", Icon: Handshake, href: "/client/offres" },
   { id: "paiements", label: "Paiements", Icon: Wallet, href: "/client/paiements" },
-  { id: "favoris", label: "Favoris", Icon: Heart, href: "/recherche" },
+  { id: "favoris", label: "Favoris", Icon: Heart, href: "/client/favoris" },
   // `profil` est ABSENT à dessein : le client a /profile/client, atteint par la carte de
   // complétion et par le menu utilisateur. L'entrée ci-dessous (« Option C ») est une ACTION
   // de compte — elle a sa place dans la navigation.

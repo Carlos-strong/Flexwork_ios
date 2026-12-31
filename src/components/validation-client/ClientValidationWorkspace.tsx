@@ -17,7 +17,6 @@ import Link from "next/link";
 import DashboardLayout, { CLIENT_NAV, type DashboardUser } from "@/components/dashboard/DashboardLayout";
 import { useUserIdentity } from "@/components/user-identity";
 import { ValidationClientView } from "@/components/validation-client/ValidationClientView";
-import MissionTracker from "@/components/mission-tracker";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
 import { SITE_MANAGER_NAV } from "@/components/dashboard/SiteManagerDashboard";
@@ -79,18 +78,23 @@ export default function ClientValidationWorkspace({
       activeNav={estResponsable ? "dashboard" : "missions"}
       title={estResponsable ? "Vérification OPR" : "Validation des livrables"}
     >
-      {/* Pendant de /missions/[id]/deliverable côté prestataire (2026-11-24) : colonne élargie
-          (1040 px) pour le tableau d'historique, et en-tête de mission compact — sans message
-          d'étape ni barre des phases ; les accès contrat / médiation / avis restent sur une
-          ligne discrète (ils n'existent nulle part ailleurs pour le client). */}
+      {/* Même présentation que la page « Gestion des livrables » du prestataire. */}
       <div className="fluid-doc [--fw:1040px] mx-auto space-y-4 text-[#191224]">
-        <MissionTracker missionId={missionId} compact compactActions />
-        {/* Échéance de financement, ou annulation pour défaut et relance (2026-11-27). */}
-        {!estResponsable && <EngagementDeadlinePanel missionId={missionId} isClient isProvider={false} />}
-        {!estResponsable && <StartPanel missionId={missionId} />}
-        {/* Client en OPR : désigner, remplacer ou retirer le responsable, là où il valide. */}
-        {!estResponsable && <SiteManagerCard missionId={missionId} />}
-        <ValidationClientView missionId={missionId} viewerRole={role} />
+        <ValidationClientView
+          missionId={missionId}
+          viewerRole={role}
+          alerts={
+            !estResponsable && (
+              <>
+                {/* Échéance de financement, ou annulation pour défaut et relance (2026-11-27). */}
+                <EngagementDeadlinePanel missionId={missionId} isClient isProvider={false} />
+                <StartPanel missionId={missionId} />
+                {/* Client en OPR : désigner, remplacer ou retirer le responsable, là où il valide. */}
+                <SiteManagerCard missionId={missionId} />
+              </>
+            )
+          }
+        />
         {/* Contrat au temps : le responsable vérifie aussi les relevés de présence ici (le
             panneau ne s'affiche pas hors contrat au temps). */}
         {estResponsable && <AttendancePanel missionId={missionId} />}

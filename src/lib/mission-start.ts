@@ -86,7 +86,7 @@ export async function markMissionStarted(missionId: string, now: Date = new Date
     if (first.count === 0) return false;
     const m = await prisma.mission.findUnique({ where: { id: missionId }, select: { titre: true, clientId: true } });
     if (!m) return true;
-    const text = `« ${m.titre} » : le prestataire a démarré. Confirmez-le ; sans réponse de votre part avant le ${fmtDateTime(tacitStartAt(now, startConfig()))}, le démarrage est considéré comme confirmé.`;
+    const text = `« ${m.titre} » : le prestataire a démarré. Confirmez-le ; sans réponse de votre part, il est confirmé automatiquement dès qu'une preuve vous est soumise, et au plus tard le ${fmtDateTime(tacitStartAt(now, startConfig()))}.`;
     await notifyMissionUser({
       missionId, userId: m.clientId, type: "demarrage_a_confirmer", message: text,
       email: { subject: `Démarrage à confirmer — ${m.titre}`, text },
@@ -94,6 +94,23 @@ export async function markMissionStarted(missionId: string, now: Date = new Date
     return true;
   } catch (err) {
     console.error(`[mission-start] mission ${missionId} :`, err);
+    return false;
+  }
+}
+
+/**
+ * Preuve SOUMISE au client (2026-12-31) : elle vaut confirmation du démarrage, sans geste de sa part
+ * ni délai tacite. Une preuve seulement déposée, pas encore envoyée, ne confirme rien. Un litige ouvert
+ * non plus : le statut `mediation_ouverte` est exclu. Ne rejette pas : la soumission est déjà
+ * enregistrée. Renvoie vrai si CETTE soumission a confirmé le démarrage.
+ */
+export async function confirmStartBySubmission(missionId: string, now: Date = new Date()): Promise<boolean> {
+  try {
+    const open = { id: missionId, startConfirmedAt: null, status: { in: ["fonds_sous_sequestre" as const, "en_cours" as const, "livrable_soumis" as const] } };
+    await prisma.mission.updateMany({ where: { ...open, startedAt: null }, data: { startedAt: now } });
+    return (await prisma.mission.updateMany({ where: open, data: { startConfirmedAt: now } })).count > 0;
+  } catch (err) {
+    console.error(`[mission-start] confirmation par preuve, mission ${missionId} :`, err);
     return false;
   }
 }

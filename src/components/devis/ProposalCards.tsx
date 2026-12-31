@@ -57,6 +57,8 @@ type Props = {
   showRetained?: boolean;
   /** Annonce close dont la réserve (candidats présélectionnés) peut encore être mobilisée. */
   reserveOpen?: boolean;
+  /** Retenus tous financés : les autres candidats ne figurent plus que dans « Favoris ». */
+  settled?: boolean;
 };
 
 const ICON_BTN = "grid h-9 w-9 place-items-center rounded-full border border-[#E7E2F0] bg-white text-[#4A4258] transition hover:border-[#4C1D95]";
@@ -222,7 +224,7 @@ function initialsOf(p: DevisProposalPayload) {
   return authorDisplayName(p.provider).split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) || "?";
 }
 
-export function ProposalCards({ missionId, proposals, visible, isQuote, currency, missionDelaiJours, missionOpen, statusLabel, onOpen, onChanged, toolbar, retained = [], placesTotal = 1, showRetained = true, reserveOpen = false }: Props) {
+export function ProposalCards({ missionId, proposals, visible, isQuote, currency, missionDelaiJours, missionOpen, statusLabel, onOpen, onChanged, toolbar, retained = [], placesTotal = 1, showRetained = true, reserveOpen = false, settled = false }: Props) {
   const [compare, setCompare] = useState(false);
   // Présentation (2026-11-24) : TABLEAU par défaut — une ligne par candidat, toutes les actions
   // des cartes — ou cartes, au choix (mémorisé dans ce navigateur, sans garantie).
@@ -259,6 +261,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
   });
   const compared = [...shownRetained, ...visible];
   const shortlisted = proposals.filter(isFavorite).length;
+  const listed = (settled ? 0 : proposals.length) + retained.length;
   const refused = proposals.filter((p) => p.status === "refusee").length;
   const gradientOf = (p: DevisProposalPayload) => AVATAR_GRADIENTS[Math.max(0, proposals.findIndex((x) => x.id === p.id)) % AVATAR_GRADIENTS.length];
 
@@ -345,7 +348,7 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
             Candidatures reçues
           </h1>
           <p className="mt-1 text-[15px] text-[#6B6478]">
-            {proposals.length + retained.length} profil{proposals.length + retained.length > 1 ? "s" : ""} • {retained.length}/{placesTotal} retenu{retained.length > 1 ? "s" : ""} • {shortlisted} favori(s) • {refused} refusé(s)
+            {listed} profil{listed > 1 ? "s" : ""} • {retained.length}/{placesTotal} retenu{retained.length > 1 ? "s" : ""} • {shortlisted} favori(s) • {refused} refusé(s)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -383,6 +386,11 @@ export function ProposalCards({ missionId, proposals, visible, isQuote, currency
       </div>
 
       {toolbar}
+      {settled && shortlisted > 0 && (
+        <p className="text-[14px] text-[#6B6478]">
+          Financement confirmé : les candidats non retenus ont quitté la liste. Ils restent dans « ⭐ Favoris » jusqu&apos;au démarrage de la mission.
+        </p>
+      )}
       {error && <p role="alert" className="rounded-2xl bg-[#FEECEB] px-4 py-3 text-[14px] text-[#B42318]">{error}</p>}
 
       {compare && compared.length >= 2 && (

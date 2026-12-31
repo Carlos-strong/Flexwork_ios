@@ -3,6 +3,7 @@ import { PROVIDER_COUNTRY_SELECT, withProviderCountry } from "@/lib/provider-cou
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { allRetainedFunded, FAVORITE_WHERE } from "@/lib/reserve-rules";
 import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
 
 // Propositions (MissionProposal) REÇUES sur les missions du client connecté — alimente la
@@ -11,24 +12,33 @@ import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
 // Chaque proposition est enrichie du PRESTATAIRE (identité réelle) et d'un résumé de la
 // mission ciblée — même sélecteurs que la vue candidature par mission (GET
 // /api/missions/[id]/proposals).
-export async function GET() {
+// `?favoris=1` (2026-12-31) : rubrique « Favoris » — les candidats encore mobilisables, y compris
+// ceux qui ont quitté la liste une fois les retenus financés.
+export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user) {
     return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
   }
   const userId = (session.user as typeof session.user & { id: string }).id;
 
+  const favorites = new URL(req.url).searchParams.get("favoris") === "1";
+
   // Archivage AUTOMATIQUE (2026-11-29, src/lib/mission-archive.ts) : les candidatures d'une
   // mission définitivement clôturée — ou d'une annonce dont tous les retenus le sont — quittent la
   // liste. Depuis le 2026-12-14, le prestataire RETENU d'une mission clôturée part lui aussi
   // d'office aux Archives : une mission clôturée côté client comme côté prestataire est archivée
   // sans geste manuel (l'ancien bouton « Archiver » n'a plus rien à archiver).
-  const ownMissions = await prisma.mission.findMany({ where: { clientId: userId }, select: { id: true, status: true, parentMissionId: true } });
+  const ownMissions = await prisma.mission.findMany({ where: { clientId: userId }, select: { id: true, status: true, parentMissionId: true, maxCandidatures: true } });
   const archived = [...archivedMissionIds(ownMissions)];
+  // Tous les retenus financés (2026-12-31) : les candidats restés sur l'annonce quittent la liste
+  // (ils sont dans ses favoris) ; les retenus, eux, sont sur leur engagement.
+  const settled = ownMissions
+    .filter((m) => !m.parentMissionId && allRetainedFunded(m, ownMissions.filter((e) => e.parentMissionId === m.id)))
+    .map((m) => m.id);
   const proposals = await prisma.missionProposal.findMany({
     where: {
       mission: { clientId: userId },
-      missionId: { notIn: archived },
+      ...(favorites ? { missionId: { notIn: archived }, ...FAVORITE_WHERE } : { missionId: { notIn: [...archived, ...settled] } }),
     },
     include: {
       provider: { select: { id: true, firstname: true, lastname: true, avatarPath: true, ...PROVIDER_COUNTRY_SELECT } },

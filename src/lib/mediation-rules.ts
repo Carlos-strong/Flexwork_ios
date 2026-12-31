@@ -1,5 +1,5 @@
 // Règles d'ouverture d'une médiation — partagées par la route (POST /api/missions/[id]/mediation)
-// et par l'interface qui propose de l'ouvrir (bandeau de suivi, src/components/mission-tracker.tsx).
+// et par l'interface qui propose de l'ouvrir (bandeau de suivi, src/components/mission/MissionSummaryHeader.tsx).
 // Logique pure, sans Prisma (même convention que review-rules.ts) : les deux gardes doivent
 // tomber ensemble, sinon l'écran propose un geste que l'API refuse, ou l'inverse.
 

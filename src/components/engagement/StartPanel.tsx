@@ -92,8 +92,8 @@ export function StartPanel({ missionId, refreshKey, onChanged }: { missionId: st
         ? `Le prestataire devait démarrer avant le ${fmt(s.startDueAt!)}. Il a été relancé. Sans nouvelles de sa part, signalez-le : les fonds seront gelés et il devra répondre.`
         : "Vous serez prévenu dès que le prestataire commence."
     : provider
-      ? `Le client doit le confirmer. Sans réponse, il est confirmé automatiquement le ${fmt(s.tacitAt!)}.`
-      : `Confirmez-le. Sans réponse de votre part, il est confirmé automatiquement le ${fmt(s.tacitAt!)}. Si personne n'a commencé, signalez-le.`;
+      ? `Le client doit le confirmer. Sans réponse, il est confirmé automatiquement dès que vous soumettez une preuve, et au plus tard le ${fmt(s.tacitAt!)}.`
+      : `Confirmez-le. Sans réponse de votre part, il est confirmé automatiquement dès qu'une preuve vous est soumise, et au plus tard le ${fmt(s.tacitAt!)}. Si personne n'a commencé, signalez-le.`;
   const action = provider ? (waiting ? "J'ai démarré" : null) : waiting ? null : "Confirmer le démarrage";
 
   return (

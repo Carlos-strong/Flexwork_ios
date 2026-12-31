@@ -63,6 +63,7 @@ type CandidatureStatus =
   | "En attente d'envoi"
   | "Envoyée"
   | "Présélectionnée"
+  | "En réserve"
   | "En négociation"
   | "Révision demandée"
   | "Acceptée"
@@ -74,6 +75,7 @@ const STATUS_STYLE: Record<CandidatureStatus, string> = {
   "En attente d'envoi": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
   "Envoyée": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Présélectionnée": "bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]",
+  "En réserve": "bg-[#FFFBEB] text-[#78350F] border-[#FDE68A]",
   "En négociation": "bg-[#FEF9C3] text-[#854D0E] border-[#FDE68A]",
   "Révision demandée": "bg-[#FFF1EA] text-[#C2410C] border-[#F5B8A0]",
   "Acceptée": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
@@ -87,7 +89,7 @@ function proposalStatus(p: Proposal): CandidatureStatus {
   if (p.status === "annulee_definitive") return "Négociation close";
   if (isRevisionPending(p)) return "Révision demandée";
   if (p.status === "acceptee" || p.status === "devis_valide") return "Acceptée";
-  if (p.status === "preselectionnee") return "Présélectionnée";
+  if (p.status === "preselectionnee") return p.mission.status === "annonce_close" ? "En réserve" : "Présélectionnée";
   if (p.status === "en_negociation") return "En négociation";
   return "Envoyée";
 }

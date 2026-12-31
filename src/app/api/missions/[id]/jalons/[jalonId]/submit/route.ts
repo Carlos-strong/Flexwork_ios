@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { canSubmitJalonDeliverable } from "@/lib/jalons";
+import { confirmStartBySubmission } from "@/lib/mission-start";
 import { notifyMissionParties } from "@/lib/mission-notify";
 import { CONSTAT_CATEGORIES } from "@/lib/constat";
 
@@ -63,6 +64,9 @@ export async function POST(
     })(),
   });
 
+  // Une preuve soumise vaut confirmation du démarrage : les deux parties l'apprennent ici.
+  const started = (await confirmStartBySubmission(missionId)) ? " Le démarrage de la mission est confirmé automatiquement." : "";
+
   // Notifie le client qu'un livrable attend sa vérification (badge sidebar « À valider » +
   // fil « Activité récente » côté client, type mappé dans client-summary NOTIF_META).
   // `comment` = « Commentaire / Difficultés rencontrées » de la modale de soumission — voir
@@ -73,18 +77,18 @@ export async function POST(
     type: "deliverable_submitted",
     counterpart: {
       userId: contract.clientId,
-      message: `Un livrable a été soumis pour le jalon « ${jalon.titre} » — mission « ${contract.mission.titre} ». Vérifiez les preuves puis validez ou rejetez.${comment ? ` Message du prestataire : ${comment}` : ""}`,
+      message: `Un livrable a été soumis pour le jalon « ${jalon.titre} » — mission « ${contract.mission.titre} ». Vérifiez les preuves puis validez ou rejetez.${started}${comment ? ` Message du prestataire : ${comment}` : ""}`,
       email: {
         subject: `Livrable soumis — ${contract.mission.titre}`,
-        text: `Le prestataire a soumis le livrable du jalon « ${jalon.titre} ». Connectez-vous pour vérifier les preuves puis valider ou rejeter.${comment ? `\n\nMessage du prestataire : ${comment}` : ""}`,
+        text: `Le prestataire a soumis le livrable du jalon « ${jalon.titre} ». Connectez-vous pour vérifier les preuves puis valider ou rejeter.${started}${comment ? `\n\nMessage du prestataire : ${comment}` : ""}`,
       },
     },
     actor: {
       userId,
-      message: `Votre livrable du jalon « ${jalon.titre} » a été soumis — mission « ${contract.mission.titre} ». Le client va vérifier les preuves.`,
+      message: `Votre livrable du jalon « ${jalon.titre} » a été soumis — mission « ${contract.mission.titre} ». Le client va vérifier les preuves.${started}`,
       email: {
         subject: `Livrable soumis — ${jalon.titre}`,
-        text: `Votre livrable du jalon « ${jalon.titre} » (mission « ${contract.mission.titre} ») a bien été soumis. Le client va vérifier les preuves, puis valider ou demander une reprise.`,
+        text: `Votre livrable du jalon « ${jalon.titre} » (mission « ${contract.mission.titre} ») a bien été soumis. Le client va vérifier les preuves, puis valider ou demander une reprise.${started}`,
       },
     },
   });

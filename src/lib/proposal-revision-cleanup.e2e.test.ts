@@ -116,11 +116,10 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
     expect(retenue.revisionRequestedAt).toBeNull();
 
     // La seule place est pourvue : l'annonce est fermée aussitôt (2026-12-14,
-    // src/lib/annonce-close.ts) et l'autre devis est refusé — et nettoyé : le cas qui
-    // produisait le pire affichage était une candidature écartée encore marquée « Révision
-    // demandée ».
+    // src/lib/annonce-close.ts) et l'autre devis rejoint les favoris (2026-12-31) —
+    // nettoyé : sinon il resterait marqué « Révision demandée », et impossible à retenir.
     const ecartee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } });
-    expect(ecartee.status).toBe("refusee");
+    expect(ecartee.status).toBe("preselectionnee");
     expect(ecartee.revisionRequestedAt).toBeNull();
   });
 
@@ -136,9 +135,9 @@ describe("Sortie de négociation — la demande de révision ne survit pas au st
     expect(retenue.status).toBe("acceptee");
     expect(retenue.revisionRequestedAt).toBeNull();
 
-    // Refusée et nettoyée dès que la dernière place est pourvue (2026-12-14).
+    // En favori et nettoyée dès que la dernière place est pourvue (2026-12-14).
     const ecartee = await prisma.missionProposal.findUniqueOrThrow({ where: { id: b.id } });
-    expect(ecartee.status).toBe("refusee");
+    expect(ecartee.status).toBe("preselectionnee");
     expect(ecartee.revisionRequestedAt).toBeNull();
   });
 });

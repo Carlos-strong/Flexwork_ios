@@ -101,7 +101,7 @@ describe("accept — KYC du client", () => {
 });
 
 describe("accept — annonce, places et engagements (2026-11-10)", () => {
-  it("1 prestataire recherché : un engagement, l'annonce est fermée aussitôt, l'autre candidature est refusée", async () => {
+  it("1 prestataire recherché : un engagement, l'annonce est fermée aussitôt, l'autre candidature rejoint les favoris", async () => {
     const { missionId, proposalIds } = await missionAvecCandidatures("AP Etat", [presta[2], presta[3]]);
     authAs(clientId);
     const first = await acceptPost(postReq(), atProposal(missionId, proposalIds[0]));
@@ -110,11 +110,11 @@ describe("accept — annonce, places et engagements (2026-11-10)", () => {
     expect(await prisma.mission.findUniqueOrThrow({ where: { id: engagementId } })).toMatchObject({ parentMissionId: missionId, status: "contrat_genere" });
     expect(await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[0] } })).toMatchObject({ missionId: engagementId, status: "acceptee" });
     // Places pourvues (2026-12-14, src/lib/annonce-close.ts) : l'annonce est fermée sans attendre
-    // sa date limite, et les candidatures non retenues sont refusées.
+    // sa date limite, et les candidatures non retenues rejoignent les favoris.
     const annonce = await prisma.mission.findUniqueOrThrow({ where: { id: missionId } });
     expect(annonce.status).toBe("annonce_close");
     expect(annonce.dateExpiration!.getTime()).toBeLessThanOrEqual(Date.now());
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[1] } })).status).toBe("refusee");
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[1] } })).status).toBe("preselectionnee");
 
     const second = await acceptPost(postReq(), atProposal(missionId, proposalIds[1]));
     expect(second.status).toBe(409);
@@ -145,7 +145,7 @@ describe("accept — annonce, places et engagements (2026-11-10)", () => {
     expect(a.engagementId).not.toBe(b.engagementId);
     // Deuxième et dernière place pourvue : fermeture automatique.
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: missionId } })).status).toBe("annonce_close");
-    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[2] } })).status).toBe("refusee");
+    expect((await prisma.missionProposal.findUniqueOrThrow({ where: { id: proposalIds[2] } })).status).toBe("preselectionnee");
     const third = await acceptPost(postReq(), atProposal(missionId, proposalIds[2]));
     expect(third.status).toBe(409);
   }, LONG);

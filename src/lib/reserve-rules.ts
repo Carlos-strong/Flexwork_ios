@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { isClosedAnnonceStatus, placesRecherchees } from "@/lib/mission-expiry";
 // Favoris et réserve classée (2026-12-29) — règles pures, partagées par l'API et les écrans.
 //
 // Un FAVORI est une candidature `preselectionnee`, ou une candidature EN NÉGOCIATION que le client
@@ -28,4 +29,17 @@ export function reservePositions(proposals: readonly Ranked[]): Map<string, numb
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
   return new Map(sorted.map((p, i) => [p.id, i + 1]));
+}
+
+const FUNDED_ENGAGEMENT_STATUSES = ["fonds_sous_sequestre", "en_cours", "livrable_soumis", "validee", "cloturee", "mediation_ouverte"];
+
+/**
+ * Toutes les places sont prises par des engagements FINANCÉS (2026-12-31) : les candidats non
+ * retenus quittent la liste des candidatures du client. Ils gardent leur statut — les favoris
+ * restent mobilisables jusqu'au démarrage (releaseReserves) — et reviennent d'eux-mêmes dans la
+ * liste si une place se libère (désistement, remboursement).
+ */
+export function allRetainedFunded(annonce: { status: string; maxCandidatures: number | null }, engagements: readonly { status: string }[]): boolean {
+  if (!isClosedAnnonceStatus(annonce.status)) return false;
+  return engagements.filter((e) => FUNDED_ENGAGEMENT_STATUSES.includes(e.status)).length >= placesRecherchees(annonce);
 }

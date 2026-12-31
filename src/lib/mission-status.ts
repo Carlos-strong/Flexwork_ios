@@ -134,11 +134,6 @@ export function scopeStatusBadge(missionStatus: string, jalonStatus: string | nu
   return JALON_BADGE[jalonStatus] ?? mission;
 }
 
-/** Ligne pas encore financée : même règle que son badge, pour que le tableau des étapes dise la même chose. */
-export function isScopeAwaitingFunding(missionStatus: string | null | undefined, jalonStatus: string | null): boolean {
-  return !!missionStatus && scopeStatusBadge(missionStatus, jalonStatus) === MISSION_STATUS_STYLE.contrat_signe;
-}
-
 // Libellés de l'écran de VALIDATION CLIENT (ValidationClientView) : ils disent au client ce
 // qu'il a à FAIRE (« À valider »), là où le badge général dit seulement où en est la mission.
 // Volontairement partiel, donc — mais le repli ne doit jamais exposer la valeur brute de l'enum :

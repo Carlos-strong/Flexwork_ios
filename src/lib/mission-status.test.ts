@@ -14,7 +14,6 @@ import {
   MISSION_STATUSES,
   MISSION_STATUS_STYLE,
   missionEscrowStatusLabel,
-  isScopeAwaitingFunding,
   scopeStatusBadge,
   type MissionStatusValue,
 } from "@/lib/mission-status";
@@ -79,14 +78,6 @@ describe("badge d'un jalon : son propre statut (2026-12-31)", () => {
     expect(label("contrat_signe", null)).toBe("En attente de financement");
     expect(label("contrat_signe", "en_attente")).toBe("En attente de financement");
     expect(Object.values(MISSION_STATUS_STYLE).map((s) => s.label)).not.toContain("Contrat signé");
-  });
-
-  it("tableau des étapes : en attente de financement pour les seules lignes non financées", () => {
-    expect(isScopeAwaitingFunding("contrat_signe", null)).toBe(true);
-    expect(isScopeAwaitingFunding("en_cours", "en_attente")).toBe(true);
-    expect(isScopeAwaitingFunding("en_cours", "fonds_sous_sequestre")).toBe(false);
-    expect(isScopeAwaitingFunding("annulee", "en_attente")).toBe(false);
-    expect(isScopeAwaitingFunding(undefined, "en_attente")).toBe(false);
   });
 
   it("un seul jalon payé : lui seul est sous séquestre", () => {

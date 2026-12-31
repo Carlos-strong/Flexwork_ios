@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { canSubmitDeliverable } from "@/lib/attachments";
+import { confirmStartBySubmission } from "@/lib/mission-start";
 import { notifyMissionParties } from "@/lib/mission-notify";
 import { CONSTAT_CATEGORIES } from "@/lib/constat";
 
@@ -72,6 +73,9 @@ export async function POST(
     })(),
   });
 
+  // Une preuve soumise vaut confirmation du démarrage : les deux parties l'apprennent ici.
+  const started = (await confirmStartBySubmission(missionId)) ? " Le démarrage de la mission est confirmé automatiquement." : "";
+
   // Notifie le client qu'un livrable attend sa vérification (contrat SANS jalon).
   // `comment` = « Commentaire / Difficultés rencontrées » de la modale de soumission
   // (Flexwork-Modal-Prestataire-Soumission.html) : un mot du prestataire adressé au client,
@@ -83,18 +87,18 @@ export async function POST(
     type: "deliverable_submitted",
     counterpart: {
       userId: contract.clientId,
-      message: `Un livrable a été soumis pour validation — mission « ${contract.mission.titre} ». Vérifiez les preuves puis validez ou rejetez.${comment ? ` Message du prestataire : ${comment}` : ""}`,
+      message: `Un livrable a été soumis pour validation — mission « ${contract.mission.titre} ». Vérifiez les preuves puis validez ou rejetez.${started}${comment ? ` Message du prestataire : ${comment}` : ""}`,
       email: {
         subject: `Livrable soumis — ${contract.mission.titre}`,
-        text: `Le prestataire a soumis le livrable. Connectez-vous pour vérifier les preuves puis valider ou rejeter.${comment ? `\n\nMessage du prestataire : ${comment}` : ""}`,
+        text: `Le prestataire a soumis le livrable. Connectez-vous pour vérifier les preuves puis valider ou rejeter.${started}${comment ? `\n\nMessage du prestataire : ${comment}` : ""}`,
       },
     },
     actor: {
       userId,
-      message: `Votre livrable a été soumis pour « ${contract.mission.titre} » — le client va vérifier les preuves.`,
+      message: `Votre livrable a été soumis pour « ${contract.mission.titre} » — le client va vérifier les preuves.${started}`,
       email: {
         subject: `Livrable soumis — ${contract.mission.titre}`,
-        text: `Votre livrable pour la mission « ${contract.mission.titre} » a bien été soumis. Le client va vérifier les preuves, puis valider ou demander une reprise.`,
+        text: `Votre livrable pour la mission « ${contract.mission.titre} » a bien été soumis. Le client va vérifier les preuves, puis valider ou demander une reprise.${started}`,
       },
     },
   });

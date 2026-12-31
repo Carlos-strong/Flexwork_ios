@@ -1,9 +1,9 @@
 "use client";
 
 import { ReservePanel } from "@/components/engagement/ReservePanel";
-import { isFavorite } from "@/lib/reserve-rules";
+import { allRetainedFunded, isFavorite } from "@/lib/reserve-rules";
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { KycRequiredBanner } from "@/components/kyc/KycRequiredBanner";
 import { applicationDeadlineLabel, placesRecherchees } from "@/lib/mission-expiry";
@@ -97,8 +97,8 @@ const FILTERS: { id: FilterId; label: string }[] = [
   { id: "contrat_signe", label: "Contrat signé" },
 ];
 
-function matchesFilter(p: DevisProposalPayload, filter: FilterId, missionStatus: string | undefined): boolean {
-  if (filter === "all") return true;
+function matchesFilter(p: DevisProposalPayload, filter: FilterId, missionStatus: string | undefined, settled: boolean): boolean {
+  if (filter === "all") return !settled; // retenus tous financés : les autres quittent la liste
   if (filter === "retenus") return false; // les retenus viennent de `retained`, pas de cette liste
   if (filter === "favoris") return isFavorite(p);
   if (filter === "contrat_signe") return p.status === "devis_valide" && !!missionStatus && CONTRACT_EXISTS_STATUSES.has(missionStatus);
@@ -121,10 +121,10 @@ const FIXED_FILTERS: { id: FixedFilterId; label: string }[] = [
   { id: "acceptee", label: "Acceptée" },
   { id: "refusee", label: "Refusées" },
 ];
-function matchesFixedFilter(p: DevisProposalPayload, filter: FixedFilterId): boolean {
+function matchesFixedFilter(p: DevisProposalPayload, filter: FixedFilterId, settled: boolean): boolean {
   if (filter === "retenus") return false; // les retenus viennent de `retained`
   if (filter === "favoris") return isFavorite(p);
-  return filter === "all" || p.status === filter;
+  return filter === "all" ? !settled : p.status === filter;
 }
 
 // Gestion des propositions reçues — réservé au client propriétaire de la mission.
@@ -145,6 +145,8 @@ function matchesFixedFilter(p: DevisProposalPayload, filter: FixedFilterId): boo
 export default function ProposalsPage() {
   const params = useParams();
   const missionId = params.id as string;
+  // Lien de la rubrique « Favoris » du client.
+  const startOnFavorites = useSearchParams().get("filtre") === "favoris";
   // Page rôle-aware (2026-09-03) : le client propriétaire gère TOUTES les propositions reçues
   // (ci-dessous) ; un PRESTATAIRE arrivant ici (bouton « Voir » du dashboard candidatures)
   // voit SA candidature dans le même modèle — l'API ne renvoie que sa candidature.
@@ -165,8 +167,8 @@ export default function ProposalsPage() {
   }, [notice]);
   const [missionMeta, setMissionMeta] = useState<MissionMeta | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<FilterId>("all");
-  const [fixedFilter, setFixedFilter] = useState<FixedFilterId>("all");
+  const [filter, setFilter] = useState<FilterId>(startOnFavorites ? "favoris" : "all");
+  const [fixedFilter, setFixedFilter] = useState<FixedFilterId>(startOnFavorites ? "favoris" : "all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -262,6 +264,8 @@ export default function ProposalsPage() {
   const placesLeft = Math.max(0, placesRecherchees({ maxCandidatures: missionMeta?.maxCandidatures ?? null }) - (missionMeta?.engagements?.length ?? 0));
   const reserveOpen = !!missionMeta?.reserveUntil && new Date(missionMeta.reserveUntil).getTime() > Date.now();
 
+  const settled = !!missionMeta && allRetainedFunded({ status: missionMeta.status, maxCandidatures: missionMeta.maxCandidatures ?? null }, missionMeta.engagements ?? []);
+
   // Accepter le devis dans le tiroir vaut choix du prestataire (2026-12-30).
   const annonceOpen = missionMeta?.status === "publiee";
   const footerProps = openProposal && {
@@ -280,7 +284,7 @@ export default function ProposalsPage() {
 
   // ── Mode devis (QUOTE) — tableau + tiroir façon Offre-Soumise-Vue-Voir-Devis ──
   if (isQuote) {
-    const filtered = (proposals ?? []).filter((p) => matchesFilter(p, filter, missionMeta?.status));
+    const filtered = (proposals ?? []).filter((p) => matchesFilter(p, filter, missionMeta?.status, settled));
 
     return (
       <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
@@ -310,6 +314,7 @@ export default function ProposalsPage() {
             retained={retained}
             showRetained={filter === "all" || filter === "retenus"}
             reserveOpen={reserveOpen}
+            settled={settled}
             placesTotal={placesRecherchees({ maxCandidatures: missionMeta?.maxCandidatures ?? null })}
             statusLabel={statusLabelFor}
             onOpen={setOpenId}
@@ -317,7 +322,7 @@ export default function ProposalsPage() {
             toolbar={
               <div className="flex gap-2 overflow-auto" style={{ scrollbarWidth: "none" }}>
                 {FILTERS.map((f) => {
-                  const count = (proposals ?? []).filter((p) => matchesFilter(p, f.id, missionMeta?.status)).length + (f.id === "all" || f.id === "retenus" ? retained.length : 0);
+                  const count = (proposals ?? []).filter((p) => matchesFilter(p, f.id, missionMeta?.status, settled)).length + (f.id === "all" || f.id === "retenus" ? retained.length : 0);
                   const active = filter === f.id;
                   return (
                     <button
@@ -508,7 +513,7 @@ export default function ProposalsPage() {
   }
 
   // ── Mode prix fixe / taux — même modèle de vue que le mode devis ci-dessus ──
-  const fixedFiltered = (proposals ?? []).filter((p) => matchesFixedFilter(p, fixedFilter));
+  const fixedFiltered = (proposals ?? []).filter((p) => matchesFixedFilter(p, fixedFilter, settled));
 
   return (
     <div className="min-h-screen bg-[#F6F5FA] text-[#191224]">
@@ -545,6 +550,7 @@ export default function ProposalsPage() {
           retained={retained}
           showRetained={fixedFilter === "all" || fixedFilter === "retenus"}
           reserveOpen={reserveOpen}
+          settled={settled}
           placesTotal={placesRecherchees({ maxCandidatures: missionMeta?.maxCandidatures ?? null })}
           statusLabel={statusLabelFor}
           onOpen={setOpenId}
@@ -552,7 +558,7 @@ export default function ProposalsPage() {
           toolbar={
             <div className="flex gap-2 overflow-auto" style={{ scrollbarWidth: "none" }}>
               {FIXED_FILTERS.map((f) => {
-                const count = (proposals ?? []).filter((p) => matchesFixedFilter(p, f.id)).length + (f.id === "all" || f.id === "retenus" ? retained.length : 0);
+                const count = (proposals ?? []).filter((p) => matchesFixedFilter(p, f.id, settled)).length + (f.id === "all" || f.id === "retenus" ? retained.length : 0);
                 const active = fixedFilter === f.id;
                 return (
                   <button

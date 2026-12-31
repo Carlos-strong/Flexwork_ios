@@ -36,13 +36,13 @@ test.describe("R — réserve et désistement", () => {
   expect((await cp.request.post(`/api/missions/${annonceId}/proposals/${people.Kofi.pid}/accept`)).ok()).toBe(true);
   const eng1 = await prisma.mission.findFirstOrThrow({ where: { parentMissionId: annonceId } });
 
-  // Clôture : réserve gardée, les autres refusés
+  // Place pourvue : les favoris choisis d'abord, puis Awa, ajoutée d'office
   await prisma.mission.update({ where: { id: annonceId }, data: { dateExpiration: new Date(Date.now() - 1000) } });
   await closeExpiredAnnonces();
   const st = async (fn: string) => (await prisma.missionProposal.findUniqueOrThrow({ where: { id: people[fn].pid } })).status;
   expect(await st("Ama")).toBe("preselectionnee");
   expect(await st("Yao")).toBe("preselectionnee");
-  expect(await st("Awa")).toBe("refusee");
+  expect(await st("Awa")).toBe("preselectionnee");
 
   // Kofi se désiste
   const kp = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
@@ -63,9 +63,10 @@ test.describe("R — réserve et désistement", () => {
   const carte = (name: string) => cp.locator("article", { has: cp.getByRole("heading", { name }) });
   await expect(carte("Ama Dossa").getByText("En réserve n°1", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(cp.getByText(/Votre réserve reste disponible jusqu'au .* tant que la mission n'a pas démarré/)).toBeVisible();
-  // Filtre « Favoris » : les deux candidats de la réserve.
-  await cp.getByRole("button", { name: "⭐ Favoris (2)" }).click();
-  await expect(cp.locator("article")).toHaveCount(2);
+  // Filtre « Favoris » : les trois candidats de la réserve.
+  await expect(carte("Awa Sossou").getByText("En réserve n°3", { exact: true })).toBeVisible();
+  await cp.getByRole("button", { name: "⭐ Favoris (3)" }).click();
+  await expect(cp.locator("article")).toHaveCount(3);
   await cp.getByRole("button", { name: /^Toutes/ }).click();
   // Accepter le devis vaut choix du prestataire (2026-12-30) : plus de bouton « Choisir ».
   await expect(cp.getByRole("button", { name: /Choisir/ })).toHaveCount(0);
@@ -90,6 +91,44 @@ test.describe("R — réserve et désistement", () => {
   expect(released).toBeGreaterThanOrEqual(1);
   expect(await st("Yao")).toBe("refusee");
 });
+
+  test("R-05 financement confirmé : les non-retenus quittent la liste et restent dans Favoris", async ({ browser }, info) => {
+    test.setTimeout(300_000);
+    const client = await createUser({ label: "favcli", firstname: "Rubens", lastname: "Florès" });
+    const mk = (label: string, firstname: string, lastname: string) => createUser({ label, role: "artisan", firstname, lastname });
+    const [kofi, ama, yao] = [await mk("favkofi", "Kofi", "Mensah"), await mk("favama", "Ama", "Dossa"), await mk("favyao", "Yao", "Agbo")];
+    const base = { clientId: client.id, titre: "Peinture de la clôture", description: "Peinture de la clôture extérieure.", domaine: "batiment", budget: 120_000, budgetType: "FIXED", currency: "XOF", delaiJours: 5 };
+    const annonce = await prisma.mission.create({ data: { ...base, status: "annonce_close", maxCandidatures: 1, dateExpiration: new Date() } });
+    const eng = await prisma.mission.create({ data: { ...base, status: "contrat_signe", parentMissionId: annonce.id } });
+    await prisma.missionProposal.create({ data: { missionId: eng.id, providerId: kofi.id, montant: 110_000, status: "acceptee" } });
+    for (const u of [ama, yao]) await prisma.missionProposal.create({ data: { missionId: annonce.id, providerId: u.id, montant: 100_000, status: "preselectionnee" } });
+
+    const cp = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    await login(cp, client);
+    const url = `/missions/${annonce.id}/proposals`;
+    await cp.goto(url);
+    await expect(cp.getByRole("button", { name: "Toutes (3)" })).toBeVisible({ timeout: 60_000 });
+    await prisma.mission.update({ where: { id: eng.id }, data: { status: "fonds_sous_sequestre" } });
+    await cp.goto(url);
+    await expect(cp.getByRole("button", { name: "Toutes (1)" })).toBeVisible({ timeout: 60_000 });
+    await expect(cp.getByRole("button", { name: "⭐ Favoris (2)" })).toBeVisible();
+    await expect(cp.getByText("Ama Dossa").filter({ visible: true })).toHaveCount(0);
+    await cp.screenshot({ path: info.outputPath("liste-financee.png") });
+
+    await cp.goto("/client/propositions");
+    await expect(cp.getByText("Kofi Mensah").filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(cp.getByText("Yao Agbo").filter({ visible: true })).toHaveCount(0);
+    await cp.getByRole("button", { name: "Menu du compte" }).click();
+    await cp.getByRole("menuitem", { name: "Favoris" }).click();
+    await expect(cp).toHaveURL(/\/client\/favoris/, { timeout: 60_000 });
+    await expect(cp.getByRole("heading", { name: "Favoris" })).toBeVisible({ timeout: 60_000 });
+    for (const n of ["Ama Dossa", "Yao Agbo"]) await expect(cp.getByText(n).filter({ visible: true }).first()).toBeVisible();
+    await expect(cp.getByText("Kofi Mensah").filter({ visible: true })).toHaveCount(0);
+    await cp.screenshot({ path: info.outputPath("favoris-client.png") });
+    // « Voir » ouvre directement l'onglet Favoris de la mission.
+    await cp.getByRole("link", { name: "Voir", exact: true }).first().click();
+    await expect(cp.getByText("Ama Dossa").filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 });
+  });
 
   test("R-02 sans favori disponible, le client ne peut pas changer de prestataire", async ({ browser }) => {
     test.setTimeout(300_000);

@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { PLACE_TAKING_ENGAGEMENT, placesRecherchees } from "@/lib/mission-expiry";
 import { contractPrice } from "@/lib/escrow";
+import { missionFunds } from "@/lib/mission-funds";
 import { isVirtualPspEnabled } from "@/lib/psp-virtual";
 import { clientPaymentReliability } from "@/lib/client-abandons";
 import { fullyValidatedMissionIds } from "@/lib/mission-completion-query";
@@ -51,7 +52,7 @@ export async function GET(
       contract: {
         select: {
           termsSnapshot: true,
-          escrowOperations: { select: { instructionType: true, status: true, pspReference: true, jalonId: true } },
+          escrowOperations: { select: { instructionType: true, status: true, pspReference: true, jalonId: true, amount: true } },
           validationMode: true,
           siteManagerId: true,
           providerId: true,
@@ -142,6 +143,8 @@ export async function GET(
     escrowHoldReference,
     isOwner,
     workValidated,
+    // Argent confirmé par le PSP, pour les seules parties au contrat.
+    funds: isParty ? missionFunds(contract!.escrowOperations) : undefined,
     // Places de l'annonce (2026-11-10, src/lib/mission-expiry.ts) — publiques : elles disent au
     // prestataire combien de profils le client cherche et combien il en a déjà retenus.
     placesRecherchees: placesRecherchees(mission),

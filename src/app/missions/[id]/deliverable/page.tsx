@@ -1,7 +1,7 @@
 "use client";
 
 import { MissionPayoutBlockers } from "@/components/payout/PayoutBlockers";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -9,7 +9,9 @@ import DashboardLayout, { providerNav, type DashboardUser } from "@/components/d
 import { useUserIdentity } from "@/components/user-identity";
 import { missionsHrefForRole, type Role } from "@/lib/role-dashboard";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
-import MissionTracker from "@/components/mission-tracker";
+import MissionSummaryHeader from "@/components/mission/MissionSummaryHeader";
+import { RejectedProof, ScopeListHeader, ScopeRow, Waiting } from "@/components/mission/ScopeRow";
+import { overallProgress } from "@/lib/mission-funds";
 import { StartPanel } from "@/components/engagement/StartPanel";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { MessageBubble } from "@/components/chat/MessageBubble";
@@ -27,9 +29,8 @@ import ProviderProofSubmissionModal from "@/components/deliverable/ProviderProof
 import ProviderProofRevisionModal, { type RevisionTarget } from "@/components/deliverable/ProviderProofRevisionModal";
 import { ProofBatchModal } from "@/components/proofs/ProofBatchModal";
 import { personFullName } from "@/lib/person-name";
-import { ChevronDown } from "lucide-react";
-import { isScopeAwaitingFunding, scopeStatusBadge } from "@/lib/mission-status";
-import { closureMarker, completionBadge } from "@/lib/mission-completion";
+import { isMissionFundingClosed, scopeStatusBadge } from "@/lib/mission-status";
+import { closureMarker, COMPLETED_BADGE, completionBadge } from "@/lib/mission-completion";
 
 type Jalon = {
   id: string; ordre: number; titre: string; montant: number; status: string;
@@ -96,6 +97,8 @@ type Row = {
   currency: string;
   statusLabel: string;
   rejectionNote: string | null;
+  /** Jalon à financer après la validation du précédent. */
+  locked: boolean;
   canSubmitProofs: boolean;
   /** TOUTES les preuves accumulées sur ce périmètre (historique complet, tous tours
    *  confondus) — alimente le total "N preuves" de la carte et la construction du dropdown
@@ -168,10 +171,6 @@ export default function DeliverablePage() {
   // pendant l'appel DELETE.
   const [removing, setRemoving] = useState<string | null>(null);
   const [declaredDraft, setDeclaredDraft] = useState<Record<string, number>>({});
-  // Tableau d'historique de chaque ligne replié sous un dropdown (2026-11-27, synchro avec la
-  // vue client) — clé = row.key.
-  // Tableau « Étapes de la mission » déplié par défaut (2026-12-02) : absent = ouvert.
-  const [historyOpen, setHistoryOpen] = useState<Record<string, boolean>>({});
   const [openRowKey, setOpenRowKey] = useState<string | null>(null);
   // Révision (2026-11-25) : ligne dont la modale « Réviser la soumission » est ouverte, et
   // preuve rejetée dont la correction est en cours d'envoi.
@@ -291,7 +290,7 @@ export default function DeliverablePage() {
         setJalons(items);
         setJalonsSequential(d.jalonsSequential === true);
         if (items.length > 0) {
-          items.filter((j) => j.status === "fonds_sous_sequestre" || j.status === "rejete").forEach((j) => loadAttachments(j.id));
+          items.filter((j) => j.status !== "en_attente").forEach((j) => loadAttachments(j.id));
         } else {
           // Contrat sans jalon : preuves rattachées à la mission elle-même (jalonId: null).
           loadMissionAttachments();
@@ -631,6 +630,7 @@ export default function DeliverablePage() {
             currency: "XOF",
             statusLabel: isLocked ? "Verrouillé — en attente de la validation du jalon précédent" : JALON_STATUS_LABEL[j.status] ?? j.status,
             rejectionNote: j.status === "rejete" && j.rejectionReason ? `${j.rejectionReason} (révision n°${j.revisionCount})` : null,
+            locked: isLocked,
             canSubmitProofs:
               j.status === "fonds_sous_sequestre" ||
               j.status === "rejete" ||
@@ -662,6 +662,7 @@ export default function DeliverablePage() {
                   ? JALON_STATUS_LABEL.valide
                   : MISSION_DELIVERABLE_STATUS_LABEL[mission.status] ?? mission.status,
               rejectionNote: missionRejectionReason,
+              locked: false,
               canSubmitProofs:
                 mission.status === "fonds_sous_sequestre" ||
                 mission.status === "en_cours" ||
@@ -707,6 +708,11 @@ export default function DeliverablePage() {
       reviseRowId: later[0]?.id ?? rejected.id,
     };
   }
+
+  const checkpointsOf = (row: Row) => checkpoints.filter((c) => c.jalonId === (row.scope.kind === "jalon" ? row.scope.jalonId : null));
+  const observedOf = (row: Row) => (row.scope.kind === "jalon" ? row.scope.jalon.observedProgress : mission?.observedProgress ?? 0);
+  const progressOf = (row: Row) => Math.min(100, Math.max(cumulativeCheckpointProgress(checkpointsOf(row)) ?? 0, observedOf(row)));
+  const statusOf = (row: Row) => (row.scope.kind === "jalon" ? row.scope.jalon.status : mission?.status ?? "");
 
   const revisingRow = rows.find((r) => r.key === revisingKey) ?? null;
   const revision = revisingRow ? revisionFor(revisingRow) : null;
@@ -767,216 +773,123 @@ export default function DeliverablePage() {
       activeNav="missions"
       title="Gestion des livrables"
     >
-      {/* Colonne élargie 860 → 1040 px (2026-11-24) : le tableau d'historique (Projet, Version,
-          Type, Preuves, % partielle, Détails, Statut, Action) tient sans défilement horizontal. */}
+      {/* Une seule carte (2026-12-31) : l'en-tête de la mission, ses alertes, puis une ligne par jalon. */}
       <div className="fluid-doc [--fw:1040px] mx-auto space-y-4 text-[#191224]">
-        {/* En-tête de la mission (titre, contrat, statut) — version compacte (2026-11-24) : message
-            d'étape, médiation, barre des phases, fil d'Ariane et carte « Gestion des livrables »
-            retirés pour alléger la page. La médiation reste accessible depuis /missions/[id]. */}
-        <MissionTracker missionId={missionId} compact hideBadge />
-        <StartPanel missionId={missionId} refreshKey={mission?.status} />
+        <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden">
+          <MissionSummaryHeader
+            missionId={missionId}
+            progress={overallProgress(rows.map((r) => ({ montant: r.montant, percent: progressOf(r) })))}
+            refreshKey={rows.map((r) => `${statusOf(r)}:${observedOf(r)}`).join()}
+          />
+          <div className="space-y-3 px-4 pb-4 empty:hidden lg:px-5">
+            <StartPanel missionId={missionId} refreshKey={[mission?.status, ...jalons.map((j) => j.status)].join()} />
+            {/* Raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts). */}
+            <MissionPayoutBlockers missionId={missionId} refreshKey={`${mission?.status}:${mission?.observedProgress}`} />
+            {error && !openRow && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
+          </div>
+          <ScopeListHeader single={jalons.length === 0} />
+          <ul className="border-t border-[#E7E2F0] lg:border-t-0">
+            {rows.map((row) => {
+              const isJalon = row.scope.kind === "jalon";
+              const scopeKey = row.scope.kind === "jalon" ? row.scope.jalonId : null;
+              const status = statusOf(row);
+              // Versions de SOUMISSION seulement, les mêmes que chez le client (src/lib/history-row-status.ts).
+              const versions = buildHistoryRows(
+                row.attachments,
+                checkpointsOf(row),
+                rejections.filter((r) => r.jalonId === scopeKey),
+                row.montant,
+                row.ordre
+              ).filter((r) => r.kind === "preuve");
+              const lastVersion = versions[versions.length - 1];
+              const currentStatus = isJalon ? normalizeJalonSubmissionStatus(status) : normalizeMissionSubmissionStatus(status);
+              const percent = progressOf(row);
+              const done = percent >= 100 || mission?.status === "cloturee";
+              const marker = closureMarker({ missionStatus: mission?.status, scope: row.scope.kind, scopeStatus: status });
+              const badge = done
+                ? isJalon && marker.credited ? { ...COMPLETED_BADGE, label: "Payé" } : completionBadge(mission?.status)
+                : mission && scopeStatusBadge(mission.status, isJalon ? status : null);
+              // Preuves du tour courant refusées par le client : à remplacer (proof-appreciation.ts).
+              const openRejected = done ? [] : row.openAttachments.filter((a) => a.appreciation === "rejetee");
+              const rowRevision = revisionFor(row);
+              // Brouillon (2026-12-01) : preuves déposées mais pas encore soumises. La ligne et son
+              // historique mènent tous deux à la modale de soumission, seul endroit où il s'envoie.
+              const draftCount = row.canSubmitProofs && !rowRevision && currentStatus === "draft" ? row.openAttachments.length : 0;
+              const unpaid = (isJalon ? status === "en_attente" : status === "contrat_signe") && !!mission && mission.status !== "contrat_genere" && !isMissionFundingClosed(mission.status);
 
-        {/* Raisons du versement non effectif (2026-11-29, src/lib/payout-blockers.ts). */}
-        <MissionPayoutBlockers missionId={missionId} refreshKey={`${mission?.status}:${mission?.observedProgress}`} />
-
-        {error && !openRow && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
-
-        {/* En-tête carte par ligne — refonte complète (2026-09-04, remplace l'ancienne table
-            # / JALON / PREUVES / STATUT / PROGRESSION / ACTION). Chaque carte : ligne méta
-            (# + domaine + statut + total preuves + actions), titre, montant (+ conversion EUR
-            indicative) avec barre de progression à DEUX teintes — pleine de 0 à `firmPercent`
-            ("validé ferme" : état confirmé avant le lot de preuves en cours), hachurée de
-            `firmPercent` à `totalPercent` ("validé partiel hachuré" : la validation la plus
-            récente, pas encore suivie d'une nouvelle soumission qui la "consoliderait"). Le
-            dropdown "Historique" (RowHistoryTable) reste inchangé, toujours déplié sous la
-            carte via le chevron. */}
-        <div className="bg-white border border-[#E7E2F0] rounded-xl overflow-hidden divide-y divide-[#EFEAF8]">
-          {rows.map((row) => {
-            const rowScopeKey = row.scope.kind === "jalon" ? row.scope.jalonId : null;
-            const rowCheckpoints = checkpoints.filter((c) => c.jalonId === rowScopeKey);
-            const rowRejections = rejections.filter((r) => r.jalonId === rowScopeKey);
-            const historyRows = buildHistoryRows(row.attachments, rowCheckpoints, rowRejections, row.montant, row.ordre);
-            // Dropdown "Historique" CÔTÉ PRESTATAIRE : ne liste QUE les versions de SOUMISSION
-            // ("01-V1", "01-V2"…), pas les validations ("01-V1-val") ni les rejets
-            // ("01-V1-rej") — mêmes lignes que le tableau "Validation" côté client (règle de
-            // synchronisation, mission-history-table.tsx : getRowTypeStatus), Type/Statut
-            // seuls diffèrent selon la vue. `firmAndPartialPercent` reste calculé sur
-            // `historyRows` au COMPLET juste en dessous — la barre reflète le cumul réel, pas
-            // seulement ce que cette liste filtrée choisit d'afficher.
-            const providerHistoryRows = historyRows.filter((r) => r.kind === "preuve");
-            const hasHistory = providerHistoryRows.length > 0;
-            const currentStatus =
-              row.scope.kind === "jalon"
-                ? normalizeJalonSubmissionStatus(row.scope.jalon.status)
-                : normalizeMissionSubmissionStatus(mission?.status ?? "");
-            const reviewOpenedAt = row.scope.kind === "jalon" ? row.scope.jalon.reviewOpenedAt : (mission?.reviewOpenedAt ?? null);
-            // Taux cumulé CONFIRMÉ (monotone) : le plus haut niveau jamais confirmé par un
-            // point d'étape — une confirmation en baisse (régression) ne fait pas reculer la
-            // barre/l'en-tête (voir cumulativeCheckpointProgress).
-            const totalPercent = cumulativeCheckpointProgress(rowCheckpoints) ?? 0;
-            // Progression constatée (cumul validé) de CE périmètre — 100 % ⇒ l'en-tête remplace
-            // "Soumettre preuve" par le marqueur terminal "Mission Clôturée".
-            const observed = row.scope.kind === "jalon" ? row.scope.jalon.observedProgress : (mission?.observedProgress ?? 0);
-            // Avis du client sur les preuves du TOUR COURANT (2026-09-05) : le client apprécie
-            // chaque preuve (Valider/Rejeter). L'avis est porté par les preuves encore ouvertes
-            // (row.openAttachments) — une preuve rejetée doit être remplacée, une validée est
-            // acceptée. Un rejet ne clôt PAS le tour (voir proof-appreciation.ts).
-            const openRejected = row.openAttachments.filter((a) => a.appreciation === "rejetee");
-            const rowRevision = revisionFor(row);
-            // Brouillon (2026-12-01) : preuves du tour courant déposées mais pas encore soumises.
-            // Un seul modèle partout : l'en-tête, le bandeau et la ligne du tableau mènent tous à
-            // la modale de soumission, seul endroit où un brouillon se complète et s'envoie.
-            const draftCount =
-              row.canSubmitProofs && !rowRevision && currentStatus === "draft" ? row.openAttachments.length : 0;
-            // Bandeau synchronisé avec la vue client (2026-11-27) : titre + statut du jalon
-            // (ou de la mission sans jalon), « Terminé » dès que ce périmètre est validé à 100 %.
-            // « Clôturée » seulement une fois le prestataire crédité, sinon « Terminé » (2026-11-29).
-            const rowStatusBadge =
-              totalPercent >= 100 || observed >= 100 || mission?.status === "cloturee"
-                ? completionBadge(mission?.status)
-                : mission && scopeStatusBadge(mission.status, row.scope.kind === "jalon" ? row.scope.jalon.status : null);
-            const marker = closureMarker({
-              missionStatus: mission?.status,
-              scope: row.scope.kind === "jalon" ? "jalon" : "mission",
-              scopeStatus: row.scope.kind === "jalon" ? row.scope.jalon.status : (mission?.status ?? ""),
-            });
-            return (
-              <Fragment key={row.key}>
-                {/* Simplification (2026-11-24) : l'en-tête de carte (#01, type de prestataire,
-                    statut, nombre de preuves, titre, chevron) est retiré — la colonne « Projet »
-                    de l'historique porte le nom du jalon, et l'historique est toujours déplié.
-                    Restent, au besoin : « Soumettre preuve » / « Mission Clôturée », et les
-                    preuves REJETÉES avec leur motif (ce que le prestataire doit corriger). */}
-                {(
-                  <div className="p-4 lg:p-5 space-y-2.5">
-                    {(
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <h3 className="text-[14px] font-semibold text-[#191224] truncate max-w-full">{row.titre}</h3>
-                          {rowStatusBadge && (
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[13px] font-medium whitespace-nowrap ${rowStatusBadge.bg} ${rowStatusBadge.text}`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${rowStatusBadge.dot}`} aria-hidden />
-                              {rowStatusBadge.label}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                        {row.canSubmitProofs ? (
-                          rowRevision ? (
-                            <button
-                              onClick={() => setRevisingKey(row.key)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#991B1B] shrink-0"
-                              title="Corriger les preuves rejetées selon les observations du client"
-                            >
-                              Réviser la soumission {rowRevision.versionLabel}
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => openVerification(row.key)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold hover:bg-[#3B1578] shrink-0"
-                              title={
-                                draftCount > 0
-                                  ? "Reprendre le brouillon : compléter puis envoyer vos preuves au client"
-                                  : "Ajouter / soumettre des preuves pour finir la progression"
-                              }
-                            >
-                              {draftCount > 0 ? "Continuer la soumission" : "Soumettre preuve"}
-                            </button>
-                          )
-                        ) : observed >= 100 ? (
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 ${
-                              marker.credited ? "bg-[#191224] text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            }`}
-                            title={marker.title}
-                          >
-                            {marker.label}
-                          </span>
-                        ) : null}
-                        </div>
-                      </div>
-                    )}
-                    {draftCount > 0 && (
-                      <div className="rounded-lg bg-[#F3EEFF] border border-[#DDD6FE] px-3 py-2 text-[13px] text-[#4C1D95] leading-relaxed">
-                        <span className="font-semibold">
-                          Brouillon — {draftCount} preuve{draftCount > 1 ? "s" : ""} déposée{draftCount > 1 ? "s" : ""}, pas encore
-                          envoyée{draftCount > 1 ? "s" : ""} au client.
-                        </span>{" "}
-                        Cliquez sur « Continuer la soumission » pour les envoyer.
-                      </div>
-                    )}
-                    {row.rejectionNote && <div className="text-[13px] text-[#B42318]">Motif : {row.rejectionNote}</div>}
-                    {openRejected.length > 0 && (
-                      <div className="space-y-1.5">
-                        {openRejected.map((p) => (
-                          <div key={p.id} className="rounded-lg bg-[#FEECEB] border border-[#FECACA] px-2.5 py-1.5 text-[13px] text-[#991B1B]">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <span className="truncate font-medium">{p.fileName ?? p.note ?? `Preuve ${p.category}`}</span>
-                              <span className="shrink-0 font-semibold">{p.rejectionReason ?? "Preuve non conforme"}</span>
-                            </div>
-                            {p.rejectionMotif && <p className="mt-0.5 leading-relaxed">{p.rejectionMotif}</p>}
-                            {p.requestNewProof && <p className="mt-0.5 italic">Une nouvelle preuve vous est demandée.</p>}
-                          </div>
-                        ))}
-                        <p className="text-[12px] text-[#92400E]">Cliquez sur « Soumettre preuve » pour fournir une preuve corrigée.</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {/* Tableau toujours affiché (2026-11-25), même avant la toute première soumission :
-                    une ligne « 01-V1 · À soumettre » tient alors lieu d'historique. */}
-                <button
-                  type="button"
-                  onClick={() => setHistoryOpen((prev) => ({ ...prev, [row.key]: !(prev[row.key] ?? true) }))}
-                  aria-expanded={historyOpen[row.key] ?? true}
-                  className="w-full px-4 lg:px-5 py-2.5 flex items-center justify-between gap-2 text-left text-[14px] font-semibold text-[#4A4258] hover:bg-[#F6F5FA]"
-                >
-                  <span className="min-w-0 truncate">
-                    Étapes de la mission — {row.titre}
-                    <span className="ml-1.5 font-normal text-[#6B6478]">
-                      · {providerHistoryRows.length} version{providerHistoryRows.length > 1 ? "s" : ""} · {totalPercent}%
-                    </span>
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 shrink-0 text-[#6B6478] transition-transform ${(historyOpen[row.key] ?? true) ? "rotate-180" : ""}`}
-                    aria-hidden
-                  />
-                </button>
-                {(historyOpen[row.key] ?? true) && (
-                <div className="bg-[#F6F5FA] overflow-x-auto">
-                  {/* Lecture seule (Voir) dans le dropdown : l'action de soumission vit
-                      désormais dans l'en-tête de la carte ("Soumettre preuve"), plus dans la
-                      colonne ACTION du sous-tableau (signalé 2026-09-05). */}
-                  <RowHistoryTable
-                    rows={providerHistoryRows}
-                    projectLabel={row.titre}
-                    projectHref={`/missions/${missionId}/publique`}
-                    montant={row.montant}
-                    currency={row.currency}
-                    totalPercent={totalPercent}
-                    onViewBatch={setViewingBatch}
-                    onReadOnly={(cumulative, version, outcome) =>
-                      setReadOnlyBatch({ version, rejected: outcome === "rejetee", attachments: readOnlyProofs(cumulative, outcome) })
+              // Une ligne, une action : soumettre, corriger, ou savoir qui l'on attend.
+              const action = row.canSubmitProofs ? (
+                rowRevision ? (
+                  <button
+                    onClick={() => setRevisingKey(row.key)}
+                    className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#B42318] text-white text-[13px] font-semibold hover:bg-[#991B1B]"
+                    title={`Corriger les preuves rejetées de la version ${rowRevision.versionLabel}`}
+                  >
+                    Réviser la soumission
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => openVerification(row.key)}
+                    className="inline-flex items-center px-3 py-1.5 rounded-full bg-[#4C1D95] text-white text-[13px] font-semibold whitespace-nowrap hover:bg-[#3B1578]"
+                    title={
+                      draftCount > 0
+                        ? "Reprendre le brouillon : compléter puis envoyer vos preuves au client"
+                        : "Ajouter / soumettre des preuves pour finir la progression"
                     }
-                    canSubmitProofs={!hasHistory && row.canSubmitProofs}
-                    awaitingFunding={isScopeAwaitingFunding(mission?.status, row.scope.kind === "jalon" ? row.scope.jalon.status : null)}
-                    submitLabel="Soumettre preuve"
-                    onSubmit={() => openVerification(row.key)}
-                    emptyVersion={`${String(row.ordre).padStart(2, "0")}-V1`}
-                    onRevise={rowRevision ? () => setRevisingKey(row.key) : undefined}
-                    onResumeDraft={row.canSubmitProofs ? () => openVerification(row.key) : undefined}
-                    reviseRowId={rowRevision?.reviseRowId ?? null}
-                    view="prestataire"
-                    currentStatus={currentStatus}
-                    reviewOpenedAt={reviewOpenedAt}
-                  />
-                </div>
-                )}
-              </Fragment>
-            );
-          })}
+                  >
+                    {draftCount > 0 ? "Continuer la soumission" : "Soumettre preuve"}
+                  </button>
+                )
+              ) : done ? (
+                !marker.credited && <Waiting title={marker.title}>Versement en cours</Waiting>
+              ) : row.locked ? (
+                <Waiting title="Ce jalon se finance une fois le précédent validé">Après le jalon précédent</Waiting>
+              ) : unpaid ? (
+                <Waiting title="Ne commencez pas ce travail avant que le client ait payé">Paiement du client attendu</Waiting>
+              ) : status === "livrable_soumis" ? (
+                <Waiting title="Vos preuves sont chez le client">Réponse du client attendue</Waiting>
+              ) : null;
+
+              return (
+                <ScopeRow
+                  key={row.key}
+                  ordre={isJalon ? row.ordre : undefined}
+                  titre={isJalon ? row.titre : "Livrable de la mission"}
+                  versions={lastVersion ? { last: lastVersion.version, proofs: lastVersion.proofsLabel } : null}
+                  montant={row.montant}
+                  currency={row.currency}
+                  percent={percent}
+                  badge={badge}
+                  action={action}
+                  details={
+                    <RowHistoryTable
+                      rows={versions}
+                      onViewBatch={setViewingBatch}
+                      onReadOnly={(cumulative, version, outcome) =>
+                        setReadOnlyBatch({ version, rejected: outcome === "rejetee", attachments: readOnlyProofs(cumulative, outcome) })
+                      }
+                      onRevise={rowRevision ? () => setRevisingKey(row.key) : undefined}
+                      onResumeDraft={row.canSubmitProofs ? () => openVerification(row.key) : undefined}
+                      reviseRowId={rowRevision?.reviseRowId ?? null}
+                      view="prestataire"
+                      currentStatus={currentStatus}
+                      reviewOpenedAt={row.scope.kind === "jalon" ? row.scope.jalon.reviewOpenedAt : (mission?.reviewOpenedAt ?? null)}
+                    />
+                  }
+                >
+                  {draftCount > 0 && (
+                    <p className="rounded-lg bg-[#F3EEFF] border border-[#DDD6FE] px-3 py-2 text-[13px] text-[#4C1D95]">
+                      Brouillon : {draftCount} preuve{draftCount > 1 ? "s" : ""} pas encore envoyée{draftCount > 1 ? "s" : ""} au client.
+                    </p>
+                  )}
+                  {row.rejectionNote && <p className="text-[13px] text-[#B42318]">Motif : {row.rejectionNote}</p>}
+                  {openRejected.map((p) => (
+                    <RejectedProof key={p.id} proof={p} newProofLabel="Une nouvelle preuve vous est demandée." />
+                  ))}
+                </ScopeRow>
+              );
+            })}
+          </ul>
         </div>
 
         <Link href={`/missions/${missionId}`} className="inline-block text-[#6B6478] text-[14px]" style={{ textDecoration: "none" }}>

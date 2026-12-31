@@ -19,6 +19,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Star,
   Wallet,
 } from "lucide-react";
 import { fetchDedupe } from "@/lib/fetch-dedupe";
@@ -79,6 +80,7 @@ const BADGE_ICON: Record<ProposalBadge, ComponentType<{ className?: string }>> =
   "Reçue": Inbox,
   "En négociation": MessagesSquare,
   "Révision demandée": RotateCcw,
+  "En réserve": Star,
   "Acceptée": CircleCheck,
   "Refusée": CircleX,
   "Contrat généré": FilePen,
