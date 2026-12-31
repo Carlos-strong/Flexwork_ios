@@ -1,7 +1,7 @@
 /**
  * La table d'affichage des statuts doit couvrir l'enum RÉEL (16/09/2026).
  *
- * `remboursee` manquait à `MISSION_STATUSES` et à `MISSION_STATUS_STYLE` depuis sa création.
+ * `remboursee` manquait à `MISSION_STATUSES` et à `MISSION_STATUS_STYLE, scopeStatusBadge ` depuis sa création.
  * Comme chaque appelant écrit `MISSION_STATUS_STYLE[m.status] ?? MISSION_STATUS_STYLE.brouillon`,
  * rien ne plantait : une mission remboursée s'affichait simplement « Brouillon », partout. Un
  * repli silencieux ne se remarque pas — c'est pourquoi le contrôle se fait ici, contre la source
@@ -14,6 +14,7 @@ import {
   MISSION_STATUSES,
   MISSION_STATUS_STYLE,
   missionEscrowStatusLabel,
+  scopeStatusBadge,
   type MissionStatusValue,
 } from "@/lib/mission-status";
 
@@ -67,5 +68,29 @@ describe("libellé de statut sur l'écran de validation client", () => {
     }
     expect(missionEscrowStatusLabel("remboursee")).toBe("Remboursée");
     expect(missionEscrowStatusLabel("cloturee")).toBe("Clôturée");
+  });
+});
+
+describe("badge d'un jalon : son propre statut (2026-12-31)", () => {
+  const label = (mission: string, jalon: string | null) => scopeStatusBadge(mission, jalon)?.label;
+
+  it("étape de financement ouverte : plus aucun « Contrat signé »", () => {
+    expect(label("contrat_signe", null)).toBe("En attente de financement");
+    expect(label("contrat_signe", "en_attente")).toBe("En attente de financement");
+    expect(Object.values(MISSION_STATUS_STYLE).map((s) => s.label)).not.toContain("Contrat signé");
+  });
+
+  it("un seul jalon payé : lui seul est sous séquestre", () => {
+    expect(label("fonds_sous_sequestre", "fonds_sous_sequestre")).toBe("Fonds sous séquestre");
+    expect(label("fonds_sous_sequestre", "en_attente")).toBe("En attente de financement");
+    expect(label("livrable_soumis", "en_attente")).toBe("En attente de financement");
+    expect(label("livrable_soumis", "rejete")).toBe("À corriger");
+    expect(label("en_cours", "fonds_sous_sequestre")).toBe("Travail en cours");
+  });
+
+  it("litige ou annulation : l'état de la mission prime", () => {
+    expect(label("mediation_ouverte", "en_attente")).toBe("Médiation en cours");
+    expect(label("annulee", "en_attente")).toBe("Annulée");
+    expect(label("contrat_genere", "en_attente")).toBe("Contrat généré");
   });
 });

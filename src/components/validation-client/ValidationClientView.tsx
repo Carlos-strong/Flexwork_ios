@@ -48,7 +48,7 @@ import MissionFollowUpModal from "@/components/validation-client/MissionFollowUp
 import ClientProofValidationModal, { type AppreciationDraft, type ConstatProof } from "@/components/validation-client/ClientProofValidationModal";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { releasableBeforeRetention, retentionAmount } from "@/lib/jalons";
-import { MISSION_STATUS_STYLE, missionEscrowStatusLabel } from "@/lib/mission-status";
+import { missionEscrowStatusLabel, scopeStatusBadge } from "@/lib/mission-status";
 import { closureMarker, completionBadge } from "@/lib/mission-completion";
 // Même modèle que la vue prestataire (missions/[id]/deliverable) — badge domaine, montant +
 // conversion EUR + barre bicolore ferme/hachurée + légende, dropdown "Historique"
@@ -858,9 +858,6 @@ export function ValidationClientView({
   const opr = validationMode === "opr";
   // Client en OPR : il CONSULTE ce que le responsable a vérifié, puis valide définitivement.
   const clientOpr = opr && !estResponsable;
-  const missionStatusStyle = mission
-    ? MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? null
-    : null;
 
   return (
     <div>
@@ -915,11 +912,11 @@ export function ValidationClientView({
             const totalPercent = cumulativeCheckpointProgress(rowCheckpoints) ?? 0;
             // Badge de statut du bandeau : « Terminé » dès que la mission (ou ce jalon) est
             // validée à 100 % (2026-11-27), « Clôturée » seulement une fois le prestataire
-            // crédité (2026-11-29), sinon le statut actuel de la mission.
+            // crédité (2026-11-29), sinon le statut du jalon (ou de la mission sans jalon).
             const rowStatusBadge =
               totalPercent >= 100 || row.observedProgress >= 100 || mission?.status === "cloturee"
                 ? completionBadge(mission?.status)
-                : missionStatusStyle;
+                : scopeStatusBadge(mission.status, row.scope.kind === "jalon" ? row.status : null);
             // Rien de neuf à vérifier depuis le dernier point d'étape confirmé : le
             // prestataire n'a pas déclaré plus de progression depuis (sa seule façon de
             // signaler une avancée tant que le statut reste "livrable_soumis" — il ne peut

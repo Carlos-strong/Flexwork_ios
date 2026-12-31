@@ -177,8 +177,8 @@ function describe(mission: Mission, contract: Contract | null): PhaseInfo {
     case "contrat_signe":
       return {
         step: 2,
-        badge: "Contrat signé",
-        badgeClass: BADGE_GREEN,
+        badge: "En attente de financement",
+        badgeClass: BADGE_AMBER,
         title: "Financement Escrow — Fonds à sécuriser",
         message: "Contrat signé par les deux parties. Les fonds seront séquestrés chez notre prestataire de paiement agréé avant le démarrage — Jobkito ne détient jamais les fonds.",
       };

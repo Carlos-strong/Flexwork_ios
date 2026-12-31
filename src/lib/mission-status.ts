@@ -86,7 +86,9 @@ export const MISSION_STATUS_STYLE: Record<MissionStatusValue, { bg: string; text
   publiee: { bg: "bg-[#F0EAFF]", text: "text-[#4C1D95]", dot: "bg-[#4C1D95]", label: "Ouverte aux candidatures" },
   proposition_acceptee: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "Proposition acceptée" },
   contrat_genere: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "Contrat généré" },
-  contrat_signe: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "Contrat signé" },
+  // Contrat signé des deux parties = étape de financement ouverte (2026-12-31) : le badge dit ce
+  // qu'on attend, pas ce qui est fait.
+  contrat_signe: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "En attente de financement" },
   fonds_sous_sequestre: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Fonds sous séquestre" },
   en_cours: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Travail en cours" },
   livrable_soumis: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-500", label: "Livrable soumis" },
@@ -112,6 +114,25 @@ export const MISSION_STATUS_STYLE: Record<MissionStatusValue, { bg: string; text
   // encore retenir un candidat de sa réserve, ou republier.
   expiree_sans_attribution: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "Expirée sans attribution" },
 };
+
+const JALON_BADGE: Record<string, { bg: string; text: string; dot: string; label: string }> = {
+  en_attente: MISSION_STATUS_STYLE.contrat_signe,
+  fonds_sous_sequestre: MISSION_STATUS_STYLE.fonds_sous_sequestre,
+  livrable_soumis: MISSION_STATUS_STYLE.livrable_soumis,
+  rejete: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400", label: "À corriger" },
+};
+
+/**
+ * Badge d'une ligne des pages livrables et validation. Un jalon porte SON statut (2026-12-31) : avec
+ * celui de la mission, payer un seul jalon affichait « Fonds sous séquestre » sur tous les autres.
+ * Hors exécution (signature, litige, annulation…), l'état de la mission prime. `null` : mission sans jalon.
+ */
+export function scopeStatusBadge(missionStatus: string, jalonStatus: string | null) {
+  const mission = MISSION_STATUS_STYLE[missionStatus as MissionStatusValue] ?? null;
+  if (jalonStatus === null || !["contrat_signe", "fonds_sous_sequestre", "en_cours", "livrable_soumis"].includes(missionStatus)) return mission;
+  if (missionStatus === "en_cours" && jalonStatus === "fonds_sous_sequestre") return mission;
+  return JALON_BADGE[jalonStatus] ?? mission;
+}
 
 // Libellés de l'écran de VALIDATION CLIENT (ValidationClientView) : ils disent au client ce
 // qu'il a à FAIRE (« À valider »), là où le badge général dit seulement où en est la mission.

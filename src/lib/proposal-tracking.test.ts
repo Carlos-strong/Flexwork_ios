@@ -18,7 +18,7 @@ describe("badge et statut de base", () => {
 
   it("une candidature retenue suit l'avancement réel de la mission", () => {
     expect(proposalBadge(p("acceptee", "proposition_acceptee"), "provider")).toBe("Acceptée");
-    expect(proposalBadge(p("acceptee", "contrat_signe"), "provider")).toBe("Contrat signé");
+    expect(proposalBadge(p("acceptee", "contrat_signe"), "provider")).toBe("En attente de financement");
     expect(proposalBadge(p("devis_valide", "fonds_sous_sequestre"), "client")).toBe("Fonds séquestrés");
     expect(proposalBadge(p("acceptee", "cloturee"), "client")).toBe("Clôturée");
     // …mais reste « En négociation » / « Acceptée » dans les filtres (statut de base).

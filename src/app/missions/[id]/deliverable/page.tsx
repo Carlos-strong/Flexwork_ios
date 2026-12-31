@@ -28,7 +28,7 @@ import ProviderProofRevisionModal, { type RevisionTarget } from "@/components/de
 import { ProofBatchModal } from "@/components/proofs/ProofBatchModal";
 import { personFullName } from "@/lib/person-name";
 import { ChevronDown } from "lucide-react";
-import { MISSION_STATUS_STYLE } from "@/lib/mission-status";
+import { scopeStatusBadge } from "@/lib/mission-status";
 import { closureMarker, completionBadge } from "@/lib/mission-completion";
 
 type Jalon = {
@@ -63,7 +63,7 @@ type Attachment = {
 type MissionSummary = { titre: string; status: string; currency: string; budget: number; contractPrice: number | null; declaredProgress: number; observedProgress: number; reviewOpenedAt: string | null; clientValidatedAt?: string | null };
 
 const JALON_STATUS_LABEL: Record<string, string> = {
-  en_attente: "Non démarré",
+  en_attente: "En attente de financement",
   fonds_sous_sequestre: "Financé — prêt pour le livrable",
   livrable_soumis: "Livrable soumis, en attente du client",
   valide: "Validé — libération en cours",
@@ -279,6 +279,11 @@ export default function DeliverablePage() {
   }, [missionId, onNetworkError]);
 
   const reload = useCallback(() => {
+    // Toujours chargée (2026-12-31) : le badge de chaque jalon dépend aussi du statut de la mission.
+    fetchDedupe(`/api/missions/${missionId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((m) => m && setMission({ titre: m.titre, status: m.status, currency: m.currency, budget: m.budget, contractPrice: m.contractPrice ?? null, declaredProgress: m.declaredProgress ?? 0, observedProgress: m.observedProgress ?? 0, reviewOpenedAt: m.reviewOpenedAt ?? null }))
+      .catch(onNetworkError);
     fetchDedupe(`/api/missions/${missionId}/jalons`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d) => {
@@ -288,12 +293,7 @@ export default function DeliverablePage() {
         if (items.length > 0) {
           items.filter((j) => j.status === "fonds_sous_sequestre" || j.status === "rejete").forEach((j) => loadAttachments(j.id));
         } else {
-          // Contrat sans jalon : la mission elle-même porte le statut/budget affichés, et ses
-          // preuves accumulées (jalonId: null) — chargés seulement dans ce cas.
-          fetchDedupe(`/api/missions/${missionId}`)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((m) => m && setMission({ titre: m.titre, status: m.status, currency: m.currency, budget: m.budget, contractPrice: m.contractPrice ?? null, declaredProgress: m.declaredProgress ?? 0, observedProgress: m.observedProgress ?? 0, reviewOpenedAt: m.reviewOpenedAt ?? null }))
-            .catch(onNetworkError);
+          // Contrat sans jalon : preuves rattachées à la mission elle-même (jalonId: null).
           loadMissionAttachments();
         }
       })
@@ -614,7 +614,7 @@ export default function DeliverablePage() {
           ];
           // Jalon séquentiel verrouillé (règle 18.9) : le prestataire doit comprendre
           // POURQUOI il ne peut pas encore financer/travailler ce jalon — sans ça,
-          // "Non démarré" ne dit rien du blocage sur le jalon précédent.
+          // "En attente de financement" ne dit rien du blocage sur le jalon précédent.
           const isLocked =
             j.status === "en_attente" &&
             !canHoldJalonSequential(
@@ -828,16 +828,13 @@ export default function DeliverablePage() {
             // la modale de soumission, seul endroit où un brouillon se complète et s'envoie.
             const draftCount =
               row.canSubmitProofs && !rowRevision && currentStatus === "draft" ? row.openAttachments.length : 0;
-            // Bandeau synchronisé avec la vue client (2026-11-27) : titre + statut actuel de la
-            // mission, « Terminé » dès que ce périmètre est validé à 100 %.
-            const missionStatusStyle = mission
-              ? MISSION_STATUS_STYLE[mission.status as keyof typeof MISSION_STATUS_STYLE] ?? null
-              : null;
+            // Bandeau synchronisé avec la vue client (2026-11-27) : titre + statut du jalon
+            // (ou de la mission sans jalon), « Terminé » dès que ce périmètre est validé à 100 %.
             // « Clôturée » seulement une fois le prestataire crédité, sinon « Terminé » (2026-11-29).
             const rowStatusBadge =
               totalPercent >= 100 || observed >= 100 || mission?.status === "cloturee"
                 ? completionBadge(mission?.status)
-                : missionStatusStyle;
+                : mission && scopeStatusBadge(mission.status, row.scope.kind === "jalon" ? row.scope.jalon.status : null);
             const marker = closureMarker({
               missionStatus: mission?.status,
               scope: row.scope.kind === "jalon" ? "jalon" : "mission",

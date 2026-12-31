@@ -64,6 +64,9 @@ test("D-01 scinder dans l'offre, accepter le devis, financer tous les jalons, un
   await expect(cp).toHaveURL(new RegExp(`/missions/${eng.id}`), { timeout: 60_000 });
   const second = cp.getByRole("link", { name: "Financer ce jalon" }).first();
   await expect(second).toBeVisible({ timeout: 60_000 });
+  // Étape de financement ouverte : les badges disent ce qu'on attend, plus « Contrat signé ».
+  await expect(cp.getByText("Contrat signé", { exact: true })).toHaveCount(0);
+  await expect(cp.getByText("En attente de financement", { exact: true })).toHaveCount(2);
   await cp.screenshot({ path: shot("6-validation"), fullPage: true });
   await second.click();
   await expect(cp).toHaveURL(/\/escrow\?jalon=/, { timeout: 60_000 });
@@ -74,4 +77,14 @@ test("D-01 scinder dans l'offre, accepter le devis, financer tous les jalons, un
   await cp.screenshot({ path: shot("7-financement"), fullPage: true });
   await cp.locator("form").getByRole("button", { name: /Payer|Financer|séquestre/i }).last().click();
   await expect.poll(async () => (await prisma.jalon.findMany({ where: { contractId: contract.id } })).map((j) => j.status), { timeout: 30_000 }).toEqual(["fonds_sous_sequestre", "fonds_sous_sequestre"]);
+
+  // Un seul jalon payé : l'autre ne passe pas « sous séquestre », ni côté client ni côté prestataire.
+  await prisma.jalon.updateMany({ where: { contractId: contract.id, ordre: 2 }, data: { status: "en_attente" } });
+  for (const [page, url] of [[cp, `/missions/${eng.id}`], [pp, `/missions/${eng.id}/deliverable`]] as const) {
+    await page.goto(url);
+    await expect(page.getByText("Fonds sous séquestre", { exact: true })).toHaveCount(1, { timeout: 60_000 });
+    await expect(page.getByText("En attente de financement", { exact: true })).toHaveCount(1);
+  }
+  await cp.screenshot({ path: shot("8-un-seul-paye"), fullPage: true });
+  await pp.screenshot({ path: shot("9-prestataire"), fullPage: true });
 });

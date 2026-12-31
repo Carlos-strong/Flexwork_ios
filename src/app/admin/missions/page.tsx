@@ -25,7 +25,7 @@ const STATUS_LABEL: Record<MissionStatusValue, string> = {
   publiee: "Publiée",
   proposition_acceptee: "Proposition acceptée",
   contrat_genere: "Contrat généré",
-  contrat_signe: "Contrat signé",
+  contrat_signe: "En attente de financement",
   fonds_sous_sequestre: "Fonds sous séquestre",
   en_cours: "En cours",
   livrable_soumis: "Livrable soumis",

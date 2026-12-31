@@ -18,7 +18,7 @@ export type ProposalBadge =
   | "Acceptée"
   | "Refusée"
   | "Contrat généré"
-  | "Contrat signé"
+  | "En attente de financement"
   | "Fonds séquestrés"
   | "Travail en cours"
   | "Livrable soumis"
@@ -59,7 +59,7 @@ const BASE_STATUS: Record<string, "Envoyée" | "En négociation" | "Acceptée" |
 const MISSION_STAGE: Record<string, ProposalBadge> = {
   proposition_acceptee: "Acceptée",
   contrat_genere: "Contrat généré",
-  contrat_signe: "Contrat signé",
+  contrat_signe: "En attente de financement",
   fonds_sous_sequestre: "Fonds séquestrés",
   en_cours: "Travail en cours",
   livrable_soumis: "Livrable soumis",
@@ -113,7 +113,7 @@ export const PROPOSAL_BADGE_STYLE: Record<ProposalBadge, string> = {
   "Acceptée": "bg-[#E7F7EF] text-[#047857] border-[#BBF7D0]",
   "Refusée": "bg-[#FEECEB] text-[#B42318] border-[#FECACA]",
   "Contrat généré": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
-  "Contrat signé": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
+  "En attente de financement": "bg-[#FFF6E3] text-[#92400E] border-[#FCD34D]",
   "Fonds séquestrés": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Travail en cours": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
   "Livrable soumis": "bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]",
