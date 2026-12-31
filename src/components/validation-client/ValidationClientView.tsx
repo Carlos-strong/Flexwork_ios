@@ -48,7 +48,7 @@ import MissionFollowUpModal from "@/components/validation-client/MissionFollowUp
 import ClientProofValidationModal, { type AppreciationDraft, type ConstatProof } from "@/components/validation-client/ClientProofValidationModal";
 import { cumulativeCheckpointProgress, type Checkpoint } from "@/components/progress-checkpoints";
 import { releasableBeforeRetention, retentionAmount } from "@/lib/jalons";
-import { missionEscrowStatusLabel, scopeStatusBadge } from "@/lib/mission-status";
+import { isScopeAwaitingFunding, missionEscrowStatusLabel, scopeStatusBadge } from "@/lib/mission-status";
 import { closureMarker, completionBadge } from "@/lib/mission-completion";
 // Même modèle que la vue prestataire (missions/[id]/deliverable) — badge domaine, montant +
 // conversion EUR + barre bicolore ferme/hachurée + légende, dropdown "Historique"
@@ -1285,6 +1285,7 @@ export function ValidationClientView({
                     submitLabel=""
                     onSubmit={() => {}}
                     emptyVersion={`${String(row.ordre).padStart(2, "0")}-V1`}
+                    awaitingFunding={isScopeAwaitingFunding(mission?.status, row.scope.kind === "jalon" ? row.status : null)}
                     view="client"
                     currentStatus={currentStatus}
                     reviewOpenedAt={row.reviewOpenedAt}

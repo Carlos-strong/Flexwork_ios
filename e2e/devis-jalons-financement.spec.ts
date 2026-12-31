@@ -66,7 +66,8 @@ test("D-01 scinder dans l'offre, accepter le devis, financer tous les jalons, un
   await expect(second).toBeVisible({ timeout: 60_000 });
   // Étape de financement ouverte : les badges disent ce qu'on attend, plus « Contrat signé ».
   await expect(cp.getByText("Contrat signé", { exact: true })).toHaveCount(0);
-  await expect(cp.getByText("En attente de financement", { exact: true })).toHaveCount(2);
+  // Suivi du contrat, puis bandeau + tableau des étapes de chacun des deux jalons.
+  await expect(cp.getByText("En attente de financement", { exact: true }).filter({ visible: true })).toHaveCount(5);
   await cp.screenshot({ path: shot("6-validation"), fullPage: true });
   await second.click();
   await expect(cp).toHaveURL(/\/escrow\?jalon=/, { timeout: 60_000 });
@@ -83,7 +84,8 @@ test("D-01 scinder dans l'offre, accepter le devis, financer tous les jalons, un
   for (const [page, url] of [[cp, `/missions/${eng.id}`], [pp, `/missions/${eng.id}/deliverable`]] as const) {
     await page.goto(url);
     await expect(page.getByText("Fonds sous séquestre", { exact: true })).toHaveCount(1, { timeout: 60_000 });
-    await expect(page.getByText("En attente de financement", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("En attente de financement", { exact: true }).filter({ visible: true })).toHaveCount(2);
+    await expect(page.getByText(/^(En attente des preuves|À soumettre)$/).filter({ visible: true })).toHaveCount(1);
   }
   await cp.screenshot({ path: shot("8-un-seul-paye"), fullPage: true });
   await pp.screenshot({ path: shot("9-prestataire"), fullPage: true });

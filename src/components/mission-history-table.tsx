@@ -17,6 +17,7 @@ import { buildHistoryRows, type HistoryAttachment, type HistoryRow, type Rejecti
 
 export { buildHistoryRows };
 export type { HistoryAttachment, HistoryRow, Rejection };
+import { MISSION_STATUS_STYLE } from "@/lib/mission-status";
 import { parseLatLng } from "@/lib/proof-format";
 import { PROOF_KIND_LABEL, ProofStatusBadge, ProofThumb, ProofViewer, proofKind } from "@/components/proofs/ProofViewer";
 
@@ -226,6 +227,7 @@ export function RowHistoryTable({
   projectHref,
   detailsHref,
   emptyVersion,
+  awaitingFunding = false,
   onRevise,
   reviseRowId,
   onReadOnly,
@@ -265,6 +267,9 @@ export function RowHistoryTable({
   /** Tableau affiché AVANT toute soumission (2026-11-25) : version de la future première
    *  soumission (« 01-V1 »), rendue comme une ligne « À soumettre ». Omis → simple message vide. */
   emptyVersion?: string;
+  /** Jalon (ou mission sans jalon) pas encore financé (2026-12-31) : cette ligne d'attente dit
+   *  « En attente de financement » — rien n'est à soumettre tant que les fonds ne sont pas là. */
+  awaitingFunding?: boolean;
   /** Vue PRESTATAIRE (2026-11-25) : révision demandée par le client. L'Action de la ligne
    *  `reviseRowId` (version rejetée, ou brouillon de sa révision) devient « Réviser » et
    *  appelle `onRevise`. Omis → « Voir » comme avant. */
@@ -298,7 +303,9 @@ export function RowHistoryTable({
 
   if (rows.length === 0 && emptyVersion) {
     const money0 = (v: number) => `${v.toLocaleString("fr-FR")} ${currency}`;
-    const pendingBadge = "bg-[#F6F5FA] text-[#6B6478] border border-[#E7E3EF]";
+    const funding = MISSION_STATUS_STYLE.contrat_signe;
+    const pendingBadge = awaitingFunding ? `${funding.bg} ${funding.text}` : "bg-[#F6F5FA] text-[#6B6478] border border-[#E7E3EF]";
+    const pendingLabel = awaitingFunding ? funding.label : view === "client" ? "En attente des preuves" : "À soumettre";
     const action = canSubmitProofs ? <SubmitButton /> : <span className="text-[#9A93A8] text-[13px]">—</span>;
     return (
       <div>
@@ -342,7 +349,7 @@ export function RowHistoryTable({
                   )}
                   <td className="py-1.5 px-1.5 text-center">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${pendingBadge}`}>
-                      {view === "client" ? "En attente des preuves" : "À soumettre"}
+                      {pendingLabel}
                     </span>
                   </td>
                   <td className="py-1.5 px-1.5 text-center whitespace-nowrap">{action}</td>
@@ -360,7 +367,7 @@ export function RowHistoryTable({
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-medium whitespace-nowrap ${pendingBadge}`}>
-                {view === "client" ? "En attente des preuves" : "À soumettre"}
+                {pendingLabel}
               </span>
               {action}
             </div>

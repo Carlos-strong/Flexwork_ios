@@ -28,7 +28,7 @@ import ProviderProofRevisionModal, { type RevisionTarget } from "@/components/de
 import { ProofBatchModal } from "@/components/proofs/ProofBatchModal";
 import { personFullName } from "@/lib/person-name";
 import { ChevronDown } from "lucide-react";
-import { scopeStatusBadge } from "@/lib/mission-status";
+import { isScopeAwaitingFunding, scopeStatusBadge } from "@/lib/mission-status";
 import { closureMarker, completionBadge } from "@/lib/mission-completion";
 
 type Jalon = {
@@ -961,6 +961,7 @@ export default function DeliverablePage() {
                       setReadOnlyBatch({ version, rejected: outcome === "rejetee", attachments: readOnlyProofs(cumulative, outcome) })
                     }
                     canSubmitProofs={!hasHistory && row.canSubmitProofs}
+                    awaitingFunding={isScopeAwaitingFunding(mission?.status, row.scope.kind === "jalon" ? row.scope.jalon.status : null)}
                     submitLabel="Soumettre preuve"
                     onSubmit={() => openVerification(row.key)}
                     emptyVersion={`${String(row.ordre).padStart(2, "0")}-V1`}
