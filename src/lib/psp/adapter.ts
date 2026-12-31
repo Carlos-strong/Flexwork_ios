@@ -1,3 +1,5 @@
+import { paymentSimulationOnline } from "@/lib/payment-simulation";
+
 // ---------------------------------------------------------------------------
 // Adaptateur PSP (2026-10-01) — la SEULE frontière entre la plateforme et le prestataire de
 // paiement. Tout ce qui sort vers le PSP (transmettre une instruction) et tout ce qu'on lui
@@ -49,13 +51,20 @@ const virtualAdapter: PspAdapter = {
   async sendInstruction(instruction) {
     // Import dynamique : psp-virtual → psp-webhook → escrow → (dispatch →) cet adaptateur. Un
     // import statique fermerait le cycle à l'évaluation des modules.
-    const { autoConfirmPending, isVirtualPspEnabled, shouldAutoConfirmStub } = await import("@/lib/psp-virtual");
+    const { autoConfirmPending, isVirtualPspEnabled, settleSimulated, shouldAutoConfirmStub } = await import("@/lib/psp-virtual");
+    if (paymentSimulationOnline()) return settleSimulated(instruction.pspReference);
     if (!isVirtualPspEnabled() || !shouldAutoConfirmStub()) return;
     // Le refus éventuel (opération déjà dénouée entre-temps) n'est pas un échec de TRANSMISSION :
     // la PSP virtuelle a bien reçu l'instruction.
     await autoConfirmPending(instruction.pspReference);
   },
-  async fetchStatus() {
+  async fetchStatus(instruction) {
+    // Simulation en ligne : un dépôt resté sans réponse expire, comme une demande Mobile Money.
+    if (paymentSimulationOnline()) {
+      if (instruction.instructionType === "hold") return "failed";
+      const { simulatedOutcome } = await import("@/lib/psp-virtual");
+      return simulatedOutcome(instruction);
+    }
     // La console de la PSP virtuelle est la seule à trancher : rien à relire.
     return null;
   },
@@ -78,6 +87,7 @@ export function setPspAdapterForTests(adapter: PspAdapter | null): void {
 
 export function pspAdapter(): PspAdapter {
   if (override) return override;
+  if (paymentSimulationOnline()) return virtualAdapter;
   const provider = process.env.PSP_PROVIDER;
   if (provider === "external") return externalAdapter;
   if (provider === "virtual") return virtualAdapter;

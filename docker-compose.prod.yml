@@ -12,6 +12,7 @@ x-app: &app
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
       NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-production}
       NEXT_PUBLIC_ACADEMY_URL: ${NEXT_PUBLIC_ACADEMY_URL:-}
+      NEXT_PUBLIC_PAYMENT_SIMULATION: ${NEXT_PUBLIC_PAYMENT_SIMULATION:-false}
   image: flexwork:latest
   env_file: .env.production
   environment:

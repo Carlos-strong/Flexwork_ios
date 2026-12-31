@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { utcTimestamp } from "@/lib/sql-time";
 import { pspAdapter, type PspInstruction } from "@/lib/psp/adapter";
+import { PSP_VIRTUAL_NAME, paymentSimulationOnline } from "@/lib/payment-simulation";
 import { queueMode } from "@/lib/queue-mode";
 
 // ---------------------------------------------------------------------------
@@ -59,8 +60,26 @@ async function claim(filter: { id: string } | { limit: number }): Promise<Claime
 
 export type DispatchOutcome = "sent" | "retry_scheduled" | "abandoned" | "not_claimed";
 
+/**
+ * Un contrat financé en simulation ne déclenche jamais un VRAI versement une fois le PSP branché, ni
+ * l'inverse (2026-12-31). L'instruction finit abandonnée, ce que la supervision signale.
+ */
+async function assertSameFundingWorld(contractId: string | null): Promise<void> {
+  if (process.env.NODE_ENV !== "production" || !contractId) return;
+  const foreign = await prisma.pspEscrowOperation.count({
+    where: {
+      contractId,
+      instructionType: "hold",
+      status: "confirmed",
+      pspName: paymentSimulationOnline() ? { not: PSP_VIRTUAL_NAME } : PSP_VIRTUAL_NAME,
+    },
+  });
+  if (foreign > 0) throw new Error("contrat financé dans l'autre mode (simulation / PSP réel) : instruction non transmise");
+}
+
 async function send(row: ClaimedRow): Promise<DispatchOutcome> {
   try {
+    await assertSameFundingWorld(row.contractId);
     await pspAdapter().sendInstruction(row);
     await prisma.pspEscrowOperation.update({
       where: { id: row.id },

@@ -7,6 +7,7 @@ import { isFeatureEnabledForZone } from "@/lib/feature-flags";
 import { canStartMission, coversAmount } from "@/lib/mission-risk-gate";
 import { isMissionFundingClosed } from "@/lib/mission-status";
 import { siteManagerMissingForFunding } from "@/lib/validation-mode";
+import { paymentSimulationOnline } from "@/lib/payment-simulation";
 import { isVirtualPspEnabled, shouldAutoConfirmStub, virtualPspName } from "@/lib/psp-virtual";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
 import { isProviderPayable } from "@/lib/mobile-money";
@@ -38,6 +39,18 @@ export function contractPrice(contract: {
 // Retourne `null` quand tout est en règle, ou l'erreur à renvoyer telle quelle.
 type FundingRefusal = { ok: false; error: string; status: number };
 
+/**
+ * Financement ouvert ? Montage PSP activé pour la zone — ou, en simulation en ligne (2026-12-31),
+ * client de démonstration : aucun argent réel, le prérequis juridique ne s'applique pas. Le
+ * prestataire est alors démo aussi, les paires mixtes étant déjà refusées (demoFundingRefusal).
+ */
+export async function fundingOpenFor(clientId: string, country: string | null): Promise<boolean> {
+  if (paymentSimulationOnline()) {
+    return !!(await prisma.user.findUnique({ where: { id: clientId }, select: { isDemo: true } }))?.isDemo;
+  }
+  return isFeatureEnabledForZone("psp_montage_valide", country ?? "BJ");
+}
+
 export async function assertFundingPreconditions(contract: {
   id: string;
   missionId: string;
@@ -51,8 +64,7 @@ export async function assertFundingPreconditions(contract: {
   const demo = await demoFundingRefusal(contract.clientId, contract.providerId);
   if (demo) return demo;
 
-  const enabled = await isFeatureEnabledForZone("psp_montage_valide", contract.client.country ?? "BJ");
-  if (!enabled) {
+  if (!(await fundingOpenFor(contract.clientId, contract.client.country))) {
     return { ok: false, error: "psp_not_enabled", status: 403 };
   }
 

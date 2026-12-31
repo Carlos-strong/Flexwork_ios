@@ -58,7 +58,7 @@ describe("financement : identité puis numéro vérifiés", () => {
   it("GET renvoie le numéro du compte et son état", async () => {
     as(ids.verified);
     const res = await statusGet();
-    expect(await res.json()).toEqual({ tel, telVerified: false, kycStatus: "verifie" });
+    expect(await res.json()).toEqual({ tel, telVerified: false, kycStatus: "verifie", isDemo: false });
   });
 
   it("code SMS : un code faux est refusé, le bon vérifie le numéro et lève le blocage", async () => {

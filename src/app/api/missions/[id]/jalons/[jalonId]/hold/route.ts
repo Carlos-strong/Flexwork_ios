@@ -3,8 +3,7 @@ import { siteManagerMissingForFunding } from "@/lib/validation-mode";
 import { randomUUID } from "crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { isFeatureEnabledForZone } from "@/lib/feature-flags";
-import { HOLD_ALL_PREFIX, contractPrice, hasInFlightHold } from "@/lib/escrow";
+import { HOLD_ALL_PREFIX, contractPrice, fundingOpenFor, hasInFlightHold } from "@/lib/escrow";
 import { canStartMission, coversAmount } from "@/lib/mission-risk-gate";
 import { isMissionFundingClosed } from "@/lib/mission-status";
 import { DEADLINE_EXPIRED_MESSAGE, enforceDeadlineNow } from "@/lib/engagement-deadlines";
@@ -103,8 +102,7 @@ export async function POST(
     return NextResponse.json({ error: "hold_already_requested" }, { status: 409 });
   }
 
-  const enabled = await isFeatureEnabledForZone("psp_montage_valide", contract.client.country ?? "BJ");
-  if (!enabled) {
+  if (!(await fundingOpenFor(contract.clientId, contract.client.country))) {
     return NextResponse.json({ error: "psp_not_enabled" }, { status: 403 });
   }
 

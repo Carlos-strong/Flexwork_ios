@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
+import { virtualPspName } from "@/lib/psp-virtual";
 import { requireContractByMission } from "@/lib/resource-guard";
 import { heldBalance } from "@/lib/escrow";
 import { afterInstructionCommitted } from "@/lib/psp/dispatch";
@@ -187,7 +188,7 @@ export async function POST(
         ? await tx.pspEscrowOperation.create({
             data: {
               contractId: contract.id,
-              pspName: process.env.PSP_NAME ?? "psp",
+              pspName: virtualPspName(),
               pspReference: `freeze_${randomUUID()}`,
               amount: held,
               currency: contract.mission.currency,

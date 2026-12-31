@@ -7,7 +7,7 @@ import Link from "next/link";
 // Page de paiement Mobile Money SIMULÉE (PSP virtuelle) — reproduit l'écran d'autorisation
 // que le client verrait chez le vrai PSP (MTN MoMo / Moov Money / Celtiis Cash, style FedaPay). Le client
 // « autorise » le prélèvement → la PSP virtuelle renvoie le webhook `hold_confirmed` signé à
-// la plateforme, qui fait passer la mission sous séquestre. Jamais active en production.
+// la plateforme, qui fait passer la mission sous séquestre. En ligne : simulation seulement.
 
 type OpDetail = {
   id: string;
@@ -50,7 +50,7 @@ function PayerInner() {
       })
       .then((res) => {
         if (res?.missing) {
-          setError("Cette référence n&apos;existe pas ou a déjà été traitée par la PSP virtuelle.");
+          setError("Cette référence n'existe pas ou a déjà été traitée par la PSP virtuelle.");
         }
       })
       .catch(() => setError("Impossible de contacter la PSP virtuelle."));
@@ -70,7 +70,7 @@ function PayerInner() {
     setBusy(null);
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      setError(data.error === "operation_not_pending" ? "Cette opération a déjà été traitée." : "Échec de l&apos;autorisation du paiement.");
+      setError(data.error === "operation_not_pending" ? "Cette opération a déjà été traitée." : "Échec de l'autorisation du paiement.");
       return;
     }
     setOutcome(accept ? "success" : "failed");
@@ -93,7 +93,7 @@ function PayerInner() {
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-5 max-w-md text-center space-y-2">
           <div className="text-[15px] font-semibold">Paiement introuvable</div>
           <p className="text-[14px] text-[#6B6478]">{error}</p>
-          <Link href="/psp-sandbox" className="inline-block text-[14px] text-[#4C1D95] font-medium" style={{ textDecoration: "none" }}>Retour à la console PSP</Link>
+          <Link href="/" className="inline-block text-[14px] text-[#4C1D95] font-medium" style={{ textDecoration: "none" }}>Retour à l&apos;accueil</Link>
         </div>
       </div>
     );
@@ -113,7 +113,7 @@ function PayerInner() {
       <div className="w-full max-w-[420px] space-y-4">
         <div className="text-center space-y-1">
           <div className="text-[12px] uppercase tracking-widest text-[#6B6478] font-semibold">Paiement sécurisé — PSP virtuelle</div>
-          <div className="text-[14px] text-[#6B6478]">Environnement de simulation (développement)</div>
+          <div className="text-[14px] text-[#6B6478]">Simulation : aucun argent réel</div>
         </div>
 
         <div className="bg-white border border-[#E7E2F0] rounded-2xl p-6 space-y-5 shadow-sm">
@@ -131,7 +131,7 @@ function PayerInner() {
           <div className="space-y-2 text-[14px]">
             <div className="flex justify-between"><span className="text-[#6B6478]">Référence PSP</span><span className="font-medium break-all text-right pl-3">{op.pspReference}</span></div>
             <div className="flex justify-between"><span className="text-[#6B6478]">Moyen de paiement</span><span className="font-medium">Mobile Money (MTN · Moov · Celtiis)</span></div>
-            <div className="flex justify-between"><span className="text-[#6B6478]">Statut</span><span className="font-medium">{alreadyProcessed ? "Déjà traité" : "En attente d&apos;autorisation"}</span></div>
+            <div className="flex justify-between"><span className="text-[#6B6478]">Statut</span><span className="font-medium">{alreadyProcessed ? "Déjà traité" : "En attente d'autorisation"}</span></div>
           </div>
 
           {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
@@ -167,7 +167,7 @@ function PayerInner() {
           )}
 
           <div className="flex items-center justify-between pt-1">
-            <Link href="/psp-sandbox" className="text-[13px] text-[#6B6478] hover:text-[#191224]" style={{ textDecoration: "none" }}>← Console PSP</Link>
+            {mode === "simulation" ? <span /> : <Link href="/psp-sandbox" className="text-[13px] text-[#6B6478] hover:text-[#191224]" style={{ textDecoration: "none" }}>← Console PSP</Link>}
             {missionId ? (
               <Link href={`/missions/${missionId}/escrow`} className="text-[13px] text-[#047857] font-medium" style={{ textDecoration: "none" }}>Revenir à la mission ↗</Link>
             ) : (

@@ -104,7 +104,10 @@ Copier régulièrement `deploy/backups/` et le volume `storage` **hors du VPS**.
 
 ## Limites connues avant une vraie production
 
-- **Paiements** : `NODE_ENV=production` coupe la PSP virtuelle. Aucun paiement n'est confirmé
-  tant que le webhook d'un vrai PSP (`POST /api/webhooks/psp`) n'est pas branché.
+- **Paiements** : aucun paiement réel n'est confirmé tant que le webhook d'un vrai PSP
+  (`POST /api/webhooks/psp`) n'est pas branché. En phase de test,
+  `NEXT_PUBLIC_PAYMENT_SIMULATION="true"` simule les paiements entre comptes de démonstration
+  (console : `/psp-sandbox`, réservée à l'administration). À remettre à `"false"` avant de brancher
+  le vrai PSP : un contrat payé en simulation ne déclenchera jamais de versement réel.
 - **OTP SMS** : envoi encore simulé (`src/lib/otp.ts`) ; la connexion par e-mail fonctionne si le SMTP est configuré.
 - **E-mails** : sans identifiants SMTP réels, les e-mails restent en échec dans `EmailOutbox`.

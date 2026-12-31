@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { IN_FLIGHT_STATUSES, netHeldAmount, PROVIDER_PAYOUT_TYPES } from "@/lib/escrow-instructions";
+import { PSP_VIRTUAL_NAME, paymentSimulationOnline, simulatedPayoutFails } from "@/lib/payment-simulation";
 import { applyPspWebhookEvent, type PspWebhookPayload } from "@/lib/psp-webhook";
 import { signWebhookPayload } from "@/lib/webhook-signing";
 
@@ -19,13 +20,10 @@ import { signWebhookPayload } from "@/lib/webhook-signing";
 // POST /api/webhooks/psp. Aucune dérogation à la règle US-503 : une opération ne passe
 // `confirmed` que via la confirmation webhook signée, jamais de façon optimiste.
 //
-// ⚠️ GARDES : jamais actif en production (NODE_ENV === "production" → désactivé). Les routes
-// API de la console renvoient 404 hors développement. En production, seul le vrai webhook
-// PSP peut confirmer un mouvement.
+// ⚠️ GARDES : en production, inactif sauf réglage explicite de simulation, réservé aux comptes de
+// démonstration (2026-12-31, src/lib/payment-simulation.ts) ; les routes de la console y contrôlent
+// l'accès (src/lib/psp-virtual-access.ts). Sinon, seul le vrai webhook PSP confirme un mouvement.
 // ---------------------------------------------------------------------------
-
-// Interne : aucun appelant hors de ce module (le nom exposé passe par virtualPspName()).
-const PSP_VIRTUAL_NAME = "psp-virtuelle";
 
 export type VirtualPspAction = "authorize" | "release" | "freeze" | "unfreeze" | "refund" | "fail";
 
@@ -52,9 +50,9 @@ const ALLOWED_INSTRUCTION_FOR_ACTION: Record<Exclude<VirtualPspAction, "fail">, 
   refund: ["refund"],
 };
 
-/** Le PSP virtuel n'existe qu'en développement — jamais en production. */
+/** Développement, ou site en ligne avec la simulation activée. */
 export function isVirtualPspEnabled(): boolean {
-  if (process.env.NODE_ENV === "production") return false;
+  if (process.env.NODE_ENV === "production") return paymentSimulationOnline();
   // NEXT_PUBLIC_APP_ENV est déclaré dans .env.example ; en l'absence, on considère le dev.
   return (process.env.NEXT_PUBLIC_APP_ENV ?? "development") !== "production";
 }
@@ -140,7 +138,10 @@ export async function operateVirtualPsp(
     return { ok: false, error: "psp_virtual_disabled", status: 404 };
   }
   const op = await prisma.pspEscrowOperation.findUnique({ where: { pspReference } });
-  if (!op) return { ok: false, error: "operation_not_found", status: 404 };
+  // En ligne, une opération réelle ne se confirme jamais depuis la simulation.
+  if (!op || (paymentSimulationOnline() && op.pspName !== PSP_VIRTUAL_NAME)) {
+    return { ok: false, error: "operation_not_found", status: 404 };
+  }
   if (op.status !== "pending") {
     return { ok: false, error: "operation_not_pending", status: 409 };
   }
@@ -176,6 +177,25 @@ export async function autoConfirmPending(pspReference: string): Promise<OperateR
   return { ok: true, event };
 }
 
+/** Issue simulée d'une instruction autre qu'un dépôt : confirmée, sauf compte de versement de test. */
+export async function simulatedOutcome(op: { instructionType: string; contractId: string | null }): Promise<"confirmed" | "failed"> {
+  if (!PROVIDER_PAYOUT_TYPES.includes(op.instructionType as (typeof PROVIDER_PAYOUT_TYPES)[number]) || !op.contractId) return "confirmed";
+  const contract = await prisma.prestationContract.findUnique({
+    where: { id: op.contractId },
+    select: { provider: { select: { payoutAccount: { select: { number: true } } } } },
+  });
+  return simulatedPayoutFails(contract?.provider.payoutAccount?.number) ? "failed" : "confirmed";
+}
+
+/** Simulation en ligne : dénoue aussitôt versement, gel ou remboursement. Un dépôt attend le client. */
+export async function settleSimulated(pspReference: string): Promise<void> {
+  if (!paymentSimulationOnline()) return;
+  const op = await prisma.pspEscrowOperation.findUnique({ where: { pspReference } });
+  if (!op || op.pspName !== PSP_VIRTUAL_NAME || op.status !== "pending" || op.instructionType === "hold") return;
+  const failed = (await simulatedOutcome(op)) === "failed";
+  await dispatchPspWebhook(pspReference, failed ? "failed" : eventForInstruction(op.instructionType), "autoconfirm");
+}
+
 export type VirtualPspOperationView = {
   id: string;
   pspReference: string | null;
@@ -201,7 +221,7 @@ export type VirtualPspHeldView = {
 
 export type VirtualPspSnapshot = {
   enabled: boolean;
-  mode: "console" | "autoconfirm";
+  mode: "console" | "autoconfirm" | "simulation";
   pspName: string;
   operations: VirtualPspOperationView[];
   held: VirtualPspHeldView[];
@@ -226,7 +246,7 @@ export async function getVirtualPspSnapshot(): Promise<VirtualPspSnapshot> {
   // simule l'opérateur du PSP sur les instructions qu'il a réellement à trancher ; y faire
   // figurer des opérations qu'aucune action ne peut toucher n'ajouterait que du bruit.
   const operations = await prisma.pspEscrowOperation.findMany({
-    where: { sourceType: "mission_contract" },
+    where: { sourceType: "mission_contract", ...(paymentSimulationOnline() ? { pspName: PSP_VIRTUAL_NAME } : {}) },
     orderBy: { instructionSentAt: "desc" },
     take: 300,
     include: {
@@ -283,7 +303,7 @@ export async function getVirtualPspSnapshot(): Promise<VirtualPspSnapshot> {
 
   return {
     enabled,
-    mode: shouldAutoConfirmStub() ? "autoconfirm" : "console",
+    mode: paymentSimulationOnline() ? "simulation" : shouldAutoConfirmStub() ? "autoconfirm" : "console",
     pspName: PSP_VIRTUAL_NAME,
     operations: views,
     held: Array.from(heldMap.values()).filter((h) => Math.abs(h.amount) > 0.001),

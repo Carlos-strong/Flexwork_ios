@@ -336,7 +336,7 @@ export function EscrowAccountPanel({ missionId, className = "" }: { missionId: s
           className="block mt-2.5 text-[14px] text-[#4C1D95] font-semibold"
           style={{ textDecoration: "none" }}
         >
-          Autoriser le versement de {redirect.amount.toLocaleString("fr-FR")} {d} (sandbox PSP virtuelle) →
+          Autoriser le versement de {redirect.amount.toLocaleString("fr-FR")} {d} (simulation) →
         </Link>
       )}
 

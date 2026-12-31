@@ -24,6 +24,7 @@
 import { useMemo, useState } from "react";
 import { BadgeCheck, CreditCard, Lock, ShieldCheck, Smartphone } from "lucide-react";
 import { releasableBeforeRetention, retentionAmount } from "@/lib/jalons";
+import { paymentSimulationOnline } from "@/lib/payment-simulation";
 import { notifyEscrowChanged } from "@/lib/escrow-events";
 import { PayerVerificationNotice, formatTel, isPayerReady, usePayer } from "@/components/escrow/PayerVerification";
 
@@ -40,7 +41,15 @@ type Method = "mobile_money" | "card";
 const OPERATORS = ["MTN MoMo", "Moov Money", "Celtiis Cash"] as const;
 
 // Même règle que src/lib/psp-virtual.ts::isVirtualPspEnabled (NODE_ENV est inliné côté client).
-const SANDBOX = process.env.NODE_ENV !== "production" && (process.env.NEXT_PUBLIC_APP_ENV ?? "development") !== "production";
+const DEV_SANDBOX = process.env.NODE_ENV !== "production" && (process.env.NEXT_PUBLIC_APP_ENV ?? "development") !== "production";
+
+// Issue choisie par le testeur (2026-12-31) : ce que répondrait l'opérateur.
+const OUTCOMES = [
+  { id: "accepted", label: "Paiement accepté" },
+  { id: "refused", label: "Paiement refusé (solde insuffisant)" },
+  { id: "silent", label: "Sans réponse : la demande expire après 15 minutes" },
+] as const;
+type Outcome = (typeof OUTCOMES)[number]["id"];
 
 const NETWORK_ERROR =
   "Connexion interrompue : vérifiez votre réseau, puis réessayez. Si la demande était déjà partie, elle ne sera pas débitée une seconde fois.";
@@ -168,6 +177,10 @@ export function FundingCheckout({
   // Payeur : numéro du compte et états de vérification (identité, téléphone).
   const { payer, reload: loadPayer } = usePayer();
   const payerReady = isPayerReady(payer);
+  // En ligne, la simulation est réservée aux comptes de démonstration (src/lib/payment-simulation.ts).
+  const simulated = paymentSimulationOnline();
+  const SANDBOX = DEV_SANDBOX || (simulated && !!payer?.isDemo);
+  const [outcome, setOutcome] = useState<Outcome>("accepted");
 
   const jalonsTotal = jalons.reduce((sum, j) => sum + j.montant, 0);
   const payAll = canPayAll && scope === ALL;
@@ -185,7 +198,7 @@ export function FundingCheckout({
     if (!expiryValid(cardExpiry)) return "Date d'expiration invalide (MM/AA).";
     if (!/^\d{3,4}$/.test(cardCvc)) return "Cryptogramme invalide (3 ou 4 chiffres).";
     return null;
-  }, [payerReady, method, cardHolder, cardNumber, cardExpiry, cardCvc]);
+  }, [SANDBOX, payerReady, method, cardHolder, cardNumber, cardExpiry, cardCvc]);
 
   async function pay(e: React.FormEvent) {
     e.preventDefault();
@@ -216,12 +229,15 @@ export function FundingCheckout({
 
       // 2. Autorisation du paiement. PSP virtuelle : confirmée ici (webhook signé derrière).
       //    Production : le PSP agréé confirme par webhook — le financement est alors « en cours ».
-      if (reference && SANDBOX) {
-        const res = await post("/api/psp-virtual/operate", { action: "authorize", pspReference: reference });
+      if (reference && SANDBOX && outcome !== "silent") {
+        const res = await post("/api/psp-virtual/operate", { action: outcome === "refused" ? "fail" : "authorize", pspReference: reference });
         if (!res) return setError(NETWORK_ERROR);
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           return setError(holdError(data.error));
+        }
+        if (outcome === "refused") {
+          return setError("Paiement refusé par l'opérateur (simulation). Aucun montant n'a été débité ; vous pouvez réessayer.");
         }
         status = "confirmed";
       }
@@ -419,9 +435,14 @@ export function FundingCheckout({
         )}
 
         {SANDBOX && (
-          <p className="text-[12px] text-[#9A93A8]">
-            Mode test : aucun débit réel.
-          </p>
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFF6E3] px-3.5 py-3 space-y-2">
+            <p className="text-[14px] font-semibold text-[#92400E]">Mode test : aucun débit réel.</p>
+            <label htmlFor="sim-outcome" className="block text-[13px] text-[#92400E]">Réponse de l&apos;opérateur à simuler</label>
+            <select id="sim-outcome" value={outcome} onChange={(e) => { setOutcome(e.target.value as Outcome); setError(null); }} className={input}>
+              {/* « Sans réponse » n'expire qu'en ligne : le worker y tranche. */}
+              {OUTCOMES.filter((o) => simulated || o.id !== "silent").map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </div>
         )}
 
         {error && (

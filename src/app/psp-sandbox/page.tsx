@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { FAILING_PAYOUT_SUFFIX } from "@/lib/payment-simulation";
 
 // Console de la PSP virtuelle (sandbox de développement) — simule l'écran opérateur du
 // prestataire de paiement agréé. Permet de traiter les opérations `pending` (autoriser un
 // paiement Mobile Money, confirmer une libération/gel/remboursement, ou faire échouer) en
-// renvoyant un webhook signé vers la plateforme. Jamais active en production (les routes
-// API renvoient 404, la page affiche alors un simple avertissement).
+// renvoyant un webhook signé vers la plateforme. En ligne : seulement quand la simulation est
+// activée, et pour l'administration (src/lib/psp-virtual-access.ts).
 
 type HeldView = { contractId: string; missionId: string | null; missionTitre: string | null; amount: number; currency: string };
 type OpView = {
@@ -24,13 +24,14 @@ type OpView = {
   missionTitre: string | null;
   jalonId: string | null;
 };
-type Snapshot = { enabled: boolean; mode: "console" | "autoconfirm"; pspName: string; operations: OpView[]; held: HeldView[] };
+type Snapshot = { enabled: boolean; mode: "console" | "autoconfirm" | "simulation"; pspName: string; operations: OpView[]; held: HeldView[] };
 
 const TYPE_LABEL: Record<string, string> = {
   hold: "Mise sous séquestre (HOLD)",
   release: "Libération (RELEASE)",
   retention_release: "Libération de la retenue de garantie",
   freeze: "Gel (FREEZE)",
+  unfreeze: "Dégel (UNFREEZE)",
   refund: "Remboursement (REFUND)",
 };
 // Action d'opérateur qui confirme chaque type d'instruction. Table plutôt que cascade de
@@ -40,6 +41,7 @@ const ACTION_FOR_TYPE: Record<string, string> = {
   release: "release",
   retention_release: "release",
   freeze: "freeze",
+  unfreeze: "unfreeze",
   refund: "refund",
 };
 const STATUS_LABEL: Record<string, { label: string; cls: string }> = {
@@ -51,6 +53,7 @@ const ACTION_LABEL: Record<string, string> = {
   authorize: "Autoriser le paiement",
   release: "Confirmer la libération",
   freeze: "Confirmer le gel",
+  unfreeze: "Confirmer le dégel",
   refund: "Confirmer le remboursement",
   fail: "Faire échouer",
 };
@@ -107,7 +110,7 @@ export default function PspSandboxPage() {
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-5 max-w-md text-center space-y-2">
           <div className="text-[15px] font-semibold">Console PSP indisponible</div>
           <p className="text-[14px] text-[#6B6478]">
-            La PSP virtuelle n&apos;est active qu&apos;en développement (NEXT_PUBLIC_APP_ENV ≠ production). En production, seules les confirmations du vrai PSP sont acceptées.
+            Paiements simulés désactivés, ou accès réservé à l&apos;administration (superviseur, médiation).
           </p>
         </div>
       </div>
@@ -129,21 +132,29 @@ export default function PspSandboxPage() {
             </p>
           </div>
           <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[12px] font-semibold ${snapshot.mode === "autoconfirm" ? "bg-[#FFF6E3] text-[#92400E]" : "bg-[#E7F7EF] text-[#047857]"}`}>
-            {snapshot.mode === "autoconfirm" ? "Mode autoconfirm (ESCROW_STUB_AUTOCONFIRM=true)" : "Mode console (actions manuelles)"}
+            {snapshot.mode === "simulation" ? "Site en test" : snapshot.mode === "autoconfirm" ? "Mode autoconfirm (ESCROW_STUB_AUTOCONFIRM=true)" : "Mode console (actions manuelles)"}
           </span>
         </div>
 
         {error && <div className="rounded-xl border border-[#FECACA] bg-[#FEECEB] p-3 text-[14px] text-[#B42318]">{error}</div>}
 
         <div className="rounded-xl border border-[#BFDBFE] bg-[#EAF1FF] p-3 text-[14px] text-[#1D4ED8] leading-relaxed">
-          <strong>Outil de développement uniquement.</strong> Les confirmations passent par le même chemin sécurisé qu&apos;un vrai PSP
-          (signature HMAC vérifiée). En production cette console n&apos;existe pas : seul le webhook du PSP réel confirme un mouvement (US-503).
+          {snapshot.mode === "simulation" ? (
+            <>
+              <strong>Aucun argent réel.</strong> Réservé aux contrats entre comptes de démonstration. Le client choisit la réponse de l&apos;opérateur
+              au moment de payer ; sans réponse, la demande expire après 15 minutes. Versements, gels et remboursements se confirment seuls. Pour
+              tester un versement qui échoue, donnez au prestataire un compte de versement dont le numéro finit par {FAILING_PAYOUT_SUFFIX}.
+            </>
+          ) : (
+            <>
+              <strong>Outil de développement.</strong> Les confirmations passent par le même chemin sécurisé qu&apos;un vrai PSP (signature HMAC vérifiée).
+            </>
+          )}
         </div>
 
         <div className="bg-white border border-[#E7E2F0] rounded-xl p-4 lg:p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-[14px] font-semibold">Fonds séquestrés par contrat (détenus par la PSP)</h2>
-            <Link href="/psp-sandbox/payer" className="text-[13px] text-[#047857] font-medium" style={{ textDecoration: "none" }}>Page paiement simulée ↗</Link>
           </div>
           {snapshot.held.length === 0 ? (
             <p className="text-[14px] text-[#9A93A8]">Aucun fonds sous séquestre confirmé pour l&apos;instant.</p>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Anomaly, ContractFinanceRow, FinanceSnapshot } from "@/lib/admin-finance";
 import { ContractDrawer } from "@/components/admin/finance/ContractDrawer";
 import { OperationsTable, PayablesTable } from "@/components/admin/finance/LedgerTables";
+import { paymentSimulationOnline } from "@/lib/payment-simulation";
 import { PspJournal } from "@/components/admin/finance/PspJournal";
 import { AdminPageHeader, btnPrimary, btnSecondary } from "@/components/admin/admin-ui";
 import { ACTION_ERROR, ANOMALY, Chip, FIN_STATE, MISSION_STATUS, SEVERITY, dateTime, inputCls, money } from "@/components/admin/finance/ui";
@@ -409,6 +410,7 @@ export default function AdminFinancePage() {
           actions={
             <>
               {snap && <span className="text-[13px] text-[#9A93A8] tabular-nums">Mis à jour {dateTime(snap.generatedAt)}</span>}
+              {paymentSimulationOnline() && <a href="/psp-sandbox" className={btnSecondary}>Paiements simulés</a>}
               <button onClick={load} disabled={refreshing} className={btnSecondary}>
                 {refreshing ? "Actualisation…" : "Actualiser"}
               </button>

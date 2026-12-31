@@ -18,13 +18,13 @@ async function currentUser() {
   const session = await auth();
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId }, select: { id: true, tel: true, telVerified: true, kycStatus: true } });
+  return prisma.user.findUnique({ where: { id: userId }, select: { id: true, tel: true, telVerified: true, kycStatus: true, isDemo: true } });
 }
 
 export async function GET() {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "unauthenticated" }, { status: 401 });
-  return NextResponse.json({ tel: user.tel, telVerified: user.telVerified, kycStatus: user.kycStatus });
+  return NextResponse.json({ tel: user.tel, telVerified: user.telVerified, kycStatus: user.kycStatus, isDemo: user.isDemo });
 }
 
 export async function POST(req: Request) {

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldAlert } from "lucide-react";
 
-export type Payer = { tel: string; telVerified: boolean; kycStatus: string | null };
+export type Payer = { tel: string; telVerified: boolean; kycStatus: string | null; isDemo?: boolean };
 
 /** +22996158616 → +229 96 15 86 16 (lecture du numéro affiché, rien de plus). */
 export function formatTel(tel: string): string {

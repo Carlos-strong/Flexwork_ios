@@ -25,9 +25,11 @@ COPY . .
 ARG NEXT_PUBLIC_APP_URL
 ARG NEXT_PUBLIC_APP_ENV=production
 ARG NEXT_PUBLIC_ACADEMY_URL=""
+ARG NEXT_PUBLIC_PAYMENT_SIMULATION=false
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_APP_ENV=$NEXT_PUBLIC_APP_ENV \
     NEXT_PUBLIC_ACADEMY_URL=$NEXT_PUBLIC_ACADEMY_URL \
+    NEXT_PUBLIC_PAYMENT_SIMULATION=$NEXT_PUBLIC_PAYMENT_SIMULATION \
     NEXT_TELEMETRY_DISABLED=1
 # Le build importe des modules qui lisent l'environnement (src/auth.ts refuse le secret
 # placeholder) : valeurs factices, jamais utilisées à l'exécution.
